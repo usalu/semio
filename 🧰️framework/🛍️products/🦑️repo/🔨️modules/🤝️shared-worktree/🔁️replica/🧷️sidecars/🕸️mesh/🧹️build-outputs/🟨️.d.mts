@@ -8,6 +8,7 @@ export interface BuildOutputsPortsV1 {
   tracked(rels: readonly string[]): ReadonlySet<string> | null;
   open(paths: readonly string[]): ReadonlyMap<string, readonly number[]> | null;
   remove(path: string): void;
+  tryRemove?(path: string): number;
 }
 /** 🏷️ Tells whether a name is a ticket output folder. */
 export function buildOutputsLocalNameV1(name: string, policy: BuildOutputsPolicyV1): boolean;
@@ -19,6 +20,8 @@ export function buildOutputsGitIgnoredV1(worktree: string, rels: readonly string
 export function buildOutputsGitTrackedV1(worktree: string, rels: readonly string[], spawn?: BuildOutputsSpawnV1): Set<string> | null;
 /** 🕵️ The processes that hold each path, or `null` when the machine cannot tell. */
 export function buildOutputsHoldersV1(paths: readonly string[], platform?: string, spawn?: BuildOutputsSpawnV1, timeout?: number): Map<string, number[]> | null;
+/** 🪤️ Removes a tree by trying: every unheld path goes, every held path stays; returns the count of paths that stayed. */
+export function buildOutputsTryRemoveV1(path: string, io?: Readonly<Record<string, unknown>>, deadline?: number): number;
 /** 🔌️ The ports of a real machine. */
 export function buildOutputsPortsV1(worktree: string, options?: Readonly<{ platform?: string; spawn?: BuildOutputsSpawnV1 }>): BuildOutputsPortsV1;
 /** 📏️ The disk use of a tree or file. */

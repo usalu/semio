@@ -478,8 +478,10 @@
           "enum": [
             "reserve",
             "commit",
-            "recheck"
-          ]
+            "recheck",
+            "reclaim"
+          ],
+          "description": "`reclaim` is the declared removal-only access: it deletes and reads, admits zero request bytes and is never refused for a partition at or over its quota."
         },
         "requestBytes": {
           "type": "integer",

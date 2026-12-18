@@ -101,6 +101,7 @@ impl Replica {
         stage_ahead(self, &queue, budget, turn);
         let mut handled = 0usize;
         let mut replacement: std::collections::HashMap<String, bool> = std::collections::HashMap::new();
+        let mut pinned: Vec<String> = Vec::new();
         while let Some(path) = queue.pop_front() {
             if bounded && handled >= budget.paths { queue.push_front(path); break; }
             if bounded && handled > 0 && ((budget.stop)() || budget.slice.is_some_and(|slice| turn.elapsed() >= slice && applying.elapsed() >= slice / 2)) { queue.push_front(path); break; }
@@ -140,6 +141,7 @@ impl Replica {
                     _ => { self.stuck.insert(path.clone(), (entry.hlc.clone(), why)); }
                 }
             }
+            if bounded && done == Step::Skipped && path.starts_with(".git/objects/pack/") && matches!(self.stuck.get(&path), Some((_, "copying" | "verifying"))) { if self.draining && !(budget.stop)() { queue.push_front(path); } else { pinned.push(path); } continue; }
             if done == Step::Kept { self.queue.remove(&path); self.stuck.remove(&path); self.strand.settle(&path); followed.kept += 1; }
             if done == Step::Applied {
                 self.queue.remove(&path);
@@ -152,6 +154,7 @@ impl Replica {
                 if let Ok(at) = semio_framework_replica_journal::hlc::parse_hlc(&entry.hlc) { if at.ms >= self.started_ms { self.latency.apply(wall(&self.settings) as f64 - at.ms as f64); } }
             }
         }
+        for path in pinned.into_iter().rev() { queue.push_front(path); }
         release_stale(self, false);
         self.tend_blobs()?;
         followed.more = bounded && (!queue.is_empty() || capped || handled == budget.paths || !self.pending.is_empty());

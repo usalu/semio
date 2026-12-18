@@ -15,7 +15,7 @@ import {requirePinnedTestToolV1} from "../../../../../../../../🔨️modules/�
 import {readHostCapacityPolicyV1,readHostEstimateStoreV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
 import {withRootCommandCapacityV1} from "../../🟦️.ts";
-import {residentGrantMegabytesV1,residentServerNoticeV1,residentServerV1,residentServiceLineageV1,residentServiceMegabytesV1,residentServiceReservationV1,type ResidentServerTableV1} from "../🟦️.ts";
+import {residentRootPriorMegabytesV1,residentServerNoticeV1,residentServerV1,residentServiceLineageV1,residentServiceMegabytesV1,residentServiceReservationV1,type ResidentServerTableV1} from "../🟦️.ts";
 import table from "../🔣️.json" with {type:"json"};
 import tableSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json";
@@ -25,7 +25,7 @@ const python=requirePinnedTestToolV1("python"),oracle=join(import.meta.dir,"./�
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"resident-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
-const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes,pressure:"critical",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:245760});
+const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes,pressure:"critical",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:245760,attachedImages:0});
 const pressured=async()=>({host:host(10),swappedOutMegabytes:0});
 const grants=(directory:string)=>{try{return readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json")).map(name=>JSON.parse(readFileSync(join(directory,"grants",name),"utf8")));}catch{return[];}};
 
@@ -80,6 +80,7 @@ test("a stdio server books its measured footprint as a retained interactive serv
  for(const [index,row] of corpus.rows.entries()){
   expect(residentServiceMegabytesV1(row.args)??null,row.name).toBe(answers[index]!);
   expect(answers[index],`authored expectation of ${row.name}`).toBe(row.serviceMegabytes);
+  if("rootPriorMegabytes" in row)expect(residentRootPriorMegabytesV1(row.args,policy),row.name).toBe(row.rootPriorMegabytes);
  }
  const directory=fresh(),open=new PassThrough(),sink=new PassThrough();
  const calm=async()=>({host:{...host(9000),pressure:"normal" as const},swappedOutMegabytes:0});
@@ -123,7 +124,7 @@ test("without pressure a resident server still holds a labelled grant of this pr
  expect(grants(directory)).toEqual([]);
 });
 
-test("a resident stdio service keeps the conservative prior when measured memory is lower",async()=>{
+test("a resident stdio service learns down to the idle floor",async()=>{
  const directory=fresh(),stdio=["dev","mcp","stdio","os"],calm=async()=>({host:{...host(9000),pressure:"normal" as const},swappedOutMegabytes:0});
  expect(residentServiceReservationV1(stdio,policy,{version:1,classes:{}},Date.now())).toBe(1024);
  expect(residentServiceReservationV1(["dev","hub"],policy,{version:1,classes:{}},Date.now())).toBeUndefined();
@@ -137,32 +138,32 @@ test("a resident stdio service keeps the conservative prior when measured memory
  }
  const store=readHostEstimateStoreV1(directory),learned=residentServiceReservationV1(stdio,policy,store,Date.now());
  expect(Object.keys(store.classes)).toContain(residentServiceLineageV1(stdio).at(-1)!);
- expect(learned).toBe(1024);
+ expect(learned).toBe(policy.memory.idle!.serviceKeepMegabytes!);
  expect(learned).toBeGreaterThanOrEqual(policy.memory.idle!.serviceKeepMegabytes!);
  expect(residentServiceReservationV1(["dev","mcp","stdio"],policy,store,Date.now())).toBe(learned);
 });
 
 test("the playground root books a declared grant for itself (root and Vite worker, never the stages it starts), every other command the flat command grant, and the table validates against its schema",()=>{
- expect(residentGrantMegabytesV1(["dev","playground","bim","react","prototype"])).toBe(1024);
- for(const args of [["dev","hub"],["dev","mcp","stdio"],["dev","storybook"],["os","run","--watch"],["dev","other"]])expect(residentGrantMegabytesV1(args)).toBeUndefined();
- const rows:ResidentServerTableV1={version:1,rows:[{segments:["dev","x"],grantMegabytes:300}],messages:{en:{background:"{label}"},de:{background:"{label}"}}};
- expect(residentGrantMegabytesV1(["dev","x","y"],rows)).toBe(300);
- expect(new Ajv({strict:false}).validate(tableSchema,table),"the closed schema knows grantMegabytes").toBe(true);
+ expect(residentRootPriorMegabytesV1(["dev","playground","bim","react","prototype"],policy)).toBe(1024);
+ for(const args of [["dev","hub"],["dev","mcp","stdio"],["dev","storybook"],["os","run","--watch"],["dev","other"]])expect(residentRootPriorMegabytesV1(args,policy)).toBeUndefined();
+ const rows:ResidentServerTableV1={version:1,rows:[{segments:["dev","x"],priorMegabytes:300}],learning:{stepMegabytes:256},messages:{en:{background:"{label}"},de:{background:"{label}"}}};
+ expect(residentRootPriorMegabytesV1(["dev","x","y"],policy,rows)).toBe(300);
+ expect(new Ajv({strict:false}).validate(tableSchema,table),"the closed schema knows priorMegabytes").toBe(true);
 });
 
 test("the five WFC playground roots reserve enough for the measured warm publication peak",()=>{
  const database=new Database(":memory:");
  try{
   const {reserved}=database.query("select cast((?1 + 1023) / 1024 as integer) * 1024 as reserved").get(1729) as {reserved:number};
-  for(const variant of ["bitmap","grid2d","wfc2d","grid3d","wfc3d"])expect(residentGrantMegabytesV1(["dev","playground",variant,"react","prototype"])).toBe(reserved);
+  for(const variant of ["bitmap","grid2d","wfc2d","grid3d","wfc3d"])expect(residentRootPriorMegabytesV1(["dev","playground",variant,"react","prototype"],policy)).toBe(reserved);
  }finally{database.close();}
 });
 
-test("service demand never falls below the prior or a larger measured peak",()=>{
+test("service demand stays between the idle floor and the prior",()=>{
  expect(new Ajv({strict:true}).validate(serviceDemandSchema,serviceDemand)).toBe(true);
  const db=new Database(":memory:"),now=Date.now(),args=["dev","mcp","stdio","os"],key=residentServiceLineageV1(args).at(-1)!;
  try{for(const row of serviceDemand){
-  const oracle=db.query("select max(1024,cast(?1*1.25+0.5 as integer)) booked").get(row.peak) as {booked:number};expect(oracle.booked,row.id).toBe(row.booked);
+  const oracle=db.query("select case when ?1=0 then 1024 else min(1024,max(64,cast(?1*1.25+0.5 as integer))) end booked").get(row.peak) as {booked:number};expect(oracle.booked,row.id).toBe(row.booked);
   const samples=row.peak===0?[]:Array.from({length:5},()=>({atMs:now,ratioBasisPoints:Math.round(row.peak*10000/1024),activeMilliseconds:1000,peakAtMilliseconds:1000,peakMegabytes:row.peak}));
   const store={version:1 as const,classes:{[key]:{samples}}},actual=residentServiceReservationV1(args,policy,store,now);
   expect(actual,row.id).toBe(row.booked);

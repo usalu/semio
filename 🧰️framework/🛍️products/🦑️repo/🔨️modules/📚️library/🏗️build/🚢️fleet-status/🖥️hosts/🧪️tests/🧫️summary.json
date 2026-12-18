@@ -1,0 +1,221 @@
+{
+ "version": 1,
+ "description": "Language-neutral cases of the machine totals at the end of the `repo fleet status` summary: records are the facts of the host records the totals read, `origins` the machine directories of the store, `nowMs` the clock; a machine reports while its record is at most 120 s old; used cores come from the CPU share, else from the one-minute load capped at the cores; numbers print with one digit, half up. Python derived `expected` independently of the TypeScript and Rust twins.",
+ "cases": [
+  {
+   "name": "three live machines of 21 origins",
+   "origins": 21,
+   "nowMs": 1800000000000,
+   "records": [
+    {
+     "version": 1,
+     "atMs": 1799999990000,
+     "cpu": {
+      "cores": 10,
+      "load": [
+       2,
+       2,
+       2
+      ],
+      "busyPercent": 50
+     },
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 8192
+     },
+     "power": {
+      "watts": 10.0
+     }
+    },
+    {
+     "version": 1,
+     "atMs": 1799999970000,
+     "cpu": {
+      "cores": 12,
+      "load": [
+       1,
+       1,
+       1
+      ],
+      "busyPercent": 25
+     },
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 6144
+     },
+     "power": {
+      "watts": 20.0
+     }
+    },
+    {
+     "version": 1,
+     "atMs": 1799999881000,
+     "cpu": {
+      "cores": 10,
+      "load": [
+       1,
+       1,
+       1
+      ],
+      "busyPercent": 10
+     },
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 7168
+     },
+     "power": {
+      "watts": 2.5
+     }
+    }
+   ],
+   "expected": {
+    "workers": 21,
+    "reporting": 3,
+    "silent": 18,
+    "usedCores": 9.0,
+    "totalCores": 32,
+    "availableMegabytes": 21504,
+    "totalMegabytes": 49152,
+    "watts": 32.5,
+    "en": "Machines: 3 of 21 report (18 silent); cores 9.0 of 32 busy; memory 21.0 of 48.0 GB available; power 32.5 W. Per machine: repo fleet status --section=hosts",
+    "de": "Maschinen: 3 von 21 melden (18 still); Kerne 9.0 von 32 ausgelastet; Speicher 21.0 von 48.0 GB verfügbar; Leistung 32.5 W. Je Maschine: repo fleet status --section=hosts"
+   }
+  },
+  {
+   "name": "a stale and a record without CPU share use the load",
+   "origins": 4,
+   "nowMs": 1800000000000,
+   "records": [
+    {
+     "version": 1,
+     "atMs": 1799999879000,
+     "cpu": {
+      "cores": 10,
+      "load": [
+       9,
+       9,
+       9
+      ],
+      "busyPercent": 90
+     },
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 2048
+     },
+     "power": {
+      "watts": 40.0
+     }
+    },
+    {
+     "version": 1,
+     "atMs": 1799999995000,
+     "cpu": {
+      "cores": 10,
+      "load": [
+       3.4,
+       3.4,
+       3.4
+      ],
+      "busyPercent": null
+     },
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 8000
+     },
+     "power": {
+      "watts": null
+     }
+    },
+    {
+     "version": 1,
+     "atMs": 1799999995000,
+     "cpu": {
+      "cores": 8,
+      "load": [
+       20,
+       20,
+       20
+      ],
+      "busyPercent": null
+     },
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 100
+     },
+     "power": {
+      "watts": 5.0
+     }
+    }
+   ],
+   "expected": {
+    "workers": 4,
+    "reporting": 2,
+    "silent": 2,
+    "usedCores": 11.4,
+    "totalCores": 18,
+    "availableMegabytes": 8100,
+    "totalMegabytes": 32768,
+    "watts": 5.0,
+    "en": "Machines: 2 of 4 report (2 silent); cores 11.4 of 18 busy; memory 7.9 of 32.0 GB available; power 5.0 W. Per machine: repo fleet status --section=hosts",
+    "de": "Maschinen: 2 von 4 melden (2 still); Kerne 11.4 von 18 ausgelastet; Speicher 7.9 von 32.0 GB verfügbar; Leistung 5.0 W. Je Maschine: repo fleet status --section=hosts"
+   }
+  },
+  {
+   "name": "no record reports",
+   "origins": 2,
+   "nowMs": 1800000000000,
+   "records": [],
+   "expected": {
+    "workers": 2,
+    "reporting": 0,
+    "silent": 2,
+    "usedCores": 0.0,
+    "totalCores": 0,
+    "availableMegabytes": 0,
+    "totalMegabytes": 0,
+    "watts": 0.0,
+    "en": "Machines: 0 of 2 report (2 silent); cores 0.0 of 0 busy; memory 0.0 of 0.0 GB available; power 0.0 W. Per machine: repo fleet status --section=hosts",
+    "de": "Maschinen: 0 von 2 melden (2 still); Kerne 0.0 von 0 ausgelastet; Speicher 0.0 von 0.0 GB verfügbar; Leistung 0.0 W. Je Maschine: repo fleet status --section=hosts"
+   }
+  },
+  {
+   "name": "ties round up the same way in both twins",
+   "origins": 1,
+   "nowMs": 1800000000000,
+   "records": [
+    {
+     "version": 1,
+     "atMs": 1800000000000,
+     "cpu": {
+      "cores": 10,
+      "load": [
+       1,
+       1,
+       1
+      ],
+      "busyPercent": 2.5
+     },
+     "memory": {
+      "totalMegabytes": 2048,
+      "availableMegabytes": 256
+     },
+     "power": {
+      "watts": 0.25
+     }
+    }
+   ],
+   "expected": {
+    "workers": 1,
+    "reporting": 1,
+    "silent": 0,
+    "usedCores": 0.3,
+    "totalCores": 10,
+    "availableMegabytes": 256,
+    "totalMegabytes": 2048,
+    "watts": 0.3,
+    "en": "Machines: 1 of 1 report (0 silent); cores 0.3 of 10 busy; memory 0.3 of 2.0 GB available; power 0.3 W. Per machine: repo fleet status --section=hosts",
+    "de": "Maschinen: 1 von 1 melden (0 still); Kerne 0.3 von 10 ausgelastet; Speicher 0.3 von 2.0 GB verfügbar; Leistung 0.3 W. Je Maschine: repo fleet status --section=hosts"
+   }
+  }
+ ]
+}

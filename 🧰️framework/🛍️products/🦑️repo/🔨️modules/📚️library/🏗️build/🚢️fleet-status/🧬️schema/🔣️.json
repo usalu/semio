@@ -219,6 +219,8 @@
       "findings",
       "sources"
      ],
+     "delegatedSections": ["hosts"],
+     "hostsSummary": {"origins": "v1/origins", "record": "host.json", "originPattern": "^g[0-9]+-(server|m[0-9]+)$", "liveSeconds": 120, "maximumRecordBytes": 1048576},
      "originReaders": ["fleet", "workers", "rates"],
      "sectionReaders": {
       "memory": ["memory"],
@@ -527,6 +529,8 @@
       "originReaders",
       "sectionReaders",
       "sections",
+      "delegatedSections",
+      "hostsSummary",
       "textCharacters"
      ],
      "properties": {
@@ -562,6 +566,8 @@
        }
       },
       "originReaders": {"type":"array","uniqueItems":true,"minItems":1,"items":{"type":"string","minLength":1}},
+      "delegatedSections": {"type":"array","uniqueItems":true,"minItems":1,"items":{"enum":["hosts"]},"description":"Sections of `--section` that their own module answers (`🖥️hosts`: one row per machine from the host records of the fleet store and the scheduler); they are no part of the report of the readers, so they are not in `sections`, and the native route leaves them to the TypeScript command."},
+      "hostsSummary": {"type":"object","additionalProperties":false,"required":["origins","record","originPattern","liveSeconds","maximumRecordBytes"],"description":"Where the totals of the machines at the end of the summary come from: the host records of the origins of the fleet store, as `🖥️hosts` reads them (the values equal its policy, checked by its test); a record older than `liveSeconds` is not reporting.","properties":{"origins":{"type":"string","minLength":1},"record":{"type":"string","minLength":1},"originPattern":{"type":"string","minLength":1},"liveSeconds":{"type":"integer","minimum":1},"maximumRecordBytes":{"type":"integer","minimum":1}}},
       "sectionReaders": {
        "type": "object",
        "additionalProperties": {
@@ -1405,6 +1411,10 @@
     "scheduler.agent": {
      "en": "  agent {agent}: {running} dispatched, {queued} in scheduler queue, {served} served ({percent}%)",
      "de": "  Agent {agent}: {running} zugewiesen, {queued} in Planerwarteschlange, {served} bedient ({percent}%)"
+    },
+    "hosts.summary": {
+     "en": "Machines: {reporting} of {workers} report ({silent} silent); cores {used} of {total} busy; memory {available} of {capacity} GB available; power {watts} W. Per machine: repo fleet status --section=hosts",
+     "de": "Maschinen: {reporting} von {workers} melden ({silent} still); Kerne {used} von {total} ausgelastet; Speicher {available} von {capacity} GB verfügbar; Leistung {watts} W. Je Maschine: repo fleet status --section=hosts"
     }
    }
   },

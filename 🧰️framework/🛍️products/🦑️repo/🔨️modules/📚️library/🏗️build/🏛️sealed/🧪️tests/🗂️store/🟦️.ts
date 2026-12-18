@@ -429,3 +429,11 @@ test("current commands are the declared release-critical verbs, matched after th
  expect(sealedExplicitActionV1({...base,drifted:()=>true,blocked:()=>true}),"an ordinary command runs the last good snapshot of a blocked tree").toMatchObject({action:"run"});
  expect(sealedExplicitActionV1({...base,drifted:()=>true,blocked:()=>true,current:true}),"a current command asks the promotion, which reports the block and refuses the command").toMatchObject({action:"promote"});
 });
+
+test("the adoption fallback of a refused current command is declared by the policy, names the install sources the green generations declare and answers no other command line",async()=>{
+ const{sealedAdoptionEnvironmentV1}=await import("../../🟦️.ts"),green=(await import("../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts")).GREEN_GENERATION_POLICY_V1,adoption=policyData.promotion.adoption;
+ expect(adoption.environment).toBe(green.sourceEnvironment);expect([...adoption.from].sort()).toEqual([green.sourceGreen,green.sourceHeal].sort());expect(adoption.to).toBe(green.sourceAdopt);
+ expect(adoption.from).not.toContain(green.sourceLive);expect(adoption.from).not.toContain(adoption.to);
+ for(const source of adoption.from)expect(sealedAdoptionEnvironmentV1({[adoption.environment]:source}),source).toEqual({[adoption.environment]:adoption.to});
+ for(const environment of[{},{[adoption.environment]:""},{[adoption.environment]:green.sourceLive},{[adoption.environment]:adoption.to},{SEMIO_OTHER:"green"}])expect(sealedAdoptionEnvironmentV1(environment),JSON.stringify(environment)).toBeUndefined();
+});

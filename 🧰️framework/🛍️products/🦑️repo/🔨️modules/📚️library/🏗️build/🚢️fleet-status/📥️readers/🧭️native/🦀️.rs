@@ -149,6 +149,8 @@ mod tests {
         assert_eq!(route(&["fleet", "status"]).expect("summary").limit, 20);
         assert_eq!(route(&["fleet", "status", "--origin", "worker-1", "--limit=5"]).expect("origin").origin.as_deref(), Some("worker-1"));
         assert!(route(&["fleet", "status", "--section=nonsense"]).is_none());
+        assert!(route(&["fleet", "status", "--section=hosts"]).is_none(), "the delegated section is answered by the TypeScript command");
+        assert!(route(&["fleet", "status", "--section=hosts", "--state=free"]).is_none());
         assert!(route(&["fleet", "status", "--json", "--json"]).is_none());
         assert!(route(&["fleet", "status", "--limit=0"]).is_none());
     }

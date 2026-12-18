@@ -9,7 +9,7 @@
  * @see ./🦀️.rs — the Rust twin
  */
 import type { Answer, Identity, LearnerView, Place, PresencePresentation, PresenceProfile, PresenceRun, PresenceState, RunView, SheetTask, TaskKind, ThinkingAnswer, ThinkingState } from "../../🧬️schema/🟦️.ts";
-import { valueKey } from "../👁️views/🟦️.ts";
+import { valueKey } from "../🏷️keys/🟦️.ts";
 import { answerRejection, compareCodePoints, cursorIssues, presenceIssues, thinkingIssues, type ValidationIssue } from "../✅️validation/🟦️.ts";
 
 /** 🧍️ One roster entry as the presence socket delivers it: the server session and the learner's latest state. */

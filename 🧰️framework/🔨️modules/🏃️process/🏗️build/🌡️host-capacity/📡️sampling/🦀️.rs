@@ -46,7 +46,7 @@ pub type Probe<'a>=dyn Fn(&str,&[&str])->Option<String>+'a;
 #[derive(Default)]
 pub(crate) struct Counters {
     available:Option<u64>,compressed:Option<u64>,limit:Option<u64>,swap:Option<u64>,traffic:Option<u64>,
-    pressure:Option<&'static str>,stall:Option<f64>,open:Option<u64>,open_max:Option<u64>,partial:bool,
+    pressure:Option<&'static str>,stall:Option<f64>,open:Option<u64>,open_max:Option<u64>,images:Option<u64>,partial:bool,
 }
 
 pub(crate) struct Facts { physical:u64,cores:u64,load:Option<f64>,counters:Counters,platform:&'static str }
@@ -93,7 +93,7 @@ fn reduce(policy:&Value,facts:Facts,available_bytes:u64,previous:&Value,total:Op
     let mut host=json!({"version":1,"atMs":now,"platform":facts.platform,"cores":facts.cores.min(cores.unwrap_or(facts.cores)),
         "totalMegabytes":total,"availableMegabytes":available,"pressure":PRESSURE[worst],
         "swapUsedMegabytes":scale(c.swap),"swapOutMegabytesPerSecond":rate,"load":facts.load.map(round),"openFiles":c.open,
-        "openFilesMaximum":c.open_max});
+        "openFilesMaximum":c.open_max,"attachedImages":c.images});
     if let Some(compressed)=scale(c.compressed){host["compressedMegabytes"]=json!(compressed);}
     if c.partial{host["counters"]=json!("partial");}
     host

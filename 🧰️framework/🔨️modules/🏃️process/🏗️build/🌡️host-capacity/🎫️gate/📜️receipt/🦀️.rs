@@ -26,7 +26,7 @@ fn matches_marker(marker: &Value, owner: &Value) -> bool {
 }
 
 fn stable_reservation(row: &Value, owner: &Value) -> bool {
-    same_grant(row, owner) && ["operation", "jobs", "cpu", "reservedMegabytes", "plan", "rebuildScope", "rebuildScopeMode", "processAttachmentMode"].iter().all(|key| row[*key] == owner[*key])
+    same_grant(row, owner) && ["operation", "jobs", "cpu", "reservedMegabytes", "plan", "rebuildScope", "rebuildScopeMode", "processAttachmentMode", "mandatoryMegabytes"].iter().all(|key| row[*key] == owner[*key])
         && (row["retainReservation"] == true) == (owner["retainReservation"] == true) && row["quiet"] != true
         && (row.get("lentSinceMs").is_none() || lends(owner) && owner.get("lentSinceMs").is_none())
 }
@@ -37,7 +37,7 @@ pub fn may_serve(grant: &Value) -> bool {
     grant["operation"] == "interactive-service" && grant.get("lentSinceMs").is_none() && grant.get("servingSinceMs").is_none()
 }
 
-fn lends(owner: &Value) -> bool { owner["retainReservation"] == true && owner.get("rebuildScopeMode").is_none() }
+fn lends(owner: &Value) -> bool { owner["retainReservation"] == true && owner.get("rebuildScopeMode").is_none() && owner.get("mandatoryMegabytes").is_none() }
 
 fn grant_plan_agrees(plan:&Value,grant:&Value) -> bool {
     record_schema::validates(plan, &HOST_SCHEMA["definitions"]["Plan"], &HOST_SCHEMA)
@@ -415,6 +415,7 @@ impl AdmissionReceipt {
 
     /// 🕰️ Keeps the idle clocks of this grant in its `<id>.stats` sidecar (schema `GrantStats`, merged into the row by every reader; the row itself is closed) and returns the row as the ledger reads it when the grant is to be released.
     fn tend_idle(&self, idle: &IdleRelease, policy: &MonitorPolicy, transaction: &LedgerTransaction, next: &Value, observed: Option<u64>, attached: bool, now: u64, pid: u64) -> io::Result<Option<Value>> {
+        if next.get("mandatoryMegabytes").is_some() { return Ok(None); }
         let name = format!("{}.stats", self.id());
         let before = transaction.read_stamped_row(&LAYOUT.grants, &name, 4096).ok().flatten().map(|(stats, _)| stats);
         let known = |key: &str| before.as_ref().and_then(|stats| stats[key].as_u64());
@@ -461,14 +462,14 @@ impl AdmissionReceipt {
         transaction.replace(&folder, &name, &serde_json::to_vec(&ladder).map_err(io::Error::other)?)
     }
 
-    /// 🧗️ The ladder sidecar and the row priority of a grant of this request: a speculative grant keeps `batch` in its row, the class and the pausable flag go beside it (the twin of `splitHostGrantLadderV1`).
+    /// 🧗️ The ladder sidecar and the row priority of a grant of this request: a speculative or background grant keeps `batch` in its row, the class and the pausable flag go beside it (the twin of `splitHostGrantLadderV1`).
     /// @see ../🧪️tests/🧗️declare-ladder/🔣️.json
     pub fn declared_ladder(request: &Value) -> (Value, Value) {
         let speculative = request["priority"] == "speculative";
         let mut ladder = serde_json::json!({});
         if speculative { ladder["priority"] = "speculative".into(); }
         if request["pausable"] == true { ladder["pausable"] = true.into(); }
-        (if speculative { "batch".into() } else { request["priority"].clone() }, ladder)
+        (if speculative || request["priority"] == "background" { "batch".into() } else { request["priority"].clone() }, ladder)
     }
 
     /// 🧗️ Declares the priority ladder of the grant beside its row (`<id>.ladder`, schema `GrantLadder`): the speculative class and the pausable flag its request declared, so a row that an older process reads stays a batch grant.

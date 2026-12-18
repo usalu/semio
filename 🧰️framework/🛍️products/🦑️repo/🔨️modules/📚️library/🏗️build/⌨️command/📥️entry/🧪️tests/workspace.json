@@ -1,0 +1,13 @@
+[
+  {
+    "workspace": "/fixture/live",
+    "code": "/fixture/lane",
+    "expected": "/fixture/live"
+  },
+  {
+    "workspace": "/fixture/snapshot",
+    "code": "/fixture/live",
+    "original": "/fixture/live",
+    "expected": "/fixture/snapshot"
+  }
+]

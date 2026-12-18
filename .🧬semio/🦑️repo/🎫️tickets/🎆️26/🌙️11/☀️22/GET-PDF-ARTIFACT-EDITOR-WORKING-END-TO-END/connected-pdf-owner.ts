@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { productFingerprint } from "./browser-fingerprint.ts";
 import { buildSnapshotMcpArtifact, matchesSnapshotExecutable } from "./connected-pdf-source.ts";
 import { requireFreshConnectedRequestV1, withFreshConnectedSourceV1 } from "./connected-pdf-fresh.ts";
-import { withConnectedCatalogV1 } from "./connected-pdf-catalog.ts";
+import { connectedPdfFactoryGroupsV1, withConnectedCatalogV1 } from "./connected-pdf-catalog.ts";
 import { join } from "node:path";
 import { MCP_BINARY_NAME } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️binary/🟦️.ts";
 import { buildMcpArtifactV1, MCP_MANIFEST_REL } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/🟦️.ts";
@@ -17,9 +17,11 @@ import { loadScriptProviderV1 } from "../../../../../../../🧰️framework/🔨
 import { ARTIFACT_STAGING_PROVIDER_V1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/📤️publication/🔌️provider/🟦️.ts";
 import { CARGO_WORKSPACE_PROVIDER_V1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🦀️cargo-workspace/🟦️.ts";
 import { validateAndPublishTrustedStdioGisCandidate } from "../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts";
-import { withMaterializedTrustedCatalogBundleV1, withRetainedMaterializedTrustedCatalogBundleV1 } from "../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts";
+import { withMaterializedTrustedCatalogBundleV1 } from "../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts";
+import { withPublishedRetainedMixedCatalogV1 } from "../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🧩️mixed/📮️publication/🟦️.ts";
+import { componentSnapshotFactoryRostersV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🟦️.ts";
 import { trustedBootstrapSelectPackages } from "../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/🧭️bootstrap-selection/🟦️.ts";
-import { withBuiltLocalHubHostV1, withLocalHubHostTaskV1 } from "../../../../../../../🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts";
+import { withBuiltLocalHubHostV1, withLocalHubHostTaskV1, withRetainedLocalHubSourceV1 } from "../../../../../../../🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import { ensureInfiniteFontPublicationV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/🛠️preparation/🟦️.ts";
 import { pdfTicketOutputV1 } from "./connected-output.ts";
 
@@ -56,7 +58,10 @@ class ConnectedPdfOwner extends BundleScript {
     await withBuiltLocalHubHostV1(this.invocation, phase, (host, context) =>
       withConnectedCatalogV1(freshCatalog, host, context.control, selection, {
         live: withMaterializedTrustedCatalogBundleV1,
-        retained: withRetainedMaterializedTrustedCatalogBundleV1,
+        mixed: (host, phase, selection, consume) => withRetainedLocalHubSourceV1(host, phase, source => {
+          const groups = connectedPdfFactoryGroupsV1(selection, ids => componentSnapshotFactoryRostersV1(source.root, ids));
+          return withPublishedRetainedMixedCatalogV1(host, phase, selection, groups, (_published, actual) => consume(actual));
+        }),
         publishLive: validateAndPublishTrustedStdioGisCandidate,
       }, async actualPhase => {
         await withLocalHubHostTaskV1(host, actualPhase, async owned => {

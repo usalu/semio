@@ -127,6 +127,8 @@ export const ESCAPE_OWNING_POPUPS_V1 = '[data-popover-boundary],[data-select-bou
 
 const onEscapeKeyDown = (event: KeyboardEvent): void => {
   if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || document.querySelector(ESCAPE_OWNING_POPUPS_V1) !== null) return;
+  const target = event.target;
+  if (target instanceof Element && target.matches('input[data-draft-dirty="true"],textarea[data-draft-dirty="true"]')) return;
   if (escapeSurfaceClaimV1([...escapeSurfaces], event) === null) return;
   event.preventDefault();
   event.stopPropagation();

@@ -9,7 +9,9 @@ import { admitNativeBuildPipelineV1, admitNativeBuildPlanV1, type NativeBuildGen
 import { ownerEnvironmentV1 } from "../📦️artifacts/📋️native-orchestration/🌱️environment/🟦️.ts";
 import { repoCacheDirectory } from "../🟦️.ts";
 import { COMPONENT_PROFILE_POLICIES, SHIPPED_COMPONENT_PROFILE } from "../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts";
+import { readFactoryShardRosterV1 } from "../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🧩️factory-shards/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
+import { declaredComponentDeploymentDirectoryV1 } from "../../📇️catalog/🚚️deployment/🟦️.ts";
 import { refuseCachingV1 } from "../📖️texts/🟦️.ts";
 
 
@@ -24,10 +26,12 @@ export type ComponentWorkspaceV1 = Readonly<{ manifest: string; packages: readon
 
 /** 🔎️ Every plugin and extension component of the repository, grouped by the workspace that owns it, read from the manifests the Nx plugin's component targets read
  * (`[package.metadata.component]` with a `plugin`/`extension` component kind; the owning workspace is `package.workspace` or the nearest `[workspace]` ancestor).
+ * The ordinary inventory includes catalog owners. Exact internal factory members enter through their owner's planned roster.
  * `workspaces` restricts the result to those workspace directories. */
 export function componentWorkspacesV1(repoRoot: string, workspaces?: readonly string[]): ComponentWorkspaceV1[] {
   const skipped = new Set<string>([...(JSON.parse(readFileSync(join(repoRoot, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json"), "utf8")).generatedDirectories as string[]), ".🧬semio", "temp"]);
   const owners = new Map<string, Map<string, string>>(), pluginIds = new Map<string, string>(), toml = (path: string): any => runtimeParseTomlV1(readFileSync(path, "utf8"));
+  const factoryMembers = new Set<string>();
   const workspaceOf = (manifest: string, declared: unknown): string => {
     if (typeof declared === "string") return resolve(dirname(manifest), declared, "Cargo.toml");
     for (let directory = dirname(manifest); ; directory = dirname(directory)) {
@@ -43,12 +47,22 @@ export function componentWorkspacesV1(repoRoot: string, workspaces?: readonly st
         const manifest = join(directory, entry.name), parsed = toml(manifest), metadata = parsed.package?.metadata;
         if (!metadata?.component?.package || !["plugin", "extension"].includes(metadata.semio?.["component-kind"])) continue;
         const workspace = workspaceOf(manifest, parsed.package.workspace);
+        const pluginId = String(metadata.component.package).replace(/^semio:/u, "");
         owners.set(workspace, (owners.get(workspace) ?? new Map()).set(parsed.package.name, manifest));
-        pluginIds.set(parsed.package.name, String(metadata.component.package).replace(/^semio:/u, ""));
+        pluginIds.set(parsed.package.name, pluginId);
+        if (metadata.semio?.["factory-shards"] !== undefined) {
+          if (!declaredComponentDeploymentDirectoryV1(readFileSync(manifest, "utf8"))) throw Error("Factory roster requires a deployed catalog owner");
+          for (const shard of readFactoryShardRosterV1(parsed) ?? []) {
+            factoryMembers.add(JSON.stringify([workspace, pluginId, shard.package, resolve(repoRoot, shard.manifest)]));
+          }
+        }
       }
     }
   };
   walk(repoRoot);
+  for (const [workspace, packages] of owners) for (const [name, manifest] of packages) {
+    if (factoryMembers.has(JSON.stringify([workspace, pluginIds.get(name), name, resolve(manifest)]))) packages.delete(name);
+  }
   const selected = workspaces?.map((workspace) => resolve(repoRoot, workspace, "Cargo.toml"));
   return [...owners].filter(([manifest]) => !selected || selected.includes(manifest)).sort(([left], [right]) => (selected ? selected.indexOf(left) - selected.indexOf(right) : 0) || owners.get(right)!.size - owners.get(left)!.size || left.localeCompare(right))
     .map(([manifest, packages]) => ({ manifest, packages: [...packages.keys()].sort(), manifests: Object.fromEntries([...packages].sort(([left], [right]) => left.localeCompare(right))), pluginIds: Object.fromEntries([...packages.keys()].sort().map((name) => [name, pluginIds.get(name)!])) }));

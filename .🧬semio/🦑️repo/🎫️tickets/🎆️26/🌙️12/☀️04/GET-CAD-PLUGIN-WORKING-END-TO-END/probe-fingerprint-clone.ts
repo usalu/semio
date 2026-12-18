@@ -1,0 +1,3 @@
+import{Worker}from'node:worker_threads';
+const args=Object.freeze(['cargo','--store=shared','--configuration=prototype','--','test','-p','semio-s-artifact-cad-cad','--lib','--','activation_tests::cad_activation_coordinates_match_defining_artifact_and_relay','--exact']);
+for(const [id,value] of [['plain',{input:[process.cwd(),process.cwd(),args,{...process.env}]}],['frozen',args],['proxy',new Proxy(args,{})]] as const){try{structuredClone(value);console.log(id,'clone ok')}catch(e){console.log(id,'clone error',(e as Error).name,(e as Error).message)}try{const worker=new Worker('data:text/javascript,0',{eval:true,workerData:value});await worker.terminate();console.log(id,'worker ok')}catch(e){console.log(id,'worker error',(e as Error).name,(e as Error).message)}}

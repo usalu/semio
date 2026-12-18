@@ -1,0 +1,22 @@
+[
+  {
+    "name": "basic",
+    "rect": [
+      0,
+      0,
+      10,
+      20
+    ],
+    "pack": "{\"kind\":\"rect\",\"node\":{\"kind\":\"rect\",\"x\":0.0,\"y\":0.0,\"width\":10.0,\"height\":20.0},\"transform\":[1.0,0.0,0.0,1.0,0.0,0.0],\"fill\":null,\"stroke\":null,\"clip\":null,\"opacity\":1.0}"
+  },
+  {
+    "name": "negative",
+    "rect": [
+      -2.5,
+      4,
+      0.5,
+      1
+    ],
+    "pack": "{\"kind\":\"rect\",\"node\":{\"kind\":\"rect\",\"x\":-2.5,\"y\":4.0,\"width\":0.5,\"height\":1.0},\"transform\":[1.0,0.0,0.0,1.0,0.0,0.0],\"fill\":null,\"stroke\":null,\"clip\":null,\"opacity\":1.0}"
+  }
+]

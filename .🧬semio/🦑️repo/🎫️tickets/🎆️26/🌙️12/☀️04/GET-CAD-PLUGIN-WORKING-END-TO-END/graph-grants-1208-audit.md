@@ -1,0 +1,9 @@
+# Graph grant ownership at 12:08
+
+Read-only capacity and authenticated graph-status observations found two distinct 1,536 MiB `graph-service` grants. At observation both services had queue 0, in-flight plans 0, no slice workers, no workspaces and zero total/computed plans. Their reported one client was the status query itself; descriptors immediately before the query listed no clients. This is a point-in-time idle observation, not a future-idleness guarantee.
+
+PID 48191 has start identity `1797509165607`, implementation `dc92262480096f170177685a957d8bd98c39e67498438f294f89a6fef429e909`, root `/Users/ueli/Documents/semio`, launchd owner 48185, and was observed at about 253 MiB. No terminal CAD ownership was established for it.
+
+PID 34779 has start identity `1797507806224`, implementation `ea684dbc77b221d2b80b446486df64699ff390ecaee6f3223bb0ed2ab1ec1005`, root `/Users/ueli/.l/3f08/s/repo`, machine state `/Users/ueli/Documents/semio/.cache`, direct owner 34768, and was observed at about 257 MiB. Its service start `1797507808071` is within cancelled CAD run `20261217T114022942Z-32779-7j6t9z` (`1797507622942`–`1797507861320`), whose output shows repeated waits for graph service startup. The saved run log does not name this PID or implementation, and `host-61555962c5a9.log` is missing, so this is not proof of exclusive run ownership. Authenticated reload state is `failed`, with `sinceMs=1797507933153` and successor `0d74170bc42f7d5e4a95431b7ce345467ac967ff8ce3b3cdd1222a0814768675`; that timestamp falls after the first run ended and within another cancelled live CAD run, so it cannot establish ownership by the first run.
+
+No graph service was stopped, retired, or signalled. The existing terminal-run retirement helper requires stronger exact identity and run evidence than this audit found.

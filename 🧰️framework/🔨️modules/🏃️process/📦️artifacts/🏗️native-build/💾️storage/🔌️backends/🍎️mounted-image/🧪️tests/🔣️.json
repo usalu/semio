@@ -1,7 +1,8 @@
 [
   {
-    "name": "missing authenticated owner",
-    "available": false,
-    "accepted": false
+    "name": "authenticated recovered-child owner is wired",
+    "available": true,
+    "accepted": true,
+    "refusal": "Actual ready mounted recovery parent required"
   }
 ]

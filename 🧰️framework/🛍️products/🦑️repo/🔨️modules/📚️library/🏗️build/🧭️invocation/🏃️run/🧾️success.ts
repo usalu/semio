@@ -5,7 +5,7 @@ import {acquireResourceLeaseNamespaceGuardV1,requireResourceLeaseNamespaceOpenV1
 import {repositoryCacheControlDirectoryV1,repositoryPartitionBaseDirectoryV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {NATIVE_DIRECTORY_SHARED_READ_POLICY_V1,nativeDirectorySharedReadResourceV1,withNativeDirectorySharedReadV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
-import {planOnlyInvocationV1} from "../../🧭️selection/📥️options/🟦️.ts";
+import {planOnlyInvocationV1} from "../../🧭️selection/🟦️.ts";
 
 /** 🧾️ The commands whose success means every task of their plan ran: their tasks are recorded with the key the plan computed. */
 export const TASK_RECORDING_COMMANDS_V1:readonly string[]=Object.freeze(["run","run-many","affected"]);

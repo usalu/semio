@@ -4,6 +4,7 @@ import {fileURLToPath} from "node:url";
 import {dirname,join,relative,resolve,sep} from "node:path";
 import {guardPlanVerdictV1} from "./🏁️verdict/🟦️.ts";
 import {requestPerTargetPlansV1} from "./🎯️per-target/🟦️.ts";
+import {progressOutputV1} from "./🪵️progress/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {buildInvocationGraphSelectionV1} from "../../🕸️graph/🚪️admission/🟦️.ts";
@@ -166,10 +167,11 @@ async function requestInvocationPlanInnerV1(options:Readonly<{root:string;reques
   const {startupHostImplementationV1}=await import("../🔄️reload/📡️successor/🟦️.ts");
   return startupHostImplementationV1({current:implementation,verified:followImplementation,liveIdentity:()=>hostImplementationV1(root,environment)});
  };
+ const progressOutput=progressOutputV1(write);
  const askWith=(starting:NodeJS.ProcessEnv,ignorePids:readonly number[]=[],observe:(frame:{observed?:boolean})=>void=()=>undefined)=>{
   const originalSpawn=spawn({command:[process.execPath,script,"repo","service","host","run"],environment:starting,cwd:root});
   const spawnService=successorSpawnV1({original:implementation,sealed:SEALED_DIGEST_V1.test(environment.SEMIO_SEALED_DOOR_DIGEST??""),spawn:originalSpawn,starting:resident.startingServiceV1,graceMilliseconds:resident.HOST_POLICY_V1.startTimeoutMilliseconds});
-  return requestPerTargetPlansV1<any,{message?:Record<string,string>;observed?:boolean;phase?:string}>({targets:request.targets,...signal?{signal}:{},notice:write,onProgress:frame=>{const text=frame.message?.[language]??frame.message?.en;if(text)write(text);},ask:own=>ask({root,implementation,identify:identifyImplementation,equivalent:(running:string)=>import("../🔄️reload/🔖️equivalent/🟦️.ts").then(module=>module.sealedServicesEquivalentV1(root,undefined,implementation,running)),settled:async()=>{const next=await followImplementation();return next!==implementation?next:settledHostImplementationV1(root,environment,hostImplementationV1(root,environment));},targets:own.targets,...own.batch?{batch:own.batch}:{},agent,priority:planPriorityV1(environment),language,signal:own.signal,environment,arguments:request.arguments,tool:request.tool,...request.graphPolicy?{graphPolicy:request.graphPolicy}:{},spawnService,...ignorePids.length>0?{ignorePids}:{},onProgress:(frame:{message?:Record<string,string>;observed?:boolean;phase?:string})=>{observe(frame);own.onProgress(frame);}})});
+  return requestPerTargetPlansV1<any,{message?:Record<string,string>;observed?:boolean;phase?:string}>({targets:request.targets,...signal?{signal}:{},notice:write,onProgress:frame=>{const text=frame.message?.[language]??frame.message?.en;if(text)progressOutput(frame.phase,text,frame.observed);},ask:own=>ask({root,implementation,identify:identifyImplementation,equivalent:(running:string)=>import("../🔄️reload/🔖️equivalent/🟦️.ts").then(module=>module.sealedServicesEquivalentV1(root,undefined,implementation,running)),settled:async()=>{const next=await followImplementation();return next!==implementation?next:settledHostImplementationV1(root,environment,hostImplementationV1(root,environment));},targets:own.targets,...own.batch?{batch:own.batch}:{},agent,priority:planPriorityV1(environment),language,signal:own.signal,environment,arguments:request.arguments,tool:request.tool,...request.graphPolicy?{graphPolicy:request.graphPolicy}:{},spawnService,...ignorePids.length>0?{ignorePids}:{},onProgress:(frame:{message?:Record<string,string>;observed?:boolean;phase?:string})=>{observe(frame);own.onProgress(frame);}})});
  };
  const handovers=(await import("../../🕸️graph/🕰️generations/🔐️custody/🟨️.mjs")).CUSTODY_POLICY_V1.maximumStalledHandovers;
  const askHanded=async(stalled:number):Promise<any>=>{

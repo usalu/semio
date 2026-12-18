@@ -1,6 +1,5 @@
 import {randomBytes} from "node:crypto";
 import {nativeStorageSiblingDirectoryV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/🟦️.ts";
-import {nativeStorageFundedChildChargeV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🟦️.ts";
 import {readNativeStorageReservationPolicyV1,type NativeStorageReservationV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import type {NativeImageStorageV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import {acquireQueuedResourceLease,captureResourceLeaseWriterProofV1,type ResourceLeaseControl} from "../../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts";
@@ -31,11 +30,10 @@ export async function withFundedDarwinCompilerChildSetupV1<T>(input:ChildSetupV1
  const lease=await acquireQueuedResourceLease({directory:leaseDirectory,resource,mode:"exclusive",owner:randomBytes(16).toString("hex"),control,signal:control.signal});
  try{
   const rustWriter=captureResourceLeaseWriterProofV1(lease,leaseDirectory,resource,control);
-  const bytes=nativeStorageFundedChildChargeV1({version:1,maximumPhysicalBytes,metadataBytes:receipt.metadataBytes});
   const policy=readNativeStorageReservationPolicyV1(parent.storage,parent.control);
   let staged:Awaited<ReturnType<typeof stageFundedDarwinRustCompilerSubstrateBirthV1>>|undefined;
   const opening={directory,leaseDirectory,filesystemBytes,maximumPhysicalBytes,control};
-  return await withRepositoryCacheStoreFundedChildStorageV1(parent,opening,{owner:receipt.owner,bytes,policySha256:receipt.policySha256,policy,invocation},async (mounted,reservation,actual)=>{
+  return await withRepositoryCacheStoreFundedChildStorageV1(parent,opening,{owner:receipt.owner,metadataBytes:receipt.metadataBytes,policySha256:receipt.policySha256,policy,invocation},async (mounted,reservation,actual)=>{
    await bindDarwinHostCommitmentV1(commitment,mounted,{...opening,control:actual});
    return body(mounted,reservation,actual);
   },{

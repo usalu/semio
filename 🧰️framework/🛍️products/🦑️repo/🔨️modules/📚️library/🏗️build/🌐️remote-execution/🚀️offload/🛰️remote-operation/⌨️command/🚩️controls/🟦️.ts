@@ -2,10 +2,7 @@ import controls from "./🔣️.json" with {type:"json"};
 
 type ControlNameV1="target"|"platform"|"capability"|"headroom"|"memory"|"seconds"|"language";
 type ControlV1=Readonly<{control:ControlNameV1;value:string|undefined}>;
-const controlNames=Object.freeze({
- "--on":"target","--platform":"platform","--capability":"capability",
- "--headroom":"headroom","--memory":"memory","--seconds":"seconds","--language":"language",
-} as const satisfies Record<string,ControlNameV1>);
+const controlNames=Object.freeze(Object.fromEntries(Object.entries(controls.options).map(([control,flag])=>[flag,control])) as Record<string,ControlNameV1>);
 
 /** 🤖️ The automatic worker selection token declared by the fleet command schema. */
 export const automaticRemoteTargetV1=controls.automaticTarget;
@@ -21,7 +18,7 @@ function splitControls(args:readonly string[]):Readonly<{options:readonly Contro
   const word=args[index]!;
   if(word==="--")return {options,operands,literal:args.slice(index+1)};
   const equal=word.indexOf("="),name=equal<0?word:word.slice(0,equal);
-  if(!Object.hasOwn(controlNames,name)||!controls.options.includes(name)){operands.push(word);continue;}
+  if(!Object.hasOwn(controlNames,name)){operands.push(word);continue;}
   const value=equal<0?args[++index]:word.slice(equal+1);
   options.push({control:controlNames[name as keyof typeof controlNames],value});
  }

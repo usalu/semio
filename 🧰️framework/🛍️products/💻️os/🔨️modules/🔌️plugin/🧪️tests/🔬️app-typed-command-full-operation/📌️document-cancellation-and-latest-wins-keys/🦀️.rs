@@ -25,7 +25,7 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
                 let operation = semio_framework_job::Operation::new(if ack_phase == 2 { semio_framework_job::OperationId(41) } else { semio_framework_job::allocate_operation_id() }, semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().unwrap())), semio_framework_job::Generation(generation), 1);
                 let lease = fixture_cancellation_lease(&mut app, &ToolOperationKey { app_instance_id: 7, document: ArtifactDocumentAuthority(7), operation_id: operation.operation, base_revision: operation.base_revision, generation: operation.generation }, cx);
                 let mut mounted = MountedTypedCommandFullOperation::<A> { reserved_construction: Default::default(),
-                    source_identity: semio_framework_job::OriginalSourceBinding::borrow(cx),
+                    mounted_origin:None,source_identity: semio_framework_job::OriginalSourceBinding::borrow(cx),
                     original_emission_caller: None,
                     original_emission_decoder: None,
                     original_emission_body: None,

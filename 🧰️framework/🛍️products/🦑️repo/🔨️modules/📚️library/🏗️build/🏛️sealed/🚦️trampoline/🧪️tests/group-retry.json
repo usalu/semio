@@ -1,0 +1,16 @@
+[
+ {"name": "an incoherent start nobody serves chases once", "attempt": 0, "accepted": true, "driftedServed": false, "coherent": false, "served": false, "current": false, "elapsedMs": 0, "lastMs": 0, "allowed": true},
+ {"name": "an incoherent start that a stored coherent group serves runs it and does not chase", "attempt": 0, "accepted": true, "driftedServed": false, "coherent": false, "served": true, "current": false, "elapsedMs": 0, "lastMs": 0, "allowed": false},
+ {"name": "a command that needs the current tree chases although a group serves", "attempt": 0, "accepted": true, "driftedServed": false, "coherent": false, "served": true, "current": true, "elapsedMs": 0, "lastMs": 0, "allowed": true},
+ {"name": "a coherent group needs no round", "attempt": 0, "accepted": true, "driftedServed": false, "coherent": true, "served": false, "current": false, "elapsedMs": 0, "lastMs": 0, "allowed": false},
+ {"name": "a refused promotion ends the chase", "attempt": 0, "accepted": false, "driftedServed": false, "coherent": false, "served": false, "current": false, "elapsedMs": 0, "lastMs": 0, "allowed": false},
+ {"name": "a promotion in flight is still flying", "attempt": 1, "accepted": true, "driftedServed": true, "coherent": false, "served": false, "current": false, "elapsedMs": 0, "lastMs": 0, "allowed": false},
+ {"name": "the fourth round is the last", "attempt": 3, "accepted": true, "driftedServed": false, "coherent": false, "served": false, "current": false, "elapsedMs": 0, "lastMs": 0, "allowed": true},
+ {"name": "a fifth round never starts", "attempt": 4, "accepted": true, "driftedServed": false, "coherent": false, "served": false, "current": false, "elapsedMs": 0, "lastMs": 0, "allowed": false},
+ {"name": "an ordinary command is out of time at its bound", "attempt": 0, "accepted": true, "driftedServed": false, "coherent": false, "served": false, "current": false, "elapsedMs": "follower", "lastMs": 0, "allowed": false},
+ {"name": "a round that would end after the bound of an ordinary command is not started", "attempt": 1, "accepted": true, "driftedServed": false, "coherent": false, "served": false, "current": false, "elapsedMs": 2000, "lastMs": "follower", "allowed": false},
+ {"name": "a round that fits inside the bound of an ordinary command starts", "attempt": 1, "accepted": true, "driftedServed": false, "coherent": false, "served": false, "current": false, "elapsedMs": 1000, "lastMs": 1000, "allowed": true},
+ {"name": "a current command has the longer bound", "attempt": 0, "accepted": true, "driftedServed": false, "coherent": false, "served": false, "current": true, "elapsedMs": "follower", "lastMs": 0, "allowed": true},
+ {"name": "a current command is out of time at its own bound", "attempt": 0, "accepted": true, "driftedServed": false, "coherent": false, "served": false, "current": true, "elapsedMs": "current", "lastMs": 0, "allowed": false},
+ {"name": "a current round expected to end after the bound is not started", "attempt": 1, "accepted": true, "driftedServed": false, "coherent": false, "served": false, "current": true, "elapsedMs": "threeQuarters", "lastMs": "threeQuarters", "allowed": false}
+]

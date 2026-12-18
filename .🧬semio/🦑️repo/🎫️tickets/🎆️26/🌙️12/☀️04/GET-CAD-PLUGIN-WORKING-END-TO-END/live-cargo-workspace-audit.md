@@ -1,0 +1,7 @@
+# Live Cargo workspace audit
+
+At inspection the live root `Cargo.toml` listed 968 explicit workspace members and `🧰️framework/Cargo.toml` listed 569. Neither lists the retired `🌱️value/🛬️decode/♻️retirement` member; its package manifest is absent. All listed member manifests existed, and there were no wildcard members in either workspace. A bounded textual scan of 1,539 distinct root/framework workspace and member manifests found 16,998 explicit dependency path targets with existing `Cargo.toml` files; a documentation placeholder was excluded. This does not constitute a full Cargo resolver, feature graph or a proof of generated or unscanned dependencies.
+
+The current source `📸️snapshot/🧱️module-cut/🟦️.ts:61–71,99` checks the two authored workspace manifests from the actual captured `snapshotRoot` for missing concrete, non-excluded members, then triggers bounded recapture. Its caller `📸️snapshot/🟦️.ts:677–680` runs it for newly acquired, not retained, receipts. The captured lane may differ from the live tree; the clean live manifest does not modify immutable cut 7381960. A newly captured guarded source view is needed, and this member guard does not validate dependency path targets. This audit does not establish that the current guard has been deployed to the selected sealed implementation.
+
+Only bounded local source and filesystem reads were used; no managed task, source edit or process control was performed.

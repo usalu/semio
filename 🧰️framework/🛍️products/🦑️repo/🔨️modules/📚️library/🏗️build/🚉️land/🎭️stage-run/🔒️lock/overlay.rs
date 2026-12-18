@@ -1,7 +1,7 @@
 //! 🪞 Materializes a bounded checkout at the shared stage overlay name.
 
 use super::source::Observation;
-use super::physical_lock::PhysicalLock;
+use super::physical_lock::{PhysicalLock, PhysicalLockMode};
 use semio_framework_filesystem_workspace::Workspace;
 use semio_framework_hash::sha256_hex;
 use serde::Deserialize;
@@ -118,7 +118,7 @@ pub fn create(
     fs::create_dir_all(parent).ok()?;
     if canonical(parent)? != parent { return None; }
     let lock = PhysicalLock::open(&PathBuf::from(format!("{}{}", path.to_str()?, POLICY.writer_lock_suffix))).ok()?;
-    if !lock.try_take().ok()? { return None; }
+    if !lock.try_take(PhysicalLockMode::Exclusive).ok()? { return None; }
     let root = Workspace::new(parent).ok()?;
     let relative = |name| if directory.is_empty() { name } else { format!("{directory}/{name}") };
     let mut entries = Vec::with_capacity(files.files.len() + 1);

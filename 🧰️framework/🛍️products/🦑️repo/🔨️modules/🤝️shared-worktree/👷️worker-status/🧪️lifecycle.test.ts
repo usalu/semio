@@ -7,10 +7,10 @@ import {readTopologyV1} from "../🗺️topology/🟦️.ts";
 import {drainWorkerStatusV1, installWorkerStatusV1, renderWorkerStatusAgentV1, rollbackWorkerStatusV1, startWorkerStatusV1, stopWorkerStatusV1, workerStatusStateV1, type WorkerStatusPortsV1} from "./🍎️macos/🟦️.ts";
 import {workerStatusImplementationV1} from "./🟨️status.mjs";
 
-type Fake = {ports: WorkerStatusPortsV1; calls: string[]; launchd: {loaded: boolean; running: boolean}; options: {buildFails?: boolean; selfTestFails?: boolean; neverAnswers?: boolean}; dispose: () => void};
+type Fake = {ports: WorkerStatusPortsV1; calls: string[]; launchd: {loaded: boolean; running: boolean; startedAtMs: number}; options: {buildFails?: boolean; selfTestFails?: boolean; neverAnswers?: boolean; staleAnswers?: boolean}; dispose: () => void};
 
 const fake = (options: Fake["options"] = {}): Fake => {
-  const root = mkdtempSync(join(tmpdir(), "worker-status-lifecycle-")), calls: string[] = [], launchd = {loaded: false, running: false};
+  const root = mkdtempSync(join(tmpdir(), "worker-status-lifecycle-")), calls: string[] = [], launchd = {loaded: false, running: false, startedAtMs: 0};
   const run: WorkerStatusPortsV1["run"] = (command, args) => {
     calls.push(`${command} ${args[0] ?? ""}`);
     if (command === "xcrun") {
@@ -25,15 +25,15 @@ const fake = (options: Fake["options"] = {}): Fake => {
     if (command === "ditto") {const out = spawnSync("cp", ["-R", args[0]!, args[1]!], {encoding: "utf8"}); return {status: out.status ?? 1, stdout: "", stderr: out.stderr};}
     if (command === "launchctl") {
       if (args[0] === "print") return launchd.loaded ? {status: 0, stdout: launchd.running ? "\tstate = running\n\tpid = 4242\n" : "\tstate = not running\n", stderr: ""} : {status: 113, stdout: "", stderr: "Could not find service"};
-      if (args[0] === "bootstrap") {launchd.loaded = true; launchd.running = true; return {status: 0, stdout: "", stderr: ""};}
-      if (args[0] === "kickstart") {launchd.running = launchd.loaded; return {status: launchd.loaded ? 0 : 113, stdout: "", stderr: ""};}
+      if (args[0] === "bootstrap") {launchd.loaded = true; launchd.running = true; launchd.startedAtMs = Date.now(); return {status: 0, stdout: "", stderr: ""};}
+      if (args[0] === "kickstart") {if (!launchd.running && launchd.loaded) launchd.startedAtMs = Date.now(); launchd.running = launchd.loaded; return {status: launchd.loaded ? 0 : 113, stdout: "", stderr: ""};}
       if (args[0] === "bootout") {launchd.loaded = false; launchd.running = false; return {status: 0, stdout: "", stderr: ""};}
     }
     const out = spawnSync(command, [...args], {encoding: "utf8"});
     return {status: out.status ?? 1, stdout: out.stdout ?? "", stderr: out.stderr ?? ""};
   };
   const ports: WorkerStatusPortsV1 = {uid: 501, user: "worker", home: join(root, "home"), directory: join(root, "home", "status"), run,
-    identity: async () => launchd.running && !options.neverAnswers ? {pid: 4242, implementation: workerStatusImplementationV1(), client: {state: "running", pid: 4343, restarts: 0}, draining: false} : undefined,
+    identity: async () => launchd.running && !options.neverAnswers ? {pid: 4242, startedAtMs: options.staleAnswers ? 0 : launchd.startedAtMs, implementation: workerStatusImplementationV1(), client: {state: "running", pid: 4343, restarts: 0}, draining: false} : undefined,
     drain: async () => {if (!launchd.running) return false; launchd.running = false; return true;},
     sleep: async () => {}};
   return {ports, calls, launchd, options, dispose: () => rmSync(root, {recursive: true, force: true})};
@@ -99,6 +99,16 @@ test("a service that does not answer after install is replaced by the previous o
     expect(existsSync(target(fresh.ports))).toBe(false);
     expect(fresh.launchd.loaded).toBe(false);
   } finally {fresh.dispose();}
+});
+
+test("an instance that answered before the boot is not taken for the new service, whatever implementation it reports", async () => {
+  const machine = fake();
+  try {
+    expect((await installWorkerStatusV1(machine.ports, plist("en"), "en")).action).toBe("installed");
+    machine.options.staleAnswers = true;
+    expect((await installWorkerStatusV1(machine.ports, plist("de"), "de")).action).toBe("restored");
+    expect(readFileSync(target(machine.ports), "utf8")).toBe(plist("en"));
+  } finally {machine.dispose();}
 });
 
 test("a client that fails to build or to prove itself changes nothing, and rollback without a previous pair is refused", async () => {

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState, type ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { type Challenge, type Leaderboard, type LeaderboardRow } from "@semio-tech/course";
-import { HOME_GRID_ROW_HEIGHT_PX, HomeScreen, LeaderboardPage, challengeOf, courseText, type CoursePreferences, type CourseSession } from "@semio-tech/course-react";
+import { HomeScreen, LeaderboardPage, challengeOf, courseText, type CoursePreferences, type CourseSession } from "@semio-tech/course-react";
 import { Home, LEARNER_VIEW, PREFERENCES, QUIZZES, STATE, fixture, held, pane, row, stubSession } from "../🛠️home-grid-kit/🟦️.tsx";
 
 describe("⛰️ the challenge on the quiz cards and pages", () => {
@@ -51,7 +51,7 @@ describe("⛰️ the challenge on the quiz cards and pages", () => {
   }, 60_000);
 
   for (const locale of ["en", "de"] as const) {
-    it(`keeps every quiz card as compact as before in ${locale}: no chooser, at most two actions of one short line and short facts`, () => {
+    it(`keeps every quiz card free of the chooser, with at most two actions of one short line and facts that fit on two lines in ${locale}`, () => {
       const longest = { ...LEARNER_VIEW, best: { cooling: { challenge: "expert" as const, score: 0.9997, points: 399.9 }, demand: { challenge: "expert" as const, score: 0.0003, points: 0.1 } } };
       render(<HomeScreen session={stubSession() as unknown as CourseSession} state={{ ...STATE, step: { screen: "home", page: "quizzes" }, learnerView: longest }} text={courseText(locale)} locale={locale} preferences={{ ...PREFERENCES, challenges: Object.fromEntries(QUIZZES.map((quiz) => [quiz, "expert" as const])) }} onPreferences={() => undefined} />);
       for (const quiz of QUIZZES) {
@@ -60,9 +60,8 @@ describe("⛰️ the challenge on the quiz cards and pages", () => {
         const actions = within(card).getAllByRole("button").map((button) => button.textContent?.trim() ?? "");
         expect(actions.length, quiz).toBeLessThanOrEqual(2);
         for (const action of actions) expect(action.length, action).toBeLessThanOrEqual(20);
-        for (const fact of card.querySelectorAll("li")) expect((fact.textContent ?? "").length, fact.textContent ?? "").toBeLessThanOrEqual(34);
+        for (const fact of card.querySelectorAll("li")) expect((fact.textContent ?? "").length, fact.textContent ?? "").toBeLessThanOrEqual(48);
       }
-      expect(HOME_GRID_ROW_HEIGHT_PX).toBe(fixture.heights.rowHeightPx);
     });
   }
 

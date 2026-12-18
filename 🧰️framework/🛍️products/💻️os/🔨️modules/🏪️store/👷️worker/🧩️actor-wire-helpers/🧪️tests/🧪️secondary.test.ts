@@ -1,0 +1,66 @@
+import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import {createBrowserActorAppCommandRequestV1} from "../../../../../../../🔨️modules/🌐️browser-bundle/🎯️action-handoff/🎛️command/🟦️.ts";
+import {browserActorAppCommandV1} from "../🟦️.ts";
+import {ReservationSession} from "../../🧷️actor-reservation/🗃️state/🟦️.ts";
+import {ReservationActionDispatch} from "../../🧷️actor-reservation/🎯️action-dispatch/🟦️.ts";
+import {BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION} from "@semio-tech/framework/browser-bundle/action-handoff";
+import {projectBrowserActorWindowRosterV1,retainBrowserActorWindowRosterV1} from "../../🪟️visible-surfaces/🪪️roster/🟦️.ts";
+import fixture from "./🔣️secondary.json";
+
+test("secondary commands require the exact live paint and never reuse a retired window id",()=>{
+ const {pluginId,appId,modeId,windowKindId,windowInstanceId,actionId,...owner}=fixture;
+ const address={pluginId,appId,modeId,windowKindId,windowInstanceId,actionId};
+ const view={locale:"en",terminology:"native",windowId:windowInstanceId,activeWindowKindId:windowKindId,windowInstances:[{id:windowKindId,windowKindId},{id:windowInstanceId,windowKindId}]};
+ const artifact={browserActorViewState:view};
+ const lease={fields:()=>({scope:owner.scope,surface:{windowKindId,appId},package:{pluginId}}),renderSurfaces:()=>({windows:[{key:windowKindId,bodyKey:"writer"}],panels:[]}),assertBrowserActorCurrent:()=>{}};
+ const session=new ReservationSession(artifact as never,lease as never,{} as never,()=>{},()=>12n);
+ const request=createBrowserActorAppCommandRequestV1(owner as never,{address,arguments:{}} as never,view as never);
+ const command=browserActorAppCommandV1(request,lease.fields() as never,session.windowKeys);
+ expect(command.surfaceKey).toBe(windowInstanceId);expect(command.secondaryKind).toBe(windowKindId);
+ const windows=projectBrowserActorWindowRosterV1(view as never,session.windowKeys);
+ session.renderedWindowRoster=retainBrowserActorWindowRosterV1(session.generation,view as never,view as never,windows);
+ session.paintedWindowRevisions.set(windowInstanceId,owner.surfaceRevision);
+ expect(session.admitsPaintedSecondaryWindow(windowInstanceId,windowKindId,owner.surfaceRevision)).toBe(true);
+ const db=new Database(":memory:");try{const oracle=db.query("select ?1 = ?2 and ?3 = ?4 as admitted").get(windowKindId,windowKindId,owner.surfaceRevision,owner.surfaceRevision) as {admitted:number};expect(Number(session.admitsPaintedSecondaryWindow(windowInstanceId,windowKindId,owner.surfaceRevision))).toBe(oracle.admitted);}finally{db.close();}
+ expect(session.admitsPaintedSecondaryWindow(windowInstanceId,windowKindId,owner.surfaceRevision-1)).toBe(false);
+ expect(session.admitsPaintedSecondaryWindow(windowInstanceId,"foreign",owner.surfaceRevision)).toBe(false);
+ session.recordAcknowledgedWindow(windowInstanceId,owner.surfaceRevision+1);
+ expect(session.admitsPaintedSecondaryWindow(windowInstanceId,windowKindId,owner.surfaceRevision)).toBe(false);
+ expect(session.admitsPaintedSecondaryWindow(windowInstanceId,windowKindId,owner.surfaceRevision+1)).toBe(true);
+ const removed={...view,windowInstances:view.windowInstances.slice(0,1)};
+ artifact.browserActorViewState=removed;session.observeHostWindowRoster();
+ expect(session.admitsPaintedSecondaryWindow(windowInstanceId,windowKindId,owner.surfaceRevision)).toBe(false);
+ artifact.browserActorViewState=view;session.observeHostWindowRoster();
+ session.renderedWindowRoster=retainBrowserActorWindowRosterV1(session.generation,view as never,view as never,windows);
+ expect(session.admitsPaintedSecondaryWindow(windowInstanceId,windowKindId,owner.surfaceRevision)).toBe(false);
+ const fresh={...view,windowId:"main-3",windowInstances:[view.windowInstances[0]!,{id:"main-3",windowKindId}]};
+ artifact.browserActorViewState=fresh;session.observeHostWindowRoster();
+ const freshWindows=projectBrowserActorWindowRosterV1(fresh as never,session.windowKeys);
+ session.renderedWindowRoster=retainBrowserActorWindowRosterV1(session.generation,fresh as never,fresh as never,freshWindows);
+ session.paintedWindowRevisions.set("main-3",owner.surfaceRevision);
+ expect(session.admitsPaintedSecondaryWindow("main-3",windowKindId,owner.surfaceRevision)).toBe(true);
+ const wrong=createBrowserActorAppCommandRequestV1(owner as never,{address,arguments:{}} as never,{...view,windowId:"foreign"} as never);
+ expect(()=>browserActorAppCommandV1(wrong,lease.fields() as never,session.windowKeys)).toThrow();
+ const missing=createBrowserActorAppCommandRequestV1(owner as never,{address,arguments:{}} as never,{locale:"en",terminology:"native"} as never);
+ expect(()=>browserActorAppCommandV1(missing,lease.fields() as never,session.windowKeys)).toThrow();
+});
+
+test("dispatch uses the secondary paint gate before child access",async()=>{
+ const {pluginId,appId,modeId,windowKindId,windowInstanceId,actionId,...base}=fixture;
+ const owner={...base,appChannelVersion:BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION};
+ const view={locale:"en",terminology:"native",windowId:windowInstanceId,activeWindowKindId:windowKindId,windowInstances:[{id:windowKindId,windowKindId},{id:windowInstanceId,windowKindId}]};
+ const artifact={browserActorViewState:view,artifactBootstrap:null,artifactRebootstrapRequired:false,requiredTailFrontier:null};
+ const lease={fields:()=>({scope:owner.scope,surface:{surfaceId:owner.verifiedSurfaceId,windowKindId,appId},package:{pluginId}}),renderSurfaces:()=>({windows:[{key:windowKindId,bodyKey:"writer"}],panels:[]}),assertBrowserActorCurrent:()=>{}};
+ const session=new ReservationSession(artifact as never,lease as never,{} as never,()=>{},()=>12n);
+ session.documentBinding={} as never;session.documentBackboneReady=true;session.coldApplied={} as never;
+ const windows=projectBrowserActorWindowRosterV1(view as never,session.windowKeys);
+ session.renderedWindowRoster=retainBrowserActorWindowRosterV1(session.generation,view as never,view as never,windows);
+ const dispatch=new ReservationActionDispatch({session,lanes:{enqueueTurn:(f:()=>unknown)=>f()},backbone:{assertDocumentOwnerCurrent:()=>{}}} as never);
+ const request=createBrowserActorAppCommandRequestV1(owner as never,{address:{pluginId,appId,modeId,windowKindId,windowInstanceId,actionId},arguments:{}} as never,view as never);
+ expect((await dispatch.dispatchAction(request)).reason).toBe("action-owner-mismatch");
+ session.paintedWindowRevisions.set(windowInstanceId,owner.surfaceRevision);
+ expect((await dispatch.dispatchAction(request)).reason).toBe("action-child-unavailable");
+ artifact.browserActorViewState={...view,windowInstances:view.windowInstances.slice(0,1)};session.observeHostWindowRoster();
+ expect((await dispatch.dispatchAction(request)).reason).toBe("action-owner-mismatch");
+});

@@ -10,6 +10,7 @@ const custody=ticketSchema.definitions.ClaimCustodyPolicy.properties,claimTurns=
 
 /** 🧯️ Supplies the three effects that need kernel authority rather than a plain file operation. */
 export interface NativeBootEffectsV1{
+ detachImage(scope:string,key:string):Promise<"done"|"skipped">;
  retireTicket(scope:string,queue:string,name:string):Promise<"done"|"skipped">;
  retireSettledClaims(scope:string):Promise<"done"|"skipped">;
  recoverDirectorySwap(scope:string):Promise<"done"|"skipped">;
@@ -41,6 +42,7 @@ export function createNativeBootFsPortV1(input:Readonly<{clock:NativeBootClockV1
    case "publication":case "server":roots.set(target.scope,target.root);break;
    case "lease-catalog":case "swap":roots.set(target.scope,target.directory);break;
    case "record":roots.set(target.scope,dirname(target.final));break;
+   case "images":roots.set(target.scope,target.workspace);break;
    default:throw Error("Unsupported Native boot recovery target kind: "+String((target as {kind?:unknown}).kind).slice(0,32));
   }
  }
@@ -53,6 +55,7 @@ export function createNativeBootFsPortV1(input:Readonly<{clock:NativeBootClockV1
    switch(step.action){
     case"remove-file":return removeFile(root,step.target);
     case"remove-directory":return removeDirectory(root,step.target);
+    case"detach-image":return input.effects.detachImage(step.scope,step.target);
     case"retire-ticket":{const[queue,name]=step.target.split("/");if(!queue||!name||step.target.split("/").length!==2)throw Error("Queue ticket target required");return input.effects.retireTicket(step.scope,queue,name);}
     case"retire-settled-claims":return input.effects.retireSettledClaims(step.scope);
     case"recover-directory-swap":return input.effects.recoverDirectorySwap(step.scope);
@@ -63,9 +66,10 @@ export function createNativeBootFsPortV1(input:Readonly<{clock:NativeBootClockV1
 }
 
 /** 🎟️ Retires queue tickets and settled claims with the repository's own kernel proof: an exclusive claim database proves its requester gone. */
-export function createNativeBootLeaseEffectsV1(input:Readonly<{directories:ReadonlyMap<string,string>;control:ResourceLeaseControl;swap?:(scope:string)=>"done"|"skipped"}>):NativeBootEffectsV1{
+export function createNativeBootLeaseEffectsV1(input:Readonly<{directories:ReadonlyMap<string,string>;control:ResourceLeaseControl;detach?:(scope:string,key:string)=>Promise<"done"|"skipped">;swap?:(scope:string)=>"done"|"skipped"}>):NativeBootEffectsV1{
  const directoryOf=(scope:string)=>{const directory=input.directories.get(scope);if(directory===undefined)throw Error("Known lease catalog scope required");return directory;};
  return Object.freeze({
+  async detachImage(scope:string,key:string):Promise<"done"|"skipped">{if(!input.detach)throw Error("Image detach unavailable");return input.detach(scope,key);},
   async retireTicket(scope:string,queue:string,name:string):Promise<"done"|"skipped">{
    const directory=directoryOf(scope),stem=queue.slice(0,-".queue".length),claims=join(directory,custody.claimDirectory.const),resource=custody.resourcePrefix.const+stem+":"+name;
    resourceLeasePathV1(claims,resource);const ticket=join(directory,queue,name);

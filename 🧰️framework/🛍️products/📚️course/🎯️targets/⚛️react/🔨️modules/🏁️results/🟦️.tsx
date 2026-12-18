@@ -8,6 +8,11 @@
  * is too narrow for its columns is a list of records instead, and a card wide enough shows a task's tables and its
  * figures side by side.
  *
+ * The page is a header, a hero block (the score as the display numeral beside how all runs scored), the actions, the
+ * badges the run earned and one disclosure per task, the first with a wrong item open. Every item of a task is a row
+ * of a table of five columns where the room allows and a record card where it does not; right, partly right and wrong
+ * show a check, a half mark or a cross with their word and a bar at the start of the row, never a fill.
+ *
  * The summary names the challenge and the points the run earned of the most it could. Where the keys were hidden a
  * sorting or matching row shows the learner's guess, whether it lies far off or not (a word and a symbol) and by which
  * factor (logarithmic scale) or amount (linear scale) it lies from the true value, below a line that says how far a
@@ -26,7 +31,8 @@ import { useEffect, useId, useState, type ReactElement, type ReactNode } from "r
 import { reach, type Answer, type CrowdView, type Icon, type Id, type MatchingTaskResult, type Quantity, type SheetClassificationTask, type SheetMatchingTask, type SheetSortingTask, type SheetTask, type Slug, type SortingTaskResult, type TaskResult, type Text, type Challenge, type ClassificationTaskResult } from "@semio-tech/course";
 import { TASK_KIND_LABELS, localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { ceilSignificant, floorSignificant, formatFactor, formatQuantity, formatScore } from "../📏️quantity/🟦️.ts";
-import { BodyButton, CELL, CardAction, CardIcon, CardSection, GROUP, Glyph, IconLabel, Mark, ProblemNote, CourseCard, Records, RowList, TABLE, TaskGlyph, cn, type Problem } from "../🪟️chrome/🟦️.tsx";
+import { Progress, SharedBorderRow, SharedBorderRowCell, StatCell, useSharedBorderFrameRef } from "@semio-tech/ui-react/chrome";
+import { Block, BodyButton, CELL, CardIcon, FRAME, Glyph, IconLabel, Mark, PageHeader, ProblemNote, Records, Rows, TABLE, Tag, TaskGlyph, cn, type Problem } from "../🪟️chrome/🟦️.tsx";
 import { failureProblem, thrownProblem } from "../🪪️identity/🟦️.tsx";
 import { HOME_PAGES, runAwards, type CourseState } from "../🧭️session/🧮️state/🟦️.ts";
 import { type CourseSession } from "../🧭️session/🟦️.ts";
@@ -35,19 +41,25 @@ import { ScoreFigure, TaskFigures, crowdGate, crowdShown, type OthersChoice } fr
 import { challengeScored } from "../⛰️challenge/🟦️.tsx";
 import { PetTopic, petProp, usePetTopic } from "../🐾️pets/🟦️.tsx";
 
-const EDGE = "border-b border-normal px-single py-single text-left align-top";
-const HEAD = "course-nowrap border-b border-normal px-single py-single text-left align-top font-semibold";
-const NUMBER = `${EDGE} course-nowrap tabular-nums`;
-const ANSWER = `${EDGE} course-nowrap`;
+const NUMBER = "course-num";
+const ANSWER = "course-answer";
+
+export type Standing = "right" | "partial" | "wrong";
+
+/** 🚦️ How a credit stands: right at 1, partly right above 0, wrong at 0. */
+export function standingOf(credit: number): Standing {
+  return credit >= 1 ? "right" : credit > 0 ? "partial" : "wrong";
+}
 
 /** ⚖️ A verdict as its symbol (shown only) and its word: correct, partly correct or not correct. */
 function Verdict(props: { readonly credit: number; readonly text: CourseText }): ReactElement {
   const { credit, text } = props;
+  const standing = standingOf(credit);
   return (
-    <>
-      <Mark symbol={credit >= 1 ? "✓" : credit > 0 ? "◐" : "✗"} />
-      {credit >= 1 ? text("course.results.correct") : credit > 0 ? text("course.results.partial") : text("course.results.wrong")}
-    </>
+    <span data-standing={standing} className="course-verdict">
+      <Mark symbol={standing === "right" ? "✓" : standing === "partial" ? "◐" : "✗"} />
+      {text(standing === "right" ? "course.results.correct" : standing === "partial" ? "course.results.partial" : "course.results.wrong")}
+    </span>
   );
 }
 
@@ -63,7 +75,7 @@ function Guessed(props: { readonly guess: number | undefined; readonly truth: nu
         <Mark symbol={miss ? "≉" : "≈"} />
         {text(miss ? "course.results.miss" : "course.results.near")}
       </span>
-      <span className="block text-xs" data-off="">
+      <span className="block" data-off="">
         {text("course.results.offBy", { off: deviation(guess, truth, miss, quantity, locale) })}
       </span>
     </>
@@ -92,7 +104,7 @@ export function tolerance(values: readonly number[], quantity: Pick<Quantity, "u
 function ToleranceNote(props: { readonly id: string; readonly within: string | undefined; readonly text: CourseText }): ReactElement | null {
   if (props.within === undefined) return null;
   return (
-    <p id={props.id} {...CELL} className="m-0 p-double text-xs" data-tolerance="">
+    <p id={props.id} className="course-note-line" data-tolerance="">
       {props.text("course.results.tolerance", { within: props.within })}
     </p>
   );
@@ -122,11 +134,11 @@ function Explanation(props: { readonly explanation: Text | undefined; readonly l
 function ResultTable(props: { readonly name: string; readonly fold: number; readonly head: readonly string[]; readonly note?: string; readonly children: ReactNode }): ReactElement {
   return (
     <Records fold={props.fold}>
-      <table {...TABLE.table} className="course-fold w-full border-collapse text-sm" aria-labelledby={props.name} aria-describedby={props.note}>
+      <table {...TABLE.table} className="course-fold" aria-labelledby={props.name} aria-describedby={props.note}>
         <thead {...TABLE.group}>
           <tr {...TABLE.row}>
             {props.head.map((label) => (
-              <th key={label} {...TABLE.column} className={HEAD}>
+              <th key={label} {...TABLE.column}>
                 {label}
               </th>
             ))}
@@ -143,8 +155,8 @@ function ClassificationResult(props: { readonly name: string; readonly task: She
   return (
     <ResultTable name={props.name} fold={56} head={[text("course.results.item"), text("course.results.yourAnswer"), text("course.results.solution"), text("course.results.credit"), text("course.results.explanation")]}>
       {result.items.map((item) => (
-        <tr key={item.item} {...TABLE.row} data-result-item={item.item} data-icon-host="">
-          <th {...TABLE.name} data-cell="name" className={cn(EDGE, "font-semibold")}>
+        <tr key={item.item} {...TABLE.row} data-result-item={item.item} data-verdict={standingOf(item.credit)} data-icon-host="">
+          <th {...TABLE.name} data-cell="name">
             <Labelled items={task.items} id={item.item} locale={locale} />
           </th>
           <td {...TABLE.cell} data-label={text("course.results.yourAnswer")} className={ANSWER}>
@@ -156,7 +168,7 @@ function ClassificationResult(props: { readonly name: string; readonly task: She
           <td {...TABLE.cell} data-cell="lead" className={ANSWER}>
             <Verdict credit={item.credit} text={text} /> ({formatScore(item.credit, locale)})
           </td>
-          <td {...TABLE.cell} data-cell="note" className={EDGE}>
+          <td {...TABLE.cell} data-cell="note">
             <Explanation explanation={item.explanation} locale={locale} />
           </td>
         </tr>
@@ -172,16 +184,17 @@ function SortingResult(props: { readonly name: string; readonly task: SheetSorti
   const guessed = result.items.some((item) => item.miss !== undefined);
   const unanswered = guessed && result.items.every((item) => item.guess === undefined);
   const within = guessed ? tolerance(result.items.map((item) => item.value), task.quantity, locale) : undefined;
+  const order = `${props.name}-order`;
   return (
     <>
       <ToleranceNote id={`${props.name}-tolerance`} within={within} text={text} />
       <ResultTable name={props.name} note={within === undefined ? undefined : `${props.name}-tolerance`} fold={58} head={[text("course.results.position"), text("course.results.item"), ...(guessed ? [text("course.results.yourGuess")] : []), text("course.results.value"), text("course.results.rank"), text("course.results.explanation")]}>
         {result.items.map((item) => (
-          <tr key={item.item} {...TABLE.row} data-result-item={item.item} data-icon-host="">
+          <tr key={item.item} {...TABLE.row} data-result-item={item.item} data-verdict={unanswered ? undefined : item.rank === item.position ? "right" : "wrong"} data-icon-host="">
             <td {...TABLE.cell} data-label={text("course.results.position")} className={unanswered ? ANSWER : NUMBER}>
               {unanswered ? text("course.results.unanswered") : item.position + 1}
             </td>
-            <th {...TABLE.name} data-cell="name" className={cn(EDGE, "font-semibold")}>
+            <th {...TABLE.name} data-cell="name">
               <Labelled items={task.items} id={item.item} locale={locale} />
             </th>
             {guessed ? (
@@ -201,22 +214,22 @@ function SortingResult(props: { readonly name: string; readonly task: SheetSorti
                 </>
               )}
             </td>
-            <td {...TABLE.cell} data-cell="note" className={EDGE}>
+            <td {...TABLE.cell} data-cell="note">
               <Explanation explanation={item.explanation} locale={locale} />
             </td>
           </tr>
         ))}
       </ResultTable>
-      <h3 {...CELL} className="m-0 p-double text-sm font-semibold">{text("course.results.trueOrder")}</h3>
-      <RowList as="ol" className="text-sm">
+      <h4 id={order} className="course-result-sub">{text("course.results.trueOrder")}</h4>
+      <Rows as="ol" aria-labelledby={order}>
         {[...result.items]
           .sort((left, right) => left.rank - right.rank)
           .map((item) => (
-            <li key={item.item} data-icon-host="" {...CELL} className="p-double" data-pet-prop={petProp(topic, item.item)}>
-              <Labelled items={task.items} id={item.item} locale={locale} /> — {value(item.value)}
+            <li key={item.item} data-icon-host="" className="course-row" data-pet-prop={petProp(topic, item.item)}>
+              <Labelled items={task.items} id={item.item} locale={locale} /> — <span className={NUMBER}>{value(item.value)}</span>
             </li>
           ))}
-      </RowList>
+      </Rows>
     </>
   );
 }
@@ -234,15 +247,15 @@ function MatchingResult(props: { readonly name: string; readonly task: SheetMatc
         const within = guessed && sheet !== undefined ? tolerance(dimension.items.map((item) => item.correct), sheet.quantity, locale) : undefined;
         const note = `${props.name}-${dimension.dimension}-tolerance`;
         return (
-          <section key={dimension.dimension} {...GROUP} {...CELL} className="flex flex-col">
-            <h3 data-icon-host="" id={`${props.name}-${dimension.dimension}`} {...CELL} className="m-0 p-double text-sm font-semibold">
+          <section key={dimension.dimension} className="course-result-part">
+            <h4 data-icon-host="" id={`${props.name}-${dimension.dimension}`} className="course-result-sub">
               <IconLabel icon={sheet?.icon}>{text("course.results.dimension", { quantity, score: formatScore(dimension.score, locale) })}</IconLabel>
-            </h3>
+            </h4>
             <ToleranceNote id={note} within={within} text={text} />
             <ResultTable name={`${props.name}-${dimension.dimension}`} note={within === undefined ? undefined : note} fold={52} head={[text("course.results.item"), answered, text("course.results.solution"), text("course.results.explanation")]}>
               {dimension.items.map((item) => (
-                <tr key={item.item} {...TABLE.row} data-result-item={item.item} data-result-dimension={dimension.dimension} data-icon-host="">
-                  <th {...TABLE.name} data-cell="name" className={cn(EDGE, "font-semibold")}>
+                <tr key={item.item} {...TABLE.row} data-result-item={item.item} data-result-dimension={dimension.dimension} data-verdict={item.assigned === undefined ? undefined : guessed ? (item.miss === true ? "wrong" : "right") : item.assigned === item.correct ? "right" : "wrong"} data-icon-host="">
+                  <th {...TABLE.name} data-cell="name">
                     <Labelled items={task.items} id={item.item} locale={locale} />
                   </th>
                   <td {...TABLE.cell} data-label={answered} className={NUMBER}>
@@ -259,7 +272,7 @@ function MatchingResult(props: { readonly name: string; readonly task: SheetMatc
                   <td {...TABLE.cell} data-label={text("course.results.solution")} className={NUMBER}>
                     {value(item.correct)}
                   </td>
-                  <td {...TABLE.cell} data-cell="note" className={EDGE}>
+                  <td {...TABLE.cell} data-cell="note">
                     <Explanation explanation={item.explanation} locale={locale} />
                   </td>
                 </tr>
@@ -287,12 +300,23 @@ export function TaskResultView(props: { readonly name: string; readonly title: s
   const { task, result, answer, crowd, text, locale } = props;
   if (task.kind !== result.kind) return null;
   return (
-    <div {...GROUP} {...CELL} className="course-result" data-crowd={crowd === undefined ? undefined : ""}>
-      <div {...GROUP} {...CELL} className="flex min-w-0 flex-col">
+    <div className="course-result" data-crowd={crowd === undefined ? undefined : ""}>
+      <div className="course-result-tables">
         <ResultTables name={props.name} task={task} result={result} text={text} locale={locale} />
       </div>
       {crowd === undefined ? null : <TaskFigures task={task} title={props.title} crowd={crowd ?? undefined} answer={answer} result={result} text={text} locale={locale} />}
     </div>
+  );
+}
+
+/** 🗂️ A task of the results as a native disclosure that is one frame of the compositor: its summary and content are cells divided by one hairline. */
+function Disclosure(props: { readonly open: boolean; readonly className?: string; readonly children: ReactNode; readonly "data-card": string; readonly "data-presence-anchor": string; readonly "data-flush": string }): ReactElement {
+  const { children, open, ...rest } = props;
+  const ref = useSharedBorderFrameRef<HTMLDetailsElement>();
+  return (
+    <details {...rest} ref={ref} open={open} {...FRAME} data-shared-border-edges="top right bottom left" data-orientation="vertical">
+      {children}
+    </details>
   );
 }
 
@@ -315,8 +339,9 @@ function RetryAction(props: {
 }): ReactElement {
   const { session, state, quiz, challenge, pending, setPending, setProblem, text } = props;
   return (
-    <CardAction
-      icon="check"
+    <BodyButton
+      
+      icon="rotate-ccw"
       primary
       disabled={pending !== undefined}
       onClick={() => {
@@ -338,13 +363,13 @@ function RetryAction(props: {
       }}
     >
       {text("course.results.again")}
-    </CardAction>
+    </BodyButton>
   );
 }
 
 /** 🏆️ The results screen of `run` for a learner who chose when the `others` show (once submitted, unless said
  * otherwise). Every task's results lie in the pets' topic of the task (`<quiz>/<task>`): the true order of a sorting
- * marks its items for the pets of their topic, a table row never. Under 100 % the primary action is Try again, which starts this quiz at this run's challenge; a perfect score has no such action. */
+ * marks its items for the pets of their topic, a table row never. Under 100 % the primary action is Try again, which starts this quiz at this run's challenge; a perfect score has no such action and the way back to the quizzes is the primary one. */
 export function ResultsScreen(props: { readonly session: CourseSession; readonly state: CourseState; readonly run: Id; readonly text: CourseText; readonly locale: CourseLocale; readonly others?: OthersChoice }): ReactElement | null {
   const { session, state, run, text, locale } = props;
   const scope = useId();
@@ -355,102 +380,89 @@ export function ResultsScreen(props: { readonly session: CourseSession; readonly
   const view = state.runs[run];
   const result = view?.status === "submitted" ? view.result : undefined;
   if (view === undefined) return null;
-  const emoji = state.course?.quizzes.find((quiz) => quiz.id === view.quiz)?.emoji;
-  const icon = emoji === undefined ? <CardIcon icon="award" /> : <Glyph emoji={emoji} className="text-sm" />;
   const quiz = localized(view.sheet.title, locale);
   const title = text("course.results.title", { quiz });
   const home = (
-    <CardAction icon="home" primary onClick={() => session.open({ screen: "home" })}>
+    <BodyButton icon="home" primary={result !== undefined && !offersDirectRetry(result.score)} onClick={() => session.open({ screen: "home" })}>
       {text("course.results.home")}
-    </CardAction>
+    </BodyButton>
   );
   if (result === undefined) {
     return (
-      <CourseCard id={`${scope}-title`} card="results" anchor={PRESENCE_ANCHORS.results} headingLevel={1} focusableHeading icon={icon} title={title} footerRight={home}>
-        <p role="status" className="m-0 text-sm">
+      <div className="course-container course-stack course-results" data-card="results" data-presence-anchor={PRESENCE_ANCHORS.results}>
+        <PageHeader icon="bar-chart-3" headingLevel={1} focusable title={title} />
+        <p role="status" className="course-block-caption">
           {text("course.results.missing")}
         </p>
-      </CourseCard>
+        <SharedBorderRow framed wrap orientation="horizontal" className="course-results-actions">{home}</SharedBorderRow>
+      </div>
     );
   }
   const badges = runAwards(state, run).flatMap((id) => state.course?.badges.filter((badge) => badge.id === id) ?? []);
   const shown = crowdShown(crowdGate(props.others ?? "submitted", "results", { asked: false, submitted: true, hidden: false }));
   const crowd = state.crowds[view.quiz];
+  const retry = offersDirectRetry(result.score);
+  const firstMissed = result.tasks.findIndex((entry) => entry.score < 1);
   return (
-    <div className="course-results flex flex-col">
-      <CourseCard
-        flush
-        id={`${scope}-title`}
-        card="results"
-        anchor={PRESENCE_ANCHORS.results}
-        headingLevel={1}
-        focusableHeading
-        icon={icon}
-        title={title}
-        footerLeft={
-          <>
-            <CardAction icon="award" onClick={() => session.open({ screen: "home", page: HOME_PAGES.leaderboard })}>{text("course.results.leaderboard")}</CardAction>
-            {offersDirectRetry(result.score) ? home : null}
-          </>
-        }
-        footerRight={offersDirectRetry(result.score) ? <RetryAction session={session} state={state} quiz={view.quiz} challenge={result.challenge} pending={pending} setPending={setPending} setProblem={setProblem} text={text} /> : home}
-      >
-        {problem === undefined ? null : <ProblemNote cell problem={problem} text={text} />}
+    <div className="course-container course-stack course-results" data-card="results" data-presence-anchor={PRESENCE_ANCHORS.results}>
+      <PageHeader icon="bar-chart-3" headingLevel={1} focusable title={title} caption={challengeScored(result.challenge, result.points, text, locale)} />
+        {problem === undefined ? null : <ProblemNote problem={problem} text={text} />}
         {pending === undefined ? null : (
-          <>
-            <CardSection className="flex-row flex-wrap items-center">
-              <div role="status" className="flex flex-wrap items-center gap-double text-sm">
-                <progress aria-label={text("course.home.starting")} className="course-progress" />
-                <span>{text("course.home.starting")}</span>
-              </div>
-            </CardSection>
-            <BodyButton icon="x" row onClick={() => pending.abort()}>{text("course.run.cancel")}</BodyButton>
-          </>
+          <SharedBorderRow framed wrap orientation="horizontal" role="status" className="course-pending">
+            <Progress label={text("course.home.starting")} valueText={text("course.home.starting")} />
+            <BodyButton icon="x" onClick={() => pending.abort()}>{text("course.run.cancel")}</BodyButton>
+          </SharedBorderRow>
         )}
-        <CardSection className="course-summary flex-row">
-          <div className="flex min-w-0 flex-col gap-double">
-            <p className="m-0 text-lg font-semibold tabular-nums">{text("course.results.score", { score: formatScore(result.score, locale) })}</p>
-            <p className="m-0 text-sm font-semibold tabular-nums">{challengeScored(result.challenge, result.points, text, locale)}</p>
-            {shown ? <ScoreFigure name={text("course.crowd.scoresFigure", { subject: quiz })} bins={crowd?.scores} own={result.score} text={text} locale={locale} /> : null}
-          </div>
-        </CardSection>
+        <SharedBorderRow as="section" framed wrap orientation="horizontal" aria-labelledby={`${scope}-score`} className="course-hero" data-block="hero">
+          <StatCell className="course-hero-score" label={<span id={`${scope}-score`}>{text("course.results.score")}</span>} value={<span className="course-display" data-score="">{formatScore(result.score, locale)}</span>} />
+          <Progress className="course-hero-progress" label={text("course.results.score")} value={Math.round(result.score * 100)} max={100} valueText={formatScore(result.score, locale)} />
+          {shown ? (
+            <SharedBorderRowCell className="course-hero-crowd">
+              <ScoreFigure name={text("course.crowd.scoresFigure", { subject: quiz })} bins={crowd?.scores} own={result.score} text={text} locale={locale} />
+            </SharedBorderRowCell>
+          ) : null}
+        </SharedBorderRow>
+        <SharedBorderRow framed wrap orientation="horizontal" className="course-results-actions">
+          {retry ? <RetryAction session={session} state={state} quiz={view.quiz} challenge={result.challenge} pending={pending} setPending={setPending} setProblem={setProblem} text={text} /> : null}
+          {home}
+          <BodyButton icon="list-ordered" onClick={() => session.open({ screen: "home", page: HOME_PAGES.leaderboard })}>{text("course.results.leaderboard")}</BodyButton>
+        </SharedBorderRow>
         {badges.length === 0 ? null : (
-          <section aria-labelledby={`${scope}-badges`} {...CELL} className="flex min-w-0 flex-col">
-            <h2 id={`${scope}-badges`} className="m-0 p-double text-sm font-semibold">
-              {text("course.results.newBadges")}
-            </h2>
-            <RowList>
+          <Block id={`${scope}-badges`} title={text("course.results.newBadges")} icon="award" data-block="new-badges" flush>
+            <Rows>
               {badges.map((badge) => (
-                <li key={badge.id} data-earned="" {...CELL} className="flex gap-double p-double">
-                  <Glyph emoji={badge.emoji} className="text-2xl leading-none" />
-                  <div className="flex min-w-0 flex-col gap-single">
-                    <h3 className="m-0 text-sm font-semibold">{localized(badge.label, locale)}</h3>
-                    <p className="m-0 text-xs">{localized(badge.description, locale)}</p>
+                <li key={badge.id} data-earned="" className="course-row course-badge-row">
+                  <Glyph emoji={badge.emoji} className="course-badge-glyph" />
+                  <div className="course-row-text">
+                    <h3 className="course-row-title">{localized(badge.label, locale)}</h3>
+                    <p className="course-row-meta">{localized(badge.description, locale)}</p>
                   </div>
                 </li>
               ))}
-            </RowList>
-          </section>
+            </Rows>
+          </Block>
         )}
-      </CourseCard>
-      {result.tasks.map((taskResult, index) => {
-        const task = view.sheet.tasks.find((candidate) => candidate.id === taskResult.task);
-        if (task === undefined) return null;
-        return (
-          <AccessGate key={taskResult.task} course={state.course} page={view.quiz} task={taskResult.task} at={at} locale={locale} text={text}>
-          <CourseCard flush id={`${scope}-${taskResult.task}`} card="task-result" anchor={PRESENCE_ANCHORS.result(taskResult.task)} icon={<TaskGlyph task={task} />} title={`${index + 1}. ${localized(task.title, locale)}`}>
-            <CardSection>
-              <p className="m-0 text-xs text-muted-foreground">
-                {text(TASK_KIND_LABELS[task.kind])} · {text("course.results.taskScore", { score: formatScore(taskResult.score, locale) })}
-              </p>
-            </CardSection>
-            <PetTopic topic={petProp(view.quiz, taskResult.task)}>
-              <TaskResultView name={`${scope}-${taskResult.task}`} title={localized(task.title, locale)} task={task} result={taskResult} answer={view.answers[taskResult.task]} crowd={shown ? (crowd ?? null) : undefined} text={text} locale={locale} />
-            </PetTopic>
-          </CourseCard>
-          </AccessGate>
-        );
-      })}
+        {result.tasks.map((taskResult, index) => {
+          const task = view.sheet.tasks.find((candidate) => candidate.id === taskResult.task);
+          if (task === undefined) return null;
+          const name = `${scope}-${taskResult.task}`;
+          return (
+            <AccessGate key={taskResult.task} course={state.course} page={view.quiz} task={taskResult.task} at={at} locale={locale} text={text}>
+              <Disclosure open={index === firstMissed} className="course-block course-result-task" data-card="task-result" data-presence-anchor={PRESENCE_ANCHORS.result(taskResult.task)} data-flush="">
+                <summary {...CELL} className="course-result-summary" data-icon-host="">
+                  <TaskGlyph task={task} />
+                  <h2 id={name} className="course-result-title">{`${index + 1}. ${localized(task.title, locale)}`}</h2>
+                  <Tag tone={standingOf(taskResult.score) === "right" ? "success" : standingOf(taskResult.score) === "wrong" ? "danger" : "warning"}>{text("course.results.taskScore", { score: formatScore(taskResult.score, locale) })}</Tag>
+                  <span aria-hidden="true" className="course-chevron"><CardIcon icon="chevron-down" /></span>
+                </summary>
+                <p {...CELL} className="course-block-caption course-result-kind">{text(TASK_KIND_LABELS[task.kind])}</p>
+                <PetTopic topic={petProp(view.quiz, taskResult.task)}>
+                  <TaskResultView name={name} title={localized(task.title, locale)} task={task} result={taskResult} answer={view.answers[taskResult.task]} crowd={shown ? (crowd ?? null) : undefined} text={text} locale={locale} />
+                </PetTopic>
+              </Disclosure>
+            </AccessGate>
+          );
+        })}
     </div>
   );
 }

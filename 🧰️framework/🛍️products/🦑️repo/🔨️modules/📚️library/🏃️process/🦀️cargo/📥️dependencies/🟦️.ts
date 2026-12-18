@@ -1,3 +1,4 @@
+import {recheckRepositoryCompilerStoreLaneV1,type RepositoryCompilerStoreV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import {withCargoFetchWardenRecoveryV1,offlineCargoFetchFailureV1} from "./🛡️warden/🟦️.ts";
 import {AsyncLocalStorage} from "node:async_hooks";
 import{profilePhaseV1}from"../../../🏗️build/⏱️profile/🟨️.mjs";
@@ -16,8 +17,7 @@ import{readCargoProfileConsumptionV1,type CargoProfileConsumptionV1}from"../../.
 import{requireIssuedResourceControlInvocationV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{withCompilerWorkspaceSharedWriteV1}from"../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts";
 import {withRepositoryCargoConfigurationV1,admitRepositoryCargoConfigurationEnvironmentV1,repositoryCargoConfigurationArgumentsV1,repositoryCargoConfigurationStepArgumentsV1,repositoryCargoConfigurationLaneArgumentsV1,type RepositoryCargoConfigurationViewV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🟦️.ts";
-import {withRepositoryCargoRegistryReadyV1,recheckRepositoryCargoRegistryReadyV1} from "./🟢️ready/💾️storage/🟦️.ts";
-import {recheckRepositoryCompilerStoreLaneV1,type RepositoryCompilerStoreV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
+import {withRepositoryCargoRegistryReadyV1} from "./🟢️ready/💾️storage/🟦️.ts";
 import type {CargoDependencyNetworkV1,RepositoryCargoInputsV1} from "./📋️contract/🟦️.ts";
 import {admitRepositoryCompilerEnvironmentV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/🌍️environment/🟦️.ts";
 import {admitRepositoryCargoStorageArgumentsV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/📥️arguments/🟦️.ts";
@@ -99,7 +99,7 @@ async function ensureRepositoryCargoLocksV1(options:RepositoryCargoInputsV1,admi
 /** 🏪️ Holds genuine bounded registry writer/read custody across fetch, planning and terminal compiler settlement; the compiler writer custody is taken BEFORE the fetch lease, so the exclusive fetch lease is held only while the fetch itself runs and never while waiting for the writer. */
 async function withRepositoryCargoInputsOwnedV1<T>(options:RepositoryCargoInputsV1,view:RepositoryCargoInputsViewV1,body:(view:RepositoryCargoInputsViewV1)=>Promise<T>):Promise<T>{
  const {control,storage}=options,{requests,home,environment}=await profilePhaseV1("cargo.inputs.admit",()=>admitRepositoryCargoInputsV1(options,view.selections));
- let offlineFailure:unknown;try{return await withCargoFetchWardenRecoveryV1(async capture=>{await view.recheck();return withRepositoryCargoRegistryReadyV1({...options,requests,home,environment},inner=>withCompilerWorkspaceSharedWriteV1(storage,machinePathV1(options.workspace,".cache/b/l/m/data"),control,async()=>{await storage.recheck();await inner();await storage.recheck();}),()=>profilePhaseV1("cargo.inputs.fetch",async()=>{for(const request of requests){checkResourceLeaseControl(control);const run=async()=>{let pid:number|undefined,signal:string|null=null;try{return await captureOwnedCommandV1("cargo",request.args,request.cwd,{control,env:environment,output:{maximumBytes:16777216,maximumLines:65536},onSpawn:child=>{pid=child;},onOutcome:result=>{signal=result.signal;}});}catch(error){offlineFailure=error;capture(error,pid,signal);throw error;}},fetch=()=>request.args.includes("--offline")?run():fleetCargoRegistryAroundV1(fleetFetchContextV1(environment,options.workspace),{home,manifest:request.manifest,workspace:options.workspace},run);let output:string;try{output=await fetch();}catch(error){if(!cargoLockStaleFailureV1(error))throw error;if(snapshotSourceV1(options,request.manifest)){const tail=(error as {tail?:unknown})?.tail;throw concurrentEditV1("input",request.manifest,"Captured Cargo lock mismatch: "+(typeof tail==="string"?tail.trim().slice(-190):String(error).slice(-190)),"build");}await ensureRepositoryCargoLockV1({workspaceRoot:options.workspace,cwd:request.cwd,program:"cargo",prefix:[],args:request.args,environment,control,force:true});output=await fetch();}if(output)process.stderr.write(output);}}),()=>body(view));},{signal:control.signal,report:line=>process.stderr.write(line+"\n")});}catch(error){control.signal.throwIfAborted();throw offlineCargoFetchFailureV1(error,offlineFailure,environment.CARGO_NET_OFFLINE==="true");}
+ let offlineFailure:unknown;try{return await withCargoFetchWardenRecoveryV1(async capture=>{await view.recheck();return withRepositoryCargoRegistryReadyV1({...options,requests,home,environment},inner=>withCompilerWorkspaceSharedWriteV1(storage,machinePathV1(options.workspace,".cache/b/l/m/data"),control,async()=>{await storage.recheck();await inner();await storage.recheck();}),()=>profilePhaseV1("cargo.inputs.fetch",async()=>{for(const request of requests){checkResourceLeaseControl(control);const run=async()=>{let pid:number|undefined,signal:string|null=null;try{return await captureOwnedCommandV1("cargo",request.args,request.cwd,{control,env:environment,output:{maximumBytes:16777216,maximumLines:65536},onSpawn:child=>{pid=child;},onOutcome:result=>{signal=result.signal;}});}catch(error){offlineFailure=error;capture(error,pid,signal);throw error;}},fetch=()=>request.args.includes("--offline")?run():fleetCargoRegistryAroundV1(fleetFetchContextV1(environment,options.workspace),{home,manifest:request.manifest,workspace:options.workspace},run);let output:string;try{output=await fetch();}catch(error){if(!cargoLockStaleFailureV1(error))throw error;if(snapshotSourceV1(options,request.manifest)){const tail=(error as {tail?:unknown})?.tail;throw concurrentEditV1("input",request.manifest,"Captured Cargo lock mismatch: "+(typeof tail==="string"?tail:String(error)),"build");}await ensureRepositoryCargoLockV1({workspaceRoot:options.workspace,cwd:request.cwd,program:"cargo",prefix:[],args:request.args,environment,control,force:true});output=await fetch();}if(output)process.stderr.write(output);}}),()=>body(view));},{signal:control.signal,report:line=>process.stderr.write(line+"\n")});}catch(error){control.signal.throwIfAborted();throw offlineCargoFetchFailureV1(error,offlineFailure,environment.CARGO_NET_OFFLINE==="true");}
 }
 
 /** 📝️ Holds the bounded registry for a lockfile resolution that must not first fetch its stale locked graph: always as a shared cohort reader, never exclusively, so a build or test that reads the registry for an hour never queues a resolve and a resolve never queues behind it (Cargo's own package-cache lock serializes an online index write, and readers re-verify their receipts, exactly as beside a ready fetch); the shared compiler writer custody (image) is entered after it. The body runs under that custody, so it must request no lease ranked below it, a Cargo build-directory custody belonging to compilers and never to a resolution, nor any lease ranked above the image mapping its storage checks request (the exclusive registry-fetch lease stays with the ready fetch). */
@@ -163,14 +163,34 @@ export function withRepositoryCargoPassInputsV1<T>(options:Pick<RepositoryCargoI
  });
 }
 
-/** 🎟️ Borrows one exact preauthorized pass selection in its original live compiler lane. */
-export async function withRepositoryCargoLaneSelectionV1<T>(options:Pick<RepositoryCargoInputsV1,"workspace"|"sourceRoot"|"invocation"|"control"|"storage"|"network">,base:RepositoryCompilerStoreV1,lane:RepositoryCompilerStoreV1,request:CargoCompilerInputsRequestV1,body:(input:Readonly<{arguments:readonly string[];environment:Readonly<Record<string,string|undefined>>;control:ResourceLeaseControl}>)=>Promise<T>):Promise<T>{
- requireIssuedResourceControlInvocationV1(options.control,options.invocation);requireIssuedResourceControlRefinementV1(options.control,request.control);if(options.storage!==base.storage||base.storage!==lane.storage)throw Error("Original Cargo pass storage required");await recheckRepositoryCompilerStoreLaneV1(base,lane,options.invocation,request.control);
- const build=base.environment.CARGO_BUILD_BUILD_DIR;if(!build)throw Error("Original Cargo base writer required");const args=repositoryCargoManifestArgumentsV1(options,request.manifest,request.arguments,build),consumption=repositoryCargoConsumptionV1(request.arguments,"artifact"),key=adoptedCargoSelectionKeyV1(request.manifest,request.cwd,args,consumption,request.environment),entry=adoptedCargoSelections.getStore()?.get(options.storage)?.get(key);if(!entry)throw Error("Original live declared Cargo pass selection required");
- const environment:Record<string,string|undefined>={...entry.environment};for(const name of new Set([...Object.keys(base.environment),...Object.keys(lane.environment)])){const before=base.environment[name],after=lane.environment[name];if(before===after)continue;if(environment[name]!==before)throw Error("Cargo lane cannot replace selected configuration environment");if(after===undefined)delete environment[name];else environment[name]=after;}
- const registry={...options,manifest:request.manifest,cwd:request.cwd,args,consumption,control:request.control,environment:entry.environment,requests:[{manifest:request.manifest,cwd:request.cwd,args:cargoDependencyFetchArgumentsV1(request.manifest,options.network)}],home:entry.environment.CARGO_HOME!};
- const recheck=async()=>{await recheckRepositoryCompilerStoreLaneV1(base,lane,options.invocation,request.control);await entry.selection.configuration.recheck();await recheckRepositoryCargoRegistryReadyV1(registry);await recheckRepositoryCompilerStoreLaneV1(base,lane,options.invocation,request.control);};
- await recheck();const arguments_=await repositoryCargoConfigurationLaneArgumentsV1(entry.selection.configuration,base,lane,options.invocation,request.control);await recheck();const value=await body(Object.freeze({arguments:arguments_,environment:Object.freeze(environment),control:request.control}));await recheck();return value;
+/** 🧷️ Borrows one exact pass input and projects only its build and target paths to the still-held compiler lane. */
+export async function withRepositoryCargoLaneSelectionV1<T>(
+ options:Pick<RepositoryCargoInputsV1,"workspace"|"sourceRoot"|"invocation"|"control"|"storage"|"network">,
+ base:RepositoryCompilerStoreV1,lane:RepositoryCompilerStoreV1,row:CargoCompilerInputsRequestV1,
+ body:(input:Readonly<{arguments:readonly string[];environment:Readonly<Record<string,string|undefined>>;control:ResourceLeaseControl}>)=>Promise<T>,
+):Promise<T>{
+ requireIssuedResourceControlInvocationV1(row.control,options.invocation);requireIssuedResourceControlRefinementV1(options.control,row.control);
+ if(base.storage!==options.storage||typeof body!=="function")throw Error("Original retained Cargo pass and compiler lane required");
+ const originalBuild=row.environment.CARGO_BUILD_BUILD_DIR;
+ if(!originalBuild||originalBuild!==base.environment.CARGO_BUILD_BUILD_DIR)throw Error("Original base compiler build directory required");
+ const declared=repositoryCargoManifestArgumentsV1(options,row.manifest,row.arguments,originalBuild);
+ const consumption=repositoryCargoConsumptionV1(row.arguments,"artifact");
+ const key=adoptedCargoSelectionKeyV1(row.manifest,row.cwd,declared,consumption,row.environment),pool=adoptedCargoSelections.getStore()?.get(options.storage);
+ const held=pool?.get(key);
+ if(!pool||!held)throw Error("Original retained Cargo lane selection required");
+ return withRequestedIssuedResourceControlV1(row.control,0,async control=>{
+  const recheck=async()=>{
+   if(pool.get(key)!==held)throw Error("Original retained Cargo lane selection changed");
+   await recheckRepositoryCompilerStoreLaneV1(base,lane,options.invocation,control);await held.selection.configuration.recheck();
+  };
+  await recheck();
+  const args=await repositoryCargoConfigurationLaneArgumentsV1(held.selection.configuration,base,lane,options.invocation,control);
+  const environment={...held.environment};
+  for(const name of new Set([...Object.keys(base.environment),...Object.keys(lane.environment)])){
+   if(base.environment[name]!==lane.environment[name])environment[name]=lane.environment[name];
+  }
+  await recheck();const value=await body(Object.freeze({arguments:args,environment:Object.freeze(environment),control}));await recheck();return value;
+ });
 }
 
 /** 👓️ Holds actual current configuration and registry SH for observed bytes, without fetching or granting historical custody. */

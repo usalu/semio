@@ -61,6 +61,7 @@ import {
 } from "../🧾️space-artifact-creation/🟦️.ts";
 import type { ShellCoreAfterIdentityAndDocumentPorts } from "../🔒️identity-document-ports/🟦️.ts";
 import { handleBrowserActorUiMountedMessage, handleBrowserActorUiPatchMessage } from "./🪟️browser-actor-messages/🟦️.ts";
+import { routeWitnessOfferV1 } from "./🪟️browser-actor-messages/🧾️witness/🟦️.ts";
 import { handleSocketActorFailedMessage, handleSocketActorMessage } from "./🔌️socket-actor-messages/🟦️.ts";
 import { handleInferenceHistoryStatusMessage } from "./🧠️inference-history-messages/🟦️.ts";
 import { handleDocumentCheckInStatusMessage, handleSpaceArtifactCreationCatalogRefreshRequiredMessage, handleSpaceArtifactCreationStatusMessage } from "./🌱️artifact-creation-messages/🟦️.ts";
@@ -140,17 +141,23 @@ export function useBackboneWorker(core: ShellCoreAfterIdentityAndDocumentPorts) 
     }
     worker.onmessage = (messageEvent: MessageEvent<BackboneWorkerResponse | { readonly wire: Uint8Array }>) => {
       const message = "wire" in messageEvent.data ? decodeBackboneWorkerResponse(messageEvent.data.wire) : messageEvent.data;
-      if (message.kind === "browser-actor-action-result") {
+      if (message.kind === "browser-actor-witness-offer") {
+        const runtimeKey = documentRuntimeKeyV1({ kind: "hub", dataClass: "persistedShared", ...message.owner.scope });
+        void routeWitnessOfferV1(message, () => ({ entry: backboneWorkerRef.current === worker ? openDocumentSessionsRef.current.get(runtimeKey) : undefined, retained: browserActorUiByRuntimeKeyRef.current.get(runtimeKey) }), answer => worker.postMessage({ wire: encodeBackboneWorkerRequest(answer) }));
+        return;
+      }
+      if (message.kind === "browser-actor-action-result" || message.kind === "browser-actor-claimed-download-offer") {
         const runtimeKey = documentRuntimeKeyV1({ kind: "hub", dataClass: "persistedShared", ...message.scope });
         const retained = browserActorUiByRuntimeKeyRef.current.get(runtimeKey);
         const entry = openDocumentSessionsRef.current.get(runtimeKey);
         if (retained === undefined || entry === undefined || retained.clientInstanceId !== message.clientInstanceId || entry.clientInstanceId !== message.clientInstanceId || retained.sessionInstanceId !== entry.session.instanceId) return;
         const { clientInstanceId: _clientInstanceId, ...result } = message;
-        retained.actions.settle(result);
+        if (result.kind === "browser-actor-action-result") retained.actions.settle(result);
+        else retained.actions.acceptClaimedDownload(result);
         return;
       }
       if (message.kind === "browser-actor-ui-patch") {
-        return handleBrowserActorUiPatchMessage({ openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, setBrowserActorUiVersion, publishUiRefreshSectionsV1, uiRefreshCacheRef, message, worker, core });
+        return handleBrowserActorUiPatchMessage({ openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, setBrowserActorUiVersion, publishUiRefreshSectionsV1, uiRefreshCacheRef, message, worker, core, isWorkerCurrent: () => backboneWorkerRef.current === worker });
       }
       if (message.kind === "browser-actor-ui-mounted") {
         return handleBrowserActorUiMountedMessage({ openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, failDocumentBackbone, dispatch, setBrowserActorUiVersion, message, rebootstrapDiscardedSessionsRef, setBootstrapUiByDocument, setExecutionTargetUiByDocument });

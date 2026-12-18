@@ -1,0 +1,6 @@
+[
+  {"name":"minimal","valid":true,"intent":{"version":1,"root":"/w","manifest":"/w/Cargo.toml","mode":"prototype","command":"build","producer":"descriptor-emitter","arguments":[],"toolchain":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+  {"name":"source cut and root","valid":true,"intent":{"version":1,"root":"/w","manifest":"/w/Cargo.toml","mode":"prototype","command":"build","producer":"descriptor-emitter","arguments":["--release"],"toolchain":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sourceCutDigest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sourceRoot":"/cut/a"}},
+  {"name":"empty source root","valid":false,"intent":{"version":1,"root":"/w","manifest":"/w/Cargo.toml","mode":"prototype","command":"build","producer":"artifact","arguments":[],"toolchain":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sourceRoot":""}},
+  {"name":"unknown field","valid":false,"intent":{"version":1,"root":"/w","manifest":"/w/Cargo.toml","mode":"prototype","command":"build","producer":"artifact","arguments":[],"toolchain":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","extra":"x"}}
+]

@@ -1,0 +1,3 @@
+solids [id:TEXT name:TEXT outline:LIST holes:LIST footprint-vertex-ids:LIST base-z:NUM height:NUM layers:UINT mesh-size:NUM material-id:TEXT axis:ENUM] {
+  sol-authored "Birth" [ 0,0 6,0 6,6 0,6 ] [ [ 2,2 4,2 3,4 ] [ ] ] [ [ "v-0000000000000001" "v-0000000000000002" "v-0000000000000003" "v-0000000000000004" ] [ "v-0000000000000005" "v-0000000000000006" "v-0000000000000007" ] [ ] ] 0 1 1 1 material z
+}

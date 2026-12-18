@@ -123,6 +123,10 @@
   {
    "host": "",
    "subject": "semio code signing machine"
+  },
+  {
+   "host": "ueli-workstation-mac-mini-m4-16gb-256gb-02-lan.fritz.box",
+   "subject": "semio code signing ueli-workstation-mac-mini-m4-16gb-256gb-02-la"
   }
  ],
  "configuration": {

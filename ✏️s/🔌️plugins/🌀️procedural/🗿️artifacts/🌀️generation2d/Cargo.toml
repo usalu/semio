@@ -214,6 +214,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️c
 [workspace.dependencies.semio-s-artifact-procedural-2d-editor-commands]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-procedural-2d-store-preparation]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-procedural-2d-editor]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust"
 

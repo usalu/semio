@@ -635,6 +635,8 @@
       "{projectRoot}/🧪️tests/🧱️command-composition-source/🟦️.ts",
       "{projectRoot}/🧪️tests/🧫️fixtures/🧱️command-composition-source/🔣️.json",
       "{projectRoot}/🧪️tests/🧫️fixtures/🧱️command-composition-source/🐍️.py",
+      "{projectRoot}/🧪️tests/🌱️rust-host-lock-seed/🟦️.ts",
+      "{projectRoot}/🧪️tests/🧫️fixtures/🌱️rust-host-lock-seed/🔣️.json",
       "{projectRoot}/🧪️tests/🧰️repository-scan/🟦️.ts",
       "{projectRoot}/🧪️tests/🔍️discovery-contract/🟦️.ts",
       "{projectRoot}/🧪️tests/⚖️comparison-profiles/🟦️.ts",

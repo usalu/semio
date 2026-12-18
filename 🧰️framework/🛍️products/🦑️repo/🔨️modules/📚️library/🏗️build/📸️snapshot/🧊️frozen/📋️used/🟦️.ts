@@ -10,6 +10,8 @@ import type {EditHealthScopeV1} from "../../../../../🤝️shared-worktree/🔁
 
 const slash=(path:string):string=>path.split(sep).join("/");
 const posixDirectory=(path:string):string=>{const at=path.lastIndexOf("/");return at<0?".":path.slice(0,at);};
+/** 🦀️ What a command that runs TypeScript only reads of the Rust lane: nothing, so a broken Cargo manifest or Rust file of a peer never makes it wait. */
+const noCargoReachV1={files:[],directories:[],above:false} as const;
 const cargoRootInputsV1=[".cargo/config",".cargo/config.toml","rust-toolchain","rust-toolchain.toml"] as const;
 
 /** 📋️ The sources a command is known to use before it runs, from its arguments alone: for `test-file` and `test` every selected test file, its full resolved import closure (no bound: a reuse key may refuse a large closure, a snapshot must not) and its member directory, whose files include what a test reads at run time (oracles, fixtures, schemas); for `typecheck` the files it is asked to check. `files` are checkout-relative files, `directories` checkout-relative trees whose every file belongs to the scope.
@@ -103,7 +105,7 @@ function editHealthTestScopeV1(request:Readonly<{root:string;cwd:string;operatio
  }
  if(!exact)for(const local of used){const member=inside(request.root,memberDirectoryOfTestV1(resolve(request.root,local),policy));if(member!==undefined)directories.add(member);}
  const order=(left:string,right:string)=>Buffer.compare(Buffer.from(left),Buffer.from(right));
- return {version:1,proof:exact?"named-tests":"named-tests-widened",lanes:{typescript:{files:[...used].sort(order),directories:[...directories].sort(order)}}};
+ return {version:1,proof:exact?"named-tests":"named-tests-widened",lanes:{typescript:{files:[...used].sort(order),directories:[...directories].sort(order)},rust:noCargoReachV1}};
 }
 
 /** 🦀️ Skips the outer switches and options of a cargo command line and names its subcommand and the index of its first argument (undefined for a switch it does not know). */
@@ -155,7 +157,7 @@ export function snapshotCargoSelectionV1(request:Readonly<{root:string;cwd:strin
    if(new Set(found.map(crate=>crate.name)).size!==names.size)return undefined;
    roots=found.map(crate=>crate.directory);
   }
-  const closure=manifestClosureV1(request.root,roots,{scope:"package",tests:true});
+  const closure=manifestClosureV1(request.root,roots,{scope:"package",tests:"all"});
   if(closure.unsupported.length>0||closure.crates.length===0)return undefined;
   if(closure.crates.some(crate=>crate.directory==="."))return undefined;
   return {directories:closure.crates.map(crate=>crate.directory),manifests:closure.inputs.filter(input=>input.digest!==null&&input.path.endsWith("Cargo.toml")).map(input=>input.path)};
@@ -184,12 +186,13 @@ function editHealthCargoScopeV1(request:Readonly<{root:string;cwd:string;operati
  return {version:1,proof:"cargo-packages",lanes:{typescript:{files:[],directories,above:false},rust:{files:[],directories}}};
 }
 
-/** 🎯️ The proof an exact command gives the edit health wait: for `test-file` of existing regular test files with only inert flags, the complete import closure and member directories of the typescript lane (undefined when an import is unresolved, dynamic or truncated); for `cargo check|test|build|clippy` of named packages (`-p`, or the package of the manifest) the local crate closure of `Cargo.toml` files for both lanes (undefined for workspace wide selection, unknown flags, patched manifests or a package that is not found). Everything else is `undefined`: the wait then covers every broken lane.
+/** 🎯️ The proof an exact command gives the edit health wait: for `test-file` of existing regular test files with only inert flags, the complete import closure and member directories of the typescript lane (undefined when an import is unresolved, dynamic or truncated); for `cargo check|test|build|clippy` of named packages (`-p`, or the package of the manifest) the local crate closure of `Cargo.toml` files for both lanes (undefined for workspace wide selection, unknown flags, patched manifests or a package that is not found). `typecheck` reads TypeScript only, so it is proven to read nothing of the Rust lane (the TypeScript lane always waits); a named-test scope states the same for its Rust lane. Everything else is `undefined`: the wait then covers every broken lane.
  * @see ../../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/🧬️schema/🔣️.json */
 export function snapshotEditHealthScopeV1(request:Readonly<{root:string;cwd:string;operation:readonly string[]}>):EditHealthScopeV1|undefined{
  try{
   if(request.operation[0]==="test-file")return editHealthTestScopeV1(request);
   if(request.operation[0]==="cargo")return editHealthCargoScopeV1(request);
+  if(request.operation[0]==="typecheck")return {version:1,proof:"typescript-only",lanes:{rust:noCargoReachV1}};
  }catch{}
  return undefined;
 }

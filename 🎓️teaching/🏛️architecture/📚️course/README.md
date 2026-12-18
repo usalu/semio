@@ -7,8 +7,8 @@ runs as a zero-touch Docker stack. Both hosts, the image and the port live in on
 config, the operator verbs and the tests read them there.
 
 The overview starts with profile, quizzes, leaderboard, badges, and preferences cards. A shared introductory walkthrough overlays the overview on the first visit; the profile card opens explicit sign-in. The site speaks German (`site.language` of `🚀️deploy/🔣️.json`) until its learner chooses English with the language switch, whatever the browser asks for; the choice is kept on the device. Quizzes opens
-the topic grid: Energie, Parametrik, Grasshopper, Excel, Building Information Modelling, and Optimierung. Energie
-opens the existing physics, ventilation, heating, cooling, and demand quiz cards. Each other topic contains its authored subject quiz with terminology, classification and application exercises.
+the topic grid: Energie, Parametrik, Grasshopper, Excel, Building Information Modelling, Optimierung, and Künstliche Intelligenz. Energie
+opens the existing physics, ventilation, heating, cooling, and demand quiz cards. Each other topic contains its authored subject quiz with terminology, classification and application exercises; the topic Künstliche Intelligenz is a placeholder without quizzes that offers its finger exercise Large Language Models.
 The configured release schedule controls access to these quizzes. Every grid keeps the same glass backdrop, pointer pan, crisp hover or keyboard focus, and opening zoom.
 Escape and Up return one level; Overview returns to the root. Topic and quiz IDs also name direct hash links.
 
@@ -76,9 +76,9 @@ All targets live in the project `@teaching/architecture-course` and run `repo ./
 
 | Command (`repo run …`) | What it does | Runs after | Cache | Port |
 |---|---|---|---|---|
-| `@teaching/architecture-course:dev` | the proctor and the site together ([below](#one-command-for-backend-and-frontend)); parameters `steady=true` (a flag: sets `TEACHING_ARCHITECTURE_COURSE_WATCH=off`, so neither the site nor the proctor follows source edits) and `stack=beside` (a second, independent stack beside the first, with its data in `.🧬semio/🎓️teaching/proctor-beside`) | assets, tokens, `@teaching/proctor:build`, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de` | never (continuous) | `8791` and `6061`; `beside`: `8793` and `6063` |
-| `@teaching/architecture-course:dev-site` | the site alone; it proxies the gateway routes to whatever proctor answers on `PROCTOR_PORT` | assets, tokens, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de` | never (continuous) | `6061` (`TEACHING_ARCHITECTURE_COURSE_PORT`) |
-| `@teaching/architecture-course:build` | the site for the proctor named by `PROCTOR_URL` (else the production proctor), in the caller's build mode, published into the products store | assets, tokens, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de` | yes: its output is the store receipt `.🧾️store/build.json`; a hit restores the receipt and the backend verifies the store content, anything else rebuilds | |
+| `@teaching/architecture-course:dev` | the proctor and the site together ([below](#one-command-for-backend-and-frontend)); parameters `steady=true` (a flag: sets `TEACHING_ARCHITECTURE_COURSE_WATCH=off`, so neither the site nor the proctor follows source edits) and `stack=beside` (a second, independent stack beside the first, with its data in `.🧬semio/🎓️teaching/proctor-beside`) | assets, tokens, `@teaching/proctor:build`, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-highrise-en`, `@teaching/architecture-course:build-highrise-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de`, `@teaching/architecture-course:build-llm-en`, `@teaching/architecture-course:build-llm-de` | never (continuous) | `8791` and `6061`; `beside`: `8793` and `6063` |
+| `@teaching/architecture-course:dev-site` | the site alone; it proxies the gateway routes to whatever proctor answers on `PROCTOR_PORT` | assets, tokens, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-highrise-en`, `@teaching/architecture-course:build-highrise-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de`, `@teaching/architecture-course:build-llm-en`, `@teaching/architecture-course:build-llm-de` | never (continuous) | `6061` (`TEACHING_ARCHITECTURE_COURSE_PORT`) |
+| `@teaching/architecture-course:build` | the site for the proctor named by `PROCTOR_URL` (else the production proctor), in the caller's build mode, published into the products store | assets, tokens, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-highrise-en`, `@teaching/architecture-course:build-highrise-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de`, `@teaching/architecture-course:build-llm-en`, `@teaching/architecture-course:build-llm-de` | yes: its output is the store receipt `.🧾️store/build.json`; a hit restores the receipt and the backend verifies the store content, anything else rebuilds | |
 | `@teaching/architecture-course:publish` | verifies the release site `build` published and stages the CDN artifact at `dist/release/pages/course` (release mode); builds nothing itself | assets, tokens, `build` | never (the workspace name policy forbids replaying `publish`; `build` is the cached part) | |
 | `@teaching/architecture-course:test` | the tests; the level is an argument (`-- quick` is the default, `long` and `exhaustive` go deeper) | | yes | |
 | `@teaching/architecture-course:typecheck` | the entry, the Vite configuration, the stack, the deploy verbs, the end-to-end gate and every test and spec against the compiler | the generated bindings it reads (`@semio-tech/framework-rs:generate`, `ui-contract-rs:generate`, `ui-rs:generate`, `framework-actor-rs:typegen`), assets, tokens | yes | |
@@ -86,11 +86,15 @@ All targets live in the project `@teaching/architecture-course` and run `repo ./
 | `@teaching/architecture-course:build-parametrization-en` | one assignment PDF in one language through the managed Print compiler ([Course Assignment Documents](#course-assignment-documents)); no arguments | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (not assets or tokens) | yes: inputs are the `assignment` sources and the build mode; the output is the document directory of the Print store for that build mode | |
 | `@teaching/architecture-course:build-parametrization-de` | one assignment PDF in one language through the managed Print compiler ([Course Assignment Documents](#course-assignment-documents)); no arguments | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (not assets or tokens) | yes: inputs are the `assignment` sources and the build mode; the output is the document directory of the Print store for that build mode | |
 | `@teaching/architecture-course:build-typology-en` | one assignment PDF in one language through the managed Print compiler ([Course Assignment Documents](#course-assignment-documents)); no arguments | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (not assets or tokens) | yes: inputs are the `assignment` sources and the build mode; the output is the document directory of the Print store for that build mode | |
+| `@teaching/architecture-course:build-highrise-en` | one assignment PDF in one language through the managed Print compiler ([Course Assignment Documents](#course-assignment-documents)); no arguments | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (not assets or tokens) | yes: inputs are the `assignment` sources and the build mode; the output is the document directory of the Print store for that build mode | |
 | `@teaching/architecture-course:build-typology-de` | one assignment PDF in one language through the managed Print compiler ([Course Assignment Documents](#course-assignment-documents)); no arguments | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (not assets or tokens) | yes: inputs are the `assignment` sources and the build mode; the output is the document directory of the Print store for that build mode | |
+| `@teaching/architecture-course:build-highrise-de` | one assignment PDF in one language through the managed Print compiler ([Course Assignment Documents](#course-assignment-documents)); no arguments | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (not assets or tokens) | yes: inputs are the `assignment` sources and the build mode; the output is the document directory of the Print store for that build mode | |
 | `@teaching/architecture-course:build-heating-cooling-en` | one assignment PDF in one language through the managed Print compiler ([Course Assignment Documents](#course-assignment-documents)); no arguments | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (not assets or tokens) | yes: inputs are the `assignment` sources and the build mode; the output is the document directory of the Print store for that build mode | |
 | `@teaching/architecture-course:build-heating-cooling-de` | one assignment PDF in one language through the managed Print compiler ([Course Assignment Documents](#course-assignment-documents)); no arguments | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (not assets or tokens) | yes: inputs are the `assignment` sources and the build mode; the output is the document directory of the Print store for that build mode | |
+| `@teaching/architecture-course:build-llm-en` | one assignment PDF in one language through the managed Print compiler ([Course Assignment Documents](#course-assignment-documents)); no arguments | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (not assets or tokens) | yes: inputs are the `assignment` sources and the build mode; the output is the document directory of the Print store for that build mode | |
+| `@teaching/architecture-course:build-llm-de` | one assignment PDF in one language through the managed Print compiler ([Course Assignment Documents](#course-assignment-documents)); no arguments | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (not assets or tokens) | yes: inputs are the `assignment` sources and the build mode; the output is the document directory of the Print store for that build mode | |
 | `@teaching/architecture-course:check` | `proctor check` on the course and every quiz it names | `@teaching/proctor:build` | yes: inputs are the project files, the receipt of the proctor build, the test level and budgets, and `PROCTOR_COURSE` | |
-| `@teaching/architecture-course:test-e2e` | the end-to-end gate ([below](#end-to-end-gate)) | assets, tokens, `@teaching/proctor:build`, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de` | never | fresh OS-selected loopback ports |
+| `@teaching/architecture-course:test-e2e` | the end-to-end gate ([below](#end-to-end-gate)) | assets, tokens, `@teaching/proctor:build`, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-highrise-en`, `@teaching/architecture-course:build-highrise-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de`, `@teaching/architecture-course:build-llm-en`, `@teaching/architecture-course:build-llm-de` | never | fresh OS-selected loopback ports |
 | `@teaching/architecture-course:preflight`, `ci-browser-prepare` | generic host check; Chromium's Debian system packages | | never | |
 | `@teaching/architecture-course:docker-image-build`, `docker-image-check`, `docker-image-publish`, `docker-stack-check`, `docker-stack-bundle` | the proctor image and its stack ([Proof of concept by hand](#proof-of-concept-by-hand), [Deploy](#deploy)); `docker-stack-check` takes `tag`, `http-port` (`18080`), `https-port` (`18443`) and `keep`, `docker-stack-bundle` takes `tag` and `out` | `docker-image-build`: `@teaching/proctor:build` | never | |
 | `@teaching/architecture-course:deploy-check` | the [readiness gate](#readiness-gate) | assets, tokens, `typecheck`, `publish`, `@teaching/proctor:build` | never | |
@@ -415,17 +419,16 @@ The gate itself then runs six steps:
    certificate served instead of Caddy's own;
 6. the end-to-end gate (`test-e2e`): the release build in a real browser against a production-mode proctor.
 
-It ends with `ready to deploy` and warns while `site.legal` in `🚀️deploy/🔣️.json` names no imprint or privacy notice.
+It ends with `ready to deploy`, and refuses before that while `site.legal` in `🚀️deploy/🔣️.json` names no imprint or no privacy notice. `publish` also refuses a `PROCTOR_URL` other than the production proctor: a rehearsal build is never published.
 
 ### What only the owner can do, in order
 
-The Docker operator commands were historically rehearsed on 2026-10-02 against Docker Desktop (Linux engine, amd64)
-with PROCTOR_HOST=localhost. The current controlled compiler and CI workflow require a fresh run on the capable
-runner described below. Lines marked ⚠️ also need outward access (DNS, GitHub, the registry or a public certificate).
+The Docker operator commands run against Docker Desktop (Linux engine, amd64) with PROCTOR_HOST=localhost; the workflow
+needs the capable runner described below. Lines marked ⚠️ also need outward access (DNS, GitHub, the registry or a public certificate).
 
 **0. The legal pages.** Put the two absolute `https://` URLs into `site.legal.imprint` and `site.legal.privacy` of
 `🚀️deploy/🔣️.json` and commit; the footer links only what is set, the site must be built again afterwards (step 2.3),
-and the readiness gate warns until both are there.
+and `publish` and the readiness gate refuse a release until both are there (the build itself works without them).
 
 **1. DNS and the firewall.** Only the site name is in the owner's zone (at the provider of
 `architektur-und-technologie.de`):
@@ -460,7 +463,8 @@ outside the campus network do not reach the proctor, and Let's Encrypt cannot is
    origin the proctor grants.
 2. Repository → Settings → Pages → *Source*: **GitHub Actions**; *Custom domain*: `architektur-und-technologie.de`;
    after the certificate is issued tick *Enforce HTTPS*. With this source the custom domain is this setting: the
-   artifact's `CNAME` file is ignored, and dot files are not uploaded.
+   artifact's `CNAME` file is ignored. A site deployed from Actions is never run through Jekyll, so `.nojekyll` (which
+   `upload-pages-artifact` may leave out, as it skips dot files) changes nothing there; the publish check keeps requiring it for hosts that would.
 3. Configure the compiler runner below and set repository Actions variable `ARCHITECTURE_COURSE_RUNNER` to its actual runner label. The configuration job fails if this is absent; it has no standard-runner fallback.
 4. Integrate the course workflow and source into the repository's configured default branch, then choose that branch
    in Actions → *architecture course* → *Run workflow* (both boxes ticked). The workflow reads the actual default branch
@@ -500,48 +504,58 @@ storage. Native compilation provisions the sealed toolchain selected by `rust-to
 compiler owner; it does not depend on an unmanaged host Rust installation. Node and Bun are pinned by their setup
 actions. The registered `@teaching/architecture-course:ci-browser-prepare` target installs Chromium's Debian system
 dependencies under the original cancellation/deadline control. The E2E owner installs the exact Playwright browser
-revision. On 2026-10-15 the repository had no runner variable or registered self-hosted runner; the current controlled
-native build and learner rehearsal still need to complete on a configured capable runner.
+revision.
 
 **3. The Docker host, once.** `semio.iek.uni-hannover.de`: a `linux/amd64` machine with Docker Engine 25 or newer and its
-compose plugin (2.24 or newer), reachable on ports 80/tcp, 443/tcp and 443/udp. The whole footprint is the directory
-`~/architecture-course` with two files, and both come out of the image:
+compose plugin (2.24 or newer), reachable on ports 80/tcp, 443/tcp and 443/udp. Its clock must be synchronised, because unlock times,
+leaderboard windows and run clocks follow it: `timedatectl show -p NTPSynchronized` must print `NTPSynchronized=yes`
+(install and enable `chrony` or `systemd-timesyncd` otherwise); `docker-stack-check` fails when the stack's `Date` differs
+from the checking machine's by more than 5 s. With an `AAAA` record Docker must also hand Caddy the real client address
+over IPv6: set `"userland-proxy": false` in `/etc/docker/daemon.json`, restart Docker, and check once, after a request
+made with `curl -6`, that `docker compose logs proctor` shows no bridge-gateway address for it; otherwise every IPv6
+learner shares one rate-limit bucket. The whole footprint is the directory `~/architecture-course` with two files, and both
+come out of the image, of the exact release tag the workflow printed (`sha-<12 commit hex>-<64 image-config hex>`; the
+tag has no default, so no host follows a mutable one):
 
 ```sh
 mkdir -p ~/architecture-course && cd ~/architecture-course
-docker pull ghcr.io/usalu/architecture-course-proctor:latest   # ⚠️ needs the published image
-container=$(docker create ghcr.io/usalu/architecture-course-proctor:latest) && docker cp "$container:/srv/course/deploy/." . && docker rm --volumes "$container"
+export PROCTOR_TAG=<the sha- tag printed by docker-image-publish>
+echo "PROCTOR_TAG=$PROCTOR_TAG" > .env
+docker pull ghcr.io/usalu/architecture-course-proctor:$PROCTOR_TAG   # ⚠️ needs the published image
+container=$(docker create ghcr.io/usalu/architecture-course-proctor:$PROCTOR_TAG) && docker cp "$container:/srv/course/deploy/." . && docker rm --volumes "$container"
 docker compose up --detach --wait
 ```
 
 (Without the registry the same directory comes from `docker-stack-bundle`, image included: see
 [Proof of concept by hand](#proof-of-concept-by-hand).)
 
-`docker compose up` starts the proctor (unprivileged, read-only root, no capabilities, reachable by Caddy only) and, once
-it is healthy, Caddy, which obtains and renews the certificate for the proctor host by itself ⚠️. Nothing is configured:
+`docker compose up` starts the proctor (unprivileged, read-only root, no capabilities, reachable by Caddy only), a
+one-shot `volumes-owner` that hands the Caddy and backup volumes to the unprivileged account, the `backup` service
+(a verified copy of the database every 6 hours, the newest 28 kept, see [Backup and restore](#backup-and-restore)) and, once
+the proctor is healthy, Caddy (unprivileged as well, binding ports 80 and 443 through the namespaced sysctl
+`net.ipv4.ip_unprivileged_port_start`, no capability), which obtains and renews the certificate for the proctor host by itself ⚠️. Nothing is configured:
 the image carries the production configuration. Overrides go into an `.env` file beside `compose.yaml`: `PROCTOR_HOST`,
-`PROCTOR_TAG`, `PROCTOR_ALLOWED_ORIGINS`, `COURSE_HTTP_PORT`, `COURSE_HTTPS_PORT` (these five also from the environment), and
-any other variable of the proctor — both services read that file as their environment.
+`PROCTOR_TAG` (required), `PROCTOR_ALLOWED_ORIGINS`, `COURSE_HTTP_PORT`, `COURSE_HTTPS_PORT` (these five also from the environment),
+`PROCTOR_BACKUP_EVERY`, `PROCTOR_BACKUP_KEEP`, `PROCTOR_BACKUP_DIR` and any other variable of the proctor — every service reads that file as its environment.
 
 **A certificate of your own.** Where Let's Encrypt cannot reach the machine, put the certificate into the directory
 `certificates` beside `compose.yaml` (Docker creates it at the first `up`) before, or any time after, the first start:
 
 ```sh
 cat fullchain.pem privkey.pem | sudo tee certificates/semio.pem > /dev/null   # the chain first, the private key after it
-sudo chown root:root certificates/semio.pem && sudo chmod 600 certificates/semio.pem
+sudo chown 65532:65532 certificates/semio.pem && sudo chmod 600 certificates/semio.pem
 docker compose up --detach --force-recreate caddy
 ```
 
 The file name is free as long as it ends in `.pem`. Caddy loads every such file at its start; with a certificate that
 names the proctor host it serves that one and orders none (its log says `skipping automatic certificate management
 because one or more matching certificates are already loaded`); for a host without one it goes on obtaining its own.
-Caddy runs as root without any capability, so it reads a file only as its owner or as everyone: a bundle it cannot read
-(owned by another account with mode `0600`) stops Caddy at its start with `permission denied`, and `docker compose logs
+Caddy runs as 65532 without any capability, so it reads a file only as its owner or as everyone: a bundle it cannot read
+(owned by root with mode `0600`, say) stops Caddy at its start with `permission denied`, and `docker compose logs
 caddy` names the file. Renewal is yours: replace the file before the certificate expires and recreate `caddy` again.
-Rehearsed with the pinned Caddy image: a supplied bundle served for `localhost` (`docker-stack-check`) and for the
-proctor host's own name, no order made; a file owned by root with `0600` read, one owned by another account refused with
-`0600` and read with `0644` (in a Docker volume ⚠️ — Docker Desktop does not carry a host file's owner into a bind mount,
-so the first two lines above are not rehearsed as written).
+A supplied bundle is served for `localhost` (`docker-stack-check`, mode `0644`) and for the proctor host's own name, no
+order made; Docker Desktop does not carry a host file's owner into a bind mount, so the `chown` above is not rehearsed
+there.
 
 **4. Verify** ⚠️ (needs DNS, the open firewall and both deployments; run the `curl` lines from outside the university):
 
@@ -551,9 +565,11 @@ so the first two lines above are not rehearsed as written).
 | `curl --silent --output /dev/null --write-out '%{http_code} %{redirect_url}\n' http://semio.iek.uni-hannover.de/instance` | `308 https://semio.iek.uni-hannover.de/instance` |
 | `curl --silent --include --request OPTIONS --header 'Origin: https://architektur-und-technologie.de' --header 'Access-Control-Request-Method: POST' https://semio.iek.uni-hannover.de/queries` | `204` with `access-control-allow-origin: https://architektur-und-technologie.de` |
 | `curl --silent --verbose --output /dev/null https://semio.iek.uni-hannover.de/instance 2>&1 \| grep -E 'issuer\|expire'` | the issuer you expect (Let's Encrypt, or the authority of the certificate you supplied) and an expiry date in the future |
-| `docker compose ps` on the host | `proctor` and `caddy` both `running (healthy)` |
+| `docker compose ps` on the host | `proctor`, `backup` and `caddy` all `running` (`proctor` and `caddy` `healthy`) |
 | `https://architektur-und-technologie.de` in a browser | the introduction, then a pseudonym, a quiz run and the leaderboard; the header shows *Connected*, the console is free of errors |
 | `curl --head https://architektur-und-technologie.de/does-not-exist` | `404` with the site's document (GitHub Pages answers deep links with `404.html`) |
+| `curl --head https://architektur-und-technologie.de/` | GitHub Pages sends `Strict-Transport-Security` once *Enforce HTTPS* is ticked on the verified domain; nothing else of `_headers` |
+| `timedatectl show -p NTPSynchronized` on the host | `NTPSynchronized=yes` |
 
 ### Update
 
@@ -621,11 +637,13 @@ Keep copies off the host. From another machine one line takes the backup and bri
 ssh <user>@semio.iek.uni-hannover.de 'cd ~/architecture-course && docker compose exec -T proctor proctor backup -' > "proctor-$(date +%Y-%m-%dT%H%M%S).sqlite"
 ```
 
-and a daily one on the host itself, kept for 30 days, is one `crontab -e` line:
-
-```
-17 3 * * * cd ~/architecture-course && mkdir -p backups && docker compose exec -T proctor proctor backup - > "backups/proctor-$(date +\%F).sqlite" && find backups -name 'proctor-*.sqlite' -mtime +30 -delete
-```
+and a scheduled one needs no cron: the `backup` service of the stack runs `proctor backup-schedule`, a verified copy
+(`proctor-<UTC time>.sqlite`) every `PROCTOR_BACKUP_EVERY` (default `6h`), the newest `PROCTOR_BACKUP_KEEP` (default `28`) kept,
+into the volume `architecture-course_proctor-backups`. Set `PROCTOR_BACKUP_DIR` in `.env` to a host path (for example a
+mounted off-host disk or an NFS share the host owns) and the copies land there instead; the `volumes-owner` service
+hands that directory to the unprivileged account. A copy on the same disk does not survive the disk: pull them off the
+host (`docker run --rm -v architecture-course_proctor-backups:/b:ro -v "$PWD":/o busybox tar -C /b -cf /o/backups.tar .`
+and `scp`), and look now and then at the newest file's age (`docker compose logs backup` shows each copy).
 
 A backup holds what the learners entered (pseudonyms, names); treat it like the database.
 
@@ -689,14 +707,14 @@ and 100000 registrations weigh 170 to 650 MiB on the volume.
 proctor logs its start, its stop and errors; Caddy logs certificate management and proxy errors. There is no access log:
 neither service records client addresses, so the stack stores no personal data besides what learners enter. To trace an
 abuse, add `log` to the site block of the `Caddyfile` and `docker compose up --detach` — and decide first how long those
-addresses may be kept. The proctor is limited to 2 CPUs, 1 GiB and 512 processes, Caddy to 1 CPU, 256 MiB and 256, so a
+addresses may be kept. The proctor is limited to 2 CPUs, 2 GiB (its working set plus what stalled presence sockets can hold: the 16 MiB/s presence budget for the 60 s a silent socket is kept) and 512 processes, Caddy to 1 CPU, 256 MiB and 256, so a
 runaway process cannot take the host down. Its own request limits (per client address and in total), the sign-ups it
 accepts per client address, its cap of registrations and the size of a request body are variables of the proctor
 (`🎓️teaching/🛂️proctor/README.md`); set one in `.env` and both services follow.
 
 Nothing watches the stack. Point an uptime monitor at `https://semio.iek.uni-hannover.de/instance` (expects `200`) —
 one outside the university, so that it sees what a learner at home sees — and at the site, and look at the host's disk
-now and then: the database only grows, except by an erasure or a pruning. With a certificate of your own, let the
+now and then, and at the clock (`timedatectl show -p NTPSynchronized`): the database only grows, except by an erasure or a pruning. With a certificate of your own, let the
 monitor warn before it expires: nothing renews it.
 
 ### When the certificate cannot be issued
@@ -726,10 +744,14 @@ the flag) only removes the containers and keeps both.
 ### Staging, other CDNs, other architectures
 
 - The site bakes its proctor origin at build time: `PROCTOR_URL`, else the production proctor. A staging site on another
-  origin needs both: `PROCTOR_URL` when building it (`publish` then flags the artifact as a rehearsal), and its origin
-  added, comma-separated, to `PROCTOR_ALLOWED_ORIGINS` on the proctor host.
+  origin needs both: `PROCTOR_URL` when building it (`build` and the end-to-end gate accept it; `publish` refuses anything but
+  the production proctor, so a rehearsal artifact never reaches the CDN), and its origin added, comma-separated, to
+  `PROCTOR_ALLOWED_ORIGINS` on the proctor host.
 - GitHub Pages cannot send response headers and caches every file for ten minutes. The document therefore carries its
-  Content-Security-Policy as a `meta` tag (scripts only from the site and by hash, connections only to the proctor), and
+  Content-Security-Policy and its referrer policy (`no-referrer`) as `meta` tags (scripts only from the site and by hash,
+  connections only to the proctor), and the file `_headers` is ignored there: no `frame-ancestors`, no `X-Frame-Options`
+  and no cache rules reach a visitor, and `Strict-Transport-Security` comes from GitHub's *Enforce HTTPS* alone (set it
+  at the domain's DNS provider or a CDN in front if `includeSubDomains` or a longer lifetime is wanted). Besides,
   a visitor holding the old document for those minutes may ask for an asset the new deployment no longer has; a reload
   fixes it. The staged `dist/release/pages/course` also runs on CDNs that honour `_headers` (Cloudflare Pages, Netlify): there
   hashed assets are immutable, documents are revalidated, and every response forbids framing.
@@ -737,8 +759,9 @@ the flag) only removes the containers and keeps both.
   runner uses Debian 12 x64 for the pinned runtime ABI. Generic host preflight also admits ARM64. The lower-level image
   context validates the actual producer's matching ELF machine, while the public course image command retains its x64 guard.
 - With an `AAAA` record, check once that the proctor sees real client addresses over IPv6 (Docker's userland proxy can
-  replace them with the bridge gateway, which would put every IPv6 learner into one rate-limit bucket):
-  `docker compose logs proctor` after a request made with `curl -6`.
+  replace them with the bridge gateway, which would put every IPv6 learner into one rate-limit bucket): set
+  `"userland-proxy": false` in `/etc/docker/daemon.json` first, restart Docker, then `docker compose logs proctor` after a
+  request made with `curl -6` must not show the bridge gateway as the client.
 
 ## 🇩🇪️ Deutsch
 
@@ -769,9 +792,9 @@ Alle Targets gehören zum Projekt `@teaching/architecture-course` und führen `r
 
 | Befehl (`repo run …`) | Was er tut | Läuft nach | Cache | Port |
 |---|---|---|---|---|
-| `@teaching/architecture-course:dev` | Proctor und Seite zusammen in einem Terminal; Parameter `steady=true` (Schalter: setzt `TEACHING_ARCHITECTURE_COURSE_WATCH=off`, sodass weder Seite noch Proctor Quelländerungen folgen) und `stack=beside` (ein zweiter, unabhängiger Stack daneben, seine Daten in `.🧬semio/🎓️teaching/proctor-beside`) | assets, tokens, `@teaching/proctor:build`, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de` | nie (dauerhaft) | `8791` und `6061`; `beside`: `8793` und `6063` |
-| `@teaching/architecture-course:dev-site` | nur die Seite; sie leitet die Gateway-Routen an den Proctor weiter, der auf `PROCTOR_PORT` antwortet | assets, tokens, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de` | nie (dauerhaft) | `6061` (`TEACHING_ARCHITECTURE_COURSE_PORT`) |
-| `@teaching/architecture-course:build` | die Seite für den Proctor aus `PROCTOR_URL` (sonst der Produktions-Proctor) im Build-Modus des Aufrufers, im Produkte-Store veröffentlicht | assets, tokens, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de` | ja: Ausgabe ist der Store-Beleg `.🧾️store/build.json`; ein Treffer stellt den Beleg wieder her, das Werkzeug prüft den Store-Inhalt, sonst wird neu gebaut | |
+| `@teaching/architecture-course:dev` | Proctor und Seite zusammen in einem Terminal; Parameter `steady=true` (Schalter: setzt `TEACHING_ARCHITECTURE_COURSE_WATCH=off`, sodass weder Seite noch Proctor Quelländerungen folgen) und `stack=beside` (ein zweiter, unabhängiger Stack daneben, seine Daten in `.🧬semio/🎓️teaching/proctor-beside`) | assets, tokens, `@teaching/proctor:build`, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-highrise-en`, `@teaching/architecture-course:build-highrise-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de`, `@teaching/architecture-course:build-llm-en`, `@teaching/architecture-course:build-llm-de` | nie (dauerhaft) | `8791` und `6061`; `beside`: `8793` und `6063` |
+| `@teaching/architecture-course:dev-site` | nur die Seite; sie leitet die Gateway-Routen an den Proctor weiter, der auf `PROCTOR_PORT` antwortet | assets, tokens, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-highrise-en`, `@teaching/architecture-course:build-highrise-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de`, `@teaching/architecture-course:build-llm-en`, `@teaching/architecture-course:build-llm-de` | nie (dauerhaft) | `6061` (`TEACHING_ARCHITECTURE_COURSE_PORT`) |
+| `@teaching/architecture-course:build` | die Seite für den Proctor aus `PROCTOR_URL` (sonst der Produktions-Proctor) im Build-Modus des Aufrufers, im Produkte-Store veröffentlicht | assets, tokens, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-highrise-en`, `@teaching/architecture-course:build-highrise-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de`, `@teaching/architecture-course:build-llm-en`, `@teaching/architecture-course:build-llm-de` | ja: Ausgabe ist der Store-Beleg `.🧾️store/build.json`; ein Treffer stellt den Beleg wieder her, das Werkzeug prüft den Store-Inhalt, sonst wird neu gebaut | |
 | `@teaching/architecture-course:publish` | prüft die Release-Seite, die `build` veröffentlicht hat, und legt das CDN-Artefakt unter `dist/release/pages/course` bereit (Release-Modus); baut selbst nichts | assets, tokens, `build` | nie (die Namensregel des Workspace verbietet das Wiedergeben von `publish`; `build` ist der gecachte Teil) | |
 | `@teaching/architecture-course:test` | die Tests; die Stufe ist ein Argument (`-- quick` ist der Standard, `long` und `exhaustive` gehen tiefer) | | ja | |
 | `@teaching/architecture-course:typecheck` | Einstieg, Vite-Konfiguration, Stack, Deploy-Verben, Ende-zu-Ende-Prüfung sowie jeder Test und jede Spec gegen den Compiler | die gelesenen generierten Bindungen (`@semio-tech/framework-rs:generate`, `ui-contract-rs:generate`, `ui-rs:generate`, `framework-actor-rs:typegen`), assets, tokens | ja | |
@@ -779,11 +802,15 @@ Alle Targets gehören zum Projekt `@teaching/architecture-course` und führen `r
 | `@teaching/architecture-course:build-parametrization-en` | ein Aufgaben-PDF in einer Sprache über den verwalteten Print-Compiler ([Course Assignment Documents](#course-assignment-documents), englisch); keine Argumente | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (nicht assets und tokens) | ja: Eingaben sind die `assignment`-Quellen und der Build-Modus; die Ausgabe ist das Dokumentverzeichnis des Print-Stores für diesen Build-Modus | |
 | `@teaching/architecture-course:build-parametrization-de` | ein Aufgaben-PDF in einer Sprache über den verwalteten Print-Compiler ([Course Assignment Documents](#course-assignment-documents), englisch); keine Argumente | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (nicht assets und tokens) | ja: Eingaben sind die `assignment`-Quellen und der Build-Modus; die Ausgabe ist das Dokumentverzeichnis des Print-Stores für diesen Build-Modus | |
 | `@teaching/architecture-course:build-typology-en` | ein Aufgaben-PDF in einer Sprache über den verwalteten Print-Compiler ([Course Assignment Documents](#course-assignment-documents), englisch); keine Argumente | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (nicht assets und tokens) | ja: Eingaben sind die `assignment`-Quellen und der Build-Modus; die Ausgabe ist das Dokumentverzeichnis des Print-Stores für diesen Build-Modus | |
+| `@teaching/architecture-course:build-highrise-en` | ein Aufgaben-PDF in einer Sprache über den verwalteten Print-Compiler ([Course Assignment Documents](#course-assignment-documents), englisch); keine Argumente | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (nicht assets und tokens) | ja: Eingaben sind die `assignment`-Quellen und der Build-Modus; die Ausgabe ist das Dokumentverzeichnis des Print-Stores für diesen Build-Modus | |
 | `@teaching/architecture-course:build-typology-de` | ein Aufgaben-PDF in einer Sprache über den verwalteten Print-Compiler ([Course Assignment Documents](#course-assignment-documents), englisch); keine Argumente | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (nicht assets und tokens) | ja: Eingaben sind die `assignment`-Quellen und der Build-Modus; die Ausgabe ist das Dokumentverzeichnis des Print-Stores für diesen Build-Modus | |
+| `@teaching/architecture-course:build-highrise-de` | ein Aufgaben-PDF in einer Sprache über den verwalteten Print-Compiler ([Course Assignment Documents](#course-assignment-documents), englisch); keine Argumente | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (nicht assets und tokens) | ja: Eingaben sind die `assignment`-Quellen und der Build-Modus; die Ausgabe ist das Dokumentverzeichnis des Print-Stores für diesen Build-Modus | |
 | `@teaching/architecture-course:build-heating-cooling-en` | ein Aufgaben-PDF in einer Sprache über den verwalteten Print-Compiler ([Course Assignment Documents](#course-assignment-documents), englisch); keine Argumente | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (nicht assets und tokens) | ja: Eingaben sind die `assignment`-Quellen und der Build-Modus; die Ausgabe ist das Dokumentverzeichnis des Print-Stores für diesen Build-Modus | |
 | `@teaching/architecture-course:build-heating-cooling-de` | ein Aufgaben-PDF in einer Sprache über den verwalteten Print-Compiler ([Course Assignment Documents](#course-assignment-documents), englisch); keine Argumente | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (nicht assets und tokens) | ja: Eingaben sind die `assignment`-Quellen und der Build-Modus; die Ausgabe ist das Dokumentverzeichnis des Print-Stores für diesen Build-Modus | |
+| `@teaching/architecture-course:build-llm-en` | ein Aufgaben-PDF in einer Sprache über den verwalteten Print-Compiler ([Course Assignment Documents](#course-assignment-documents), englisch); keine Argumente | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (nicht assets und tokens) | ja: Eingaben sind die `assignment`-Quellen und der Build-Modus; die Ausgabe ist das Dokumentverzeichnis des Print-Stores für diesen Build-Modus | |
+| `@teaching/architecture-course:build-llm-de` | ein Aufgaben-PDF in einer Sprache über den verwalteten Print-Compiler ([Course Assignment Documents](#course-assignment-documents), englisch); keine Argumente | `@semio-tech/print:fonts`, `@semio-tech/print:deps-tectonic`, `@semio-tech/print:deps-tex`, `@semio-tech/print:generate` (nicht assets und tokens) | ja: Eingaben sind die `assignment`-Quellen und der Build-Modus; die Ausgabe ist das Dokumentverzeichnis des Print-Stores für diesen Build-Modus | |
 | `@teaching/architecture-course:check` | `proctor check` auf dem Kurs und jedem genannten Quiz | `@teaching/proctor:build` | ja: Eingaben sind die Projektdateien, der Beleg des Proctor-Builds, Teststufe und Budgets sowie `PROCTOR_COURSE` | |
-| `@teaching/architecture-course:test-e2e` | die Ende-zu-Ende-Prüfung (unten) | assets, tokens, `@teaching/proctor:build`, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de` | nie | frische, vom Betriebssystem gewählte Loopback-Ports |
+| `@teaching/architecture-course:test-e2e` | die Ende-zu-Ende-Prüfung (unten) | assets, tokens, `@teaching/proctor:build`, `@teaching/architecture-course:build-parametrization-en`, `@teaching/architecture-course:build-parametrization-de`, `@teaching/architecture-course:build-typology-en`, `@teaching/architecture-course:build-typology-de`, `@teaching/architecture-course:build-highrise-en`, `@teaching/architecture-course:build-highrise-de`, `@teaching/architecture-course:build-heating-cooling-en`, `@teaching/architecture-course:build-heating-cooling-de`, `@teaching/architecture-course:build-llm-en`, `@teaching/architecture-course:build-llm-de` | nie | frische, vom Betriebssystem gewählte Loopback-Ports |
 | `@teaching/architecture-course:preflight`, `ci-browser-prepare` | allgemeine Host-Prüfung; Chromiums Debian-Systempakete | | nie | |
 | `@teaching/architecture-course:docker-image-build`, `docker-image-check`, `docker-image-publish`, `docker-stack-check`, `docker-stack-bundle` | das Proctor-Image und sein Stack; `docker-stack-check` nimmt `tag`, `http-port` (`18080`), `https-port` (`18443`) und `keep`, `docker-stack-bundle` nimmt `tag` und `out` | `docker-image-build`: `@teaching/proctor:build` | nie | |
 | `@teaching/architecture-course:deploy-check` | das Bereitschaftstor (*Readiness gate*, englisch oben) | assets, tokens, `typecheck`, `publish`, `@teaching/proctor:build` | nie | |
@@ -846,14 +873,16 @@ Deutsch: Die Kursübersicht hat neben den Quizzen eine Karte *Übungen* und eine
 
 ## Course Assignment Documents
 
-Two assignments belong to the Parametric topic and one to the Energy topic, each declared in `🔣️.json` and authored in its own leaf with an English and a German main (`<language>.tex`, `<language>.content.tex`) on the shared `assignment` class. Shared Print macros and compilation remain framework-owned; `🏗️builder/📖️assignments` names every leaf's language-independent sources and publishes one PDF per explicitly selected language.
+Three assignments belong to the Parametric topic, one to the Energy topic and one to the AI topic, each declared in `🔣️.json` and authored in its own leaf with an English and a German main (`<language>.tex`, `<language>.content.tex`) on the shared `assignment` class. Shared Print macros and compilation remain framework-owned; `🏗️builder/📖️assignments` names every leaf's language-independent sources and publishes one PDF per explicitly selected language.
 
 | Assignment | Leaf | Targets | Content |
 |---|---|---|---|
 | `parametrization` | `../📐️parametric/📝️assignment` | `build-parametrization-en`, `build-parametrization-de` | finger exercise: tables and graphs of sixteen Metabolism capsules; canonical SVG icons become bounded PNG resources in managed compiler storage |
 | `typology` | `../🏙️typology/📝️assignment` | `build-typology-en`, `build-typology-de` | Assignment 1: parametric design of a modular façade typology (parts A–D for dMA and NGS, grading, submission files); three authored example axonometries (`schema-*.png`) |
+| `highrise` | `../🌆️highrise/📝️assignment` | `build-highrise-en`, `build-highrise-de` | Assignment 2: individual parametric design of a modular high-rise aggregated from the façade modules of Assignment 1 (part A dMA: sectional axonometry, elevations, mini axonometries of aggregation logic and base type plus three façade variants; part B NGS: heating demand, cooling load and Pareto comparison of the lower segment; submission files); the cover tower is a shared TikZ drawing (`tower.tex`) with the evaluated lower segment highlighted |
 | `heating-cooling` | `../⚡️energy/📝️assignment` | `build-heating-cooling-en`, `build-heating-cooling-de` | finger exercise: annual heating demand, heating energy cost, solar cooling load and ventilation pipe diameter of a tiny home in Grasshopper; only geometry and CSV output are fixed, no energy values are prescribed; shared axonometry, coordinate table and CSV listing in `model.tex`, the axonometry is also the cover, handed-out template `Fingerübung_Heizen+Kühlen.csv`, upload on Stud.IP by Friday 10:00 |
+| `llm` | `../🤖️ai/📝️assignment` | `build-llm-en`, `build-llm-de` | finger exercise: examine one thesis (an uninsulated reinforced-concrete house in Oulu) three times with a large language model, with a neutral, a positive and a negative prompt, and obtain a clean chain of arguments each time; logic digression with language-neutral formulas, two pages per prompt (`sheet.tex`), a 3D-modelled cover axonometry with staffage (`model.tex`) |
 
-Run `repo run @teaching/architecture-course:build-parametrization-en`, `repo run @teaching/architecture-course:build-parametrization-de`, `repo run @teaching/architecture-course:build-typology-en`, `repo run @teaching/architecture-course:build-typology-de`, `repo run @teaching/architecture-course:build-heating-cooling-en` or `repo run @teaching/architecture-course:build-heating-cooling-de`. The normal `dev`, `dev-site` and `build` targets require all six publications; `publish` consumes the course build. The browser receives the PDFs at `assignments/architecture-<topic>-<assignment>-<language>.pdf` through the retained authenticated build transport. Run `repo run @teaching/architecture-course:test-assignment` for every assignment's semantics, resource provenance and PDF delivery contracts.
+Run `repo run @teaching/architecture-course:build-parametrization-en`, `repo run @teaching/architecture-course:build-parametrization-de`, `repo run @teaching/architecture-course:build-typology-en`, `repo run @teaching/architecture-course:build-typology-de`, `repo run @teaching/architecture-course:build-highrise-en`, `repo run @teaching/architecture-course:build-highrise-de`, `repo run @teaching/architecture-course:build-heating-cooling-en`, `repo run @teaching/architecture-course:build-heating-cooling-de`, `repo run @teaching/architecture-course:build-llm-en` or `repo run @teaching/architecture-course:build-llm-de`. The normal `dev`, `dev-site` and `build` targets require all ten publications; `publish` consumes the course build. The browser receives the PDFs at `assignments/architecture-<topic>-<assignment>-<language>.pdf` through the retained authenticated build transport. Run `repo run @teaching/architecture-course:test-assignment` for every assignment's semantics, resource provenance and PDF delivery contracts.
 
-Deutsch: Zum Kursthema Parametrik gehören die Fingerübung Parametrisierung und Aufgabe 1 „Parametrischer Entwurf einer modularen Typologie“, zum Kursthema Energie die Fingerübung Heizen + Kühlen. Bearbeitbare Aufgabenquellen liegen beim jeweiligen Thema (`📐️parametric/📝️assignment`, `🏙️typology/📝️assignment`, `⚡️energy/📝️assignment`); Print stellt die gemeinsamen Makros und den Compiler bereit. Die Sprachziele `build-parametrization-en|de`, `build-typology-en|de` und `build-heating-cooling-en|de` erzeugen die PDFs. Die regulären Entwicklungs- und Build-Ziele binden alle Fassungen ein; `test-assignment` prüft Inhalt und PDF-Transport. Generierte PDF-Dateien bleiben außerhalb der versionierten Quellen.
+Deutsch: Zum Kursthema Parametrik gehören die Fingerübung Parametrisierung Aufgabe 1 „Parametrischer Entwurf einer modularen Typologie“ und Aufgabe 2 „Parametrischer Entwurf eines modularen Hochhauses“, zum Kursthema Energie die Fingerübung Heizen + Kühlen, zum Kursthema KI die Fingerübung Large-Language-Models. Bearbeitbare Aufgabenquellen liegen beim jeweiligen Thema (`📐️parametric/📝️assignment`, `🏙️typology/📝️assignment`, `🌆️highrise/📝️assignment`, `⚡️energy/📝️assignment`, `🤖️ai/📝️assignment`); Print stellt die gemeinsamen Makros und den Compiler bereit. Die Sprachziele `build-parametrization-en|de`, `build-typology-en|de`, `build-highrise-en|de` `build-heating-cooling-en|de` und `build-llm-en|de` erzeugen die PDFs. Die regulären Entwicklungs- und Build-Ziele binden alle Fassungen ein; `test-assignment` prüft Inhalt und PDF-Transport. Generierte PDF-Dateien bleiben außerhalb der versionierten Quellen.

@@ -13,7 +13,8 @@
           "SEMIO_SEALED_PARTITION_PIN",
           "SEMIO_SEALED_PARTITION_ROOT",
           "SEMIO_SEALED_PARTITION_DIGEST",
-          "SEMIO_SEALED_DOOR_DIGEST"
+          "SEMIO_SEALED_DOOR_DIGEST",
+          "SEMIO_SEALED_PARTITION_OWNER"
         ],
         "channelPrefix": "semio-stale-reexec-",
         "channelSuffix": ".json",

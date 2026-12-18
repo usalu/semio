@@ -616,11 +616,33 @@ pub async fn plugin_complete_reserved_spawned_job<PA: PluginApp>(runtime: &Plugi
 /// 🎯️ Dispatches ONE `UiIntent` of `instance_id` through `PluginApp::handle_intent_frame`, the only intent path: it resolves a typed `Command` and routes it through the shared `dispatch_typed_command_inner`. The retained `OriginalIntentActionSource` lets a yielding turn resume next poll; the caller revision-guards the intent. The reply is the next `UiPatch` revision bump of the caller's own `dirty_render` pass.
 pub async fn plugin_dispatch_intent<PA:PluginApp>(runtime:&PluginRuntime<PA>,instance_id:u32,intent:&mut ui_contract::UiIntent,source:&mut OriginalIntentActionSource,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<PluginExchangeOutput>,semio_framework_job::OriginalTurnFailure>{
     if !source.advance(runtime,intent,cx).await?{return Ok(None)}
-    let dispatched=with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;let(args,fault,meta)=source.command_inputs()?;::semio_framework_async::poll::resolve_ready(instance.app.handle_intent_frame(intent,args,fault,meta,identity,cx))}).await?;
+    let dispatched=with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;let origin=source.origin;let(args,fault,meta)=source.command_inputs()?;::semio_framework_async::poll::resolve_ready(instance.app.handle_intent_frame(intent,args,fault,meta,origin,identity,cx))}).await?;
     let Some(result)=dispatched else{return Ok(None)};
     let emit_wire=with_instances_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;Ok(::semio_framework_async::poll::resolve_ready(instance.app.take_last_emit_wire()).unwrap_or_default())}).await?;
     let EmitWire{document:document_ops,config:config_ops,draft:draft_ops,children:child_ops}=emit_wire;
-    let frame=protocol::AppFrame::Emit{in_reply_to:0,document_ops,config_ops,draft_ops,output:encode_wire_serialized(&result.output),diagnostics:encode_wire_serialized(&result.diagnostics),child_ops};
+    let origin = source.origin.filter(|_| {
+        result.inverse_group.invocation_id.0.starts_with("operation:")
+            && result.mutations.is_empty()
+            && document_ops.is_empty() && config_ops.is_empty() && draft_ops.is_empty() && child_ops.is_empty()
+    });
+    let frame = match origin {
+        Some(origin) => protocol::AppFrame::Invocation {
+            in_reply_to: origin.action_sequence,
+            output: encode_wire_serialized(&result.output),
+            diagnostics: encode_wire_serialized(&result.diagnostics),
+            ui_scope: encode_wire_serialized(&result.ui_scope),
+            history_patch: encode_wire_serialized(&result.history_patch),
+            messages: Vec::new(),
+            mutations: encode_wire_serialized(&result.mutations),
+            inverse_group: encode_wire_serialized(&result.inverse_group),
+        },
+        None => protocol::AppFrame::Emit {
+            in_reply_to: 0, document_ops, config_ops, draft_ops,
+            output: encode_wire_serialized(&result.output),
+            diagnostics: encode_wire_serialized(&result.diagnostics),
+            child_ops,
+        },
+    };
     let mut output=PluginExchangeOutput::default();
     output.frames.push(protocol::encode_app_frame(&frame).await);
     push_invocation_side_frames(&mut output.effects,&mut output.events,&result).await;
@@ -688,6 +710,18 @@ pub async fn plugin_acknowledge_typed_operation_result<PA: PluginApp>(runtime: &
         instance.app.acknowledge_typed_operation_result(token)
     })
     .await
+}
+/// 🪟️ Enqueues the exact selection page acknowledgement on its owning app.
+pub async fn plugin_enqueue_selection_ack<PA:PluginApp>(runtime:&PluginRuntime<PA>,token:TypedOperationResultToken,birth:u64,origin:semio_framework::kernel::MountedUiActionOrigin,request_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<bool>,semio_framework_job::OriginalTurnFailure>{
+ with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,token.receiver)?;instance.app.enqueue_selection_ack_request(token,birth,origin,request_id,cx)}).await
+}
+/// 🔎️ Observes the same exact selection ACK after page retirement.
+pub async fn plugin_selection_ack_settled<PA:PluginApp>(runtime:&PluginRuntime<PA>,token:TypedOperationResultToken,birth:u64,origin:semio_framework::kernel::MountedUiActionOrigin,request_id:u64)->Result<Option<bool>,semio_framework_job::OriginalTurnFailure>{
+ with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,token.receiver)?;Ok(instance.app.selection_ack_receipt_settled(token,birth,origin,request_id))}).await
+}
+/// ♻️ Returns the matching selection ACK receipt to its operation.
+pub async fn plugin_release_selection_ack<PA:PluginApp>(runtime:&PluginRuntime<PA>,token:TypedOperationResultToken,birth:u64,origin:semio_framework::kernel::MountedUiActionOrigin,request_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+ with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,token.receiver)?;instance.app.release_selection_ack(token,birth,origin,request_id,cx)}).await
 }
 /// 📥️ Enqueues the exact witness page acknowledgement on its owning app.
 pub async fn plugin_enqueue_witness_ack<PA:PluginApp>(runtime:&PluginRuntime<PA>,token:TypedOperationResultToken,birth:u64,request_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<bool>,semio_framework_job::OriginalTurnFailure>{

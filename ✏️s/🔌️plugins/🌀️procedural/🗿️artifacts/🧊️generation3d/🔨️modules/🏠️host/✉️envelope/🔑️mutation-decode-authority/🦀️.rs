@@ -139,7 +139,7 @@ impl Generation3dMutationDecodeAuthority {
             cx.settle_receiving_scope().map_err(|error| diagnostic.with_native(error))?;
         }
         if run.map_err(|error| diagnostic.with_progress(error.retained_progress()))? {
-            scope.ok_or(diagnostic)?.into_result().map_err(|error| diagnostic.with_native(error))?;
+            scope.ok_or(diagnostic)?.into_result().map_err(|error| diagnostic.with_native(ValueError::literal(ValueRefusalKind::InvalidValue, diagnostic.code).with_retained_progress(error.retained_progress())))?;
         }
         Ok(Pending)
     }

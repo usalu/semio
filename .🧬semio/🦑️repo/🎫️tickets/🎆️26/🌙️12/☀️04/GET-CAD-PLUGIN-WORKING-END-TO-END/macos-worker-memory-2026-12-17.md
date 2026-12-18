@@ -1,0 +1,26 @@
+# Mac worker application-memory pause, December 17
+
+## What the host recorded
+
+The native macOS unified log recorded compressor exhaustion at 04:42:01.814 CET. The recorded 644,864 compressed pages at this Mac's 16 KiB native page size correspond to 10,076 MiB, about 61.5% of its 16 GiB physical memory. The kernel reported no paging space at 04:42:01.861 and 04:42:06.989. The first recorded Warden cancellation followed at 04:44:49.408, 2 minutes and 47.6 seconds after compressor exhaustion. The managed stage held about 3.7 GiB. A second cancellation at 04:45:30 observed 1,563 MiB available and 10,669 MiB compressed. The retained interval does not identify which process caused the Codex pause. Two later simultaneous checkout bootstrap descendants reached about 2.31 and 1.76 GiB and demonstrate a separate avoidable overlap on this worker.
+
+After a birth-, source-, and lock-verified Warden handover from PID 11655 (source 092acd9dd99b5d13) to PID 35121 (source 3cacb1f31c4ade19), the running service reported enforce mode. The check of 3,831 unified records from 09:43:09 to 10:03 UTC found zero compressor-exhaustion, no-paging-space or Codex memory-pause matches. The later 10:17 UTC Warden sample recorded 7,546 MiB available and 2,001 MiB compressed. After the later source handover the active Warden was checked again at 10:36 UTC. PID 66929 was in enforce mode, under its matching lock birth, using the exact current source 97609afd672d9196 and the 6,000 basis-point compressor setting. Another 5,876 unified records from 10:15 to 10:38 UTC contained zero relevant events. These are bounded observations.
+
+During the actual CAD graph, logs also showed no compressor exhaustion or paging-space errors in 5,632 records from 10:38 to 10:59 UTC and 2,541 records from 10:59 to 11:14 UTC. The latter interval contained one Codex lifecycle string. RunningBoard explicitly ignored the suspend request because the process was outside its lifecycle management. No memory cause or suspension was recorded in that entry.
+
+An additional 3,049 records from 11:14 to 11:32 UTC contained zero compressor-exhaustion, paging-space, or Codex suspend matches while dependency and native setup work continued.
+
+Another 3,137 records from 11:32 to 11:50 UTC contained zero such events. At 11:51 UTC the exact active Warden again matched its current source, d2e75e658448630a, with PID 35316, a matching lock birth, enforce mode and normal pressure.
+
+## Repairs exercised
+
+- Warden lowers the owned-work compressor ceiling from 62% to 60% on the standard worker while preserving the 3,276 MiB host floor, ownership and cancellation rules. The recovery command now asks the native guard for an explicit exclusive lock. The old process was replaced through the supported Warden command. Startup also recognizes the exact live lock holder and skips redundant replacement attempts. The pressure guard and recovery fixtures checked their language-neutral values with SQLite or Python.
+- The checkout bootstrap has a canonical cross-process provisioning lease and host-serialized dependency setup. Source hashes and scheduler task-log replay use fixed 64 KiB reads. Graph planning retains verified checkpoints across worker resizing without retaining superseded memo generations. A native CAD retry consumed 693 owner checkpoints and verified a 7,384-task graph.
+- A stopped MCP gateway joins candidate settlement before exiting. A candidate keeps its reservation through a cancelled start until the child actually settles. The gateway now treats only a successful write of its legacy initialize response as warm readiness. Native handshake and modern discovery remain separate child witnesses. The final Bun readiness, settlement and capacity suites passed 16 tests with 71 assertions using PassThrough/Writable streams and independent SQLite fixture oracles.
+- An optional scheduler activity prototype passed six actual tests with 20 assertions, including denied resume and cancellation. The prototype was removed when the audit showed that the 500 ms polling interval would reset the 60-second serving taper and repeatedly queue a full rebooking. Production staging holds its reservation during polling.
+
+## CAD verification on this worker
+
+The native CAD build remains open. Run 20261217T102141748Z-68024-yjqobm reached a genuine reservation after waiting 509 seconds and captured source sha256:f29f445adcd40a1d3f2cc2fb4e04d9de94be4d3334054f24bc3f5936c2177536. The sealing trampoline then launched the door with a snapshot workspace instead of its original partition pin owner. The child exited 75 before compilation. A real cross-root child test verifies the correction. Separately, the mounted Darwin Rust compiler storage path was observed directly: the backing directory is case-insensitive, the held ASIF payload is case-sensitive and on another device. The native compiler policy was repaired to accept the verified mount and probe the payload, retaining the case-sensitivity requirement.
+
+A shared replica reassertion removed a number of earlier notes and selected source changes during this investigation. This report preserves the key observed results. Current pinned build retry 20261217T103135319Z-75624-tiqusp and the remaining unit, bilingual browser and authenticated Hub gates have no success verdict yet.

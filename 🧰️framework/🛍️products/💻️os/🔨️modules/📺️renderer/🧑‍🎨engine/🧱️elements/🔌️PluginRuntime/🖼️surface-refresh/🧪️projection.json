@@ -1,0 +1,31 @@
+{
+  "instanceId": 7,
+  "windowTargets": [
+    {"key": "model-left", "bodyKey": "fem2d.play.model", "hash": "old-left"},
+    {"key": "model-right", "bodyKey": "fem2d.play.model", "hash": "old-right"},
+    {"key": "results", "bodyKey": "fem2d.play.results", "hash": "old-results"}
+  ],
+  "panelTargets": [
+    {"key": "fem2d.panel.results", "bodyKey": "fem2d.panel.results", "hash": "old-panel"}
+  ],
+  "cases": [
+    {
+      "published": ["7:model-right", "7:framework.section.measures", "8:fem2d.panel.results"],
+      "windows": ["model-right"],
+      "panels": [],
+      "sections": ["measures"]
+    },
+    {
+      "published": ["7:results", "7:fem2d.panel.results", "7:form"],
+      "windows": ["results"],
+      "panels": ["fem2d.panel.results"],
+      "sections": []
+    },
+    {
+      "published": ["8:results", "7:fem2d.play.model", "7:framework.section.tools"],
+      "windows": [],
+      "panels": [],
+      "sections": []
+    }
+  ]
+}

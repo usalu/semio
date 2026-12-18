@@ -1,0 +1,5 @@
+[
+ {"id":"pending-under-old-envelope","record":{"version":1,"phase":"payload","filesystemBytes":103079215104,"maximumPhysicalBytes":103080263680},"expected":{"filesystemBytes":103079215104,"maximumPhysicalBytes":103080263680}},
+ {"id":"no-record","record":null,"expected":null},
+ {"id":"non-integer","record":{"version":1,"filesystemBytes":"103079215104","maximumPhysicalBytes":103080263680},"expected":"refused"}
+]

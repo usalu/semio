@@ -23,4 +23,8 @@ fn the_oracle_cases_of_the_typescript_module_hold() {
         let n = |key: &str| case.get(key).unwrap().as_f64().unwrap();
         assert_eq!(host_share_capacity(n("declared"), n("percent"), n("hostFree"), n("need")), n("expected"));
     }
+    for case in cases.get("fit").unwrap().as_array() {
+        let n = |key: &str| case.get(key).unwrap().as_f64().unwrap();
+        assert_eq!(host_fit_capacity(n("capacity"), n("hostFree"), n("initial")), n("expected"));
+    }
 }

@@ -20,7 +20,7 @@ const escapeXml=text=>String(text).replace(/&/gu,"&amp;").replace(/</gu,"&lt;").
 const string=value=>"<string>"+escapeXml(value)+"</string>";
 const ALLOWED_NAMES_V1=Object.freeze(["HOME","PATH","LANG","LANGUAGE","LC_ALL","LC_CTYPE","LC_MESSAGES","TMPDIR","USER","LOGNAME","SHELL","XDG_DATA_HOME","XDG_CACHE_HOME","XDG_STATE_HOME","XDG_CONFIG_HOME","XDG_RUNTIME_DIR","BUN_JSC_forceRAMSize"]);
 /** 🧷️ The variables that belong to one client run, never to the job that outlives it: its capacity requester, grant, plan, handover and phase marks, and its re-exec channel. A job that kept them asked for host capacity in the name of a client that had exited, so every graph load of the service was refused. */
-const RUN_NAME_V1=/^SEMIO_(?:HOST_CAPACITY_(?:REQUESTER|GRANT|PLAN|HANDOVER|PHASE_MARKS)|STALE_REEXEC_CHANNEL|SEALED_(?:PARTITION_(?:PIN|ROOT|DIGEST)|DOOR_DIGEST))$/u;
+const RUN_NAME_V1=/^SEMIO_(?:HOST_CAPACITY_(?:REQUESTER|GRANT|PLAN|HANDOVER|PHASE_MARKS)|STALE_REEXEC_CHANNEL|SEALED_(?:PARTITION_(?:PIN|ROOT|DIGEST|OWNER)|DOOR_DIGEST))$/u;
 const SECRET_NAME_V1=/TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|COOKIE|EMAIL|SESSION|UUID|KEY|AUTH|INVOCATION|PROCESS_OWNER|LEASE_OWNER/iu;
 
 /** 🧹️ The environment a persistent job may carry: an allow-list (`HOME`, `PATH`, the locale, `TMPDIR`, the XDG folders, the memory bound of the runtime) and the `SEMIO_*` variables whose names do not look like a secret or a session; never the rest of the environment of the process that asked for the start (agent sessions, tokens, mail addresses). */

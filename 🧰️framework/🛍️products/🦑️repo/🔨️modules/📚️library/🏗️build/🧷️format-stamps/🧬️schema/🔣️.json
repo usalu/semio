@@ -107,7 +107,13 @@
         },
         "danglingStore": {
           "code": "SEMIO_DEPENDENCY_STORE_DANGLING",
-          "exitCode": 1
+          "exitCode": 1,
+          "heal": {
+            "generationDirectory": "j",
+            "minimumDepth": 2,
+            "settleMilliseconds": 250,
+            "quarantineInfix": ".dangling-"
+          }
         },
         "restartFailure": {
           "backoffMs": [
@@ -232,7 +238,8 @@
             "restart": "Restarting with the current implementation ({attempt} of {maximum}).",
             "busy": "The resident repo service is busy. Waiting {delay} ms, then asking again ({attempt} of {maximum}).",
             "loadfailure": "A source file was edited by another process while this command loaded it ({reason}). Waiting {delay} ms, then restarting ({attempt} of {maximum}).",
-            "danglingstore": "The package {package} cannot be resolved because {link} points to {target}, which does not exist: the storage image behind it is not attached or its store was removed. This is not a concurrent edit and no restart helps. Run `repo doctor --fix --only=storage` to attach or move the image back; it starts without this store.",
+            "danglingstore": "The package {package} cannot be resolved because {link} points to {target}, which does not exist: the storage image behind it is not attached or its store was removed. This is not a concurrent edit and no restart helps. The link was left untouched because it does not name a generation of a dependency store: attach the storage image or remove the link, then run `repo dependencies ensure`.",
+            "danglingheal": "The link {link} pointed to {target}, which does not exist (the storage image behind it is not attached or its store was removed), so the package {package} could not be resolved. Removed only that link; the dependency stage publishes it again from the store. Restarting.",
             "editfailure": "Input observation anchored at {path} reported a change ({reason}). Waiting {delay} ms, then restarting with a fresh snapshot ({attempt} of {maximum}).",
             "finalcause": "The last restart was asked for by: {cause}.",
             "final": "The stamps moved again after the restart: run the command again.",
@@ -248,7 +255,8 @@
             "restart": "Neustart mit der aktuellen Implementierung ({attempt} von {maximum}).",
             "busy": "Der residente Repo-Dienst ist ausgelastet. Warte {delay} ms, dann erneute Anfrage ({attempt} von {maximum}).",
             "loadfailure": "Eine Quelldatei wurde von einem anderen Prozess bearbeitet, während dieser Befehl sie lud ({reason}). Warte {delay} ms, dann Neustart ({attempt} von {maximum}).",
-            "danglingstore": "Das Paket {package} kann nicht aufgelöst werden, weil {link} auf {target} zeigt, das nicht existiert: das Speicher-Image dahinter ist nicht eingehängt oder sein Speicher wurde entfernt. Das ist keine gleichzeitige Bearbeitung und kein Neustart hilft. `repo doctor --fix --only=storage` hängt das Image ein oder bringt es zurück; es startet ohne diesen Speicher.",
+            "danglingstore": "Das Paket {package} kann nicht aufgelöst werden, weil {link} auf {target} zeigt, das nicht existiert: das Speicher-Image dahinter ist nicht eingehängt oder sein Speicher wurde entfernt. Das ist keine gleichzeitige Bearbeitung und kein Neustart hilft. Der Link blieb unberührt, weil er keine Generation eines Abhängigkeitsspeichers benennt: das Speicher-Image einhängen oder den Link entfernen, dann `repo dependencies ensure` ausführen.",
+            "danglingheal": "Der Link {link} zeigte auf {target}, das nicht existiert (das Speicher-Image dahinter ist nicht eingehängt oder sein Speicher wurde entfernt), daher konnte das Paket {package} nicht aufgelöst werden. Nur dieser Link wurde entfernt; die Abhängigkeitsstufe veröffentlicht ihn aus dem Speicher erneut. Neustart.",
             "editfailure": "Die Eingabeprüfung mit Bezugspunkt {path} meldete eine Änderung ({reason}). Warte {delay} ms, dann startet der Befehl mit einem neuen Schnappschuss erneut ({attempt} von {maximum}).",
             "finalcause": "Der letzte Neustart wurde angefordert durch: {cause}.",
             "final": "Die Stempel wechselten nach dem Neustart erneut: den Befehl noch einmal ausführen.",

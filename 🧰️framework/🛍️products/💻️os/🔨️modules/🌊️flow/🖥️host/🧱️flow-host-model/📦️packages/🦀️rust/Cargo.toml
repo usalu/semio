@@ -23,9 +23,6 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-os-flow-host-source = { path = "../../../📥️evaluation-source/📦️packages/🦀️rust" }
-semio-os-flow-host-errors = { path = "../../../⚠️errors/📦️packages/🦀️rust" }
-semio-os-flow-host-ports = { path = "../../../🔌️ports/📦️packages/🦀️rust" }
-semio-os-flow-host-widget-size = { path = "../../../📐️widget-size/📦️packages/🦀️rust" }
 semio-os-flow-operators = { path = "../../../../🗃️operators/📦️packages/🦀️rust" }
 semio-os-flow-extensions = { path = "../../../../🧩️extensions/🕸️wasm/📦️packages/🦀️rust" }
 semio-os-flow-geometry = { path = "../../../../🌐️geometry/📦️packages/🦀️rust" }

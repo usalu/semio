@@ -1,0 +1,13 @@
+{
+  "$schema": "./keyboard.schema.json",
+  "sequences": [
+    { "name": "down moves to the next radio", "values": ["a", "b", "c"], "disabled": [], "initial": "a", "keys": "{ArrowDown}", "expected": "b" },
+    { "name": "right moves to the next radio", "values": ["a", "b", "c"], "disabled": [], "initial": "a", "keys": "{ArrowRight}", "expected": "b" },
+    { "name": "up moves to the previous radio", "values": ["a", "b", "c"], "disabled": [], "initial": "c", "keys": "{ArrowUp}", "expected": "b" },
+    { "name": "left moves to the previous radio", "values": ["a", "b", "c"], "disabled": [], "initial": "c", "keys": "{ArrowLeft}", "expected": "b" },
+    { "name": "down wraps from the last to the first", "values": ["a", "b", "c"], "disabled": [], "initial": "c", "keys": "{ArrowDown}", "expected": "a" },
+    { "name": "up wraps from the first to the last", "values": ["a", "b", "c"], "disabled": [], "initial": "a", "keys": "{ArrowUp}", "expected": "c" },
+    { "name": "disabled radios are skipped", "values": ["a", "b", "c"], "disabled": ["b"], "initial": "a", "keys": "{ArrowDown}", "expected": "c" },
+    { "name": "several steps", "values": ["a", "b", "c", "d"], "disabled": [], "initial": "a", "keys": "{ArrowDown}{ArrowDown}{ArrowUp}", "expected": "b" }
+  ]
+}

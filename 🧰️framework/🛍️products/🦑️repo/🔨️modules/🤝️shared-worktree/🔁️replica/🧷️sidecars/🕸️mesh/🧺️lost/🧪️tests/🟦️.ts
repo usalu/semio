@@ -44,6 +44,13 @@ test("the sweep moves the named files under the stamp, refuses outside paths, pr
  expect(lostSweepV1(root,vectors.sweep.stamp,rows,policy as never).moved).toBe(0);
 });
 
+test("a tracked live file is kept whatever the list says and only the genuinely lost file is swept",()=>{
+ const root=build(),live=vectors.liveSweep,report=lostSweepV1(root,live.stamp,live.paths.map(path=>({path})),policy as never,{tracked:()=>new Set(live.tracked)});
+ expect({moved:report.moved,live:report.live,bytes:report.bytes}).toEqual(live.expected);
+ for(const path of live.live){expect(existsSync(join(root,...path.split("/")))).toBe(true);expect(existsSync(join(root,".cache","f","lost",live.stamp,...path.split("/")))).toBe(false);}
+ for(const path of live.lost){expect(existsSync(join(root,...path.split("/")))).toBe(false);expect(existsSync(join(root,".cache","f","lost",live.stamp,...path.split("/")))).toBe(true);}
+});
+
 test("a file written after the listing is changed and stays, a link is moved itself and one on the way refuses",()=>{
  const root=build(),file=join(root,"old","c.md"),before=lstatSync(file);
  utimesSync(file,new Date(before.mtimeMs+5000),new Date(before.mtimeMs+5000));

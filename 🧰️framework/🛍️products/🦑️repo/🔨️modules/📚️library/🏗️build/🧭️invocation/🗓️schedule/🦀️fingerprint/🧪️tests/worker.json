@@ -1,0 +1,6 @@
+{
+  "manifest": "[package]\nname = \"worker-fingerprint\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[lib]\npath = \"src/lib.rs\"\n",
+  "source": "pub fn value() -> u8 { 1 }\n",
+  "args": ["--store=shared", "--configuration=prototype", "--", "test", "-p", "worker-fingerprint", "--lib"],
+  "digestHexCharacters": 64
+}

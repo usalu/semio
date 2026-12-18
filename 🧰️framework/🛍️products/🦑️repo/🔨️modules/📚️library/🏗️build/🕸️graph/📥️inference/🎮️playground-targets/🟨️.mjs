@@ -1,5 +1,6 @@
 import{projectSourcePathV1}from"../../../📥️inputs/💾️storage/🟨️.mjs";
 import{isOpaqueSourcePathV1,opaqueSourceInputExclusionsV1}from"../../../📥️inputs/👻️opaque-source/🟨️.mjs";
+import {playgroundFactoryOwnersV1} from "./🧩️factory-owners.mjs";
 /** 🎮️ Projects playground catalog rows into session, preparation, activation, serving and site targets. */
 import { advanceScriptInvocation, checkScriptInvocation, requireIssuedResourceControlInvocationV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { checkResourceLeaseControl } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -34,15 +35,16 @@ export function wire(registry) {
  */
 export function collectPlaygroundCatalog(configFiles, workspaceRoot,catalogContributions=[]) {
   if(!catalogContributions.length)return [];
-  const components = new Map(), playgrounds = [], nativeFiles = new Map(), nativeClosures = new Map();
+  const candidates = [], playgrounds = [];
   for (const path of configFiles) {
     if (isOpaqueSourcePathV1(path) || !path.endsWith("Cargo.toml") || path.includes("\uFFFD") || path.includes(".🧬semio") || path.startsWith("compose/") || path.startsWith("temp/compose/") || POLICY.generatedDirectories.some((directory) => path.split("/").includes(directory))) continue;
     const buildCatalog=catalogBuildContributionForManifestV1(catalogContributions,path);if(!buildCatalog)continue;
     const manifest = readToml(join(workspaceRoot, path)), metadata = manifest.package?.metadata;
     if (!metadata?.component?.package || !["plugin", "extension"].includes(metadata.semio?.["component-kind"])) continue;
-    const id = metadata.component.package.slice(6), root = buildPath(dirname(path));
-    if (components.has(id)) throw new Error(`Duplicate component identity: ${id}`);
-    components.set(id, metadata.semio);
+    candidates.push({path,manifest,buildCatalog});
+  }
+  for (const {path,manifest,buildCatalog} of playgroundFactoryOwnersV1(candidates)) {
+    const metadata = manifest.package.metadata, id = metadata.component.package.slice(6), root = buildPath(dirname(path));
     for (const row of metadata.semio.playground ?? []) playgrounds.push({ ...row, pluginId: id, cratePath: root,buildCatalog });
   }
   return playgrounds;
@@ -146,7 +148,7 @@ export async function playgroundComponentScanV1(configFiles, workspaceRoot, cata
 
 async function scanPlaygroundComponentsV1(configFiles, workspaceRoot, catalogContributions, heartbeat) {
   await heartbeat();
-  const components = new Map(), playgrounds = [], projectOwners = new Map();
+  const components = new Map(), playgrounds = [], projectOwners = new Map(), candidates = [];
   const projectAt = (root) => {
     const path = join(workspaceRoot, root, PROJECT_BASENAME);
     if (!projectOwners.has(root)) projectOwners.set(root, existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined);
@@ -158,8 +160,10 @@ async function scanPlaygroundComponentsV1(configFiles, workspaceRoot, catalogCon
     const buildCatalog=catalogBuildContributionForManifestV1(catalogContributions,path);if(!buildCatalog)continue;
     const manifest = readToml(join(workspaceRoot, path)), metadata = manifest.package?.metadata;
     if (!metadata?.component?.package || !["plugin", "extension"].includes(metadata.semio?.["component-kind"])) continue;
-    const id = metadata.component.package.slice(6), root = buildPath(dirname(path));
-    if (components.has(id)) throw new Error(`Duplicate component identity: ${id}`);
+    candidates.push({path,manifest,buildCatalog});
+  }
+  for (const {path,manifest,buildCatalog} of playgroundFactoryOwnersV1(candidates)) {
+    const metadata = manifest.package.metadata, id = metadata.component.package.slice(6), root = buildPath(dirname(path));
     components.set(id, { ...metadata.semio, cratePath: root, project: projectAt(root)?.name ?? manifest.package.name });
     for (const row of metadata.semio.playground ?? []) playgrounds.push({ ...row, pluginId: id, cratePath: root,buildCatalog });
   }

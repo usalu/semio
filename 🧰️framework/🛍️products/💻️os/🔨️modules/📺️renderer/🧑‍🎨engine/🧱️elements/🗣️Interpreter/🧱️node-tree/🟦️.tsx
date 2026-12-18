@@ -220,6 +220,7 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
       windowKey: record.key || undefined,
       windowPath,
       label: props.label,
+      ariaLabel: record.accessibility.label ?? undefined,
       className: record.style.tone === undefined ? undefined : TREE_ROW_TONE_CLASSES[record.style.tone],
       description: [props.description, ...(presence.notes ?? [])].filter((line): line is string => typeof line === "string" && line !== "").join(" · ") || undefined,
       icon: props.icon ? resolveControlIconNode(props.icon, 12) : undefined,

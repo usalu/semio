@@ -1,22 +1,23 @@
-/** 🌲️ Home groups general pages, quiz topics and individual quizzes into nested layered overviews. Each card opens its
- * full page or another grid using the same glass, pointer parallax, hover reveal and zoom. A single page address derives
- * every opened ancestor. Hovering a card's explore control zooms the grid immediately behind it. Every grid behind that follows the pointer without zooming. Only the deepest active grid handles input; background previews remain live and inert.
+/** 🌲️ Home groups general pages, quiz topics and individual quizzes into nested overviews. Every overview is a title chip and one grid of `OverviewCard`s that touch (no gap; one column on a phone, two on a tablet, three from laptops, rows sized by their content); a tile opens its full page or another grid. A single page address derives every opened ancestor. A page that is open shows its neighbours in reading order as the footer chips of its frame. Only the deepest active grid handles input.
  * @see ./🗺️pages/🟦️.ts — course-derived page hierarchy
+ * @see ./🧭️pager/🟦️.tsx — the neighbours of an open page
  * @see ../🚏️navigation/🟦️.tsx — history and parent navigation
  */
-import { AssignmentCardView, AssignmentPage } from "../📝️assignments/🟦️.tsx";
-import { ClipCardView, ClipPage } from "../🎬️clips/🟦️.tsx";
-import { AccessGate, clientAccess, useReleaseClock } from "../🔓️access/🟦️.tsx";
-import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
-import { LayeredOverview, SharedBorderRow, SharedBorderRowCell, UI_MOBILE_MAX_WIDTH_PX, UI_TABLET_MAX_WIDTH_PX, stripGrid, useMediaQuery, useSharedBorderFrameRef, type IconName, type LayeredCardState, type LayeredCell, type LayeredDirection, type LayeredMode, type LayeredPane } from "@semio-tech/ui-react/chrome";
-import { type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
+import { AssignmentCardView, AssignmentPage, AssignmentsPreview } from "../📝️assignments/🟦️.tsx";
+import { ClipCardView, ClipPage, ClipsPreview } from "../🎬️clips/🟦️.tsx";
+import { AccessGate, clientAccess, releaseDate, useReleaseClock } from "../🔓️access/🟦️.tsx";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { courseRelease, type CourseView } from "@semio-tech/course";
+import { Icon, LayeredOverview, cn, overviewCardChipClass, useCardInterlock, UI_MOBILE_MAX_WIDTH_PX, UI_TABLET_MAX_WIDTH_PX, useMediaQuery, type IconName, type LayeredCardState, type LayeredCell, type LayeredMode, type LayeredPane } from "@semio-tech/ui-react/chrome";
+import { titled, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { failureProblem, thrownProblem } from "../🪪️identity/🟦️.tsx";
 import { LEADERBOARD_POLL_MS, LeaderboardCard, LeaderboardPage, usePolling } from "../🏆️leaderboard/🟦️.tsx";
 import { BadgesCard, BadgesPage } from "../🏅️badges/🟦️.tsx";
-import { PreferencesCard, PreferencesPage, challengeOf, textScale, withChallenge, type CoursePreferences } from "../🎛️preferences/🟦️.tsx";
+import { challengeOf, textScale, withChallenge, type CoursePreferences } from "../🎛️preferences/🟦️.tsx";
+import { PreferencesCard, PreferencesPage } from "../🎛️preferences/🪟️panel/🟦️.tsx";
 import { LearnerCard, LearnerPage } from "../📇️profile/🟦️.tsx";
 import { QuizCardView, QuizPage, type Act } from "../📖️quiz-page/🟦️.tsx";
-import { BodyButton, CardAction, CardIcon, CELL, FRAME, Glyph, PageFrame, ProblemNote, CourseCard, type Problem } from "../🪟️chrome/🟦️.tsx";
+import { BodyButton, EmptyState, Glyph, ProgressLine, Notice, PageFrame, PageHeader, PageSiblingsContext, ProblemNote, CourseCard, type Problem } from "../🪟️chrome/🟦️.tsx";
 import { containerKey, isHomeGrid, openedChild, pageLabel, pagesWithin, parentPage, previewCamera, type PreviewCamera } from "./🗺️pages/🟦️.ts";
 export { addressPages, containerKey, homePages, isHomeGrid, openedChild, pageLabel, pagesWithin, parentPage, previewCamera } from "./🗺️pages/🟦️.ts";
 export type { PreviewCamera } from "./🗺️pages/🟦️.ts";
@@ -25,27 +26,25 @@ import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { usePresenceFollow } from "../👀️follow/🟦️.tsx";
 import { HOME_PAGES, type CourseState } from "../🧭️session/🧮️state/🟦️.ts";
 import { type CourseSession } from "../🧭️session/🟦️.ts";
+import { pageSiblings, pagerNeighbours } from "./🧭️pager/🟦️.tsx";
+import { QuizzesPreview, pageEmoji, pageProgress } from "./🪧️previews/🟦️.tsx";
 
-/** 🗺️ The grid of an overview: three columns or two on a tablet. */
+/** 🗺️ The grid of an overview's strip: three columns or two on a tablet. */
 export type HomeGrid = "desktop" | "tablet";
 
-/** 🏡️ How the overview is laid out: its grid, and whether its cards stand fixed on it (`strip`) or the learner swipes through it
- * one page at a time (`swipe`). */
+/** 🏡️ How the overview is laid out: the grid of its strip, and the mode of its layered overview. The tiles the learner sees are one grid in the page container at every width (a list of tiles on a phone); the strip only places the pages behind them. */
 export interface HomeLayout {
   readonly grid: HomeGrid;
   readonly mode: LayeredMode;
 }
 
-/** 🔎️ The layout the matched media queries of {@link homeLayoutQueries} give: the tablet grid between the breakpoints, the desktop grid
- * on either side of them, and swiping in a phone-sized viewport or a short touch landscape viewport. */
+/** 🔎️ The layout the matched media queries of {@link homeLayoutQueries} give: the tablet grid between the breakpoints, the desktop grid on either side of them; the overview is a `strip` of fixed tiles at every width. */
 export function homeLayout(matched: { readonly narrow: boolean; readonly medium: boolean }): HomeLayout {
   const grid: HomeGrid = matched.medium && !matched.narrow ? "tablet" : "desktop";
-  return { grid, mode: matched.narrow ? "swipe" : "strip" };
+  return { grid, mode: "strip" };
 }
 
-
-
-/** 📍️ The cell of every page, row by row in three columns on desktop or two on tablets. */
+/** 📍️ The cell of every page on the strip, row by row in three columns on desktop or two on tablets. */
 export function homeCells(pages: readonly string[], grid: HomeGrid): Readonly<Record<string, LayeredCell>> {
   const columns = grid === "desktop" ? 3 : 2;
   const cells: Record<string, LayeredCell> = {};
@@ -62,53 +61,17 @@ export function homeCells(pages: readonly string[], grid: HomeGrid): Readonly<Re
   return cells;
 }
 
-/** 📏️ Equal track weights shared by each level of the overview. */
-export const HOME_GRID_TRACKS = { columns: [1, 1, 1], rows: [1, 1] } as const;
-
-/** 🔳️ The CSS track list of `count` tracks of the card grid (`minmax(0, 1fr) …`); a track without a
- * weight weighs 1. `floor` is the min of each track (`0`, or a row minimum so extra rows scroll). */
-export function homeTrackTemplate(weights: readonly number[] | undefined, count: number, floor = "0"): string {
-  return Array.from({ length: count }, (_, index) => `minmax(${floor}, ${weights?.[index] ?? 1}fr)`).join(" ");
-}
-
-/** 🧱️ The height (px at the normal text size) a row of the grid needs so that the tallest card — in either language, in
- * the narrowest column of its layout — fits its cell. */
-export const HOME_GRID_ROW_HEIGHT_PX = 160;
-
-/** 🎞️ The height (px at the normal text size) a row of the clips grid needs for a clip's poster above its text. */
-export const HOME_CLIP_ROW_HEIGHT_PX = 360;
-
-/** 🎩️ The height (px at the normal text size) of what stands above the overview: the navigation bar. */
-export const HOME_CHROME_HEIGHT_PX = 56;
-
-/** 🪜️ The least viewport height (px at the normal text size) at which every card of `pages` fits its cell in `grid`:
- * the navigation bar and a grid whose lowest row is {@link HOME_GRID_ROW_HEIGHT_PX} high. Below it the card grid scrolls;
- * only a narrow viewport swipes one page at a time. */
-export function homeGridMinHeight(grid: HomeGrid, pages: readonly string[]): number {
-  const rows = Math.max(0, ...Object.values(homeCells(pages, grid)).map((cell) => cell.row + 1));
-  return HOME_CHROME_HEIGHT_PX + HOME_GRID_ROW_HEIGHT_PX * rows;
-}
-
-/** 📐️ The media queries that choose the layout of `pages` at a text `scale`: the design system's breakpoints and the
- * least height of either grid, each multiplied by the scale — text 1.5 times as large leaves a viewport two thirds as
- * wide and as high. */
-export function homeLayoutQueries(scale: number, pages: readonly string[]): { readonly narrow: string; readonly medium: string; readonly short: { readonly [G in HomeGrid]: string } } {
+/** 📐️ The media queries that choose the layout at a text `scale`: the design system's breakpoints multiplied by the scale — text 1.5 times as large leaves a viewport two thirds as wide. */
+export function homeLayoutQueries(scale: number): { readonly narrow: string; readonly medium: string } {
   const narrow = Math.floor(UI_MOBILE_MAX_WIDTH_PX * scale);
-  const short = (grid: HomeGrid): string => `(max-height: ${Math.floor(homeGridMinHeight(grid, pages) * scale) - 1}px)`;
-  return {
-    narrow: homeSwipeQuery(scale),
-    medium: `(min-width: ${narrow + 1}px) and (max-width: ${Math.floor(UI_TABLET_MAX_WIDTH_PX * scale)}px)`,
-    short: { desktop: short("desktop"), tablet: short("tablet") },
-  };
+  return { narrow: `(max-width: ${narrow}px)`, medium: `(min-width: ${narrow + 1}px) and (max-width: ${Math.floor(UI_TABLET_MAX_WIDTH_PX * scale)}px)` };
 }
 
-function homeSwipeQuery(scale: number): string {
-  const narrow = Math.floor(UI_MOBILE_MAX_WIDTH_PX * scale);
-  return `(max-width: ${narrow}px), (pointer: coarse) and (max-width: 960px) and (max-height: 480px)`;
-}
+/** 🪧️ The tile of a page on the root overview that spans two columns where the layer is wide (`wide`), or both columns of a two-column grid when it stands alone in its row (`last`). */
+const SPANS: { readonly [page: string]: "wide" | "last" } = { [HOME_PAGES.quizzes]: "wide", [HOME_PAGES.leaderboard]: "wide", [HOME_PAGES.preferences]: "last" };
 
-/** 🩹️ What a swiped page keeps clear on a phone: nothing at the top, where the page picker already stands below the navigation band, and the footer band at the bottom, beneath which the overview runs. The neighbour hints stand on these insets. */
-const SWIPE_INSETS = { top: "0px", bottom: "var(--course-clear-bottom)" } as const;
+/** 🫥️ The poster a pane shows while its page is not open: one transparent pixel, so a pane behind the tiles costs no animation. */
+const BLANK_POSTER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 interface HomeProps {
   readonly introductionPage?: string;
@@ -122,9 +85,6 @@ interface HomeProps {
   readonly onPreferences: (preferences: CoursePreferences) => void;
 }
 
-/** 🧭️ What the hint of a page one swipe away is called, by the direction it lies in. */
-const NEIGHBOUR_TEXTS = { up: "course.home.neighbourUp", left: "course.home.neighbourLeft", right: "course.home.neighbourRight", down: "course.home.neighbourDown" } as const satisfies { readonly [D in LayeredDirection]: string };
-
 interface PreviewPointerBus {
   current: PreviewCamera | undefined;
   publish(camera: PreviewCamera | undefined): void;
@@ -133,9 +93,10 @@ interface PreviewPointerBus {
 
 const PreviewPointerContext = createContext<PreviewPointerBus | null>(null);
 
-/** 🖱️ One pointer shared by every nested overview. The active grid publishes it; the grids behind follow it. */
+/** 🖱️ One pointer shared by every nested overview. The active grid publishes it; the grids behind follow it, once per frame however many pointer events came: each follower renders its whole grid for it. */
 function createPreviewPointerBus(): PreviewPointerBus {
   let current: PreviewCamera | undefined;
+  let frame = 0;
   const listeners = new Set<(camera: PreviewCamera | undefined) => void>();
   return {
     get current() {
@@ -144,7 +105,11 @@ function createPreviewPointerBus(): PreviewPointerBus {
     publish(camera) {
       if (camera?.x === current?.x && camera?.y === current?.y) return;
       current = camera;
-      for (const listener of listeners) listener(camera);
+      if (frame !== 0) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        for (const listener of listeners) listener(current);
+      });
     },
     subscribe(listener) {
       listeners.add(listener);
@@ -169,31 +134,49 @@ const ICONS: { readonly [page: string]: IconName } ={ [HOME_PAGES.learner]: "use
 
 
 
-/** 🗃️ A container card, or a topic placeholder with its own full page. */
-function CollectionCard(props: HomeProps & { readonly page: string; readonly revealed?: boolean; readonly onOpen?: () => void; readonly placeholder?: boolean; readonly locked?: boolean }): ReactElement {
-  const { page, state, locale, text, revealed, onOpen, placeholder, locked } = props;
+/** 🎞️ The glyph of a page in a plate: the emoji of a topic, quiz, exercise or clip, else the icon of the general page. */
+function pageIcon(page: string, course: CourseView | undefined): IconName | ReactElement {
+  const emoji = course === undefined ? undefined : pageEmoji(page, course);
+  return emoji === undefined ? ICONS[page] ?? "layout-grid" : <Glyph emoji={emoji} />;
+}
+
+/** 🗃️ A container tile, or a topic placeholder with its own full page: the Quizze tile with its topics, the Übungen and Lernclips tiles with a preview from tablets up, a topic with how far the learner is. */
+function CollectionCard(props: HomeProps & { readonly page: string; readonly at: number; readonly revealed?: boolean; readonly onOpen?: () => void; readonly open: (page: string) => void }): ReactElement {
+  const { page, state, locale, text, revealed, onOpen } = props;
   const id = useId();
-  const topic = state.course?.topics?.find((candidate) => candidate.id === page);
+  const course = state.course;
+  const topic = course?.topics?.find((candidate) => candidate.id === page);
   const label = pageLabel(page, state, locale, text) ?? page;
-  const count = topic?.quizzes.length ?? state.course?.quizzes.length ?? 0;
   const key = containerKey(page);
+  const common = { id, card: key, anchor: PRESENCE_ANCHORS.home(key), topic: topic?.id, href: onOpen === undefined ? undefined : `#${page}`, onOpen, revealed, icon: pageIcon(page, course), title: label };
+  if (course === undefined) return <CourseCard {...common} />;
+  if (page === HOME_PAGES.quizzes) return <CourseCard {...common} summary={text("course.home.quizzesDescription")} preview={<QuizzesPreview state={state} locale={locale} text={text} at={props.at} open={props.open} />} />;
+  if (page === HOME_PAGES.assignments) return <CourseCard {...common} summary={text("course.assignments.description")} preview={<AssignmentsPreview assignments={course.assignments ?? []} course={course} locale={locale} text={text} />} />;
+  if (page === HOME_PAGES.clips) return <CourseCard {...common} summary={text("course.clips.description")} preview={<ClipsPreview clips={course.clips ?? []} locale={locale} text={text} />} />;
+  const progress = pageProgress(page, course, state.learnerView?.best ?? {});
+  if (progress.total === 0) return <CourseCard {...common} summary={text("course.home.comingSoon")} />;
+  return <CourseCard {...common} summary={text("course.home.topicProgress", { count: progress.total, done: progress.solved })} preview={<ProgressLine value={progress.solved} max={progress.total} label={text("course.home.solvedOf", { done: progress.solved, total: progress.total })} />} />;
+}
+
+/** 🔒️ The tile of a page that is not open yet: the same tile, its title and summary at full contrast, the lock and "Locked" in the title chip and the date it opens as its footer chip; no link, no preview. */
+function LockedTile(props: { readonly page: string; readonly state: CourseState; readonly locale: CourseLocale; readonly text: CourseText }): ReactElement {
+  const { page, state, locale, text } = props;
+  const id = useId();
+  const date = state.course === undefined ? undefined : releaseDate(courseRelease(state.course, page), locale);
+  const key = state.course?.quizzes.some((quiz) => quiz.id === page) ? `quiz:${page}` : containerKey(page);
   return (
     <CourseCard
+      locked
+      compact
       id={id}
-      card={placeholder ? `topic-page:${page}` : key}
+      card={key}
       anchor={PRESENCE_ANCHORS.home(key)}
-      topic={topic?.id}
-      href={onOpen === undefined ? undefined : `#${page}`}
-      onOpen={onOpen}
-      revealed={revealed}
-      icon={topic === undefined ? <CardIcon icon={ICONS[page] ?? "layout-grid"} /> : <Glyph emoji={topic.emoji} className="text-sm" />}
-      title={label}
-      footerRight={!locked ? undefined : <CardAction icon="search" primary disabled>{text("course.home.explore")}</CardAction>}
-    >
-      <p className="m-0 text-xs leading-normal text-foreground">
-        {text(page === HOME_PAGES.assignments ? "course.assignments.description" : page === HOME_PAGES.clips ? "course.clips.description" : page === HOME_PAGES.quizzes ? "course.home.quizzesDescription" : count > 0 ? "course.home.topicQuizzes" : "course.home.comingSoon", { count })}
-      </p>
-    </CourseCard>
+      icon={pageIcon(page, state.course)}
+      title={pageLabel(page, state, locale, text) ?? page}
+      status={<><Icon icon="lock" size={16} />{text("course.home.lockedTag")}</>}
+      summary={text("course.access.locked")}
+      footerRight={date === undefined ? undefined : <span className={cn(overviewCardChipClass, "course-card-status")}>{text("course.home.fromDate", { date })}</span>}
+    />
   );
 }
 
@@ -210,29 +193,29 @@ function HomeOverview(props: HomeOverviewProps): ReactElement | null {
   const { session, state, text, locale, preferences, onPreferences, container, enabled, busy, act } = props;
   const course = state.course;
   const follow = usePresenceFollow();
-  const pages = useMemo(() => course === undefined ? [] : pagesWithin(container, course), [course, container]);
-  const queries = homeLayoutQueries(textScale(preferences.textSize), pages);
+  const pages = useMemo(() => {
+    if (course === undefined) return [];
+    const within = pagesWithin(container, course);
+    return [...within.filter((page) => clientAccess(course, page, props.at)), ...within.filter((page) => !clientAccess(course, page, props.at))];
+  }, [course, container, props.at]);
+  const queries = homeLayoutQueries(textScale(preferences.textSize));
   const narrow = useMediaQuery(queries.narrow);
   const medium = useMediaQuery(queries.medium);
   const wanted = state.step.screen === "home" ? state.step.page : undefined;
-  const selected = wanted !== undefined && clientAccess(state.course, wanted, props.at) ? wanted : undefined;
+  const selected = wanted !== undefined && pageLabel(wanted, state, locale, text) !== undefined ? wanted : undefined;
   const activeContainer = course === undefined || isHomeGrid(selected, course) ? selected : selected === undefined ? undefined : parentPage(selected, course);
   const activeGrid = enabled && activeContainer === container;
   const interactive = activeGrid && follow.following === undefined;
   const measuredLayout = homeLayout({ narrow, medium });
-  const [restingCard, setRestingCard] = useState<string>();
-  const onSwipe = follow.onSwipe;
-  const cardSettled = useCallback((page: string) => {
-    if (container === HOME_PAGES.clips) setRestingCard(page);
-    onSwipe?.(page);
-  }, [container, onSwipe]);
   const layout = activeGrid && follow.following !== undefined ? follow.presentation?.layout ?? measuredLayout : measuredLayout;
-  const shownCard = (follow.following === undefined ? restingCard : follow.presentation?.swipe) ?? pages[0];
   useEffect(() => {
     if (interactive) follow.onLayout?.(measuredLayout);
   }, [interactive, measuredLayout.grid, measuredLayout.mode, follow.onLayout]);
   const opened = enabled && course !== undefined ? openedChild(container, selected, course) : null;
   const root = useRef<HTMLDivElement>(null);
+  const [overlay, setOverlay] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => setOverlay(root.current?.querySelector<HTMLElement>(":scope > [data-layered-overview] > [data-layered-overlay]") ?? null));
+  useCardInterlock(overlay);
   const previous = useRef({ opened, interactive: container === undefined && interactive });
   useLayoutEffect(() => {
     const before = previous.current;
@@ -242,6 +225,11 @@ function HomeOverview(props: HomeOverviewProps): ReactElement | null {
       root.current?.querySelector<HTMLElement>(`:scope > [data-layered-overview] > [data-layered-overlay] [data-layered-card="${before.opened}"] a[href]`)?.focus({ preventScroll: true });
     } else if (!before.interactive && opened === null) root.current?.querySelector<HTMLElement>(":scope > [data-layered-overview] > [data-layered-overlay]")?.focus({ preventScroll: true });
   }, [opened, interactive]);
+  const introduced = props.introductionPage;
+  useEffect(() => {
+    if (introduced === undefined || !activeGrid || opened !== null) return;
+    root.current?.querySelector<HTMLElement>(`[data-layered-card="${introduced}"] .course-tile`)?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [introduced, activeGrid, opened]);
   useEffect(() => {
     if (!interactive || opened !== null || container === undefined || course === undefined) return;
     const onKey = (event: KeyboardEvent) => {
@@ -263,6 +251,8 @@ function HomeOverview(props: HomeOverviewProps): ReactElement | null {
   }, [previewPointer, activeGrid, follow.following, followedCamera]);
   if (course === undefined) return null;
   const common = { session, state, text, locale };
+  const openPage = (page: string): void => session.open({ screen: "home", page });
+  const reachable = (page: string): boolean => clientAccess(course, page, props.at);
   const panes: readonly LayeredPane[] = pages.map((page) => {
     const label = pageLabel(page, state, locale, text) ?? page;
     return {
@@ -270,8 +260,9 @@ function HomeOverview(props: HomeOverviewProps): ReactElement | null {
       label,
       shortLabel: pageLabel(page, state, locale, text, true) ?? label,
       icon: ICONS[page],
+      poster: BLANK_POSTER,
       render: (pane) => {
-        if (layout.mode === "swipe" && !pane.opened && !pane.revealed) return null;
+        if (!pane.opened) return null;
         const content = (): ReactNode => {
           if (isHomeGrid(page, course)) return <HomeOverview {...props} container={page} enabled={enabled && pane.opened} />;
           const view = { opened: enabled && pane.opened, revealed: pane.revealed };
@@ -281,7 +272,7 @@ function HomeOverview(props: HomeOverviewProps): ReactElement | null {
           if (assignment !== undefined) return <AssignmentPage assignment={assignment} session={session} locale={locale} text={text} opened={view.opened} />;
           const clip = course.clips?.find((candidate) => candidate.id === page);
           if (clip !== undefined) return <ClipPage clip={clip} session={session} locale={locale} text={text} />;
-          if (course.topics?.some((topic) => topic.id === page)) return <PageFrame page={page}><CollectionCard {...props} page={page} placeholder /></PageFrame>;
+          if (course.topics?.some((topic) => topic.id === page)) return <PageFrame page={page}><PageHeader icon={pageIcon(page, course)} title={label} headingLevel={1} focusable /><EmptyState icon="clock" title={text("course.home.soon")}>{text("course.home.comingSoon")}</EmptyState></PageFrame>;
           switch (page) {
             case HOME_PAGES.learner:
               return <LearnerPage {...common} busy={busy} act={act} view={view} />;
@@ -293,24 +284,27 @@ function HomeOverview(props: HomeOverviewProps): ReactElement | null {
               return <PreferencesPage course={course.id} preferences={preferences} locale={locale} text={text} onChange={onPreferences} view={view} />;
           }
         };
-        return <AccessGate course={course} page={page} at={props.at} locale={locale} text={text}>{content()}</AccessGate>;
+        const parent = parentPage(page, course);
+        const parentLabel = parent === undefined ? text("course.home.title") : pageLabel(parent, state, locale, text) ?? parent;
+        const frame = reachable(page) ? undefined : <PageHeader icon={pageIcon(page, course)} title={label} headingLevel={1} focusable />;
+        const back = <BodyButton icon="arrow-left" onClick={() => session.open(parent === undefined ? { screen: "home" } : { screen: "home", page: parent })}>{text("course.access.backTo", { page: parentLabel })}</BodyButton>;
+        const siblings = isHomeGrid(page, course) ? null : pageSiblings(pagerNeighbours(pages, page, reachable, (sibling) => pageLabel(sibling, state, locale, text) ?? sibling), openPage, text);
+        return <AccessGate course={course} page={page} at={props.at} locale={locale} text={text} frame={frame} back={back}><PageSiblingsContext.Provider value={siblings}>{content()}</PageSiblingsContext.Provider></AccessGate>;
       },
     };
   });
   const cells = homeCells(pages, layout.grid);
-  const strip = stripGrid(Object.values(cells));
-  const tracks = layout.grid === "desktop" ? HOME_GRID_TRACKS : undefined;
   const cardOf = (pane: LayeredPane, card: LayeredCardState): ReactNode => {
     const shown = { revealed: card.revealed, onOpen: card.open };
-    const locked = !clientAccess(course, pane.id, props.at);
-    const onOpen = locked ? undefined : card.open;
+    if (!reachable(pane.id)) return <LockedTile page={pane.id} state={state} locale={locale} text={text} />;
+    const onOpen = card.open;
     const quiz = course.quizzes.find((candidate) => candidate.id === pane.id);
     if (quiz !== undefined) return <QuizCardView {...common} {...shown} onOpen={onOpen} quiz={quiz} busy={busy} act={act} challenge={challengeOf(preferences, quiz.id)} />;
     const assignment = course.assignments?.find((candidate) => candidate.id === pane.id);
-    if (assignment !== undefined) return <AssignmentCardView {...shown} onOpen={onOpen} locked={locked} assignment={assignment} locale={locale} text={text} />;
+    if (assignment !== undefined) return <AssignmentCardView {...shown} onOpen={onOpen} assignment={assignment} locale={locale} text={text} release={releaseDate(courseRelease(course, assignment.id), locale)} />;
     const clip = course.clips?.find((candidate) => candidate.id === pane.id);
-    if (clip !== undefined) return <ClipCardView {...shown} onOpen={onOpen} clip={clip} locale={locale} text={text} showPoster={card.mode === "strip" || (activeGrid && shownCard === pane.id)} />;
-    if (pane.id === HOME_PAGES.quizzes || pane.id === HOME_PAGES.assignments || pane.id === HOME_PAGES.clips || course.topics?.some((topic) => topic.id === pane.id)) return <CollectionCard {...props} page={pane.id} {...shown} onOpen={onOpen} locked={locked} />;
+    if (clip !== undefined) return <ClipCardView {...shown} onOpen={onOpen} clip={clip} locale={locale} text={text} topic={clip.topic === undefined ? undefined : pageLabel(clip.topic, state, locale, text)} showPoster />;
+    if (pane.id === HOME_PAGES.quizzes || pane.id === HOME_PAGES.assignments || pane.id === HOME_PAGES.clips || course.topics?.some((topic) => topic.id === pane.id)) return <CollectionCard {...props} page={pane.id} {...shown} onOpen={onOpen} open={openPage} />;
     switch (pane.id) {
       case HOME_PAGES.learner:
         return <LearnerCard {...common} {...shown} />;
@@ -323,84 +317,51 @@ function HomeOverview(props: HomeOverviewProps): ReactElement | null {
     }
   };
   const renderCard = (pane: LayeredPane, card: LayeredCardState): ReactNode => {
-    const gatedCard = <AccessGate course={course} page={pane.id} at={props.at} locale={locale} text={text}>{cardOf(pane, card)}</AccessGate>;
-    const cell = cells[pane.id];
+    const first = pages.find((page) => !reachable(page));
     const quiz = course.quizzes.some((candidate) => candidate.id === pane.id);
     const collection = isHomeGrid(pane.id, course);
     const key = quiz ? `quiz:${pane.id}` : collection ? containerKey(pane.id) : pane.id === HOME_PAGES.preferences ? "preferences" : pane.id;
     const contained = new Set(collection ? pagesWithin(pane.id, course).flatMap((page) => isHomeGrid(page, course) ? [page, ...pagesWithin(page, course)] : [page]) : []);
     const activity = <CardPresence anchor={PRESENCE_ANCHORS.home(key)} text={text} accepts={(place, presentation) => quiz ? place.quiz === pane.id : collection ? (place.quiz !== undefined && contained.has(place.quiz)) || (place.screen === "home" && presentation?.home !== undefined && (presentation.home === pane.id || contained.has(presentation.home))) : place.screen === (pane.id === HOME_PAGES.leaderboard ? "leaderboard" : pane.id === HOME_PAGES.preferences ? "preferences" : pane.id)} />;
     const alias = container === undefined ? `course.home.${pane.id}` : undefined;
-    const gridCell = card.mode === "strip" && cell !== undefined;
-    return <div data-element-alias={alias} data-card-grid-cell={gridCell ? "" : undefined} className={gridCell ? "course-home-cell" : "course-home-entry"} style={gridCell ? { gridColumn: cell.column + 1, gridRow: cell.row + 1 } : undefined}><div className="course-home-card">{gatedCard}{activity}</div></div>;
+    const label = pane.id === first ? <p className="course-grid-label">{text("course.home.soon")}</p> : null;
+    return <>{label}<div data-card-grid-cell="" data-element-alias={alias} data-span={container === undefined ? SPANS[pane.id] : undefined} className="course-home-cell"><div className="course-home-card">{cardOf(pane, card)}{activity}</div></div></>;
   };
+  const heading = container === undefined ? titled(course, locale).full : pageLabel(container, state, locale, text) ?? container;
+  const caption = container === undefined ? text("course.home.caption") : container === HOME_PAGES.quizzes ? text("course.home.quizzesCaption") : container === HOME_PAGES.assignments ? text("course.assignments.description") : container === HOME_PAGES.clips ? text("course.clips.description") : text("course.home.topicQuizzes", { count: pages.length });
+  const header = <PageHeader icon={container === undefined ? "landmark" : pageIcon(container, course)} title={heading} caption={caption} headingLevel={1} focusable />;
   return (
-    <div ref={root} data-page={container} data-course-grid={container ?? "root"} data-grid-active={activeGrid ? "" : undefined} className="relative h-full min-h-0 w-full">
+    <div ref={root} data-page={container} data-course-grid={container ?? "root"} data-grid-active={activeGrid ? "" : undefined} className="course-dock-host relative h-full min-h-0 w-full">
       <LayeredOverview
         panes={panes}
         cells={cells}
         renderCard={renderCard}
         overlayClassName="course-home-grid ui-scrollbar-hidden"
-        overlayStyle={{ "--course-home-columns": homeTrackTemplate(tracks?.columns, strip.columns), "--course-home-rows": homeTrackTemplate(tracks?.rows, strip.rows, `min(${container === HOME_PAGES.clips ? HOME_CLIP_ROW_HEIGHT_PX : HOME_GRID_ROW_HEIGHT_PX}px, 100%)`) } as CSSProperties}
-        mode={layout.mode}
-        insets={layout.mode === "swipe" ? SWIPE_INSETS : undefined}
+        header={header}
+        headerClassName="course-home-header"
+        mode="strip"
         routing="none"
         interactive={interactive}
         openedId={opened}
         camera={camera}
         onCameraChange={interactive ? (point) => { previewPointer?.publish(point); follow.onCamera(point); } : undefined}
-        swipeId={activeGrid && container === undefined && props.introductionPage !== undefined ? props.introductionPage : activeGrid && follow.following !== undefined ? follow.presentation?.swipe : undefined}
-        onSwipeIdChange={interactive ? cardSettled : undefined}
+        swipeId={activeGrid && follow.following !== undefined ? follow.presentation?.swipe : undefined}
         revealedId={activeGrid && follow.following !== undefined ? follow.presentation?.reveal ?? null : undefined}
         revealedBy={activeGrid && follow.following !== undefined ? follow.presentation?.revealedBy : undefined}
         pressed={activeGrid && follow.following !== undefined ? follow.presentation?.pressed ?? false : undefined}
         onPressedChange={interactive ? follow.onPressed : undefined}
         onRevealedIdChange={interactive ? (page, source) => follow.onRevealed(page ?? undefined, source ?? undefined) : undefined}
         onOpenedIdChange={(page) => (page === null || clientAccess(course, page, props.at)) && session.open(page === null ? container === undefined ? { screen: "home" } : { screen: "home", page: container } : { screen: "home", page })}
-        lifecycle={layout.mode === "swipe" ? { budget: 1 } : { budget: pages.length, warmStartMs: 0, warmIntervalMs: 0 }}
+        lifecycle={{ budget: 1 }}
         reducedMotion="auto"
         labels={{
-          grid: container === undefined ? text("course.home.cards") : pageLabel(container, state, locale, text) ?? container,
+          grid: heading,
           waiting: (pane) => text("course.home.pageWaiting", { page: pane.label }),
           failed: (pane) => text("course.home.pageFailed", { page: pane.label }),
-          neighbour: (pane, direction) => text(NEIGHBOUR_TEXTS[direction], { page: pane.label }),
+          neighbour: (pane) => pane.label,
         }}
       />
     </div>
-  );
-}
-
-/** 📍️ Opens a sibling or child directly when the overview shows one card at a time. */
-function HomePagePicker(props: HomeProps & { readonly at: number }): ReactElement | null {
-  const { state, session, text, locale, preferences, at } = props;
-  const { following } = usePresenceFollow();
-  const narrow = useMediaQuery(homeSwipeQuery(textScale(preferences.textSize)));
-  const frame = useSharedBorderFrameRef<HTMLFormElement>();
-  const course = state.course;
-  if (!narrow || following !== undefined || course === undefined || state.step.screen !== "home") return null;
-  const chosen = state.step.page;
-  const selected = chosen !== undefined && clientAccess(course, chosen, at) ? chosen : undefined;
-  const container = isHomeGrid(selected, course) ? selected : selected === undefined ? undefined : parentPage(selected, course);
-  const pages = pagesWithin(container, course);
-  return (
-    <form
-      ref={frame}
-      {...FRAME}
-      data-shared-border-edges="bottom"
-      className="course-page-picker"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const value = new FormData(event.currentTarget).get("page");
-        const page = typeof value === "string" && value !== "" ? value : container;
-        if (page !== selected && (page === undefined || clientAccess(course, page, at))) session.open(page === undefined ? { screen: "home" } : { screen: "home", page });
-      }}
-    >
-      <select {...CELL} key={selected ?? ""} name="page" aria-label={text("course.home.pagePicker")} defaultValue={selected === container ? "" : selected}>
-        <option value="">{container === undefined ? text("course.home.cards") : pageLabel(container, state, locale, text)}</option>
-        {pages.map((page) => <option key={page} value={page} disabled={!clientAccess(course, page, at)}>{pageLabel(page, state, locale, text)}</option>)}
-      </select>
-      <button {...CELL} type="submit" className="inline-flex items-center gap-single"><CardIcon icon="arrow-right" />{text("course.home.openPage")}</button>
-    </form>
   );
 }
 
@@ -437,22 +398,17 @@ export function HomeScreen(props: HomeProps): ReactElement | null {
     if (signedIn) resume.current(run);
   }, [props.identifying, signedIn]);
   if (state.course === undefined) return null;
-  const selected = state.step.screen === "home" ? state.step.page : undefined;
-  const heading = selected === undefined ? text("course.home.title") : pageLabel(selected, state, props.locale, text) ?? text("course.home.title");
   return (
     <div className="course-home flex min-h-0 flex-1 flex-col">
-      <h1 tabIndex={-1} className="sr-only">{heading}</h1>
       {problem === undefined ? null : <ProblemNote problem={problem} text={text} band />}
       {pending === undefined ? null : (
-        <SharedBorderRow role="status" edges={["bottom"]} className="flex-wrap text-sm">
-          <SharedBorderRowCell className="min-w-0 flex-1 gap-double px-double py-single">
+        <div role="status" className="course-container course-home-status">
+          <Notice tone="info" icon="loader-2" action={<BodyButton icon="x" onClick={() => pending.abort()}>{text("course.run.cancel")}</BodyButton>}>
             <progress aria-label={text("course.home.starting")} className="course-progress" />
-            <span>{text("course.home.starting")}</span>
-          </SharedBorderRowCell>
-          <BodyButton icon="x" cell onClick={() => pending.abort()}>{text("course.run.cancel")}</BodyButton>
-        </SharedBorderRow>
+            {text("course.home.starting")}
+          </Notice>
+        </div>
       )}
-      <HomePagePicker {...props} at={at} />
       <div data-course-scrollport="" className="relative min-h-0 flex-1">
         <PreviewPointerContext.Provider value={previewPointer.current}>
           <HomeOverview {...props} at={at} enabled busy={pending !== undefined} act={act} />

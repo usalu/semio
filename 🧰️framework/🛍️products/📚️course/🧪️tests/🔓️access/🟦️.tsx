@@ -16,31 +16,42 @@ const locked = { ...COURSE, unlocks: { physics: null, "heating/heating-task": nu
 afterEach(() => { vi.useRealTimers(); window.history.replaceState(null, "", "/"); });
 
 describe("scheduled UI access", () => {
-  it("keeps a quiz preview behind a tint, removes links and disables actions for pointer and keyboard", async () => {
+  it("shows a locked quiz as a compact locked tile with no link, no action and no preview, that never opens", async () => {
     const session = stubSession();
     render(<Home session={session} course={locked} initial={{ screen: "home", page: "quizzes" }} />);
     const host = cardHost("physics");
-    const gate = host.querySelector<HTMLElement>('[data-course-locked="physics"]')!;
-    expect(gate.querySelector(".course-access-preview[inert][aria-hidden=true]")).toBeTruthy();
-    expect(gate.querySelector(".course-access-tint")).toBeTruthy();
-    expect(gate.textContent).toContain("About physics.");
-    expect(gate.textContent).toContain("Not available yet");
-    expect(host.querySelector("a[href]")).toBeNull();
-    expect(host.querySelector("button")).toHaveProperty("disabled", true);
-    fireEvent.click(host.querySelector("section")!);
-    fireEvent.click(host.querySelector("button")!);
+    const tile = host.querySelector<HTMLElement>('[data-locked="true"]')!;
+    expect(tile.getAttribute("data-compact")).not.toBeNull();
+    expect(tile.textContent).toContain("Quiz physics");
+    expect(tile.textContent).toContain("Not available yet");
+    expect(tile.querySelector("a[href], button, [data-course-locked]")).toBeNull();
+    fireEvent.click(tile);
     await userEvent.setup().keyboard("{Enter} ");
     expect(session.open).not.toHaveBeenCalled();
     expect(session.startRun).not.toHaveBeenCalled();
     expect(pane("physics").hasAttribute("data-opened")).toBe(false);
   });
 
-  it("locks a topic and all descendant quiz previews while keeping their content mounted", () => {
+  it("sorts the unlocked tiles first and labels the locked group once", () => {
+    render(<Home session={stubSession()} course={locked} initial={{ screen: "home", page: "quizzes" }} />);
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-grid-active] .course-home-grid [data-card^="quiz:"]')].map((card) => [card.dataset.card, card.dataset.locked === "true"]);
+    expect(cards.map(([, isLocked]) => isLocked)).toEqual([false, false, false, true]);
+    expect(document.querySelectorAll(".course-grid-label")).toHaveLength(1);
+  });
+
+  it("locks a topic tile and keeps the pages of its quizzes closed", () => {
     const course = { ...COURSE, topics: [{ id: "energy", emoji: "⚡", title: { en: "Energy", de: "Energie" }, quizzes: COURSE.quizzes.map(quiz => quiz.id) }], unlocks: { energy: null } };
     render(<Home session={stubSession()} course={course} initial={{ screen: "home", page: "quizzes" }} />);
-    expect(cardHost("energy").querySelector('[data-course-locked="energy"]')).toBeTruthy();
-    expect(pane("physics").textContent).toContain("About physics.");
-    expect(pane("physics").querySelector('[data-course-locked="physics"]')).toBeTruthy();
+    expect(cardHost("energy").querySelector('[data-locked="true"]')).toBeTruthy();
+    expect(pane("physics").hasAttribute("data-opened")).toBe(false);
+  });
+
+  it("shows the header, an info notice and the way back, and no content, for a locked page with a frame", () => {
+    render(<AccessGate course={locked} page="physics" at={1000} locale="en" text={courseText("en")} frame={<h1>Quiz physics</h1>} back={<a href="#quizzes">Back</a>}><button>Content</button></AccessGate>);
+    expect(screen.getByRole("heading", { level: 1, name: "Quiz physics" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Content" })).toBeNull();
   });
 
   it("does not open an ordinary hash deep link", () => {
@@ -77,11 +88,11 @@ describe("scheduled UI access", () => {
     vi.setSystemTime(1000);
     const course = { ...COURSE, unlocks: { physics: 2000 } };
     render(<Home session={stubSession()} course={course} initial={{ screen: "home", page: "quizzes" }} />);
-    expect(cardHost("physics").querySelector("[data-course-locked]")).toBeTruthy();
+    expect(cardHost("physics").querySelector('[data-locked="true"]')).toBeTruthy();
     await act(async () => { vi.advanceTimersByTime(999); });
-    expect(cardHost("physics").querySelector("[data-course-locked]")).toBeTruthy();
+    expect(cardHost("physics").querySelector('[data-locked="true"]')).toBeTruthy();
     await act(async () => { vi.advanceTimersByTime(1); });
-    expect(cardHost("physics").querySelector("[data-course-locked]")).toBeNull();
+    expect(cardHost("physics").querySelector('[data-locked="true"]')).toBeNull();
     expect(cardHost("physics").querySelector("a[href]")).toBeTruthy();
   });
 

@@ -77,7 +77,7 @@
             "--format-version=1",
             "--manifest-path"
           ],
-          "reasoning": "A peer adds, moves or removes workspace path crates constantly, so a lock lags its manifests without any registry change; the ensure step refreshes such a lock with the minimal offline `cargo metadata` and keeps the result only when the sorted registry and git entries (name, version, source, checksum) are identical before and after, otherwise it restores the lock and refuses."
+          "reasoning": "A peer adds, moves or removes workspace path crates constantly, so a lock lags its manifests without any registry change; the ensure step refreshes such a lock with the minimal offline `cargo metadata` and keeps the result only when every registry and git entry (name, version, source, checksum) after was already pinned before, so pruning an unused entry is fine and a pinned yanked version survives, otherwise it restores the lock and refuses."
         }
       }
     },

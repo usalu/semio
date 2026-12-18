@@ -1,0 +1,15 @@
+[
+  {"name": "packages, manifest and lock in every spelling, the arguments after the separator are not read", "args": ["build", "-p", "a", "--package=b", "-pc", "--manifest-path", "x/Cargo.toml", "--locked", "--", "-p", "z"], "expected": {"manifest": "x/Cargo.toml", "at": 6, "names": ["a", "b", "c"], "whole": false, "locked": true}},
+  {"name": "the manifest in its joined spelling", "args": ["check", "--manifest-path=x/Cargo.toml"], "expected": {"manifest": "x/Cargo.toml", "at": 1, "names": [], "whole": false, "locked": false}},
+  {"name": "frozen counts as locked", "args": ["test", "--frozen", "-p", "a"], "expected": {"names": ["a"], "whole": false, "locked": true}},
+  {"name": "the whole workspace by flag", "args": ["test", "--workspace"], "expected": {"names": [], "whole": true, "locked": false}},
+  {"name": "the legacy spelling of the whole workspace", "args": ["clippy", "--all", "-p", "a"], "expected": {"names": ["a"], "whole": true, "locked": false}},
+  {"name": "an exclusion selects the whole workspace", "args": ["build", "--exclude", "a"], "expected": {"names": [], "whole": true, "locked": false}},
+  {"name": "an excluded package in its joined spelling", "args": ["build", "--exclude=a"], "expected": {"names": [], "whole": true, "locked": false}},
+  {"name": "a lock path moves the lock out of the workspace", "args": ["build", "--lockfile-path", "x"], "expected": {"names": [], "whole": true, "locked": false}},
+  {"name": "run keeps the program arguments out of the selection", "args": ["run", "-p", "a", "--", "--workspace", "--manifest-path", "q"], "expected": {"names": ["a"], "whole": false, "locked": false}},
+  {"name": "update writes the lock and never selects crates", "args": ["update", "-p", "a"], "expected": null},
+  {"name": "metadata lists the whole workspace and never selects crates", "args": ["metadata"], "expected": null},
+  {"name": "install never selects crates", "args": ["install", "x"], "expected": null},
+  {"name": "no command at all", "args": [], "expected": null}
+]

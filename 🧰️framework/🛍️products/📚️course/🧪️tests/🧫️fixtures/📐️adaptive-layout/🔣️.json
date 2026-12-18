@@ -3,45 +3,42 @@
   "description": "How the parts of a quiz client lay themselves out for the room they have. A part measures its room — the inline size of the container it lies in: the body of its card, the interaction of its task, the list of its rows — in rem of the root text size, so a learner's larger text gets the layout of the narrower room it leaves; the width of the window is never asked. Every tier names the part (the class its rule starts with), the room it measures, the width in rem from which the roomier layout holds, and what the layout is below and from that width. A control that fits beside what it belongs to stands on the same line, left and right; below the tier it stands on a line of its own. A table folds into a list of records in a room at most as wide as its fold in rem: the one query of every folding table is 36em of a frame whose font size is fold/36 rem. A figure of what everyone answered folds below the width its items and columns need side by side: (item + column × tracks) em at its text size in rem. The source order of every part is its reading order in every layout. The devices name what a learner sees of the reference site at the normal text size in a window that wide.",
   "rooms": {
     "course-card": "[data-slot=\"course-card-content\"]",
+    "course-home": "[data-layered-overview]",
     "course-task": ".course-task",
     "course-rows": ".course-rows",
-    "course-records": ".course-records"
+    "course-records": ".course-records",
+    "course-challenges": ".course-challenges",
+    "course-page": ".course-page-column"
   },
   "tiers": [
-    { "part": "course-steps", "room": "course-card", "from": 40, "below": "a list, each task's title left and its state right", "above": "cells in one row that share their dividers" },
-    { "part": "course-chip", "room": "course-rows", "from": 30, "below": "the select below the label", "above": "the label left and the select right of one line" },
-    { "part": "course-classify", "room": "course-task", "from": 84, "below": "the pool above the bins", "above": "the pool beside the bins" },
-    { "part": "course-sort", "room": "course-rows", "from": 36, "below": "the label on the first line, the guess and the move buttons on the second", "above": "label, guess and move buttons on one line" },
-    { "part": "course-sort", "room": "course-rows", "from": 56, "below": "what a guess reads as below its field", "above": "what a guess reads as beside its field, in a column that is always there" },
-    { "part": "course-slot", "room": "course-rows", "from": 30, "below": "the select and the remove button below the label", "above": "the label left, the select and the remove button right of one line" },
-    { "part": "course-match", "room": "course-task", "from": 64, "below": "the value cards above the rows", "above": "the value cards in a column beside the rows" },
-    { "part": "course-plot", "room": "course-records", "from": 64, "below": "a figure's items below each other, a row each", "above": "a figure's items side by side as tiles" },
-    { "part": "course-tiles", "room": "course-card", "from": 28, "below": "the pets' deeds in two columns", "above": "the pets' deeds in four columns" },
-    { "part": "course-kinds", "room": "course-card", "from": 44, "below": "the ways to appear below each other", "above": "the ways to appear side by side" },
-    { "part": "course-kinds", "room": "course-card", "from": 64, "below": "three ways to appear side by side", "above": "the four challenges side by side" }
+    {"part": "course-home-grid", "room": "course-home", "from": 40, "below": "the tiles in one column", "above": "the tiles in two columns, the lone last tile across both"},
+    {"part": "course-home-grid", "room": "course-home", "from": 64, "below": "the tiles in two columns", "above": "the tiles in three columns, a wide tile (quizzes, leaderboard) across two"},
+    {"part": "course-home-cell", "room": "course-home", "from": 64, "below": "a wide tile spans one column", "above": "a wide tile (quizzes, leaderboard) spans two columns"},
+    {"part": "course-home-grid", "room": "course-home", "from": 88, "below": "the tiles in three columns", "above": "the tiles in four columns"},
+    {"part": "course-home-grid", "room": "course-home", "from": 112, "below": "the tiles in four columns", "above": "the tiles in five columns"},
+    {"part": "course-quiz-grid", "room": "course-page", "from": 64, "below": "the challenge above the tasks", "above": "the challenge beside the tasks, the crowd across both"},
+    {"part": "course-app", "room": "course-card", "from": 28, "below": "the card's controls below each other", "above": "the card's controls side by side"},
+    {"part": "course-kinds", "room": "course-card", "from": 44, "below": "the ways to appear below each other", "above": "the ways to appear side by side"},
+    {"part": "course-classify", "room": "course-task", "from": 48, "below": "the pool above the bins", "above": "the pool beside the bins"},
+    {"part": "course-chip", "room": "course-rows", "from": 32, "below": "the select below the label", "above": "the label left and the select right of one line"},
+    {"part": "course-sort", "room": "course-rows", "from": 36, "below": "the label on the first line, the guess and the move buttons on the second", "above": "label, guess and move buttons on one line"},
+    {"part": "course-sort", "room": "course-rows", "from": 56, "below": "what a guess reads as below its field", "above": "what a guess reads as beside its field, in a column that is always there"},
+    {"part": "course-slot", "room": "course-rows", "from": 30, "below": "the select and the remove button below the label", "above": "the label left, the select and the remove button right of one line"},
+    {"part": "course-match", "room": "course-task", "from": 64, "below": "the value cards above the rows", "above": "the value cards in a column beside the rows"},
+    {"part": "course-plot", "room": "course-records", "from": 64, "below": "a figure's items below each other, a row each", "above": "a figure's items side by side as tiles"},
+    {"part": "course-tiles", "room": "course-task", "from": 28, "below": "the pets' deeds in two columns", "above": "the pets' deeds in four columns"},
+    {"part": "course-challenge-grid", "room": "course-challenges", "from": 30, "below": "the challenges below each other", "above": "the challenges in two columns"},
+    {"part": "course-challenge-grid", "room": "course-challenges", "from": 56, "below": "the challenges in two columns", "above": "the four challenges side by side"},
+    {"part": "course-plot", "room": "course-records", "from": 64, "below": "a figure folds to the width of its frame", "above": "a figure fills the frame"}
   ],
-  "fold": { "room": "course-records", "query": 36, "unit": "em", "yardstick": 36 },
-  "plot": {
-    "item": 9,
-    "column": 3.5,
-    "size": 0.75,
-    "vectors": [
-      { "tracks": 2, "fold": 12 },
-      { "tracks": 6, "fold": 22.5 },
-      { "tracks": 11, "fold": 35.625 },
-      { "tracks": 17, "fold": 51.375 }
-    ]
-  },
-  "order": {
-    "course-chip": ["grip", "label", "select"],
-    "course-sort": ["grip", "place", "label", "key", "up", "down"],
-    "course-sort-guessed": ["place", "label", "guess"],
-    "course-slot": ["label", "select", "remove"]
-  },
+  "window": ["data-course-nav", "course-app", "course-bar-label", "course-brand", "course-brand-full", "course-brand-title", "course-pill-label", "course-popover", "course-home-grid", "course-preview-wide", "course-segment", "course-dialog-actions", "course-run-top", "course-run-body", "course-steps", "course-task-nav", "course-hero", "course-results-actions", "course-badge-grid", ".course-cell-word", ".course-footer", ".course-step-state", ".course-result-summary", "introduction-dots"],
+  "fold": {"room": "course-records", "query": 36, "unit": "em", "yardstick": 36},
+  "plot": {"item": 9, "column": 3.5, "size": 0.75, "vectors": [{"tracks": 2, "fold": 12}, {"tracks": 6, "fold": 22.5}, {"tracks": 11, "fold": 35.625}, {"tracks": 17, "fold": 51.375}]},
+  "order": {"course-chip": ["grip", "label", "select"], "course-sort": ["grip", "place", "label", "key", "up", "down"], "course-sort-guessed": ["place", "label", "guess"], "course-slot": ["label", "select", "remove"]},
   "devices": [
-    { "device": "phone", "width": 375, "height": 812, "touch": true, "steps": "list", "pool": "stacked", "classification": "stacked", "sorting": "stacked", "matching": "stacked", "slot": "stacked", "results": "records" },
-    { "device": "tablet", "width": 768, "height": 1024, "touch": true, "steps": "chips", "pool": "line", "classification": "stacked", "sorting": "line", "matching": "stacked", "slot": "line", "results": "records" },
-    { "device": "desktop", "width": 1280, "height": 800, "touch": false, "steps": "chips", "pool": "line", "classification": "stacked", "sorting": "line", "matching": "panes", "slot": "line", "results": "table" },
-    { "device": "wide desktop", "width": 1920, "height": 1080, "touch": false, "steps": "chips", "pool": "line", "classification": "panes", "sorting": "line", "matching": "panes", "slot": "line", "results": "table" }
+    {"device": "phone", "width": 375, "height": 812, "touch": true, "steps": "list", "pool": "stacked", "classification": "stacked", "sorting": "stacked", "matching": "stacked", "slot": "stacked", "results": "records"},
+    {"device": "tablet", "width": 768, "height": 1024, "touch": true, "steps": "chips", "pool": "line", "classification": "stacked", "sorting": "line", "matching": "stacked", "slot": "line", "results": "records"},
+    {"device": "desktop", "width": 1280, "height": 800, "touch": false, "steps": "chips", "pool": "line", "classification": "stacked", "sorting": "line", "matching": "panes", "slot": "line", "results": "table"},
+    {"device": "wide desktop", "width": 1920, "height": 1080, "touch": false, "steps": "chips", "pool": "line", "classification": "panes", "sorting": "line", "matching": "panes", "slot": "line", "results": "table"}
   ]
 }

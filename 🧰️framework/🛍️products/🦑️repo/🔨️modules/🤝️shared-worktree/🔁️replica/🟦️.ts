@@ -20,7 +20,7 @@ import {isEventV1,lineStartV1,loadKeptCorruptLinesV1,quarantineCorruptLineV1,rep
 import {compileIgnoreV1,foldNameV1,gitPrivateV1,hashFileV1,linkRefusalV1,litterPathV1,localOnlyPathV1,refusePathV1,scanSharedV1,sharedV1,sweepLitterV1,type FleetIgnoreV1,type FleetScanEntryV1} from "../🚧️boundary/🟦️.ts";
 import {compactionDefaultsV1,cursorAheadV1,estimateEventsBehindV1,listSnapshotsV1,snapshotSavesV1,type CompactionSettingsV1,type StoreReportV1} from "../🗜️compaction/🟦️.ts";
 import {createAttesterV1,reflogEntriesV1,readRestartV1,restartDueV1,fleetReportV1,readAttestationsV1,readRetirementV1,retireAfterProbationBreachV1,liftDrainedRetirementsV1,repairableDriftV1,type AttesterGitV1,type AttesterViewV1,type FleetFallbackV1,type FleetGuardsV1} from "../🩺️attest/🟦️.ts";
-import {gitPathAncestryV1,boundFsmonitorV1,fsmonitorPidsV1,fsmonitorRunsV1,fsmonitorWorktreeV1,stopFsmonitorV1,type FsmonitorPortsV1,observeTreeV1,sweepGitGarbageV1,repairGitConfigV1,repairGitShallowV1,applyIndexV1,gitBrokenV1,gitGuardsV1,gitStageRetryDelayV1,gitStateV1,gitViewDeltaV1,gitViewV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexCertifiedV1,indexRealmV1,indexSignatureV1,normaliseGitConfigV1,publishIndexV1,stageHealthV1,stageObjectsForApplyV1,stageRecordedV1,type GitBrokenV1,type GitViewV1,type IndexHostV1,type StageReasonV1,clearInfoExcludeV1} from "../🌿️git/🟦️.ts";
+import {gitPathAncestryV1,boundFsmonitorV1,fsmonitorPidsV1,fsmonitorRunsV1,fsmonitorWorktreeV1,stopFsmonitorV1,type FsmonitorPortsV1,observeTreeV1,sweepGitGarbageV1,repairGitConfigV1,repairGitShallowV1,applyIndexV1,gitBrokenV1,gitGuardsV1,gitStageRetryDelayV1,gitStateV1,gitViewDeltaV1,gitViewV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexCertifiedV1,indexRealmV1,checkoutPathV1,indexSignatureV1,normaliseGitConfigV1,publishIndexV1,stageHealthV1,stageObjectsForApplyV1,stageRecordedV1,type GitBrokenV1,type GitViewV1,type IndexHostV1,type StageReasonV1,clearInfoExcludeV1} from "../🌿️git/🟦️.ts";
 import {convergeJudgementOfV1,createConvergeV1,writeConvergeV1} from "./🧩️converge/🟦️.ts";
 import {createReplicaStatusPublisherV1} from "./🏮️status/🟦️.ts";
 import {dryImportRefusalV1,supervisorEntryOfV1,swapRefusedMessageV1} from "./🧯️dry-import/🟦️.ts";
@@ -3341,6 +3341,13 @@ function ingest(replica:ReplicaV1,origin:string,events:readonly FleetEventV1[],a
 }
 
 /** 🧺️ How many blobs of the queue an attestation names (`Attestation.queue.blobs`). */
+/** 🛒️ How many queued paths change the checkout (`queue.checkout` of the attestation): the queue without the paths below `.git/` and the virtual index realm (twin of `Replica::checkout` of the Rust engine). */
+export function queuedCheckoutV1(replica:ReplicaV1):number{
+ let count=0;
+ for(const path of replica.queue.keys())if(checkoutPathV1(path))count++;
+ return count;
+}
+
 const queuedBlobsLimit=4096;
 
 /** 🧺️ The blobs of the queued puts this replica has not applied yet, the stranded heads first and then in path order, at most `queuedBlobsLimit`: the attestation carries them (`queue.blobs`) so the compaction of the store keeps what a worker still has to apply (twin of `Replica::queue_blobs` of the Rust engine). */
@@ -4247,7 +4254,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
   if(attester.running()===""||attestSignal.aborted||restart)return;
   if(disowned){restart=true;wake?.();return;}
   if(attesting!==undefined||guard.state()!=="ok")return;
-  attesting=attester.tick({sync:syncOn&&!parked&&!rebaselineActiveV1(replica)&&lagFigures.get(replica)?.verdict!=="lagging",publishGround:publishGroundV1(replica),files:replica.files.shared,manifest:replica.files.manifestHex(),buckets:replica.files.bucketsHex(),cursors:{...replica.cursors},incoming:replica.queue.size,queueBlobs:queuedBlobsV1(replica),busy:replica.applying>0,hlc:formatHlcV1(replica.clock,settings.originId),activity:replica.activity},attestSignal).then(result=>{
+  attesting=attester.tick({sync:syncOn&&!parked&&!rebaselineActiveV1(replica)&&lagFigures.get(replica)?.verdict!=="lagging",publishGround:publishGroundV1(replica),files:replica.files.shared,manifest:replica.files.manifestHex(),buckets:replica.files.bucketsHex(),cursors:{...replica.cursors},incoming:replica.queue.size,checkout:queuedCheckoutV1(replica),queueBlobs:queuedBlobsV1(replica),busy:replica.applying>0,hlc:formatHlcV1(replica.clock,settings.originId),activity:replica.activity},attestSignal).then(result=>{
    if(result==="written")progress?.attested();
    if(result==="restart"&&!attestSignal.aborted){restart=true;wake?.();}
   }).catch(error=>{if(!attestSignal.aborted)noteOnce(replica,`attest:${messageOf(error)}`,{event:"error",message:messageOf(error)});}).finally(()=>{attesting=undefined;});

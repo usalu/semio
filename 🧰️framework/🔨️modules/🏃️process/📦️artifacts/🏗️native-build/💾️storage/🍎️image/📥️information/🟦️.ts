@@ -21,11 +21,13 @@ export function nativeImageInformationV1(xml:string):Record<string,unknown>{
 
 export type NativeImageInventoryPolicyV1=Readonly<{attempts:number;backoffMilliseconds:number;signal?:AbortSignal}>;
 
+/** 🗑️ The one-line notice that current macOS tools print for a deprecated subcommand: a stable, harmless line beside a valid document. */
+const deprecationNoise=/^hdiutil: WARNING: '[^']+' is deprecated\. Please use '[^']+' instead\.$/u;
 /** 📸️ Accepts only a noise-free system image document: concurrent attach and detach by any process make the tool print `cannot find IO media` beside a valid plist. */
 export function nativeImageInventoryV1(text:string):Record<string,unknown>{
  const start=text.indexOf("<?xml"),end=text.lastIndexOf("</plist>");
  if(start<0||end<0)return nativeImageInformationV1(text);
- const noise=(text.slice(0,start)+text.slice(end+8)).trim();
+ const noise=(text.slice(0,start)+text.slice(end+8)).split("\n").filter(line=>!deprecationNoise.test(line.trim())).join("\n").trim();
  if(noise)throw Error("Torn system image inventory: "+JSON.stringify(noise.slice(0,160)));
  return nativeImageInformationV1(text.slice(start,end+8));
 }

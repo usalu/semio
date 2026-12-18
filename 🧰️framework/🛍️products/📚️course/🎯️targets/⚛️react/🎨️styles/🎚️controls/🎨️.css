@@ -1,0 +1,220 @@
+/* 🎚 The controls in the semio idiom: shared borders only, sharp corners, no shadows, no gaps between bordered siblings. The framework's `Button`, `Toggle`, `ToggleGroup`, `Radio`, `SharedBorderRow` and `Scrollable` draw the boxes and their states (the compositor paints the active, focus and hover borders); this sheet only adds the button variants as ink and tints, the tone of a notice, the dialog's width and the settings column. */
+
+/* ✍️ A caption: the muted ink at the meta size. */
+.course-caption {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: var(--course-meta-size, var(--text-sm));
+  line-height: 1.35;
+}
+
+/* 🎬️ Button variants: the primary one is the accent background (the one important element of a region), danger words are the destructive ink, a confirmation of a destructive action adds its tint. */
+.course-button [data-slot="button-group-item"][data-variant="primary"] {
+  background: var(--active-base);
+  color: var(--active-foreground, var(--foreground));
+}
+
+.course-button [data-slot="button-group-item"][data-variant="primary"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--active-base) 88%, var(--foreground));
+}
+
+.course-button [data-slot="button-group-item"]:is([data-variant="danger"], [data-variant="danger-fill"]) {
+  color: var(--course-danger, var(--destructive-foreground));
+}
+
+.course-button [data-slot="button-group-item"][data-variant="danger-fill"] {
+  background: color-mix(in srgb, var(--course-danger, var(--destructive-foreground)) 10%, transparent);
+}
+
+.course-button [data-slot="button-group-item"]:disabled {
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+}
+
+.course-button [data-slot="button-group-item"][data-layout="row"] {
+  justify-content: flex-end;
+}
+
+/* 📣️ The tone of a notice shows in the ink of its glyph. */
+.course-notice[data-tone="warning"] .course-notice-icon {
+  color: var(--course-warning);
+}
+
+.course-notice[data-tone="danger"] .course-notice-icon {
+  color: var(--course-danger);
+}
+
+.course-notice[data-tone="success"] .course-notice-icon {
+  color: var(--course-success);
+}
+
+.course-notice-message {
+  max-inline-size: 72ch;
+}
+
+/* 🎛️ The settings: one frame in a centred column the width of a form, the same column on every page of the container. */
+.course-settings {
+  inline-size: 100%;
+  max-inline-size: 44rem;
+  margin-inline: auto;
+}
+
+.course-setting-label {
+  inline-size: 40%;
+  flex: none;
+}
+
+[data-orientation="vertical"] > .course-setting-label {
+  inline-size: auto;
+}
+
+/* 🍱️ A choice fills its row: its cells share the room, the chosen one is the active border and a tint of the accent (the framework's fill is kept for a lone primary), at the meta size. */
+.course-setting-choice {
+  flex: 1 1 auto;
+}
+
+.course-setting-choice > [data-slot="toggle-group-item-shell"] {
+  flex: 1 1 auto;
+}
+
+.course-setting-choice [data-slot="toggle-group-item"] {
+  inline-size: 100%;
+  justify-content: center;
+}
+
+.course-app :is([data-slot="toggle-group-item"], [data-slot="radio"]) {
+  font-size: var(--course-meta-size, var(--text-sm));
+}
+
+.course-app :is([data-slot="inline-label"], [data-slot="toggle-description"], [data-slot="toggle-state"], [data-slot="radio-description"]) {
+  font-size: var(--course-meta-size, var(--text-sm));
+}
+
+.course-app :is([data-slot="toggle-group-item"][data-state="on"], [data-slot="radio"][data-state="active"]) {
+  background: color-mix(in srgb, var(--active-base) 10%, transparent);
+  color: var(--foreground);
+}
+
+/* 💬️ The dialog: a veil over the client, one frame on the dialog surface, 44 rem wide from tablet width (an alert 28 rem, a wide one 56 rem) and against the screen edges on a phone. */
+.course-backdrop {
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--base) 55%, transparent);
+}
+
+.course-app .course-dialog {
+  inline-size: 100%;
+  max-block-size: 100%;
+}
+
+@media (min-width: 768px) {
+  .course-app .course-dialog {
+    inline-size: min(44rem, calc(100% - 2rem));
+    max-block-size: calc(100% - 2rem);
+  }
+
+  .course-app .course-dialog[role="alertdialog"] {
+    inline-size: min(28rem, calc(100% - 2rem));
+  }
+
+  .course-app .course-dialog[data-wide] {
+    inline-size: min(56rem, calc(100% - 2rem));
+  }
+}
+
+.course-dialog-scroll {
+  max-block-size: 100%;
+}
+
+/* 🔒️ Content that is not available yet lies under a tint that keeps it visible. */
+.course-access-tint {
+  background: color-mix(in srgb, var(--surface-bg, var(--base)) 60%, transparent);
+}
+
+.course-access-tint > [data-tone] {
+  max-inline-size: 28rem;
+  background: var(--base);
+}
+
+/* 🌍️ The language question: one row of cells per offered language, in the reading measure. */
+.course-language-list {
+  max-inline-size: 44rem;
+}
+
+/* 🪪️ The ways to appear: below each other in a narrow room, side by side from 44 rem, their cells sharing one hairline. */
+.course-kinds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container course-card (min-width: 44rem) {
+  .course-kinds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.course-progress {
+  inline-size: 12em;
+  max-inline-size: 100%;
+  accent-color: var(--active-base);
+}
+
+/* ✏️ Input, select and field of the screens that have not moved to `Field` yet: the control height, a hairline, the body size (16 px at least, so a phone does not zoom) and the invalid border. */
+.course-input,
+.course-select {
+  box-sizing: border-box;
+  min-block-size: var(--course-touch, 1.8rem);
+  padding: 0 0.75rem;
+  background-color: transparent;
+  border: 1px solid var(--border-normal-color);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--course-body-size, var(--text-base));
+}
+
+.course-input:focus-visible,
+.course-select:focus-visible {
+  border-color: var(--active-base);
+  outline: 0;
+}
+
+.course-input[aria-invalid="true"],
+.course-select[aria-invalid="true"] {
+  border-color: var(--destructive-border);
+}
+
+.course-input:disabled,
+.course-select:disabled {
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+}
+
+select.course-input,
+.course-select {
+  appearance: none;
+  max-inline-size: 40rem;
+  min-inline-size: 12rem;
+  padding-inline-end: 2.5rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--foreground) 50%), linear-gradient(135deg, var(--foreground) 50%, transparent 50%);
+  background-position: calc(100% - 1.25rem) 50%, calc(100% - 0.875rem) 50%;
+  background-size: 0.375rem 0.375rem, 0.375rem 0.375rem;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.course-field {
+  display: flex;
+  min-inline-size: 0;
+  align-items: stretch;
+}
+
+.course-field > input.course-input {
+  min-inline-size: 0;
+  flex: 1 1 auto;
+  border: 0;
+}
+
+/* 🐾️ The play with the pets: a cell of the settings group whose deeds are cells of one grid row. */
+.course-pets-play .course-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}

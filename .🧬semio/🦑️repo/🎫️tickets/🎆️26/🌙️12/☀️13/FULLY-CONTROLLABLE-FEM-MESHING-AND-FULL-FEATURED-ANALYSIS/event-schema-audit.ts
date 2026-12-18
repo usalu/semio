@@ -1,0 +1,2 @@
+import {createRequire} from "node:module";import {join,resolve} from "node:path";
+const root=resolve(import.meta.dir,"../../../../../../.."), Ajv=createRequire(join(root,"package.json"))("ajv/dist/2020").default, base=join(root,"🧰️framework/🔨️modules/🎠️kernel/📥️events/🧪️tests");const validate=new Ajv({strict:false}).compile(await Bun.file(join(base,"🧬️.json")).json());const rows=(await Bun.file(join(base,"🔣️.json")).json()).cases;console.log(rows.filter(x=>!validate(x.input)).map(x=>x.variant).join(", "));

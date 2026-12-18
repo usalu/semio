@@ -106,3 +106,7 @@ path = "../../../🧪️tests/🖥️service-rebuild/🦀️.rs"
 [[test]]
 name = "loan-hold"
 path = "../../../🧪️tests/🔓️loan-hold/🦀️.rs"
+
+[[test]]
+name = "background_class"
+path = "../../../🧪️tests/🫥️background-class/🦀️.rs"

@@ -6,6 +6,7 @@ import{execFile}from"node:child_process";
 import{resolveLanguageV1}from"../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import{CATALOG_LANGUAGES_V1}from"../../../📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import{CargoLockRefusedV1,ensureCargoLockV1,type CargoLockLanguageV1,type CargoLockOutcomeV1,type CargoLockPortV1,type CargoLockRunV1}from"../../../🦀️cargo-workspace/🔒️lock/🟦️.ts";
+import{lockCurrentForLoadableV1,tolerantMembersV1}from"../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🧰️direct/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 /** 🔒️ Makes the staged copy of a capture self-consistent before it is sealed: it receives the staging root and the captured file paths (relative, `/`), may rewrite staged files only and returns the relative paths it rewrote. The live tree is never touched; the rewritten files are hashed again and the digest is taken over the settled rows. A capture applies \`settleSnapshotCargoLocksV1\` unless its request names another settler or passes \`settle:false\`. */
@@ -153,8 +154,13 @@ export async function settleSnapshotCargoLocksV1(input:SnapshotLockSettleInputV1
     if(known!==undefined){
      if(digestOf(lock)!==createHash("sha256").update(known).digest("hex"))writeFileSync(lock,known);
     }else{
-     await ensure({manifest,stage,signal,report,language});
-     if(remembered){try{mkdirSync(memo!.directory,{recursive:true});const temporary=remembered+"."+process.pid+"."+next+".tmp";writeFileSync(temporary,readFileSync(lock));renameSync(temporary,remembered);pruneMemo(memo!.directory);}catch{}}
+     const broken=tolerantMembersV1(dirname(manifest))?.faults??[];
+     if(broken.length){
+      const detail=broken.map(row=>row.directory+" ("+row.reason+")").join(", "),held=lockCurrentForLoadableV1({root:stage,workspace:dirname(manifest),directory:join(dirname(stage),".closed-lock"),signal,environment:{...process.env,CARGO_NET_OFFLINE:"true"}});
+      if(!held.current)throw Error(say("faulty",language,{detail})+(held.reason===undefined?"":" ["+held.reason+"]"));
+      report(say("tolerated",language,{root:label,detail}));
+     }else await ensure({manifest,stage,signal,report,language});
+     if(remembered&&!broken.length){try{mkdirSync(memo!.directory,{recursive:true});const temporary=remembered+"."+process.pid+"."+next+".tmp";writeFileSync(temporary,readFileSync(lock));renameSync(temporary,remembered);pruneMemo(memo!.directory);}catch{}}
     }
     if(digestOf(lock)!==before){changed.push((root===""?"":root+"/")+policy.lockName);report(say("settled",language,{root:label}));}
    }catch(error){

@@ -1,0 +1,12 @@
+import { chromium, open, VIEWPORTS, audit, out } from "./lib.mjs";
+import { join } from "node:path";
+const [which = "390x844"] = process.argv.slice(2);
+const browser = await (await import("./lib.mjs")).launch();
+const vp = VIEWPORTS.find(v => v[0] === which);
+const { page, logs } = await open(browser, vp);
+await page.goto("http://127.0.0.1:6061/");
+await page.waitForTimeout(8000);
+await page.screenshot({ path: join(out, `first-${which}.png`), timeout: 120000 });
+console.log(JSON.stringify(await page.evaluate(audit), null, 1), logs);
+console.log((await page.evaluate(() => document.body.innerText)).slice(0, 800));
+await browser.close();

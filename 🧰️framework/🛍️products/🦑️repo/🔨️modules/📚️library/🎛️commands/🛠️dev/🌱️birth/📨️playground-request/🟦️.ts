@@ -2,7 +2,7 @@ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {sourceCutOptionV1} from "../📸️cut-flag/🟦️.ts";
 
-export type PlaygroundServeRequestV1 = Readonly<{ variant: string; renderer: "react" | "wgpu" | "native"; profile: "prototype" | "release"; publishedEmitter?: string; sourceCut?: true; sourceCutComponent?: "gis" | "norm"; sourceCutDigest?:string; freshLane?: true; serveExisting?: true; drawAuthoredRaster?: true; nativeApp?: "s.draw.drawing@1/*#editor" | "s.draw.drawing@1/*#viewer" }>;
+export type PlaygroundServeRequestV1 = Readonly<{ variant: string; renderer: "react" | "wgpu" | "native"; profile: "prototype" | "release"; publishedEmitter?: string; sourceCut?: true; sourceCutComponent?: keyof typeof schema.$defs.PlaygroundProtocol.const.sourceCutScopes; sourceCutDigest?:string; freshLane?: true; serveExisting?: true; drawAuthoredRaster?: true; nativeApp?: "s.draw.drawing@1/*#editor" | "s.draw.drawing@1/*#viewer" }>;
 
 /** 🎮️ Admits only the complete root request for the playground owner. It stays free of the playground owner's modules so a provider closure that names the request reaches no generated output.
  * @see ../🧬️schema/🔣️.json */
@@ -10,7 +10,7 @@ export function rootDevPlaygroundRequestV1(argv: readonly string[]): PlaygroundS
   const { prefix, operands, publishedEmitterFlag, sourceCutFlag, freshLaneFlag, serveExistingFlag, drawAuthoredRasterFlag, nativeAppFlag } = schema.$defs.PlaygroundProtocol.const;
   if (!prefix.every((word, index) => argv[index] === word) || argv.length < operands) return null;
   const [, , variant, renderer, profile] = argv;
-  let publishedEmitter: string | undefined, sourceCut = false, sourceCutComponent: "gis" | "norm" | undefined, sourceCutDigest:string|undefined, freshLane = false, serveExisting = false, drawAuthoredRaster = false, nativeApp: string | undefined;
+  let publishedEmitter: string | undefined, sourceCut = false, sourceCutComponent: PlaygroundServeRequestV1["sourceCutComponent"], sourceCutDigest:string|undefined, freshLane = false, serveExisting = false, drawAuthoredRaster = false, nativeApp: string | undefined;
   for (let index = operands; index < argv.length; index++) {
     const flag = argv[index]!;
     if (flag === freshLaneFlag && !freshLane) freshLane = true;
@@ -22,7 +22,7 @@ export function rootDevPlaygroundRequestV1(argv: readonly string[]): PlaygroundS
       sourceCut = true;
       if(flag!==sourceCutFlag){
         const value=flag.slice(sourceCutFlag.length+1),[scope,digest]=value.split("@");
-        if(scope==="gis"||scope==="norm"){sourceCutComponent=scope;sourceCutDigest=digest;}
+        if(scope && Object.hasOwn(schema.$defs.PlaygroundProtocol.const.sourceCutScopes,scope)){sourceCutComponent=scope as PlaygroundServeRequestV1["sourceCutComponent"];sourceCutDigest=digest;}
         else sourceCutDigest=value;
       }
     }
@@ -32,12 +32,6 @@ export function rootDevPlaygroundRequestV1(argv: readonly string[]): PlaygroundS
   const request = { variant, renderer, profile, ...(publishedEmitter === undefined ? {} : { publishedEmitter }), ...(sourceCut ? { sourceCut: true } : {}), ...(sourceCutComponent ? { sourceCutComponent } : {}), ...(sourceCutDigest ? { sourceCutDigest } : {}), ...(freshLane ? { freshLane: true } : {}), ...(serveExisting ? { serveExisting: true } : {}), ...(drawAuthoredRaster ? { drawAuthoredRaster: true } : {}), ...(nativeApp === undefined ? {} : { nativeApp }) };
   if (validateJsonSchemaSubset(schema.$defs.PlaygroundRequest, request).length) return null;
   return Object.freeze(request as PlaygroundServeRequestV1);
-}
-
-/** 🖥️ Forwards the original Draw raster proof scope to the owned native launcher. */
-export function nativePlaygroundRunArgumentsV1(request: PlaygroundServeRequestV1): string[] {
-  const { drawAuthoredRasterFlag, nativeAppFlag } = schema.$defs.PlaygroundProtocol.const;
-  return [request.variant, request.profile, ...(request.drawAuthoredRaster ? [drawAuthoredRasterFlag] : []), ...(request.nativeApp === undefined ? [] : [nativeAppFlag, request.nativeApp])];
 }
 
 /** 📬️ Returns the held child argv without the parent-verified emitter pin, or undefined for other requests.
@@ -54,4 +48,10 @@ export function rootDevPlaygroundPreparedChildV1(argv: readonly string[]): reado
 export function signedLayoutFixtureChildArgumentsV1(): readonly string[] {
   const { prefix, sourceCutFlag } = schema.$defs.PlaygroundProtocol.const, { variant, renderer, profile, fixtureFlag } = schema.$defs.SignedLayoutFixtureProtocol.const;
   return Object.freeze([...prefix, variant, renderer, profile, fixtureFlag, sourceCutFlag]);
+}
+
+/** 🎮️ Projects a validated native request onto the native entrypoint argument contract. */
+export function nativePlaygroundRunArgumentsV1(request:PlaygroundServeRequestV1):string[]{
+  const {drawAuthoredRasterFlag,nativeAppFlag}=schema.$defs.PlaygroundProtocol.const;
+  return [request.variant,request.profile,...(request.drawAuthoredRaster?[drawAuthoredRasterFlag]:[]),...(request.nativeApp?[nativeAppFlag,request.nativeApp]:[])];
 }

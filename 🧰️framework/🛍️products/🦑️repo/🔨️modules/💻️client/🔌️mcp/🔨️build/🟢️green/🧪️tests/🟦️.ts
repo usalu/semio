@@ -9,7 +9,7 @@ import {shareBuiltArtifactsV1} from "../../../../../📚️library/⚡️caching
 import {GREEN_GENERATION_POLICY_V1 as P,greenReceiptsV1} from "../../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
 import {GREEN_CONTRACTS_V1} from "../../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts";
 import {dirname} from "node:path";
-import {adoptGreenRepoReleaseV1,greenInstalledV1,publishGreenRepoReleaseV1,recordedGreenContractsV1,recordGreenContractsV1,requireGreenPublicationV1} from "../🟦️.ts";
+import {adoptGreenRepoReleaseV1,greenInstalledV1,publishGreenRepoReleaseV1,recordedGreenContractsV1,recordGreenContractsV1,requireGreenAdoptionV1,requireGreenPublicationV1} from "../🟦️.ts";
 
 /** 🟢️ Contract: an install publishes its generation; another machine installs it instead of compiling; a payload that fails its digest or smoke leaves the build output untouched and falls back to the local compile; the installed newest green generation is `current`.
  * @see ../🟦️.ts */
@@ -218,11 +218,19 @@ test("a Green release restores every attested member and repairs a substituted d
  expect(published.outcome,published.reason).toBe("published");
  const options={binary:consumer.binary,publication:consumer.publication,context:consumer.context,home:consumer.home,environment,host,say:()=>{}};
  const recipient=join(consumer.base,"repo-dispatch");
- const receipt=await adoptGreenRepoReleaseV1(options);
- expect(receipt.state).toBe("adopted");
+ const lines:string[]=[],receipt=await adoptGreenRepoReleaseV1({...options,say:line=>lines.push(line)});
+ expect(receipt.state,lines.join("\n")).toBe("adopted");
  expect(receipt.receipt?.dispatcher?.sha256).toBe(sha(dispatcherBytes));
  expect(readFileSync(recipient,"utf8")).toBe(dispatcherBytes);
  writeFileSync(recipient,"substitute dispatcher");
  expect((await adoptGreenRepoReleaseV1(options)).state).toBe("adopted");
  expect(readFileSync(recipient,"utf8")).toBe(dispatcherBytes);
+});
+
+test("an install of the source adopt takes a green generation or refuses and never compiles; every other source compiles when nothing is adopted",()=>{
+ const none={state:"build",reason:"incompatible"} as const,taken={state:"adopted"} as const,here={state:"current"} as const;
+ for(const source of[P.sourceGreen,P.sourceHeal,P.sourceLive,P.sourceAdopt])for(const adoption of[taken,here])expect(requireGreenAdoptionV1(source,adoption),source).toBe(true);
+ for(const source of[P.sourceGreen,P.sourceHeal,P.sourceLive])expect(requireGreenAdoptionV1(source,none),source).toBe(false);
+ expect(()=>requireGreenAdoptionV1(P.sourceAdopt,none,{environment:{SEMIO_LANGUAGE:"en"},host})).toThrow(/no green generation of darwin-arm64 could be adopted \(incompatible\)/u);
+ expect(()=>requireGreenAdoptionV1(P.sourceAdopt,none,{environment:{SEMIO_LANGUAGE:"de"},host})).toThrow(/keine grüne Generation von darwin-arm64 ließ sich übernehmen \(incompatible\)/u);
 });

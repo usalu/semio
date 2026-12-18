@@ -1,0 +1,7 @@
+[
+  { "target": "cad", "marked": true, "at": 1, "expected": ["cad"] },
+  { "target": "graph", "marked": true, "at": 2, "expected": ["cad", "graph"] },
+  { "target": "cad", "marked": true, "at": 3, "expected": ["graph", "cad"] },
+  { "target": "graph", "marked": false, "at": 4, "expected": ["cad"] },
+  { "target": "cad", "marked": false, "at": 5, "expected": [] }
+]

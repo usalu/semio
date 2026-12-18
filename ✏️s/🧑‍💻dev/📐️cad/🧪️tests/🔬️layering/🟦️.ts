@@ -6,6 +6,8 @@ import { build } from "esbuild";
 import { merge } from "lodash";
 import { core } from "../../📦️packages/🟦️typescript/🟦️.ts";
 import { describe, expect, it } from "vitest";
+import { SemioGeometrySession } from "@semio-tech/s-spatial-kernel-semio-session-ts";
+import { openOwnedSpatialSessionV1, readSpatialSessionHandoffV1 } from "../🔮️spatial-kernel/🧠️semio/📦️publication/🟦️.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
@@ -62,7 +64,7 @@ describe("spatial and CAD ownership", () => {
     const fixture = JSON.parse(await readFile(resolve(root, "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🗺️spatial/🧪️tests/🧫️fixtures/🔌️commands/🔣️.json"), "utf8"));
     const contributions = new Map<string, { owner: string }>();
     const removals = new Map<string, () => void>();
-    const kernel = new core.SemioBrepKernel();
+    const kernel = new core.SemioBrepKernel(new SemioGeometrySession(openOwnedSpatialSessionV1));
     try {
       for (const step of fixture.steps) {
         if (step.operation === "register") {
@@ -95,6 +97,9 @@ describe("spatial and CAD ownership", () => {
       external: ["node:*", "*.wasm"],
       define: { "import.meta.vitest": "undefined" },
       plugins: [{
+        name: "owned-spatial-session",
+        setup(builder) { builder.onResolve({ filter: /^@semio-tech\/s-spatial-kernel-semio-session$/ }, () => ({ path: readSpatialSessionHandoffV1(process.env.SEMIO_CAD_SPATIAL_SESSION).entry })); },
+      }, {
         name: "external-third-party-packages",
         setup(builder) {
           builder.onResolve({ filter: /^[^./]/ }, (args) => args.path.startsWith("@semio-tech/") ? undefined : { path: args.path, external: true });

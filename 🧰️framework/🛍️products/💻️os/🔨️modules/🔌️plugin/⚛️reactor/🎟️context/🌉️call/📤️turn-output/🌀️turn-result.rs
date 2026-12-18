@@ -183,7 +183,7 @@ fn command_ingress<S: Sink>(sink: &mut S, value: &CommandIngressStatus) -> Optio
             bytes(sink, fault);
             return Some(sink.put(b"}}"));
         }
-        CommandIngressStatus::OriginalMediaAck(_) | CommandIngressStatus::NaturalSourceAck(_) => return None,
+        CommandIngressStatus::WindowSelectionAck(_) | CommandIngressStatus::MountedDownloadAck(_) | CommandIngressStatus::OriginalMediaAck(_) | CommandIngressStatus::NaturalSourceAck(_) => return None,
     };
     sink.put(name);
     command_cursor(sink, cursor);

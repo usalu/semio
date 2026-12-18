@@ -17,13 +17,13 @@ import {withRepositoryCacheStoreV1} from "../../../../⚡️caching/💾️stora
 import {withPreparedPlaygroundProductsV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🤲️producer/📸️playground.ts";
 import {repositoryCargoPreparationStorageV1,withRepositoryCargoPreparationV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
 import {withPreparedNativeCargoBatchV1} from "../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🟦️.ts";
-import {withOwnedPlaygroundPreparedCutV1,preflightOwnedPlaygroundSourceOverlayV1,withOwnedPlaygroundSourceOverlayV1,withOwnedPlaygroundOverlayChildV1,withRetainedPlaygroundPreparationOverlayV1,withRetainedSourceCutPreparationOverlayV1,type PlaygroundSourceCutV1,type PlaygroundSourceOverlayV1} from "../../📸️cut/🟦️.ts";
+import {bindRetainedPlaygroundPreparationSelectionV1,withOwnedPlaygroundPreparedCutV1,preflightOwnedPlaygroundSourceOverlayV1,withOwnedPlaygroundSourceOverlayV1,withOwnedPlaygroundOverlayChildV1,withRetainedPlaygroundPreparationOverlayV1,withRetainedSourceCutPreparationOverlayV1,type PlaygroundSourceCutV1,type PlaygroundSourceOverlayV1} from "../../📸️cut/🟦️.ts";
 import {buildComponentClosureV1,playgroundComponentClosureV1,scopedPlaygroundComponentClosureV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts";
 import {repositoryCargoNetworkV1} from "../../../../📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
 import {componentSnapshotPlanV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🟦️.ts";
 import {withReusablePreparedBrowserCompletionV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts";
 import {runtimeCatalogBuildInventoryV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
-import {prepareComponentCutSealV1,sealPreparedComponentCutV1,requirePreparedComponentCutV1,requirePreparedIndependentComponentSelectionsV1,type PreparedComponentCutV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
+import {prepareComponentCutSealV1,sealPreparedComponentCutV1,requirePreparedComponentCutV1,requirePreparedIndependentComponentSelectionsV1,requirePreparedComponentFactoryRostersV1,type PreparedComponentCutV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
 import {reactPlaygroundGeneratedArgumentsV1,retainedPlaygroundCatalogRootV1} from "../🟦️.ts";
 import {runPlaygroundStageV1} from "../🧱️stages/🟦️.ts";
 import {withPreparedComponentDemandV1} from "../🧩️demand/🏭️producer/🟦️.ts";
@@ -45,6 +45,14 @@ export function requireSourcingBootSelectionV1(selected:ReadonlySet<string>,boot
  const required=["sourcing","sourcing-module-beams","sourcing-module-slabs","sourcing-module-windows"];
  if(selected.size!==required.length||boot.size!==required.length||required.some(id=>!selected.has(id)||!boot.has(id)))throw refuseDevV1("invalid","playground.exact-captured-sourcing-boot-closure-required");
 }
+
+/** 🏭️ Splits a held factory boot into independent selections. */
+export async function preparedBootSelectionsV1(proof:PreparedComponentCutV1,invocation:ScriptInvocation,control:ResourceLeaseControl,boot:ReadonlySet<string>,serial:boolean){
+ const grouped=(await requirePreparedComponentFactoryRostersV1(proof,invocation,control,boot)).length>0;
+ return {grouped,selections:grouped||serial?requirePreparedIndependentComponentSelectionsV1(proof,invocation,control,boot):[boot]};
+}
+/** ✅️ Refuses an incomplete factory boot. */
+export function requirePreparedFactoryBootOutcomeV1(grouped:boolean,outcome:{failed:readonly unknown[]}):void{if(grouped&&outcome.failed.length)throw Error("Complete prepared factory boot required");}
 
 /** 🧰️ Prepares the pinned browser renderer tools before retaining any source or Cargo owner. */
 export async function ensurePreparedRendererToolsV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,request:Parameters<typeof preparedRendererRequestV1>[0]):Promise<void>{
@@ -88,7 +96,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
   const boot=playgroundComponentClosureV1(request.variant,"boot");
   if(request.variant==="sourcing")requireSourcingBootSelectionV1(selected,boot);
   const serialCompilerGrowth=(request.variant==="generation3d"||request.variant==="bim")&&preparedSerialCompilerGrowthV1(request,process.env);
-  const bootSelections=serialCompilerGrowth&&preparedIndependentSerialGrowthV1(request,process.env)?requirePreparedIndependentComponentSelectionsV1(proof,invocation,cutControl,boot):[boot];
+  const {grouped,selections:bootSelections}=await preparedBootSelectionsV1(proof,invocation,cutControl,boot,serialCompilerGrowth&&preparedIndependentSerialGrowthV1(request,process.env));
   const activateAndServe=async(recheck?:()=>Promise<void>)=>{
    await recheck?.();
    await publishPreparedFontArtifactV1(workspace,invocation,cutControl,proof);
@@ -124,7 +132,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
    if(reused)return true;
   }
   if(reuseOnly)return false;
-  for(const selection of bootSelections){const outcome=await buildComponentClosureV1(workspace,selection,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof,...selectedEmitterPin===undefined?{}:{emitterPin:selectedEmitterPin},...serialCompilerGrowth?{serialCompilerGrowth:true}:{}});if(!preparedBootCompleteV1(request.variant,outcome.failed.length)){if(request.variant==="sourcing")throw refuseDevV1("invalid","playground.complete-sourcing-boot-driver-required");throw Error(`Complete ${request.variant} held boot driver required`);}}
+  for(const selection of bootSelections){const outcome=await buildComponentClosureV1(workspace,selection,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof,...selectedEmitterPin===undefined?{}:{emitterPin:selectedEmitterPin},...serialCompilerGrowth?{serialCompilerGrowth:true}:{}});requirePreparedFactoryBootOutcomeV1(grouped,outcome);if(!preparedBootCompleteV1(request.variant,outcome.failed.length)){if(request.variant==="sourcing")throw refuseDevV1("invalid","playground.complete-sourcing-boot-driver-required");throw Error(`Complete ${request.variant} held boot driver required`);}}
   await activateAndServe();
   return true;
  });
@@ -138,6 +146,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
    await withScriptInvocationCapacityReadyV1(invocation,async()=>undefined);
    const proof=await withRepositoryCargoPreparationV1(workspace,overlay.root,invocation,cutControl,scriptInvocationEnvironment(invocation,process.env),async(_environment,phase)=>{
     const storage=repositoryCargoPreparationStorageV1(workspace,original.codeRoot);
+    bindRetainedPlaygroundPreparationSelectionV1(invocation,cut,overlay,phase.leaseControl,selections);
     const pending=await withPreparedNativeCargoBatchV1(workspace,selections,invocation,storage,phase,(held,batch)=>prepareComponentCutSealV1(invocation,cut,phase.leaseControl,held,batch,selected,overlay),{cut,overlay});
     return sealPreparedComponentCutV1(pending,invocation,phase.leaseControl,cutControl);
    });

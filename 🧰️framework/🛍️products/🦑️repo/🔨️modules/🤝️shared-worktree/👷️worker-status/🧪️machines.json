@@ -2,33 +2,151 @@
   "nowMs": 1797515400000,
   "store": {
     "origins": [
-      ["g1-server", "macos", "semio-g1-server.fritz.box"],
-      ["g1-m02", "macos", "ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan.fritz.box"],
-      ["g1-m05", "windows", "DESKTOP-6NSLEUO"],
-      ["g1-m09", null, null]
+      [
+        "g1-server",
+        "macos",
+        "semio-g1-server.fritz.box",
+        [
+          "192.168.178.70"
+        ]
+      ],
+      [
+        "g1-m02",
+        "macos",
+        "ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan.fritz.box",
+        [
+          "192.168.178.80"
+        ]
+      ],
+      [
+        "g1-m05",
+        "windows",
+        "DESKTOP-6NSLEUO",
+        [
+          "192.168.178.65"
+        ]
+      ],
+      [
+        "g1-m09",
+        null,
+        "ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan.fritz.box",
+        []
+      ]
     ]
   },
   "power": {
     "outlets": [
-      { "device": "shellyplugmg3-083af2d66674", "channel": 0, "label": "ueli-mac-studio-m1-max-32gb-512gb-01", "host": "192.168.178.191", "on": true, "watts": 38.2, "atMs": 1797515395000, "observer": "g1-server", "origin": "g1-server" },
-      { "device": "shellyplugmg3-083af2d66420", "channel": 0, "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01", "host": "192.168.178.167", "on": true, "watts": 161.3, "atMs": 1797515396000, "observer": "g1-m15", "origin": "g1-m05" },
-      { "device": "shellypstripg4-d885acf15258", "channel": 3, "label": null, "host": "192.168.178.145", "on": false, "watts": 0, "atMs": 1797515396000, "observer": "g1-server", "origin": null }
+      {
+        "device": "shellyplugmg3-083af2d66674",
+        "channel": 0,
+        "label": "ueli-mac-studio-m1-max-32gb-512gb-01",
+        "host": "192.168.178.191",
+        "on": true,
+        "watts": 38.2,
+        "atMs": 1797515395000,
+        "observer": "g1-server",
+        "origin": "g1-server"
+      },
+      {
+        "device": "shellyplugmg3-083af2d66420",
+        "channel": 0,
+        "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01",
+        "host": "192.168.178.167",
+        "on": true,
+        "watts": 161.3,
+        "atMs": 1797515396000,
+        "observer": "g1-m15",
+        "origin": "g1-m05"
+      },
+      {
+        "device": "shellypstripg4-d885acf15258",
+        "channel": 3,
+        "label": null,
+        "host": "192.168.178.145",
+        "on": false,
+        "watts": 0,
+        "atMs": 1797515396000,
+        "observer": "g1-server",
+        "origin": null
+      }
     ],
     "machines": {
-      "g1-server": { "device": "shellyplugmg3-083af2d66674", "channel": 0, "label": "ueli-mac-studio-m1-max-32gb-512gb-01", "on": true, "watts": 38.2, "atMs": 1797515395000, "source": "binding" },
-      "g1-m05": { "device": "shellyplugmg3-083af2d66420", "channel": 0, "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01", "on": true, "watts": 161.3, "atMs": 1797515396000, "source": "binding" }
+      "g1-server": {
+        "device": "shellyplugmg3-083af2d66674",
+        "channel": 0,
+        "label": "ueli-mac-studio-m1-max-32gb-512gb-01",
+        "on": true,
+        "watts": 38.2,
+        "atMs": 1797515395000,
+        "source": "binding"
+      },
+      "g1-m05": {
+        "device": "shellyplugmg3-083af2d66420",
+        "channel": 0,
+        "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01",
+        "on": true,
+        "watts": 161.3,
+        "atMs": 1797515396000,
+        "source": "binding"
+      }
     }
   },
   "resources": {
     "partial": false,
     "machines": {
-      "g1-server": { "atMs": 1797515398000, "fresh": true, "cpu": { "busy": 0.23, "load": 4.1, "cores": 10 }, "memory": { "totalBytes": 34359738368, "availableBytes": 12884901888, "usedBytes": 21474836480, "pressure": "normal" }, "disk": { "freeBytes": 300000000000, "totalBytes": 994662584320 } },
-      "g1-m02": { "atMs": 1797515000000, "fresh": false, "cpu": { "busy": null, "load": 1.5, "cores": 10 }, "memory": { "totalBytes": 17179869184, "availableBytes": 4294967296, "usedBytes": 12884901888, "pressure": 1 }, "disk": { "freeBytes": null, "totalBytes": null } }
+      "g1-server": {
+        "atMs": 1797515398000,
+        "fresh": true,
+        "cpu": {
+          "busy": 0.23,
+          "load": 4.1,
+          "cores": 10
+        },
+        "memory": {
+          "totalBytes": 34359738368,
+          "availableBytes": 12884901888,
+          "usedBytes": 21474836480,
+          "pressure": "normal"
+        },
+        "disk": {
+          "freeBytes": 300000000000,
+          "totalBytes": 994662584320
+        }
+      },
+      "g1-m02": {
+        "atMs": 1797515000000,
+        "fresh": false,
+        "cpu": {
+          "busy": null,
+          "load": 1.5,
+          "cores": 10
+        },
+        "memory": {
+          "totalBytes": 17179869184,
+          "availableBytes": 4294967296,
+          "usedBytes": 12884901888,
+          "pressure": 1
+        },
+        "disk": {
+          "freeBytes": null,
+          "totalBytes": null
+        }
+      }
     }
   },
   "storage": {
     "machines": {
-      "g1-m02": { "atMs": 1797515300000, "storage": { "totalBytes": 120000000000, "cacheBytes": 98000000000 }, "disk": { "freeBytes": 40000000000, "totalBytes": 245107195904 } }
+      "g1-m02": {
+        "atMs": 1797515300000,
+        "storage": {
+          "totalBytes": 120000000000,
+          "cacheBytes": 98000000000
+        },
+        "disk": {
+          "freeBytes": 40000000000,
+          "totalBytes": 245107195904
+        }
+      }
     }
   },
   "expected": {
@@ -37,22 +155,388 @@
     "observer": "g1-server",
     "partial": false,
     "machines": [
-      { "origin": "g1-m02", "platform": "macos", "host": "ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan", "fresh": false, "power": null,
-        "cpu": { "busy": null, "load": 1.5, "cores": 10, "atMs": 1797515000000 }, "memory": { "totalBytes": 17179869184, "usedBytes": 12884901888, "pressure": 1, "atMs": 1797515000000 },
-        "disk": { "freeBytes": 40000000000, "totalBytes": 245107195904, "atMs": 1797515300000 }, "storage": { "totalBytes": 120000000000, "cacheBytes": 98000000000, "atMs": 1797515300000 } },
-      { "origin": "g1-m05", "platform": "windows", "host": "DESKTOP-6NSLEUO", "fresh": false,
-        "power": { "device": "shellyplugmg3-083af2d66420", "channel": 0, "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01", "on": true, "watts": 161.3, "atMs": 1797515396000, "source": "binding" },
-        "cpu": null, "memory": null, "disk": null, "storage": null },
-      { "origin": "g1-m09", "platform": null, "host": null, "fresh": false, "power": null, "cpu": null, "memory": null, "disk": null, "storage": null },
-      { "origin": "g1-server", "platform": "macos", "host": "semio-g1-server", "fresh": true,
-        "power": { "device": "shellyplugmg3-083af2d66674", "channel": 0, "label": "ueli-mac-studio-m1-max-32gb-512gb-01", "on": true, "watts": 38.2, "atMs": 1797515395000, "source": "binding" },
-        "cpu": { "busy": 0.23, "load": 4.1, "cores": 10, "atMs": 1797515398000 }, "memory": { "totalBytes": 34359738368, "usedBytes": 21474836480, "pressure": "normal", "atMs": 1797515398000 },
-        "disk": { "freeBytes": 300000000000, "totalBytes": 994662584320, "atMs": 1797515398000 }, "storage": null }
+      {
+        "origin": "g1-m02",
+        "fleetName": "semio-g1-m02",
+        "platform": "macos",
+        "host": "ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan",
+        "fresh": false,
+        "declared": {
+          "hardware": "Mac mini M4 Pro 16 GB 256 GB",
+          "ipv4": "192.168.178.80"
+        },
+        "identity": null,
+        "issues": [
+          {
+            "key": "identity-missing",
+            "en": "This machine has published no identity yet.",
+            "de": "Diese Maschine hat noch keine Identität veröffentlicht.",
+            "fix": null
+          },
+          {
+            "key": "host-name-mismatch",
+            "en": "The operating system calls this machine ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan; its fleet name is semio-g1-m02.",
+            "de": "Das Betriebssystem nennt diese Maschine ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan; ihr Fleet-Name ist semio-g1-m02.",
+            "fix": "sudo scutil --set ComputerName semio-g1-m02 && sudo scutil --set LocalHostName semio-g1-m02 && sudo scutil --set HostName semio-g1-m02"
+          },
+          {
+            "key": "duplicate-host-name",
+            "en": "The operating system name ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan is also used by g1-m09.",
+            "de": "Der Betriebssystemname ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan wird auch von g1-m09 verwendet.",
+            "fix": null
+          }
+        ],
+        "power": null,
+        "cpu": {
+          "busy": null,
+          "load": 1.5,
+          "cores": 10,
+          "atMs": 1797515000000
+        },
+        "memory": {
+          "totalBytes": 17179869184,
+          "usedBytes": 12884901888,
+          "pressure": 1,
+          "atMs": 1797515000000
+        },
+        "disk": {
+          "freeBytes": 40000000000,
+          "totalBytes": 245107195904,
+          "atMs": 1797515300000
+        },
+        "storage": {
+          "totalBytes": 120000000000,
+          "cacheBytes": 98000000000,
+          "atMs": 1797515300000
+        }
+      },
+      {
+        "origin": "g1-m05",
+        "fleetName": "semio-g1-m05",
+        "platform": "windows",
+        "host": "DESKTOP-6NSLEUO",
+        "fresh": false,
+        "declared": {
+          "hardware": "Windows PC Ryzen 7 5800X 64 GB 1 TB",
+          "ipv4": "192.168.178.65"
+        },
+        "identity": {
+          "names": {
+            "computer": "DESKTOP-6NSLEUO",
+            "local": "DESKTOP-6NSLEUO",
+            "host": "DESKTOP-6NSLEUO"
+          },
+          "ipv4": [
+            "192.168.178.66"
+          ],
+          "ipv6": [],
+          "macs": [
+            "3c:9c:0f:81:4c:aa"
+          ],
+          "model": "ASUS System Product Name",
+          "chip": "AMD Ryzen 7 5800X",
+          "rustdeskId": null,
+          "atMs": 1797511800000
+        },
+        "issues": [
+          {
+            "key": "identity-stale",
+            "en": "The published identity is 60 min old.",
+            "de": "Die veröffentlichte Identität ist 60 min alt.",
+            "fix": null
+          },
+          {
+            "key": "host-name-mismatch",
+            "en": "The operating system calls this machine DESKTOP-6NSLEUO; its fleet name is semio-g1-m05.",
+            "de": "Das Betriebssystem nennt diese Maschine DESKTOP-6NSLEUO; ihr Fleet-Name ist semio-g1-m05.",
+            "fix": "Rename-Computer -NewName semio-g1-m05 -Force"
+          },
+          {
+            "key": "outlet-unverified",
+            "en": "The outlet binding is uncertain (correlation or calibration only) and its name is ueli-windows-ryzen-7-5800x-64gb-1tb-01, not semio-g1-m05; verify the cabling before renaming it.",
+            "de": "Die Steckdosenzuordnung ist unsicher (nur Korrelation oder Kalibrierung) und ihr Name ist ueli-windows-ryzen-7-5800x-64gb-1tb-01, nicht semio-g1-m05; vor dem Umbenennen die Verkabelung prüfen.",
+            "fix": null
+          },
+          {
+            "key": "ip-mismatch",
+            "en": "The observed addresses (192.168.178.66) do not include the declared address 192.168.178.65; reserve it for the MAC in the router or correct `🔣️fleet.json`.",
+            "de": "Die beobachteten Adressen (192.168.178.66) enthalten nicht die deklarierte Adresse 192.168.178.65; im Router für die MAC reservieren oder `🔣️fleet.json` korrigieren.",
+            "fix": null
+          },
+          {
+            "key": "rustdesk-missing",
+            "en": "RustDesk is not installed or reports no ID.",
+            "de": "RustDesk ist nicht installiert oder meldet keine ID.",
+            "fix": null
+          }
+        ],
+        "power": {
+          "device": "shellyplugmg3-083af2d66420",
+          "channel": 0,
+          "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01",
+          "on": true,
+          "watts": 161.3,
+          "atMs": 1797515396000,
+          "source": "binding"
+        },
+        "cpu": null,
+        "memory": null,
+        "disk": null,
+        "storage": null
+      },
+      {
+        "origin": "g1-m09",
+        "fleetName": "semio-g1-m09",
+        "platform": null,
+        "host": "ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan",
+        "fresh": false,
+        "declared": {
+          "hardware": null,
+          "ipv4": null
+        },
+        "identity": null,
+        "issues": [
+          {
+            "key": "identity-missing",
+            "en": "This machine has published no identity yet.",
+            "de": "Diese Maschine hat noch keine Identität veröffentlicht.",
+            "fix": null
+          },
+          {
+            "key": "host-name-mismatch",
+            "en": "The operating system calls this machine ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan; its fleet name is semio-g1-m09.",
+            "de": "Das Betriebssystem nennt diese Maschine ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan; ihr Fleet-Name ist semio-g1-m09.",
+            "fix": null
+          },
+          {
+            "key": "duplicate-host-name",
+            "en": "The operating system name ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan is also used by g1-m02.",
+            "de": "Der Betriebssystemname ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan wird auch von g1-m02 verwendet.",
+            "fix": null
+          }
+        ],
+        "power": null,
+        "cpu": null,
+        "memory": null,
+        "disk": null,
+        "storage": null
+      },
+      {
+        "origin": "g1-server",
+        "fleetName": "semio-g1-server",
+        "platform": "macos",
+        "host": "semio-g1-server",
+        "fresh": true,
+        "declared": {
+          "hardware": "Mac Studio M1 Max 32 GB 512 GB",
+          "ipv4": "192.168.178.70"
+        },
+        "identity": {
+          "names": {
+            "computer": "Ueli’s Mac Studio",
+            "local": "semio-g1-server",
+            "host": null
+          },
+          "ipv4": [
+            "192.168.178.70"
+          ],
+          "ipv6": [],
+          "macs": [
+            "9c:76:0e:37:7f:b1"
+          ],
+          "model": "Mac Studio (Mac13,1)",
+          "chip": "Apple M1 Max",
+          "rustdeskId": "56602207",
+          "atMs": 1797515340000
+        },
+        "issues": [
+          {
+            "key": "host-name-mismatch",
+            "en": "The operating system calls this machine Ueli’s Mac Studio; its fleet name is semio-g1-server.",
+            "de": "Das Betriebssystem nennt diese Maschine Ueli’s Mac Studio; ihr Fleet-Name ist semio-g1-server.",
+            "fix": "sudo scutil --set ComputerName semio-g1-server && sudo scutil --set LocalHostName semio-g1-server && sudo scutil --set HostName semio-g1-server"
+          },
+          {
+            "key": "outlet-name-mismatch",
+            "en": "The Shelly outlet is named ueli-mac-studio-m1-max-32gb-512gb-01; the fleet name is semio-g1-server.",
+            "de": "Die Shelly-Steckdose heißt ueli-mac-studio-m1-max-32gb-512gb-01; der Fleet-Name ist semio-g1-server.",
+            "fix": "curl -fsS -X POST \"http://192.168.178.191/rpc\" -d '{\"id\":1,\"method\":\"Switch.SetConfig\",\"params\":{\"id\":0,\"config\":{\"name\":\"semio-g1-server\"}}}'"
+          }
+        ],
+        "power": {
+          "device": "shellyplugmg3-083af2d66674",
+          "channel": 0,
+          "label": "ueli-mac-studio-m1-max-32gb-512gb-01",
+          "on": true,
+          "watts": 38.2,
+          "atMs": 1797515395000,
+          "source": "binding"
+        },
+        "cpu": {
+          "busy": 0.23,
+          "load": 4.1,
+          "cores": 10,
+          "atMs": 1797515398000
+        },
+        "memory": {
+          "totalBytes": 34359738368,
+          "usedBytes": 21474836480,
+          "pressure": "normal",
+          "atMs": 1797515398000
+        },
+        "disk": {
+          "freeBytes": 300000000000,
+          "totalBytes": 994662584320,
+          "atMs": 1797515398000
+        },
+        "storage": null
+      }
     ],
     "outlets": [
-      { "device": "shellyplugmg3-083af2d66674", "channel": 0, "label": "ueli-mac-studio-m1-max-32gb-512gb-01", "on": true, "watts": 38.2, "atMs": 1797515395000, "origin": "g1-server" },
-      { "device": "shellyplugmg3-083af2d66420", "channel": 0, "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01", "on": true, "watts": 161.3, "atMs": 1797515396000, "origin": "g1-m05" },
-      { "device": "shellypstripg4-d885acf15258", "channel": 3, "label": null, "on": false, "watts": 0, "atMs": 1797515396000, "origin": null }
+      {
+        "device": "shellyplugmg3-083af2d66674",
+        "channel": 0,
+        "label": "ueli-mac-studio-m1-max-32gb-512gb-01",
+        "on": true,
+        "watts": 38.2,
+        "atMs": 1797515395000,
+        "origin": "g1-server"
+      },
+      {
+        "device": "shellyplugmg3-083af2d66420",
+        "channel": 0,
+        "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01",
+        "on": true,
+        "watts": 161.3,
+        "atMs": 1797515396000,
+        "origin": "g1-m05"
+      },
+      {
+        "device": "shellypstripg4-d885acf15258",
+        "channel": 3,
+        "label": null,
+        "on": false,
+        "watts": 0,
+        "atMs": 1797515396000,
+        "origin": null
+      }
     ]
+  },
+  "registry": {
+    "version": 1,
+    "machines": {
+      "g1-server": {
+        "name": "semio-g1-server",
+        "hardware": "Mac Studio M1 Max 32 GB 512 GB",
+        "plug": "🔌️power/🔣️plugs.json#/plugs/g1-server",
+        "ipv4": "192.168.178.70"
+      },
+      "g1-m02": {
+        "name": "semio-g1-m02",
+        "hardware": "Mac mini M4 Pro 16 GB 256 GB",
+        "plug": null,
+        "ipv4": "192.168.178.80"
+      },
+      "g1-m05": {
+        "name": "semio-g1-m05",
+        "hardware": "Windows PC Ryzen 7 5800X 64 GB 1 TB",
+        "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m05",
+        "ipv4": "192.168.178.65"
+      },
+      "g1-m09": {
+        "name": "semio-g1-m09",
+        "hardware": null,
+        "plug": null,
+        "ipv4": null
+      }
+    }
+  },
+  "bindings": {
+    "g1-server": {
+      "device": "shellyplugmg3-083af2d66674",
+      "switch": 0,
+      "label": "ueli-mac-studio-m1-max-32gb-512gb-01"
+    },
+    "g1-m05": {
+      "device": "shellyplugmg3-083af2d66420",
+      "switch": 0,
+      "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01",
+      "evidence": {
+        "method": "correlation",
+        "atMs": 1797515000000,
+        "r": 0.8,
+        "samples": 100
+      }
+    }
+  },
+  "identities": {
+    "g1-server": {
+      "version": 1,
+      "origin": "g1-server",
+      "name": "semio-g1-server",
+      "platform": "macos",
+      "names": {
+        "computer": "Ueli’s Mac Studio",
+        "local": "semio-g1-server",
+        "host": null
+      },
+      "interfaces": [
+        {
+          "name": "en0",
+          "mac": "9c:76:0e:37:7f:b1",
+          "ipv4": [
+            "192.168.178.70"
+          ],
+          "ipv6": []
+        }
+      ],
+      "hardware": {
+        "model": "Mac Studio (Mac13,1)",
+        "chip": "Apple M1 Max",
+        "memoryBytes": 34359738368,
+        "diskBytes": 994662584320,
+        "serial": "SERIAL"
+      },
+      "os": {
+        "name": "macOS",
+        "version": "27.3"
+      },
+      "rustdeskId": "56602207",
+      "atMs": 1797515340000
+    },
+    "g1-m05": {
+      "version": 1,
+      "origin": "g1-m05",
+      "name": "semio-g1-m05",
+      "platform": "windows",
+      "names": {
+        "computer": "DESKTOP-6NSLEUO",
+        "local": "DESKTOP-6NSLEUO",
+        "host": "DESKTOP-6NSLEUO"
+      },
+      "interfaces": [
+        {
+          "name": "Ethernet",
+          "mac": "3c:9c:0f:81:4c:aa",
+          "ipv4": [
+            "192.168.178.66"
+          ],
+          "ipv6": []
+        }
+      ],
+      "hardware": {
+        "model": "ASUS System Product Name",
+        "chip": "AMD Ryzen 7 5800X",
+        "memoryBytes": 34359738368,
+        "diskBytes": 994662584320,
+        "serial": "SERIAL"
+      },
+      "os": {
+        "name": "Windows",
+        "version": "27.3"
+      },
+      "rustdeskId": null,
+      "atMs": 1797511800000
+    }
   }
 }

@@ -45,7 +45,7 @@ export function stageOverlayPathV1(base:string,directory:string,lane:string,rule
 export function stageOverlayLockV1(overlay:string):()=>void{
  const writer=preparePersistentPhysicalLockV1(overlay+STAGE_RUN_PROTOCOL_V1.writerLockSuffix);
  try{
-  if(!writer.tryLock())throw refuseStageRunV1("refused","overlay.busy",{overlay});
+  if(!writer.tryLock("exclusive"))throw refuseStageRunV1("refused","overlay.busy",{overlay});
   writer.verify();
   return writer.close;
  }catch(error){writer.close();throw error;}

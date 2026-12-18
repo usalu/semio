@@ -19,6 +19,10 @@
           }
         }
       }
+    },
+    "FreshSnapshotDisposition": {
+      "description": "The disposition that marks a concurrent edit of an input that no rerun on the same sealed inputs can resolve: only a freshly captured source can, so the sealed phase ends with it instead of running again.",
+      "const": "fresh-snapshot"
     }
   }
 }

@@ -1,0 +1,1 @@
+(()=>{const u=[...document.querySelectorAll('.course-guess-unit')].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),e.scrollWidth>e.clientWidth]});return JSON.stringify(u.slice(0,8))})()

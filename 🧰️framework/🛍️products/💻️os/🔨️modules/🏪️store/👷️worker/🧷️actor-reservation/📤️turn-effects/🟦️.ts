@@ -4,7 +4,8 @@ import type { ReservationHub } from "../🧩️hub/🟦️.ts";
 import { documentBackboneEffectV1 } from "@semio-tech/framework/backbone/binding";
 import { type BrowserActorCommandBackboneEnvelopeV1, type BrowserActorCommandPublicationV1, encodeBrowserActorHostEffectV1, decodeBrowserActorIntentPublicationV1, decodeBrowserActorCommandPublicationV1, decodeBrowserActorUnsolicitedPublicationV1, requireBrowserActorCommandBackboneProjectionV1 } from "@semio-tech/framework/browser-bundle/action-handoff/publication";
 import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
-import { wireSpawnJob, typedOperationResult, typedOperationPageAnswerV1 } from "@semio-tech/framework-actor/wire-turn";
+import { wireSpawnJob, typedOperationResult, typedOperationPageAnswerV1, claimedDownloadMetadata, TYPED_OPERATION_LANE_COMMIT_WITNESS } from "@semio-tech/framework-actor/wire-turn";
+import { TYPED_OPERATION_LANE_WINDOW_SELECTION } from "@semio-tech/framework-actor/wire-turn/turn-result";
 import { faultDisplayMessage, decodePackValue } from "../../../../../🟦️";
 import { BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM, parseBrowserActorHostEffectBytesV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { HISTORY_TRANSITION_DIFF_SCHEMA } from "@semio-tech/framework-replication";
@@ -28,7 +29,8 @@ export class ReservationTurnEffects {
    * `unsupported host effect publish-event`, hub 7800, ticket 26/09/23 C10). An app command's invocation projects the
    * OPERATION envelopes it sent; history transitions (undo, redo, checkpoint commit — `HISTORY_TRANSITION_DIFF_SCHEMA`)
    * are framework records no invocation projects, so a checkpoint's transition is routed without a projection. */
-  async routeTurnEffects(value: BrowserActorChildValue, mode: "ordinary" | "control" | BrowserActorActionPublication = "ordinary", receiveReply?: (payload: Uint8Array) => boolean, retiring = false): Promise<Readonly<{ receipts: readonly Uint8Array[]; mutations: number; publications: number; refusals: readonly string[]; hostEffects: readonly (readonly number[])[]; historyPatches: readonly (readonly number[])[]; jobs: readonly BrowserActorSpawnedJob[]; acknowledgements: readonly BrowserActorChildValue[]; controlOutbound: readonly Uint8Array[] }>> {
+  async routeTurnEffects(value: BrowserActorChildValue, mode: "ordinary" | "control" | BrowserActorActionPublication = "ordinary", receiveReply?: (payload: Uint8Array) => boolean, source: boolean | { child: NonNullable<ReservationSession["child"]>; assertCurrent: () => void } = false): Promise<Readonly<{ receipts: readonly Uint8Array[]; mutations: number; publications: number; refusals: readonly string[]; hostEffects: readonly (readonly number[])[]; historyPatches: readonly (readonly number[])[]; jobs: readonly BrowserActorSpawnedJob[]; acknowledgements: readonly BrowserActorChildValue[]; controlOutbound: readonly Uint8Array[] }>> {
+    const retiring = source === true;
     const result = browserActorTurnResult(value),
       effects = result.effects;
     if (effects !== undefined && !Array.isArray(effects)) throw new Error("document browser actor: invalid effects");
@@ -41,6 +43,7 @@ export class ReservationTurnEffects {
       controlOutbound: Uint8Array[] = [],
       commandEnvelopes: BrowserActorCommandBackboneEnvelopeV1[] = [];
     const refusals: string[] = [];
+    const downloads: { token: NonNullable<ReturnType<typeof typedOperationResult>>["token"]; descriptor: NonNullable<ReturnType<typeof claimedDownloadMetadata>> }[] = [];
     let mutations = 0,
       publications = 0,
       artifactPages = 0,
@@ -72,9 +75,26 @@ export class ReservationTurnEffects {
         payload = browserActorBytes(body.payload, "document browser actor: invalid message payload");
       if (target.tag === "shell") {
         if (target.val !== 0) throw new Error("document browser actor: foreign shell effect");
+        const page = typedOperationResult({ tag: "send-message", val: { target: { tag: "shell", val: target.val }, payload } });
+        if (page?.lane === TYPED_OPERATION_LANE_WINDOW_SELECTION) {
+          if (mode === "control" || typeof source !== "object" || source.child !== this.session.child) throw new Error("selection: guest delivery is not admitted");
+          source.assertCurrent();
+          if (!this.session.windowSelectionReceiver().offer(source.child,page)) throw new Error("selection: page custody refused");
+          continue;
+        }
+        if (page?.lane === TYPED_OPERATION_LANE_COMMIT_WITNESS) {
+          if (mode === "control" || typeof source !== "object" || source.child !== this.session.child || !this.session.lease.browserActorCommitWitnessNegotiated(source.child)) throw new Error("commit-witness: guest delivery is not admitted");
+          source.assertCurrent();
+          if (!this.session.witnessEscrow().hold(source.child, page)) throw new Error("commit-witness: page custody refused");
+          this.session.wakeWitnessDelivery();
+          continue;
+        }
         if (receiveReply?.(payload)) continue;
-        const page = mode === "control" ? null : typedOperationResult({ tag: "send-message", val: { target: { tag: "shell", val: target.val }, payload } });
         if (page !== null) {
+          if (page.lane === 9) {
+            const descriptor = claimedDownloadMetadata(page.payload, page.token);
+            if (descriptor !== null) downloads.push({ token: page.token, descriptor });
+          }
           const answer = typedOperationPageAnswerV1(page);
           if (answer.refused) refusals.push(faultDisplayMessage(Array.from(page.payload), decodePackValue));
           if (answer.artifact) artifactPages += 1;
@@ -83,7 +103,7 @@ export class ReservationTurnEffects {
         }
         if (mode === "control") receipts.push(payload);
         else if (typeof mode !== "string") {
-          const publication = mode.kind === "ui-intent" ? decodeBrowserActorIntentPublicationV1(payload) : decodeBrowserActorCommandPublicationV1(payload, mode.sequence);
+          const publication = mode.kind === "ui-intent" ? decodeBrowserActorIntentPublicationV1(payload, mode.sequence) : decodeBrowserActorCommandPublicationV1(payload, mode.sequence);
           if (publication.kind === "ephemeral") {
             this.session.lastEphemeral = publication.snapshot;
             continue;
@@ -103,7 +123,10 @@ export class ReservationTurnEffects {
             completions.push(publication);
             continue;
           }
-          if (mode.kind === "app-command") commandPublication = publication as Extract<BrowserActorCommandPublicationV1, { readonly kind: "invocation" }>;
+          if (publication.kind === "invocation") {
+            if (commandPublication !== null) throw new Error("action-publication-mismatch");
+            commandPublication = publication;
+          }
           publications += 1;
         } else {
           const publication = decodeBrowserActorUnsolicitedPublicationV1(payload);
@@ -143,6 +166,29 @@ export class ReservationTurnEffects {
         const operationEnvelopes = commandEnvelopes.filter((envelope) => envelope.diff.schema !== HISTORY_TRANSITION_DIFF_SCHEMA);
         if (owner === undefined && operationEnvelopes.length !== 0) throw new Error("action-publication-unprojected");
         for (const publication of projections) requireBrowserActorCommandBackboneProjectionV1(publication, publication === owner ? operationEnvelopes : []);
+      }
+    }
+    const started = commandPublication?.started;
+    if (started !== undefined) {
+      if (typeof mode === "string" || mode.started !== undefined || mode.frames !== 0 || refusals.length !== 0) throw new Error("action-publication-mismatch");
+      if (typeof source !== "object" || source.child !== this.session.child) throw new Error("action-owner-mismatch");
+      source.assertCurrent();
+      mode.started = started;
+      if(mode.selectionRequested && typeof source==="object" && this.session.windowSelectionReceiver().matches(source.child,mode.sequence) && !this.session.windowSelectionReceiver().bindStarted(source.child,started)) throw new Error("selection: operation start mismatch");
+    }
+    if (downloads.length !== 0) {
+      if (typeof source !== "object" || source.child !== this.session.child) throw new Error("claimed-download-foreign-source");
+      source.assertCurrent();
+      for (const { token, descriptor } of downloads) {
+        if (token.receiver !== 0) throw new Error("claimed-download-foreign-operation");
+        if (typeof mode === "string" || mode.started?.operationId !== token.operation.toString() || mode.started.generation !== token.generation.toString()) {
+          this.session.postClaimedDownloadOffer(source.child, this.session.claimedDownloads.late(source.child, token.operation, token.generation, descriptor));
+          continue;
+        }
+        if (!this.session.claimedDownloads.publish(source.child, token.operation, token.generation, descriptor)) continue;
+        const { filename, mimeType, data, encoding } = descriptor;
+        hostEffects.push(encodeBrowserActorHostEffectV1({ tag: "download-media-export", val: { filename, mimeType, data, encoding } }));
+        mode.claimedDownload = true;
       }
     }
     const retainedHostEffects = parseBrowserActorHostEffectBytesV1(hostEffects);

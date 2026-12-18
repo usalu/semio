@@ -116,6 +116,22 @@ fn bounded_media_text(value: &DslValue, key: &str, maximum: usize) -> Lift<Strin
     Ok(value.to_owned())
 }
 
+fn window_selection_control(value:&DslValue)->Lift<ev::WindowSelectionControlEvent>{
+    closed_natural_fields(value,&["instance","activationGeneration","actionSequence","operation","operationGeneration","pageGeneration","sequence","attempt","requestId","phase"])?;
+    let attempt=u8::try_from(word32(value,"attempt")?).map_err(|_|outside())?;let phase=bounded_media_text(value,"phase",7)?;
+    let activation_generation=word64(value,"activationGeneration")?;let action_sequence=word64(value,"actionSequence")?;let request_id=word64(value,"requestId")?;
+    if attempt==0||activation_generation==0||action_sequence==0||request_id==0||!matches!(phase.as_str(),"request"|"poll"|"release"){return Err(outside())}
+    Ok(ev::WindowSelectionControlEvent{instance:word32(value,"instance")?,activation_generation,action_sequence,operation:word64(value,"operation")?,operation_generation:word64(value,"operationGeneration")?,page_generation:word64(value,"pageGeneration")?,sequence:word32(value,"sequence")?,attempt,request_id,phase})
+}
+
+fn mounted_download_control(value:&DslValue)->Lift<ev::MountedDownloadControlEvent>{
+    closed_natural_fields(value,&["instance","activationGeneration","operationId","generation","offset","action","length"])?;
+    let decimal=|key|->Lift<String>{let v=bounded_media_text(value,key,20)?;if v.is_empty() || (v.len()>1 && v.starts_with('0')) || !v.bytes().all(|b|b.is_ascii_digit()) || v.parse::<u64>().is_err(){return Err(outside())}Ok(v)};
+    let operation_id=decimal("operationId")?;let generation=decimal("generation")?;let offset=decimal("offset")?;let action=bounded_media_text(value,"action",11)?;let length=word32(value,"length")?;
+    if operation_id=="0" || !matches!(action.as_str(),"read"|"acknowledge"|"close"|"cancel") || (action=="acknowledge" && !(1..=4096).contains(&length)) || (action!="acknowledge" && length!=0){return Err(outside())}
+    Ok(ev::MountedDownloadControlEvent{instance:word32(value,"instance")?,activation_generation:word64(value,"activationGeneration")?,operation_id,generation,offset,action,length})
+}
+
 fn original_media_control(value: &DslValue) -> Lift<ev::OriginalMediaControlEvent> {
     let loan = field(value, "loan")?;
     let operation_id = bounded_media_text(loan, "operationId", 16)?;
@@ -135,6 +151,8 @@ fn original_media_control(value: &DslValue) -> Lift<ev::OriginalMediaControlEven
         }),
         ("complete", None) => ev::OriginalMediaControl::Complete,
         ("cancel", None) => ev::OriginalMediaControl::Cancel,
+        ("custody-page", None) => ev::OriginalMediaControl::CustodyPage,
+        ("custody-ack", Some(origin)) => {closed_natural_fields(origin,&["activationGeneration","actionSequence"])?;ev::OriginalMediaControl::CustodyAck(ev::PickerCustodyIdentity{activation_generation:word64(origin,"activationGeneration")?,action_sequence:word64(origin,"actionSequence")?})},
         _ => return Err(outside()),
     };
     Ok(ev::OriginalMediaControlEvent {
@@ -233,6 +251,8 @@ pub fn event_from_value(value: &DslValue) -> Lift<ev::Event> {
     }
     let val = payload(val)?;
     Ok(match tag.as_str() {
+        "mounted-download-control" => ev::Event::MountedDownloadControl(mounted_download_control(val)?),
+        "window-selection-control" => ev::Event::WindowSelectionControl(window_selection_control(val)?),
         "original-media-control" => ev::Event::OriginalMediaControl(original_media_control(val)?),
         "natural-source-prepare" => ev::Event::NaturalSourcePrepare(natural_prepare(val)?),
         "natural-source-control" => ev::Event::NaturalSourceControl(natural_control(val)?),
@@ -255,7 +275,20 @@ pub fn event_from_value(value: &DslValue) -> Lift<ev::Event> {
         "suspend-request" => ev::Event::SuspendRequest(ev::SuspendRequestEvent { instance: word32(val, "instance")? }),
         "capability-changed" => ev::Event::CapabilityChanged(ev::CapabilityChangedEvent { instance: word32(val, "instance")?, change: capability_change(field(val, "change")?)? }),
         "quota-changed" => ev::Event::QuotaChanged(ev::QuotaChangedEvent { instance: word32(val, "instance")?, quotas: pack(val, "quotas")? }),
-        "ui-intent" => ev::Event::UiIntent(ev::UiIntentEvent { instance: word32(val, "instance")?, intent: pack(val, "intent")? }),
+        "ui-intent" => {
+            let origin = match val.get("origin") {
+                Some(origin) if !origin.is_null() => Some(ev::MountedUiActionOrigin {
+                    activation_generation: word64(origin, "activationGeneration")?,
+                    action_sequence: word64(origin, "actionSequence")?,
+                }),
+                _ => None,
+            };
+            ev::Event::UiIntent(ev::UiIntentEvent {
+                instance: word32(val, "instance")?,
+                intent: pack(val, "intent")?,
+                origin,
+            })
+        },
         "surface-visible" => ev::Event::SurfaceVisible(ev::SurfaceVisibleEvent { surface: surface(field(val, "surface")?)?, body_key: text(val, "bodyKey")?, view_state: pack(val, "viewState")? }),
         "staged-form-requested" => ev::Event::StagedFormRequested(ev::StagedFormRequestedEvent { instance: word32(val, "instance")?, surface: text(val, "surface")?, body_key: text(val, "bodyKey")?, request: pack(val, "request")? }),
         "surface-hidden" => ev::Event::SurfaceHidden(ev::SurfaceHiddenEvent { surface: surface(field(val, "surface")?)? }),
@@ -278,4 +311,39 @@ pub fn event_from_value(value: &DslValue) -> Lift<ev::Event> {
         }
         _ => return Err(outside()),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{event_from_value, ev, DslValue};
+
+    #[test]
+    fn lifts_only_bounded_mounted_download_controls() {
+        let cases:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/download-control.json")).unwrap();
+        for case in cases.as_array().unwrap(){
+            let result=event_from_value(&DslValue::from(case["event"].clone()));
+            assert_eq!(matches!(result,Ok(ev::Event::MountedDownloadControl(_))),case["ok"].as_bool().unwrap(),"{}",case["name"]);
+        }
+    }
+
+    #[test]
+    fn lifts_optional_mounted_intent_origin() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/intent-origin.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let result = event_from_value(&DslValue::from(case["event"].clone()));
+            let observed = match result {
+                Ok(ev::Event::UiIntent(value)) => {
+                    assert_eq!(value.instance, 4);
+                    assert_eq!(value.intent, vec![1, 2]);
+                    value.origin.map_or(serde_json::Value::Null, |origin| serde_json::json!({
+                        "activationGeneration": origin.activation_generation,
+                        "actionSequence": origin.action_sequence,
+                    }))
+                }
+                Ok(_) => panic!("expected a UI intent"),
+                Err(_) => serde_json::Value::String("rejected".into()),
+            };
+            assert_eq!(observed, case["expected"], "{}", case["name"]);
+        }
+    }
 }

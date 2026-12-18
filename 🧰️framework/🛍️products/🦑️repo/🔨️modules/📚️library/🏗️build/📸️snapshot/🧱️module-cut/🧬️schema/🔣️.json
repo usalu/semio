@@ -10,8 +10,18 @@
           "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build",
           "🧰️framework/🔨️modules/🏃️process/🏗️build"
         ],
-        "extensions": [".ts", ".mts", ".mjs", ".js"],
-        "skipped": ["node_modules", "target", ".git", "🧪️tests"],
+        "extensions": [
+          ".ts",
+          ".mts",
+          ".mjs",
+          ".js"
+        ],
+        "skipped": [
+          "node_modules",
+          "target",
+          ".git",
+          "🧪️tests"
+        ],
         "quietMilliseconds": 1500,
         "maximumWaitMilliseconds": 120000,
         "pauseMilliseconds": 2000,
@@ -22,13 +32,30 @@
     "Texts": {
       "const": {
         "waiting": {
-          "en": "The source snapshot waits for module files of the build library: {reason} ({path}).",
-          "de": "Der Quellstand wartet auf Moduldateien der Build-Bibliothek: {reason} ({path})."
+          "en": "The source snapshot waits for source consistency: {reason} ({path}).",
+          "de": "Der Quellstand wartet auf konsistente Quelldateien: {reason} ({path})."
         },
         "reasons": {
-          "moving": {"en": "a file of the module was written a moment ago", "de": "eine Datei des Moduls wurde eben erst geschrieben"},
-          "inconsistent": {"en": "the cut itself is torn by a write during the copy", "de": "der Schnitt selbst ist durch einen Schreibvorgang beim Kopieren zerrissen"},
-          "unresolved": {"en": "it imports {import}, which the cut lacks", "de": "es importiert {import}, das dem Schnitt fehlt"}
+          "moving": {
+            "en": "a file of the module was written a moment ago",
+            "de": "eine Datei des Moduls wurde eben erst geschrieben"
+          },
+          "inconsistent": {
+            "en": "the cut itself is torn by a write during the copy",
+            "de": "der Schnitt selbst ist durch einen Schreibvorgang beim Kopieren zerrissen"
+          },
+          "unresolved": {
+            "en": "it imports {import}, which the cut lacks",
+            "de": "es importiert {import}, das dem Schnitt fehlt"
+          },
+          "cargo-member": {
+            "en": "Cargo workspace member {import} is missing from the cut",
+            "de": "Cargo-Workspace-Mitglied {import} fehlt im Quellstand"
+          },
+          "cargo-closure": {
+            "en": "the Cargo crates this command reads are incomplete: {import}",
+            "de": "die Cargo-Crates, die dieser Befehl liest, sind unvollständig: {import}"
+          }
         },
         "pinned": {
           "en": "The source snapshot is pinned as it is after {seconds} s although modules are still being written ({path}); the cut itself is consistent, so the command does not chase the edits on the live tree.",

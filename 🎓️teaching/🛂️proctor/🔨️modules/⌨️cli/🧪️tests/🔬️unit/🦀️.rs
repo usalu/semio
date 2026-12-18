@@ -130,6 +130,53 @@ async fn a_backup_into_a_directory_is_named_after_its_time_and_restores_while_th
 }
 
 #[test]
+fn a_backup_schedule_takes_a_directory_an_interval_and_a_count() {
+    let parsed = Schedule::parse(&["/srv/backups/", "--every", "6h", "--keep", "28"]).expect("parsed");
+    assert_eq!((parsed.directory.as_str(), parsed.every, parsed.keep), ("/srv/backups/", Duration::from_secs(21_600), 28));
+    assert_eq!(Schedule::parse(&["/b/", "--keep", "2", "--every", "1d"]).map(|schedule| (schedule.every, schedule.keep)), Some((Duration::from_secs(86_400), 2)));
+    for line in [&[][..], &["/b/"], &["/b/", "--every", "6h"], &["/b/", "--keep", "3"], &["/b", "--every", "6h", "--keep", "3"], &["/b/", "--every", "6", "--keep", "3"], &["/b/", "--every", "0s", "--keep", "3"], &["/b/", "--every", "6h", "--keep", "0"], &["/b/", "--every", "6h", "--keep", "x"], &["/b/", "--every", "6h", "--every", "1h", "--keep", "3"], &["/b/", "--every", "6h", "--keep", "3", "--now"]] {
+        assert_eq!(Schedule::parse(line), None, "{line:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_wrong_backup_schedule_line_prints_usage_and_exits_two() {
+    for line in [&["backup-schedule"][..], &["backup-schedule", "/b/"], &["backup-schedule", "/b/", "--every", "6h"]] {
+        assert_eq!(code(run(&arguments(line), |_: &str| None).await), code(ExitCode::from(2)), "{line:?}");
+    }
+}
+
+#[test]
+fn rotation_keeps_the_newest_backups_and_every_other_file() {
+    let backups = scratch("cli-rotate");
+    for name in ["proctor-20260101T000000Z.sqlite", "proctor-20260103T000000Z.sqlite", "proctor-20260102T000000Z.sqlite", "proctor-20260104T000000Z.sqlite", "notes.txt", "proctor-20260101T000000Z.sqlite.partial-1"] {
+        std::fs::write(backups.0.join(name), b"x").unwrap();
+    }
+    assert_eq!(rotate(&backups.0, 2).expect("rotated"), ["proctor-20260101T000000Z.sqlite", "proctor-20260102T000000Z.sqlite"]);
+    assert_eq!(files(&backups.0), ["notes.txt", "proctor-20260101T000000Z.sqlite.partial-1", "proctor-20260103T000000Z.sqlite", "proctor-20260104T000000Z.sqlite"]);
+    assert!(rotate(&backups.0, 9).expect("nothing to rotate").is_empty());
+}
+
+#[tokio::test]
+async fn a_backup_schedule_takes_a_whole_backup_at_once_and_stops_when_cancelled() {
+    let (source, backups) = (played("cli-schedule").await, scratch("cli-schedule-backups"));
+    let schedule = Schedule { directory: format!("{}/", backups.0.to_string_lossy()), every: Duration::from_secs(3_600), keep: 3 };
+    let (cancel, watch) = (CancelToken::root_now(), backups.0.clone());
+    let stop = cancel.clone();
+    tokio::spawn(async move {
+        while !std::fs::read_dir(&watch).map_or(false, |listed| listed.filter_map(Result::ok).any(|entry| entry.file_name().to_string_lossy().ends_with("Z.sqlite") && entry.metadata().is_ok_and(|meta| meta.len() > 0))) {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        stop.cancel_now();
+    });
+    let outcome = tokio::time::timeout(Duration::from_secs(30), scheduled(&source.0, &schedule, &cancel)).await.expect("stops once cancelled");
+    assert_eq!(code(outcome.expect("ran")), code(ExitCode::SUCCESS));
+    let listed = files(&backups.0);
+    let [name] = &listed[..] else { panic!("one backup in {listed:?}") };
+    assert_eq!(Database::inspect(&backups.0.join(name)).expect("whole").events, Database::inspect(&source.0.join(DATABASE_FILE)).expect("source").events);
+}
+
+#[test]
 fn a_backup_is_named_by_the_utc_second_it_was_taken() {
     let at = |seconds: u64| timestamp(UNIX_EPOCH + Duration::from_secs(seconds));
     assert_eq!([at(0), at(951_782_400), at(951_868_799), at(1_709_251_199), at(1_790_899_200), at(4_102_444_799)], ["19700101T000000Z", "20000229T000000Z", "20000229T235959Z", "20240229T235959Z", "20261002T000000Z", "20991231T235959Z"]);

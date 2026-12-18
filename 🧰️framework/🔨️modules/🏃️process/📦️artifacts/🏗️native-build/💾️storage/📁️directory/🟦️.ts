@@ -92,7 +92,7 @@ export function admitNativeDirectoryCapacityV1(value:unknown):Readonly<{remainin
  return Object.freeze({remainingBytes:Math.min(row.maximumPhysicalBytes-row.usedBytes,row.maximumPhysicalBytes-row.reservedBytes)-row.requestBytes});
 }
 
-/** 📏️ Charges every admission against a running estimate of the real tree and re-measures the tree periodically, on a commit, and before any refusal; the measurements are shared with every other reader of the tree, never overlap and never block the event loop. */
+/** 📏️ Charges every admission against a running estimate of the real tree and re-measures the tree periodically, on a commit, and before any refusal; the removal-only `reclaim` mode admits zero bytes and is never refused, so a full partition can always be emptied; the measurements are shared with every other reader of the tree, never overlap and never block the event loop. */
 export type NativeDirectoryMeterV1=Readonly<{admit(request:unknown,signal?:AbortSignal):Promise<void>}>;
 export function createNativeDirectoryMeterV1(input:Readonly<{root:string;filesystemBytes:number;maximumPhysicalBytes:number;measure?:(root:string,signal?:AbortSignal)=>number|Promise<number>;usage?:NativeDirectoryUsageV1;now?:()=>number}>):NativeDirectoryMeterV1{
  if(validateJsonSchemaSubset(schema.definitions.MeterLimits,{filesystemBytes:input.filesystemBytes,maximumPhysicalBytes:input.maximumPhysicalBytes},schema).length)throw Error("Closed directory meter limits required");
@@ -104,7 +104,8 @@ export function createNativeDirectoryMeterV1(input:Readonly<{root:string;filesys
  const gate=(requestBytes:number)=>{const used=BigInt(measured!)+retained();if(used>BigInt(input.maximumPhysicalBytes))throw nativeDirectoryCapacityRefusalV1();admitNativeDirectoryCapacityV1({filesystemBytes:input.filesystemBytes,maximumPhysicalBytes:input.maximumPhysicalBytes,reservedBytes:0,usedBytes:Number(used),requestBytes});};
  return Object.freeze({admit:async(value:unknown,signal?:AbortSignal)=>{
   if(validateJsonSchemaSubset(schema.definitions.MeterRequest,value,schema).length)throw Error("Closed directory meter request required");
-  signal?.throwIfAborted();const request=value as Readonly<{mode:"reserve"|"commit"|"recheck";requestBytes:number}>;
+  signal?.throwIfAborted();const request=value as Readonly<{mode:"reserve"|"commit"|"recheck"|"reclaim";requestBytes:number}>;
+  if(request.mode==="reclaim"){if(request.requestBytes!==0)throw Error("Removal-only directory meter request admits zero bytes");if(stale())await refresh(signal);return;}
   if(request.mode==="commit"){await refresh(signal);gate(0);return;}
   if(request.mode==="recheck"){if(stale())await refresh(signal);gate(0);return;}
   const bytes=BigInt(request.requestBytes);
@@ -136,12 +137,17 @@ export function nativeDirectorySwapPendingV1(directory:string,port:NativeDirecto
 /** 📁️ Completes or rolls back an interrupted swap from its intent receipt; only the exclusive lease holder may call it. */
 export function recoverNativeDirectoryV1(directory:string,port:NativeDirectoryPlatformPortV1=nativeDirectorySystemPortV1()):NativeDirectoryRecoveryV1{return port.recover(nativeDirectoryLayoutV1(directory).directory);}
 
+const PLACEHOLDER_LOST_V1="Original underlying placeholder directory required";
 /** 🎯️ Derives the state from which of root and volume still holds the original empty placeholder named by the anchor. */
 export function observeNativeDirectoryStateV1(directory:string,port:NativeDirectoryPlatformPortV1=nativeDirectorySystemPortV1()):NativeDirectoryStateV1{
  const layout=nativeDirectoryLayoutV1(directory);if(port.pending(directory))throw Error(protocol.refusals.interrupted);
  const held=readNativeDirectoryAnchorFileV1(directory).underlying,root=observeNativeDirectoryIdentityV1(layout.root),volume=observeNativeDirectoryIdentityV1(layout.volume);
  if(root.dev!==volume.dev||root.ino===volume.ino)throw Error("Two distinct same-device partition directories required");
- if(same(root,held))return"inactive";if(same(volume,held))return"attached";throw Error("Original underlying placeholder directory required");
+ if(same(root,held))return"inactive";if(same(volume,held))return"attached";throw Error(PLACEHOLDER_LOST_V1);
+}
+/** 🕳️ Whether the anchor of a partition names an empty placeholder that neither the root nor the volume is any more (the directories were replaced after the anchor was written): such a partition has no recoverable association and only a rebirth heals it; every other refusal, an interrupted swap included, answers false. */
+export function nativeDirectoryPlaceholderLostV1(directory:string,port?:NativeDirectoryPlatformPortV1):boolean{
+ try{observeNativeDirectoryStateV1(directory,port);return false;}catch(error){return error instanceof Error&&error.message===PLACEHOLDER_LOST_V1;}
 }
 
 /** 🗺️ Derives one stable mapping string from the attached volume identity and the immutable partition anchor. */

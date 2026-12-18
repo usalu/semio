@@ -555,6 +555,7 @@ impl QueuedKernelEvent {
             Event::NaturalSourcePrepare(prepare) => prepare.instance_id == instance,
             Event::NaturalSourceControl(control) => control.loan.instance_id == instance,
             Event::FolderArchiveLoad(load) => load.instance == instance,
+            Event::MountedDownloadControl(control) => control.instance == instance,
             Event::CommandIngressPage { cursor, .. } => cursor.instance == instance,
             Event::Wake => instance != 0,
             _ => false,

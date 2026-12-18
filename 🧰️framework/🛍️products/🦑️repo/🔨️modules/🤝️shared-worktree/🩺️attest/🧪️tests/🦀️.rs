@@ -190,7 +190,7 @@ fn the_attestation_names_the_daemon_digest_and_the_adopted_snapshot_of_the_share
         options.snapshot = row["snapshot"].as_str().map(str::to_owned);
         let mut attester = Attester::new(Quiet, options);
         assert!(attester.start());
-        let snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: None, manifest_digest: None, manifest_finding: None, manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: Vec::new(), manifest: "1".repeat(64), cursors: Default::default(), incoming: 0, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
+        let snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: None, manifest_digest: None, manifest_finding: None, manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: Vec::new(), manifest: "1".repeat(64), cursors: Default::default(), incoming: 0, checkout: 0, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
         assert_eq!(attester.tick(&snapshot), Tick::Written);
         let written = read_attestation(&store, "a1").unwrap();
         assert_eq!(written["daemonDigest"], written["code"], "{}", row["id"]);
@@ -207,16 +207,17 @@ fn the_attestation_names_the_blobs_of_the_queued_puts_only_when_there_are_some()
     fs::create_dir_all(&store).unwrap();
     let mut attester = Attester::new(Quiet, Options::new(store.clone(), "a1", "g1", "linux"));
     assert!(attester.start());
-    let mut snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: None, manifest_digest: None, manifest_finding: None, manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: vec!["a".repeat(64), "b".repeat(64)], manifest: "1".repeat(64), cursors: Default::default(), incoming: 2, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
+    let mut snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: None, manifest_digest: None, manifest_finding: None, manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: vec!["a".repeat(64), "b".repeat(64)], manifest: "1".repeat(64), cursors: Default::default(), incoming: 2, checkout: 2, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
     assert_eq!(attester.tick(&snapshot), Tick::Written);
-    assert_eq!(read_attestation(&store, "a1").unwrap()["queue"], json!({"incoming": 2, "blobs": ["a".repeat(64), "b".repeat(64)]}));
+    assert_eq!(read_attestation(&store, "a1").unwrap()["queue"], json!({"incoming": 2, "checkout": 2, "blobs": ["a".repeat(64), "b".repeat(64)]}));
     snapshot.queue_blobs = Vec::new();
     snapshot.incoming = 0;
+    snapshot.checkout = 0;
     snapshot.hlc = "0000002000000-000000-a1".into();
     let mut later = Attester::new(Quiet, Options::new(store.clone(), "a1", "g1", "linux"));
     assert!(later.start());
     assert_eq!(later.tick(&snapshot), Tick::Written);
-    assert_eq!(read_attestation(&store, "a1").unwrap()["queue"], json!({"incoming": 0}));
+    assert_eq!(read_attestation(&store, "a1").unwrap()["queue"], json!({"incoming": 0, "checkout": 0}));
     let _ = fs::remove_dir_all(&store);
 }
 
@@ -225,14 +226,16 @@ fn a_full_attestation_that_its_schema_refuses_is_replaced_by_the_plain_one_so_th
     let store = scratch("plain");
     let mut attester = Attester::new(Quiet, Options::new(store.clone(), "a1", "g1", "linux"));
     assert!(attester.start());
-    let snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: Some(3), manifest_digest: Some("0".repeat(16)), manifest_finding: Some(String::new()), manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: vec!["a".repeat(64), "a".repeat(64)], manifest: "1".repeat(64), cursors: Default::default(), incoming: 5, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
+    let snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: Some(3), manifest_digest: Some("0".repeat(16)), manifest_finding: Some(String::new()), manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: vec!["a".repeat(64), "a".repeat(64)], manifest: "1".repeat(64), cursors: Default::default(), incoming: 5, checkout: 5, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
     assert_eq!(attester.tick(&snapshot), Tick::Written, "a refused full record must not leave the machine silent");
     let written = read_attestation(&store, "a1").unwrap();
     assert_eq!(written["sync"], false, "a machine whose state cannot be attested in full does not claim to be in sync");
-    assert_eq!(written["queue"], json!({"incoming": 5}));
+    assert_eq!(written["queue"], json!({"incoming": 5, "checkout": 5}));
     assert_eq!(written["failures"][0]["kind"], "attest-refused");
     assert!(written.get("manifestFinding").is_none() && written.get("manifestRows").is_none());
     assert!(attester.refusal().is_some_and(|reason| !reason.is_empty()));
+    assert_eq!(written["faults"][0]["kind"], "attest-refused");
+    assert_eq!(written["faults"][0]["en"].as_str(), attester.refusal());
     let _ = fs::remove_dir_all(&store);
 }
 

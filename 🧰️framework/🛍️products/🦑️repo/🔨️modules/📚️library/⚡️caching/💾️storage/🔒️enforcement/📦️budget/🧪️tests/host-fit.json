@@ -1,0 +1,65 @@
+{
+ "$comment": "Hosts the fleet runs on: a 256 GB Mac mini with room, one with little free space and a terabyte server. The oracle host-fit.py recomputes floorBytes (a tenth of the volume between 16 and 32 GiB), reserveBytes (8 percent between 16 and 32 GiB), rustBytes (the unborn compiler image: declaration cut to the platform cap, the host share, the need and what hdiutil can resize to), rustRefused (the free bytes do not hold the need plus the initial extent, so nothing is born) and parentAdmitted (the 16 GiB compiler parent charges only its growth reserve to the container above the floor).",
+ "policy": {
+  "floorMinimumBytes": 17179869184,
+  "floorMaximumBytes": 34359738368,
+  "floorPercent": 10,
+  "reserveFloorBytes": 17179869184,
+  "reserveCeilingBytes": 34359738368,
+  "reservePercent": 8,
+  "initialBytes": 67108864,
+  "rustDeclaredBytes": 103080263680,
+  "rustSharePercent": 40,
+  "rustNeedBytes": 25769803776,
+  "growthReserveBytes": 4294967296,
+  "platformCapBytes": {
+   "darwin": 34359738368,
+   "linux": 137438953472,
+   "win32": 68719476736
+  }
+ },
+ "cases": [
+  {
+   "name": "256 GB worker with 40 GiB free gets its need, a floor of a tenth and the parent",
+   "volumeBytes": 250685575168,
+   "freeBytes": 42949672960,
+   "heldBytes": 0,
+   "parentBytes": 17179869184
+  },
+  {
+   "name": "256 GB worker with other promises held still admits the parent",
+   "volumeBytes": 250685575168,
+   "freeBytes": 47244640256,
+   "heldBytes": 8589934592,
+   "parentBytes": 17179869184
+  },
+  {
+   "name": "256 GB worker with 15 GiB free refuses before anything is born",
+   "volumeBytes": 250685575168,
+   "freeBytes": 16428249907,
+   "heldBytes": 0,
+   "parentBytes": 17179869184
+  },
+  {
+   "name": "1 TB server with 47.6 GB free is admitted above a floor capped at 32 GiB",
+   "volumeBytes": 995000000000,
+   "freeBytes": 47600000000,
+   "heldBytes": 0,
+   "parentBytes": 17179869184
+  },
+  {
+   "name": "1 TB server with 30 GB free refuses the parent below its capped floor",
+   "volumeBytes": 995000000000,
+   "freeBytes": 30000000000,
+   "heldBytes": 0,
+   "parentBytes": 17179869184
+  },
+  {
+   "name": "1 TB server with 600 GB free is bounded by the platform cap, not by the declaration",
+   "volumeBytes": 995000000000,
+   "freeBytes": 600000000000,
+   "heldBytes": 0,
+   "parentBytes": 17179869184
+  }
+ ]
+}

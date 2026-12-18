@@ -26,7 +26,7 @@ pub(super) fn archive_matches(
 }
 
 pub(super) enum DocumentRecord {
-    Pair,
+    Pair { pack_start: u64, pack_length: u64, spr_start: u64, spr_length: u64, schema_matches: bool },
     Archive { start: u64, length: u64, schema_matches: bool },
 }
 
@@ -77,12 +77,14 @@ pub(super) fn scan_folder(
         let matches_key = record.text(Some(document_id.as_bytes()), &mut page, cancelled)?;
         let schema_matches = record.text(schema.map(str::as_bytes), &mut page, cancelled)?;
         let (primary_offset, primary_length) = record.skip_data(end)?;
-        record.skip_data(end)?;
+        let (secondary_offset, secondary_length) = record.skip_data(end)?;
         if record.remaining != 0 { return Err(invalid("folder event has trailing bytes")); }
         if matches_key && matches!(kind, DOCUMENT_PUT_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT) {
             latest = Some(if kind == DOCUMENT_ARCHIVE_PUT_EVENT {
                 DocumentRecord::Archive { start: primary_offset, length: primary_length, schema_matches }
-            } else { DocumentRecord::Pair });
+            } else {
+                DocumentRecord::Pair { pack_start: primary_offset, pack_length: primary_length, spr_start: secondary_offset, spr_length: secondary_length, schema_matches }
+            });
         }
         offset = end;
     }

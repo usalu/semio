@@ -1,0 +1,11 @@
+[
+ {"id":"fresh","files":[],"backend":"directory-partition","reuse":false,"result":"directory-partition"},
+ {"id":"directory","files":["fixed.dir"],"backend":"directory-partition","reuse":false,"result":"directory-partition"},
+ {"id":"mounted-mismatch","files":["fixed.dmg"],"backend":"directory-partition","reuse":false,"result":"refused"},
+ {"id":"mounted-reuse","files":["fixed.dmg"],"backend":"directory-partition","reuse":true,"result":"mounted-image"},
+ {"id":"both-directory","files":["fixed.dir","fixed.dmg"],"backend":"directory-partition","reuse":false,"result":"directory-partition"},
+ {"id":"both-mounted","files":["fixed.dir","fixed.dmg"],"backend":"mounted-image","reuse":false,"result":"mounted-image"},
+ {"id":"linked","files":["link:fixed.dir"],"backend":"directory-partition","reuse":false,"result":"refused"},
+ {"id":"hard-directory","files":["hard:fixed.dir"],"backend":"directory-partition","reuse":false,"result":"refused"},
+ {"id":"hard-mounted","files":["hard:fixed.dmg"],"backend":"mounted-image","reuse":false,"result":"refused"}
+]

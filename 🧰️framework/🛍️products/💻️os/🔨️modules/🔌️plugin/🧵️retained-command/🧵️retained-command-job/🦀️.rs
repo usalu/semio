@@ -7,6 +7,7 @@ use semio_plugin_decl_app::tool_contract::ArtifactOriginalToolCommand;
 //#region 🧳️Payload
 /// 🧳️ Owned command roots and completion authority admitted into a retained payload.
 pub struct ArtifactRetainedCommandInputs<A:ArtifactApp,C=<A as ArtifactApp>::Command>{
+    pub contract:semio_framework::ToolExecutionContract,
     pub command:C,
     pub snapshot: Arc<A::Snapshot>,
     pub snapshot_read: store::os_store::snapshot_read::SnapshotRead<A::Snapshot>,
@@ -20,6 +21,7 @@ pub struct ArtifactRetainedCommandInputs<A:ArtifactApp,C=<A as ArtifactApp>::Com
 }
 
 pub struct ArtifactRetainedCommandPayload<A: ArtifactApp> {
+    pub contract:semio_framework::ToolExecutionContract,
     pub command:ArtifactRetainedCommandCustody<A::Command>,
     pub snapshot: Arc<A::Snapshot>,
     pub snapshot_read: store::os_store::snapshot_read::SnapshotRead<A::Snapshot>,
@@ -47,7 +49,7 @@ impl<A:ArtifactApp> ArtifactRetainedCommandPayload<A>{
  pub fn new(inputs:ArtifactRetainedCommandInputs<A>,command_id:fn(&A::Command)->&'static str,maximum_raw_bytes:usize,maximum_work_items:usize,work:Box<dyn ArtifactCommandWork<A>>)->Self{Self::from_inputs(inputs,command_id,maximum_raw_bytes,maximum_work_items,work,ArtifactRetainedCommandCustody::received)}
  pub(super) fn from_original(inputs:ArtifactRetainedCommandInputs<A,ArtifactOriginalToolCommand<A::Command>>,command_id:fn(&A::Command)->&'static str,maximum_raw_bytes:usize,maximum_work_items:usize,work:Box<dyn ArtifactCommandWork<A>>)->Self{Self::from_inputs(inputs,command_id,maximum_raw_bytes,maximum_work_items,work,ArtifactRetainedCommandCustody::original)}
  fn from_inputs<C>(inputs:ArtifactRetainedCommandInputs<A,C>,command_id:fn(&A::Command)->&'static str,maximum_raw_bytes:usize,maximum_work_items:usize,work:Box<dyn ArtifactCommandWork<A>>,receive:impl FnOnce(C)->ArtifactRetainedCommandCustody<A::Command>)->Self{
-  let admission_refusal=admission::admit_limits(maximum_raw_bytes,maximum_work_items);let ArtifactRetainedCommandInputs{command,snapshot,snapshot_read,config,history,interaction_state,interaction_hover,context,operation,completion}=inputs;Self{command:receive(command),snapshot,snapshot_read,config,history,interaction_state,interaction_hover,context,operation,completion,command_id,maximum_raw_bytes,maximum_work_items,admission_refusal,work,producer_window_config:None,producer_instance_operation_owner:None,producer_output_chunks:None,producer_controller_id:None,producer_tool_id:None,producer_payload_schema_id:None}
+  let admission_refusal=admission::admit_limits(maximum_raw_bytes,maximum_work_items);let ArtifactRetainedCommandInputs{contract,command,snapshot,snapshot_read,config,history,interaction_state,interaction_hover,context,operation,completion}=inputs;Self{contract,command:receive(command),snapshot,snapshot_read,config,history,interaction_state,interaction_hover,context,operation,completion,command_id,maximum_raw_bytes,maximum_work_items,admission_refusal,work,producer_window_config:None,producer_instance_operation_owner:None,producer_output_chunks:None,producer_controller_id:None,producer_tool_id:None,producer_payload_schema_id:None}
  }
 }
 //#endregion 🧳️Payload
@@ -127,6 +129,10 @@ pub struct ArtifactRetainedCommandJob<A: ArtifactApp> {
     pub(super) phase: ArtifactRetainedCommandPhase,
     pub(super) checkpoint_pending: bool,
     pub(super) work_progress: u64,
+    pub(super) checkpoint_interval: u32,
+    pub(super) progress_interval: u32,
+    pub(super) checkpoint_steps: u32,
+    pub(super) progress_steps: u32,
     pub(crate) closing: bool,
 }
 
@@ -317,6 +323,10 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
             phase,
             checkpoint_pending: false,
             work_progress: 0,
+            checkpoint_interval: payload.contract.checkpoint_every_steps.max(1),
+            progress_interval: payload.contract.progress_every_steps.max(1),
+            checkpoint_steps: 0,
+            progress_steps: 0,
             closing: false,
         }
     }
@@ -428,6 +438,18 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
 
     pub fn checkpoint_due(&mut self) {
         self.checkpoint_pending = self.reports_progress();
+    }
+
+    /// ⏱️ Counts one work callback and raises a checkpoint only when the contract's checkpoint interval elapses, independent of the preview interval.
+    pub(super) fn work_checkpoint_due(&mut self) {
+        self.checkpoint_steps = self.checkpoint_steps.saturating_add(1);
+        if self.checkpoint_steps >= self.checkpoint_interval { self.checkpoint_steps = 0; self.checkpoint_due(); }
+    }
+
+    /// 🔭️ Counts one work callback and publishes a preview only when the contract's progress interval elapses, independent of the checkpoint interval.
+    pub(super) fn work_preview(&mut self, bytes: &'static [u8]) {
+        self.progress_steps = self.progress_steps.saturating_add(1);
+        if self.progress_steps >= self.progress_interval { self.progress_steps = 0; self.preview(bytes); }
     }
 
     pub fn preview(&mut self, bytes: &'static [u8]) {
@@ -613,9 +635,9 @@ impl<A:ArtifactApp> ArtifactRetainedCommandJob<A>{
                 if cx.retained_progress() == before { Self::metadata(cx)?; }
                 if cx.fuel_remaining() == fuel { cx.consume_fuel(1); }
                 match step {
-                    ArtifactCommandWorkStep::Pending { stage, preview } => { cx.set_stage(stage); self.checkpoint_due(); self.preview(preview); }
-                    ArtifactCommandWorkStep::Replay { stage, preview } => { cx.set_stage(stage); self.checkpoint_due(); self.preview(preview); }
-                    ArtifactCommandWorkStep::Progress { stage, preview } => { cx.set_stage(stage); self.work_progress = self.work_progress.saturating_add(1); self.checkpoint_due(); self.preview(preview); }
+                    ArtifactCommandWorkStep::Pending { stage, preview } => { cx.set_stage(stage); self.work_checkpoint_due(); self.work_preview(preview); }
+                    ArtifactCommandWorkStep::Replay { stage, preview } => { cx.set_stage(stage); self.work_checkpoint_due(); self.work_preview(preview); }
+                    ArtifactCommandWorkStep::Progress { stage, preview } => { cx.set_stage(stage); self.work_progress = self.work_progress.saturating_add(1); self.work_checkpoint_due(); self.work_preview(preview); }
                     ArtifactCommandWorkStep::CompleteDownload { download, ephemeral } => {
                         self.download = Some(download); self.ephemeral = Some(ephemeral); self.phase = ArtifactRetainedCommandPhase::Publish;
                         self.preview(r#"{"en":"Publishing download","de":"Download wird veröffentlicht"}"#.as_bytes());

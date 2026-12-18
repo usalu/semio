@@ -4,8 +4,8 @@ import policy from "../🔣️policy.json" with {type:"json"};
 import recoverySchema from "../../../../../🏗️build/🌡️host-capacity/🧹️disk-recovery/🧬️schema/🔣️.json" with {type:"json"};
 import {NativeBuildReserveShortfallV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🟦️.ts";
 
-/** 🛡️ The host floor of the policy: the larger of a minimum and a share of the volume. */
-export type RepositoryHostFloorV1=Readonly<{minimumBytes:number;volumePercent:number}>;
+/** 🛡️ The host floor of the policy: a share of the volume, never below the minimum and never above the maximum, so the floor grows with a small disk and stops growing on a large one. */
+export type RepositoryHostFloorV1=Readonly<{minimumBytes:number;volumePercent:number;maximumBytes:number}>;
 /** 🛡️ The budget of a directory partition: how it is metered and how often a full disk reclaims and retries. */
 export type RepositoryBudgetRuleV1=Readonly<{meter:"native-directory";reliefAttempts:number}>;
 /** 🛡️ The bytes and the number of lanes that snapshot clones may hold together. */
@@ -26,9 +26,9 @@ export const repositoryLaneBudgetV1:RepositoryLaneBudgetV1=Object.freeze(policy.
 /** 🛡️ The bilingual refusal and relief texts. */
 export const REPOSITORY_FLOOR_TEXTS_V1=schema.$defs.texts.const;
 
-/** 🛡️ `max(minimumBytes, volumePercent of the volume)`, the free bytes the host always keeps. */
+/** 🛡️ `max(minimumBytes, min(maximumBytes, volumePercent of the volume))`, the free bytes the host always keeps: a tenth of a 256 GB disk, but never more than the maximum on a terabyte disk. Pure and language-agnostic. */
 export function repositoryHostFloorBytesV1(volumeBytes:number,floor:RepositoryHostFloorV1=repositoryHostFloorPolicyV1):number{
- return Math.max(floor.minimumBytes,Math.ceil(volumeBytes*floor.volumePercent/100));
+ return Math.max(floor.minimumBytes,Math.min(floor.maximumBytes,Math.ceil(volumeBytes*floor.volumePercent/100)));
 }
 
 /** 🛡️ Admits a write of `incomingBytes` when it leaves the host at or above the floor and the partition within its budget; the floor is judged first, because it protects the host. */

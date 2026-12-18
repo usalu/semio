@@ -1,0 +1,11 @@
+{
+ "graphs": [
+  {"name": "empty", "dependencies": {}, "waves": []},
+  {"name": "chain", "dependencies": {"a": [], "b": ["a"], "c": ["b"]}, "waves": [["a"], ["b"], ["c"]]},
+  {"name": "fan out and in", "dependencies": {"root": [], "x": ["root"], "y": ["root"], "z": ["root"], "sink": ["x", "y", "z"]}, "waves": [["root"], ["x", "y", "z"], ["sink"]]},
+  {"name": "diamond with a long arm", "dependencies": {"a": [], "b": ["a"], "c": ["a"], "d": ["b", "c"], "e": ["d"], "f": ["a", "e"]}, "waves": [["a"], ["b", "c"], ["d"], ["e"], ["f"]]},
+  {"name": "dependency outside the plan is ignored", "dependencies": {"a": ["gone"], "b": ["a", "a"]}, "waves": [["a"], ["b"]]},
+  {"name": "play shaped: 44 independent prepares under one gate", "prepares": 44, "waves": [44, 1]}
+ ],
+ "cycle": {"a": ["b"], "b": ["a"]}
+}

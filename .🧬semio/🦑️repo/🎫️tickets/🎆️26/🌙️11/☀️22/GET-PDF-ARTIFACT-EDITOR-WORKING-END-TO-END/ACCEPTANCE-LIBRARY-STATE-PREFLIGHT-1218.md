@@ -1,0 +1,7 @@
+# Acceptance Library State Preflight, 2026-12-18
+
+The active product owner uses `/Users/ueli/Library/Caches/semio/state/3f08bbea/b/p/m`. The acceptance product root is selected by `acceptanceProductsRootV1` through `machinePathV1(original, ".cache/b/p/m")`, and `acceptance-official-smoke.ts` and `acceptance.ts` both require a received issued script invocation. The latter also requires the exact Original launch authority for native gates. `issue-acceptance.ts` authors the launch and native descendants for Repo to issue.
+
+The live checkout and cut `352006327f34` both have `node_modules` linked to the checkout-state generation `.cache/b/d/m/j/99ba16f5f5b150dceeab/node_modules`. Declaring Library state makes the launcher require a generation under the Library state's dependency store. Its workspace namespace check compares the actual target to that store and refuses the mismatch before executing the consumer. Library state contains its own dependency generations, but selecting one manually or changing either link would change custody and has not been done. The previously documented bound overlay `o-16ffb2e12af8/w` is absent now.
+
+A supported low-resource authenticated consumer with Library state and a matching issued workspace binding has not been demonstrated. Source inspection alone does not establish that the current builder's held runtime can issue the separate acceptance descendants or that any existing generation matches the required ticket inputs. No state was moved or mixed and no build or installation was launched.

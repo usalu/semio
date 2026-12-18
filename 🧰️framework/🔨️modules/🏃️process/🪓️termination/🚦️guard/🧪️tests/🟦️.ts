@@ -69,6 +69,15 @@ test("a failed delivery is reported and listed, a vanished process is not an err
  expect(result.sent).toEqual([1002]);expect(result.failed).toEqual([{target:1001,code:"send-failed"}]);expect(seen.lines.length).toBe(2);
 });
 
+test("a group the kernel refuses with EPERM (a zombie member on macOS) answers false and stays silent with a silent report port, so the per-process fallback is the only voice",()=>{
+ const lines:string[]=[],eperm=Object.assign(Error("EPERM"),{code:"EPERM"});
+ const quiet={...ports(fixture.table).ports,send:()=>{throw eperm;},report:(line:string)=>{lines.push(line);}};
+ expect(deliverGuardedSignalV1(-1000,"SIGTERM","r",{...quiet,report:()=>undefined})).toBe(false);
+ expect(lines).toEqual([]);
+ expect(deliverGuardedSignalV1(-1000,"SIGTERM","r",quiet)).toBe(false);
+ expect(lines.length).toBe(2);
+});
+
 test("the legacy door refuses the reserved ids and the sender's own groups and delivers the rest",()=>{
  const seen=ports(fixture.table);
  for(const target of[0,1,-1,-0.5,Number.NaN,Number.POSITIVE_INFINITY])expect(deliverGuardedSignalV1(target,"SIGKILL","r",seen.ports),String(target)).toBe(false);

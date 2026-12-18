@@ -1,5 +1,5 @@
-import { lstat, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { lstat, readdir, readFile, readlink, realpath, stat, writeFile } from "node:fs/promises";
+import { dirname, join, resolve, sep } from "node:path";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
@@ -7,31 +7,35 @@ const lockRoots = ["", "🌎️hub", "🧰️framework"] as const;
 const manifests = lockRoots.map(root => root ? root + "/Cargo.toml" : "Cargo.toml");
 const paths = ["🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot", "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library"] as const;
 
-/** 📸️ Captures and holds a PDF product cut after checking the actual Cargo workspaces in its private stage. */
-async function capturePdfProductCut(workspaceArgument: string, readyArgument: string, ticketArgument: string): Promise<void> {
+/** 📸️ Holds an exact source cut for PDF products or retained script execution. */
+async function capturePdfProductCut(workspaceArgument: string, readyArgument: string, ticketArgument: string, runtimeOnly: boolean): Promise<void> {
   const [workspace, runtime, ticket] = await Promise.all([realpath(workspaceArgument), realpath(process.cwd()), realpath(ticketArgument)]);
   const output = await realpath(join(ticket, "🗑️generated"));
   const ready = join(output, readyArgument);
   if (!/^pdf-product-cut-[a-z0-9-]+\.json$/u.test(readyArgument) || dirname(ready) !== output || ready.length > 256) throw Error("Exact bounded product-cut output filename required");
   if (runtime === workspace) throw Error("Managed short runtime required");
   const load = (path: string) => import(pathToFileURL(join(runtime, path)).href);
-  const [snapshot, locks, workspaces, sourceEntries, links, cache, compiler] = await Promise.all([
+  const [snapshot, sourceEntries, links, cache] = await Promise.all([
     load(join(paths[0], "🟦️.ts")),
-    load(join(paths[0], "🔒️lock-settle", "🟦️.ts")),
-    load(join(paths[1], "🗂️workspaces", "🦀️cargo", "🟦️.ts")),
     load(join(paths[1], "🎛️commands", "🛠️dev", "📸️cut", "🔤️entries", "🟦️.ts")),
     load(join(paths[1], "🎛️commands", "🛠️dev", "📸️cut", "🔗️dependency-stage", "🟦️.ts")),
     load(join(paths[1], "⚡️caching", "💾️storage", "🔒️enforcement", "📦️budget", "📂️paths", "🟦️.ts")),
-    load(join(paths[1], "⚡️caching", "💾️storage", "🔒️enforcement", "🏗️compiler", "📍️layout", "🟦️.ts")),
   ]);
   const dependencyRoot = cache.repositoryCachePartitionRootDataV1(workspace, "dependencies");
-  const rustRoot = cache.repositoryCachePartitionRootDataV1(workspace, "rust");
-  const cargoHome = compiler.repositoryCompilerLayoutV1(rustRoot, "prototype").homeDirectory;
-  if (!(await stat(join(cargoHome, "registry", "index"))).isDirectory()) throw Error("Managed Cargo registry required");
-  process.env.CARGO_HOME = cargoHome;
-  process.env.RUSTC = "rustc";
-  process.env.RUSTC_WRAPPER = "";
-  process.env.RUSTC_WORKSPACE_WRAPPER = "";
+  const cargo = runtimeOnly ? undefined : await Promise.all([
+    load(join(paths[0], "🔒️lock-settle", "🟦️.ts")),
+    load(join(paths[1], "🗂️workspaces", "🦀️cargo", "🟦️.ts")),
+    load(join(paths[1], "⚡️caching", "💾️storage", "🔒️enforcement", "🏗️compiler", "📍️layout", "🟦️.ts")),
+  ]);
+  if (cargo) {
+    const rustRoot = cache.repositoryCachePartitionRootDataV1(workspace, "rust");
+    const cargoHome = cargo[2].repositoryCompilerLayoutV1(rustRoot, "prototype").homeDirectory;
+    if (!(await stat(join(cargoHome, "registry", "index"))).isDirectory()) throw Error("Managed Cargo registry required");
+    process.env.CARGO_HOME = cargoHome;
+    process.env.RUSTC = "rustc";
+    process.env.RUSTC_WRAPPER = "";
+    process.env.RUSTC_WORKSPACE_WRAPPER = "";
+  }
   const stop = new AbortController();
   const abort = () => stop.abort();
   process.once("SIGINT", abort).once("SIGTERM", abort);
@@ -62,11 +66,12 @@ async function capturePdfProductCut(workspaceArgument: string, readyArgument: st
       workspace,
       entries,
       churn: "tolerant",
-      omitGeneratedOutputLinks: true,
+      omitGeneratedOutputs: true,
       omitGeneratedDependencyBindingLink: (path: string) => links.isJavascriptDependencyStageLinkV1(workspace, dependencyRoot, path),
       signal: stop.signal,
       onEvent: console.log,
-      settle: async (input: { stage: string; files: readonly string[]; signal: AbortSignal; onEvent?: (line: string) => void }) => {
+      settle: cargo ? async (input: { stage: string; files: readonly string[]; signal: AbortSignal; onEvent?: (line: string) => void }) => {
+        const [locks, workspaces] = cargo;
         const pdfBuild = await readFile(join(input.stage, "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️component/📦️packages/🦀️rust/build.rs"), "utf8");
         if (!["wasm32-wasip2", "--strip-all", "--keep-section=producers", "--keep-section=target_features"].every(expected => pdfBuild.includes(expected))) throw Error("Exact bounded PDF linker policy required in the captured source");
         const owners = workspaces.discoverCargoWorkspaces(input.stage);
@@ -85,10 +90,19 @@ async function capturePdfProductCut(workspaceArgument: string, readyArgument: st
         const changed = await locks.settleSnapshotCargoLocksV1({ ...input, scope, language: "en", strict: true, concurrency: 1 });
         console.log(JSON.stringify({ requiredLocks: manifests, changed, changedManifests }));
         return [...changedManifests, ...changed];
-      },
+      } : false,
     }, async (cut: { digest: string; root: string; origin: string }) => {
       if (cut.origin !== workspace || JSON.stringify(entries) !== JSON.stringify(await discover())) throw Error("Workspace root entries changed during source capture");
-      const result = JSON.stringify({ digest: cut.digest, root: await realpath(cut.root), workspace, pid: process.pid });
+      const root = await realpath(cut.root);
+      const ledger = await readFile(join(root, snapshot.checkoutSnapshotProtocolV1().rowsName), "utf8");
+      for (const row of ledger.split("\n")) {
+        const [kind, path] = row.split("\t");
+        if (kind !== "l" || path.split("/").includes("node_modules")) continue;
+        const candidate = join(root, path);
+        const target = await readlink(candidate);
+        if (!resolve(dirname(candidate), target).startsWith(root + sep)) throw Error(`Captured source link escapes the held cut: ${path}`);
+      }
+      const result = JSON.stringify({ digest: cut.digest, root, workspace, pid: process.pid });
       await writeFile(ready, result + "\n", { flag: "wx" });
       console.log(result);
       const deadline = setTimeout(abort, 21_600_000);
@@ -99,6 +113,6 @@ async function capturePdfProductCut(workspaceArgument: string, readyArgument: st
   } finally { process.removeListener("SIGINT", abort).removeListener("SIGTERM", abort); }
 }
 
-const [workspace, ready, ticket, ...extra] = process.argv.slice(1);
-if (!workspace || !ready || !ticket || extra.length) throw Error("Provide the original workspace and product-cut output filename");
-await capturePdfProductCut(workspace, ready, ticket);
+const [workspace, ready, ticket, mode, ...extra] = process.argv.slice(1);
+if (!workspace || !ready || !ticket || extra.length || (mode !== undefined && mode !== "--runtime-only")) throw Error("Provide the original workspace, product-cut output filename, ticket and optional --runtime-only");
+await capturePdfProductCut(workspace, ready, ticket, mode === "--runtime-only");

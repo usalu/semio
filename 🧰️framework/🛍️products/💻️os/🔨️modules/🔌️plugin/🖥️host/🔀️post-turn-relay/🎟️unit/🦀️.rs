@@ -21,11 +21,16 @@ impl GuestRelayUnitFlow{
  /// 📦️ Builds the compact Job donor directly in the same unit that owns the Core handback.
  pub(super) fn encode_job_frame_step(
   &mut self, job:u64, kind:&str, payload:&[u8], cx:&mut StepContext<'_>,
+ )->Result<bool,OriginalTurnFailure>{self.encode_job_segments_step(job,kind,&[payload],cx)}
+ /// 🧩️ The compact Job input is the in-order concatenation of borrowed segments, copied in paid pages.
+ pub(super) fn encode_job_segments_step(
+  &mut self, job:u64, kind:&str, segments:&[&[u8]], cx:&mut StepContext<'_>,
  )->Result<bool,OriginalTurnFailure>{
   use semio_framework_actor::OriginalJobSourceWireHeader;
   self.validate(cx)?;
   if self.phase!=Phase::Encode||!self.encoder.terminal_is_empty(){return Err(refused().into())}
-  let header=OriginalJobSourceWireHeader{job,kind_bytes:kind.len(),input_bytes:Some(payload.len()),checkpoint_bytes:None};
+  let total=segments.iter().try_fold(0usize,|sum,segment|sum.checked_add(segment.len())).ok_or_else(refused)?;
+  let header=OriginalJobSourceWireHeader{job,kind_bytes:kind.len(),input_bytes:Some(total),checkpoint_bytes:None};
   let extent=header.extent()?;
   if self.input.is_none(){
    let grant=cx.retained_grant();
@@ -47,7 +52,7 @@ impl GuestRelayUnitFlow{
   }
   let header=header.bytes();
   let data_start=header.len()+kind.len();
-  let bytes=if offset<header.len(){&header[offset..]}else if offset<data_start{&kind.as_bytes()[offset-header.len()..]}else{&payload[offset-data_start..]};
+  let bytes=if offset<header.len(){&header[offset..]}else if offset<data_start{&kind.as_bytes()[offset-header.len()..]}else{let mut skip=offset-data_start;let mut found:&[u8]=&[];for segment in segments{if skip<segment.len(){found=&segment[skip..];break}skip-=segment.len()}found};
   let grant=cx.retained_grant();
   let count=bytes.len().min(16_384).min(grant.maximum_copy_bytes.saturating_sub(size_of::<usize>())).min(usize::try_from(cx.fuel_remaining().saturating_sub(1)).unwrap_or(usize::MAX));
   if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_depth<3||count==0{return Ok(false)}

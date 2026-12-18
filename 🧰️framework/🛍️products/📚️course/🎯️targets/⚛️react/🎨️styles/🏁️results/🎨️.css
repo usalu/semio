@@ -1,0 +1,366 @@
+/* 🏁 The results page, the leaderboard rows and the badges, all of them cells of shared-border frames: sharp, shadowless, no gap between bordered neighbours. */
+
+/* 🏁️ The hero: a row of cells — the score as the display numeral in the one serif face, its bar, and where there is room how everyone scored. */
+.course-hero {
+  min-inline-size: 0;
+}
+
+.course-hero > .course-hero-score {
+  flex: 1 1 10rem;
+}
+
+.course-hero > .course-hero-progress {
+  flex: 2 1 14rem;
+}
+
+.course-hero > .course-hero-crowd {
+  flex: 3 1 20rem;
+  min-inline-size: 0;
+  align-items: stretch;
+}
+
+.course-hero-score [data-slot="stat-cell-label"] {
+  font-size: var(--course-t-label);
+  line-height: var(--course-lh-label);
+}
+
+.course-hero-score {
+  justify-content: center;
+}
+
+.course-display {
+  font-family: var(--font-serif, "Kelly Slab", serif);
+  font-size: var(--course-t-display);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--course-lh-display);
+}
+
+/* 🎬️ The actions under a block: one row of cells, the primary one first. */
+.course-results-actions > * {
+  flex: 1 1 10rem;
+}
+
+.course-pending > :first-child {
+  flex: 3 1 10rem;
+}
+
+/* ✔️ A verdict: its symbol and word in the tone of the standing, never a fill. */
+.course-verdict {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.course-verdict[data-standing="right"] {
+  color: var(--course-success);
+}
+
+.course-verdict[data-standing="partial"] {
+  color: var(--course-warning);
+}
+
+.course-verdict[data-standing="wrong"] {
+  color: var(--course-danger);
+}
+
+.course-num {
+  white-space: nowrap;
+  hyphens: none;
+  overflow-wrap: normal;
+  font-family: var(--font-mono, "Share Tech Mono", monospace);
+  font-size: var(--course-t-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.course-answer {
+  overflow-wrap: break-word;
+}
+
+/* 🧾️ A task of the results: a disclosure that is one frame; its summary row is a 3.5rem cell with the task, its score and the chevron. */
+.course-result-task > summary {
+  list-style: none;
+}
+
+.course-result-task > summary::-webkit-details-marker {
+  display: none;
+}
+
+.course-result-summary {
+  display: flex;
+  min-block-size: 3.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--course-s-2) var(--course-s-3);
+  padding: var(--course-s-2) var(--course-card-pad);
+  cursor: pointer;
+}
+
+.course-result-summary:hover {
+  background: var(--hover-interactive-fill, color-mix(in srgb, var(--course-ink) 4%, transparent));
+}
+
+.course-result-title {
+  margin: 0;
+  min-inline-size: 0;
+  flex: 1 1 10rem;
+  font-size: var(--course-t-item);
+  font-weight: 400;
+  line-height: var(--course-lh-item);
+}
+
+.course-result-summary > .course-tag {
+  order: 3;
+}
+
+.course-chevron {
+  display: inline-flex;
+  flex: none;
+  order: 2;
+  transition: transform var(--course-motion-state) ease-out;
+}
+
+.course-result-task[open] .course-chevron {
+  transform: rotate(180deg);
+}
+
+@media (min-width: 640px) {
+  .course-result-summary > .course-tag {
+    order: 2;
+  }
+
+  .course-chevron {
+    order: 3;
+  }
+}
+
+.course-result-kind {
+  padding: var(--course-s-2) var(--course-card-pad);
+}
+
+.course-result {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+}
+
+.course-result > * {
+  min-inline-size: 0;
+}
+
+.course-result-tables {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+}
+
+.course-result-sub {
+  margin: 0;
+  padding: var(--course-s-3) var(--course-card-pad) var(--course-s-2);
+  font-size: var(--course-t-item);
+  font-weight: 400;
+  line-height: var(--course-lh-item);
+}
+
+.course-note-line {
+  margin: 0;
+  max-inline-size: var(--course-measure);
+  padding: 0 var(--course-card-pad) var(--course-s-3);
+  color: var(--course-ink-2);
+  font-size: var(--course-t-label);
+  line-height: var(--course-lh-label);
+}
+
+/* 📚️ A row of a list: the item size for its title and the caption size under it; a row's start may carry a glyph. */
+.course-row {
+  display: flex;
+  align-items: center;
+  gap: var(--course-s-3);
+  padding: var(--course-s-3) var(--course-card-pad);
+  font-size: var(--course-t-body);
+  line-height: var(--course-lh-body);
+}
+
+.course-row-text {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+}
+
+.course-row-title {
+  margin: 0;
+  font-size: var(--course-t-item);
+  font-weight: 400;
+  line-height: var(--course-lh-item);
+}
+
+.course-row-meta {
+  margin: 0;
+  max-inline-size: var(--course-measure);
+  color: var(--course-ink-2);
+  font-size: var(--course-t-caption);
+  line-height: var(--course-lh-caption);
+}
+
+.course-badge-glyph {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+/* 🏆️ The learner's own row of a table: a state fill and the tag "You"; the cells of a list take the active border instead. */
+.course-me > :is(th, td),
+.course-table tbody tr.course-me > :is(th, td) {
+  background: var(--course-accent-tint);
+}
+
+/* 🎖️ The badge strip of the overview's tile: glyph cells in one wrapping row. */
+.course-badge-cell {
+  position: relative;
+  min-block-size: 2.5rem;
+  justify-content: center;
+  color: var(--course-ink);
+  font-size: 1.5rem;
+}
+
+.course-badge-cell[data-state="locked"] {
+  color: var(--course-ink-2);
+}
+
+/* 🥇️ The badges page: a progress cell under the header, then the grid of cards that tile edge to edge. */
+.course-badges {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+}
+
+.course-badges > .course-page-lead {
+  flex: none;
+}
+
+.course-badge-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.course-badge-grid > li > [data-overview-card] {
+  block-size: 100%;
+}
+
+.course-badge-description {
+  margin: 0;
+  font-size: var(--course-t-caption);
+  line-height: var(--course-lh-caption, 1.4);
+}
+
+.course-badge-grid > li[data-state="locked"] .course-badge-description {
+  color: var(--course-ink-2);
+}
+
+/* 🏆️ The leaderboard: the choice row of cells, the rows of the overview's tile, the heading buttons of the table, the details of a learner on a phone. */
+.course-board-choices > * {
+  min-inline-size: 0;
+}
+
+.course-board-choices [data-slot^="toggle-group-item"] {
+  min-block-size: var(--course-touch, 1.5rem);
+}
+
+.course-board-topics {
+  flex: 1 1 14rem;
+}
+
+.course-board-updated {
+  color: var(--course-ink-2);
+  font-size: var(--course-t-caption);
+}
+
+.course-updated {
+  color: var(--course-ink-2);
+  font-size: var(--course-t-caption);
+  line-height: var(--course-lh-caption);
+}
+
+.course-board-top {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.course-board-line {
+  min-block-size: 2.5rem;
+  gap: var(--course-s-3);
+  font-size: var(--course-t-body);
+}
+
+.course-board-rank {
+  inline-size: 2ch;
+  color: var(--course-ink-2);
+}
+
+.course-board-name {
+  min-inline-size: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+
+.course-board-own .course-board-name {
+  font-size: var(--course-t-label);
+}
+
+.course-sort-heading {
+  display: inline-flex;
+  min-block-size: var(--course-control-h-compact);
+  align-items: center;
+  gap: var(--course-s-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.course-you {
+  margin-inline-start: var(--course-s-2);
+  color: var(--course-accent-ink);
+}
+
+.course-gap-cell,
+.course-own-head {
+  color: var(--course-ink-2);
+  font-size: var(--course-t-label);
+  text-align: start;
+}
+
+.course-badge-names {
+  color: var(--course-ink-2);
+}
+
+.course-detail-row > td {
+  padding-block-start: 0;
+}
+
+.course-details > summary {
+  min-block-size: var(--course-target-min);
+  display: flex;
+  align-items: center;
+  color: var(--course-ink-2);
+  font-size: var(--course-t-label);
+  cursor: pointer;
+}
+
+.course-detail-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--course-s-2) var(--course-s-4);
+  margin: 0;
+  padding-block-end: var(--course-s-3);
+}
+
+.course-detail-list dt {
+  color: var(--course-ink-2);
+  font-size: var(--course-t-caption);
+}
+
+.course-detail-list dd {
+  margin: 0;
+}

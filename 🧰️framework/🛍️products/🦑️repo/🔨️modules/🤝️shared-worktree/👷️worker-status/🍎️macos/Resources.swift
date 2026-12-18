@@ -33,6 +33,29 @@ enum Measure {
     }
 
     static func text(_ label: Row?) -> String { label?.text(Language.code ?? "en") ?? "" }
+
+    static func strings(_ row: Row?, _ key: String) -> [String] { row?[key] as? [String] ?? [] }
+
+    static func hostName(_ row: Row) -> String {
+        let names = row.object("identity")?.object("names")
+        return names?.text("local") ?? names?.text("computer") ?? names?.text("host") ?? row.text("host") ?? "–"
+    }
+
+    static func issueText(_ issue: Row) -> String { L(issue.text("en") ?? "", issue.text("de") ?? "") }
+
+    static func detail(_ row: Row) -> String? {
+        guard row.text("fleetName") != nil else { return nil }
+        let identity = row.object("identity")
+        let names = identity?.object("names")
+        var lines = [row.text("fleetName") ?? "", row.object("declared")?.text("hardware") ?? ""]
+        lines += [L("Computer name", "Computername") + ": " + (names?.text("computer") ?? "–"), L("Local host name", "Lokaler Hostname") + ": " + (names?.text("local") ?? "–"), L("Host name", "Hostname") + ": " + (names?.text("host") ?? "–")]
+        lines += ["IP: " + (strings(identity, "ipv4") + strings(identity, "ipv6")).joined(separator: ", "), "MAC: " + strings(identity, "macs").joined(separator: ", "), L("Model", "Modell") + ": " + (identity?.text("model") ?? "–"), "RustDesk: " + (identity?.text("rustdeskId") ?? "–")]
+        for issue in row.rows("issues") {
+            lines.append("⚠︎ " + issueText(issue))
+            if let fix = issue.text("fix") { lines.append("   → " + fix) }
+        }
+        return lines.filter { !$0.isEmpty }.joined(separator: "\n")
+    }
 }
 
 /// 🧱 A table pane with fixed columns whose cells are computed from one row.
@@ -42,6 +65,8 @@ final class TablePane: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     var rows: [Row] = []
     private let cell: (Row, String) -> String
     var selectionChanged: (() -> Void)?
+    var activated: ((Row) -> Void)?
+    var tooltip: ((Row) -> String?)?
 
     init(columns: [(String, String, CGFloat)], label: String, cell: @escaping (Row, String) -> String) {
         self.cell = cell
@@ -55,6 +80,8 @@ final class TablePane: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         table.dataSource = self
         table.delegate = self
         table.usesAlternatingRowBackgroundColors = true
+        table.target = self
+        table.doubleAction = #selector(activate)
         table.setAccessibilityLabel(label)
         scroll.documentView = table
         scroll.hasVerticalScroller = true
@@ -63,27 +90,39 @@ final class TablePane: NSObject, NSTableViewDataSource, NSTableViewDelegate {
 
     func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
 
+    @objc func activate() {
+        let index = table.clickedRow
+        if index >= 0 && index < rows.count { activated?(rows[index]) }
+    }
+
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row index: Int) -> NSView? {
         let field = NSTextField(labelWithString: cell(rows[index], tableColumn?.identifier.rawValue ?? ""))
         field.lineBreakMode = .byTruncatingTail
+        field.toolTip = tooltip?(rows[index])
         return field
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) { selectionChanged?() }
 }
 
-/// 🖥️ Every fleet machine with its outlet, power, CPU, memory, disk and repo storage, read with the `machines` request.
+/// 🖥️ Every fleet machine with its fleet name, host name, address, RustDesk ID, consistency issues, outlet, power, CPU, memory, disk and repo storage, read with the `machines` request. Double click opens `rustdesk://<id>`; the button copies the ID.
 @MainActor
 final class MachinesPane: NSObject {
     let view: NSView
     private let status = NSTextField(labelWithString: "")
+    private let copy = NSButton(title: L("Copy RustDesk ID", "RustDesk-ID kopieren"), target: nil, action: nil)
     private let pane = TablePane(columns: [
-        ("machine", L("Machine", "Maschine"), 150), ("outlet", L("Outlet", "Steckdose"), 220), ("power", L("Power", "Leistung"), 80),
+        ("machine", L("Fleet name", "Fleet-Name"), 140), ("host", L("Host name", "Hostname"), 190), ("ip", "IP", 120), ("rustdesk", "RustDesk", 100), ("issues", L("Issues", "Probleme"), 70),
+        ("outlet", L("Outlet", "Steckdose"), 200), ("power", L("Power", "Leistung"), 80),
         ("cpu", "CPU", 110), ("memory", L("Memory", "Arbeitsspeicher"), 170), ("disk", L("Disk free", "Datenträger frei"), 100),
         ("storage", L("Repo storage · cache", "Repo-Speicher · Cache"), 160), ("age", L("Observed", "Beobachtet"), 90),
     ], label: L("Fleet machines", "Fleet-Maschinen")) { row, column in
         switch column {
-        case "machine": return (row.text("origin") ?? "–") + (row.flag("fresh") == false ? " ⚠︎" : "")
+        case "machine": return (row.text("fleetName") ?? row.text("origin") ?? "–") + (row.flag("fresh") == false ? " ⚠︎" : "")
+        case "host": return row.text("origin") == "–" ? "–" : Measure.hostName(row)
+        case "ip": return Measure.strings(row.object("identity"), "ipv4").joined(separator: ", ").isEmpty ? (row.object("declared")?.text("ipv4").map { $0 + " ?" } ?? "–") : Measure.strings(row.object("identity"), "ipv4").joined(separator: ", ")
+        case "rustdesk": return row.object("identity")?.text("rustdeskId") ?? "–"
+        case "issues": let count = row.rows("issues").count; return count == 0 ? (row.text("fleetName") == nil ? "–" : "0") : "⚠︎ \(count)"
         case "outlet": return row.object("power")?.text("label") ?? row.text("outletLabel") ?? "–"
         case "power": return Measure.watts(row.object("power") ?? (row["outletWatts"] == nil ? nil : ["watts": row["outletWatts"] as Any, "on": row["outletOn"] as Any]))
         case "cpu": return Measure.cpu(row.object("cpu"))
@@ -99,7 +138,9 @@ final class MachinesPane: NSObject {
 
     override init() {
         let refresh = NSButton(title: L("Refresh", "Aktualisieren"), target: nil, action: nil)
-        let bar = NSStackView(views: [refresh, status])
+        copy.isEnabled = false
+        copy.setAccessibilityLabel(L("Copy the RustDesk ID of the selected machine", "RustDesk-ID der ausgewählten Maschine kopieren"))
+        let bar = NSStackView(views: [refresh, copy, status])
         let stack = NSStackView(views: [bar, pane.scroll])
         stack.orientation = .vertical
         stack.alignment = .leading
@@ -110,6 +151,26 @@ final class MachinesPane: NSObject {
         pane.scroll.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -16).isActive = true
         refresh.target = self
         refresh.action = #selector(read)
+        copy.target = self
+        copy.action = #selector(copyRustdesk)
+        pane.tooltip = { Measure.detail($0) }
+        pane.selectionChanged = { [weak self] in self?.copy.isEnabled = self?.selectedRustdesk() != nil }
+        pane.activated = { row in
+            guard let id = row.object("identity")?.text("rustdeskId"), let url = URL(string: "rustdesk://\(id)") else { return }
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    private func selectedRustdesk() -> String? {
+        let index = pane.table.selectedRow
+        return index >= 0 && index < pane.rows.count ? pane.rows[index].object("identity")?.text("rustdeskId") : nil
+    }
+
+    @objc func copyRustdesk() {
+        guard let id = selectedRustdesk() else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(id, forType: .string)
+        status.stringValue = L("Copied RustDesk ID \(id)", "RustDesk-ID \(id) kopiert")
     }
 
     @objc func read() {

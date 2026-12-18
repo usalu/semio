@@ -214,7 +214,7 @@
     "cancel": {"graceMilliseconds": 2000},
     "registry": {"directory": "f/remote-operations", "maximumAgeSeconds": 172800, "watchKind": "remote-operation"},
     "clean": {"namePattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "maximumNames": 32},
-    "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean", "process-matrix"],
+    "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean", "run", "process-matrix"],
     "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "result-identity", "cancelled", "timeout", "too-large", "adoption", "upload-timeout", "fleet-store-full", "unavailable", "worker-observation-missing", "worker-observation-timeout", "worker-registration-missing", "worker-registration-ambiguous", "worker-platform-invalid", "worker-checkout-unavailable", "worker-claimed", "worker-unknown"],
     "fallback": {"faults": ["worker-checkout-unavailable"], "worker": "local"}
   },

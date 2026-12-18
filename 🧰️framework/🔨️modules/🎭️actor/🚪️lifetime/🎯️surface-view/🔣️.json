@@ -1,0 +1,10 @@
+{
+  "receipt": {
+    "lifetime": { "activationGeneration": "1", "instanceId": 7, "guestLifetime": "2" },
+    "surface": "7:results",
+    "viewSequence": "3",
+    "revision": "4",
+    "disposition": "unchanged"
+  },
+  "bytes": [1,1,7,2,3,4,0,9,55,58,114,101,115,117,108,116,115]
+}

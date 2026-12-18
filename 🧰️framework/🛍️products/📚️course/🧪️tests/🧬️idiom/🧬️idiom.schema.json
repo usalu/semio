@@ -1,0 +1,401 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio://course/idiom-cases/v1",
+  "title": "Course Semio Idiom Cases",
+  "description": "🧬 Language-agnostic cases of the Semio idiom acceptance test: which files are linted, the declaration rules as regular expressions (RE2 subset), fixtures with their expected violations, and the thresholds and viewports of the browser geometry test.",
+  "type": "object",
+  "required": [
+    "scopes",
+    "cssRules",
+    "tsxRules",
+    "fixtures",
+    "geometry"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Regex": {
+      "type": "string",
+      "minLength": 1
+    },
+    "Scope": {
+      "enum": [
+        "course-css",
+        "site-css",
+        "course-tsx"
+      ]
+    },
+    "Violation": {
+      "type": "object",
+      "required": [
+        "rule",
+        "line"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Size": {
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "properties": {
+    "scopes": {
+      "type": "object",
+      "required": [
+        "course-css",
+        "site-css",
+        "course-tsx"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "course-css": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "site-css": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "course-tsx": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "cssRules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "property",
+          "scopes",
+          "description"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "property": {
+            "$ref": "#/$defs/Regex"
+          },
+          "selector": {
+            "$ref": "#/$defs/Regex"
+          },
+          "allowed": {
+            "$ref": "#/$defs/Regex"
+          },
+          "forbidden": {
+            "$ref": "#/$defs/Regex"
+          },
+          "stylelint": {
+            "type": "boolean"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Scope"
+            },
+            "minItems": 1
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "allowed"
+            ]
+          },
+          {
+            "required": [
+              "forbidden"
+            ]
+          }
+        ]
+      }
+    },
+    "tsxRules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "description"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "classToken": {
+            "$ref": "#/$defs/Regex"
+          },
+          "styleProperty": {
+            "$ref": "#/$defs/Regex"
+          },
+          "styleAllowed": {
+            "$ref": "#/$defs/Regex"
+          }
+        }
+      }
+    },
+    "fixtures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "scope",
+          "source",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "css",
+              "tsx"
+            ]
+          },
+          "scope": {
+            "$ref": "#/$defs/Scope"
+          },
+          "source": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Violation"
+            }
+          }
+        }
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "required": [
+        "base",
+        "viewports",
+        "schemes",
+        "screens",
+        "locale",
+        "introducedKey",
+        "exempt",
+        "owners",
+        "cells",
+        "interactive",
+        "tolerance",
+        "scroll",
+        "intro",
+        "targets"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "type": "string"
+        },
+        "locale": {
+          "type": "string"
+        },
+        "introducedKey": {
+          "type": "string"
+        },
+        "schemes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "light",
+              "dark"
+            ]
+          },
+          "minItems": 1
+        },
+        "screens": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "viewports": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "width",
+              "height",
+              "class"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "class": {
+                "enum": [
+                  "phone",
+                  "tablet",
+                  "desktop"
+                ]
+              }
+            }
+          }
+        },
+        "exempt": {
+          "type": "string"
+        },
+        "owners": {
+          "type": "string"
+        },
+        "cells": {
+          "type": "string"
+        },
+        "interactive": {
+          "type": "string"
+        },
+        "tolerance": {
+          "type": "object",
+          "required": [
+            "seam",
+            "margin",
+            "boundingBox",
+            "radius",
+            "contrastNormal",
+            "contrastLarge",
+            "largeTextPx",
+            "largeBoldTextPx"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "seam": {
+              "$ref": "#/$defs/Size"
+            },
+            "margin": {
+              "$ref": "#/$defs/Size"
+            },
+            "boundingBox": {
+              "$ref": "#/$defs/Size"
+            },
+            "radius": {
+              "$ref": "#/$defs/Size"
+            },
+            "contrastNormal": {
+              "$ref": "#/$defs/Size"
+            },
+            "contrastLarge": {
+              "$ref": "#/$defs/Size"
+            },
+            "largeTextPx": {
+              "$ref": "#/$defs/Size"
+            },
+            "largeBoldTextPx": {
+              "$ref": "#/$defs/Size"
+            }
+          }
+        },
+        "scroll": {
+          "type": "object",
+          "required": [
+            "area",
+            "pageScrollFreeFromWidth",
+            "tag"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "area": {
+              "type": "string"
+            },
+            "pageScrollFreeFromWidth": {
+              "type": "integer"
+            },
+            "tag": {
+              "type": "string"
+            }
+          }
+        },
+        "targets": {
+          "type": "object",
+          "required": [
+            "coarse",
+            "fine"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "coarse": {
+              "$ref": "#/$defs/Size"
+            },
+            "fine": {
+              "$ref": "#/$defs/Size"
+            }
+          }
+        },
+        "intro": {
+          "type": "object",
+          "required": [
+            "callout",
+            "target",
+            "next",
+            "steps"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "callout": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "next": {
+              "type": "string"
+            },
+            "steps": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "$schema": {
+      "type": "string"
+    }
+  }
+}

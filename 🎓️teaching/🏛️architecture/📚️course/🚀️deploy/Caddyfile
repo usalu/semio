@@ -8,8 +8,9 @@
 #   - Caddy obtains and renews it itself (Let's Encrypt) once DNS points at the host and ports 80 and 443 reach it from
 #     the internet; nothing to configure.
 #   - The operator supplies it: one PEM file in the `certificates` directory beside compose.yaml (any name ending in
-#     `.pem`; the certificate with its full chain first, the private key after it; owned by root with mode 0600, or
-#     readable by everyone — Caddy runs as root without any capability and refuses to start on a file it cannot read),
+#     `.pem`; the certificate with its full chain first, the private key after it; mode 0644, or owned by 65532:65532 with
+#     mode 0600 — a file only root can read is refused: Caddy runs unprivileged as 65532 without any
+#     capability and refuses to start on a file it cannot read),
 #     then `docker compose up --detach --force-recreate caddy`. A certificate that names the host is served and Caddy
 #     orders none; renewing it is the operator's job (replace the file, recreate again).
 # PROCTOR_HOST=localhost switches to Caddy's internal CA for a local check; that CA's root is never installed into the
@@ -58,6 +59,7 @@
 		X-Frame-Options "DENY"
 		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
 		Referrer-Policy "no-referrer"
+		Cache-Control "no-store"
 		-Server
 		-Via
 	}
@@ -70,6 +72,9 @@
 		transport http {
 			dial_timeout 3s
 			response_header_timeout 30s
+			# ♻️ Keep up to 128 idle connections to the proctor (default 32): a class that reads at the same instant would
+			# otherwise open and close a connection per request beyond 32.
+			keepalive_idle_conns_per_host 128
 		}
 	}
 }

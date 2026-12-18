@@ -617,6 +617,16 @@ pub fn quota(mut self, schema: QuotaSchema) -> Self {
     /// 🧩️ Opens the deployable component `id`: every app registered after this call and before the next one closes in that component,
     /// and the descriptor's `components` maps each to it, so a host loads only the component of the app it opens. A plugin that calls it
     /// once must register every app after a call; one that never calls it is a single component.
+/// 📃️ Declares one app-owned exact window selection receipt channel.
+pub fn window_selection_receipt(mut self,app_id:impl Into<String>,window_kind_id:impl Into<String>,action_id:impl Into<String>)->Self{
+ self.descriptor.window_selection_receipt(semio_framework::MountedActionReceiptCapability{version:1,app_id:app_id.into(),window_kind_id:window_kind_id.into(),action_id:action_id.into()});self
+}
+
+/// 📎️ Declares one app-owned exact Picker custody receipt channel.
+pub fn picker_custody_receipt(mut self,app_id:impl Into<String>,window_kind_id:impl Into<String>,action_id:impl Into<String>)->Self{
+ self.descriptor.picker_custody_receipt(semio_framework::MountedActionReceiptCapability{version:1,app_id:app_id.into(),window_kind_id:window_kind_id.into(),action_id:action_id.into()});self
+}
+
 pub fn component(mut self, id: impl Into<String>) -> Self {
         let first_app = self.app_defs.len();
         self.descriptor.component(id.into(), first_app);
@@ -823,11 +833,17 @@ pub fn asset(mut self, declaration: AssetDeclaration) -> Self {
             return Err(PluginAssemblyError::new("plugin-assembly.surface-dependency-gate", breach));
         }
         semio_plugin_decl_registry::artifact_registration::host_foreign_surface_kinds(&mut plugin.manifest);
+        let PluginDescriptorParts{activation_events,capability_requests,extension_points,execution,quotas,assets,components,window_selection_receipts,picker_custody_receipts}=descriptor.into_parts(&component_app_ids).map_err(|error| PluginAssemblyError::new("plugin-assembly.components", error))?;
+        for capability in window_selection_receipts.iter().chain(&picker_custody_receipts) {
+            let app=plugin.manifest.apps.iter().find(|app|app.id==capability.app_id).ok_or_else(||PluginAssemblyError::new("plugin-assembly.receipt-capability","receipt app is absent"))?;
+            let resolved=plugin.manifest.resolved_app(app);
+            let window=resolved.window_kinds.iter().find(|window|window.id==capability.window_kind_id).ok_or_else(||PluginAssemblyError::new("plugin-assembly.receipt-capability","receipt window is absent"))?;
+            if !semio_framework::resolve_window_actions(&resolved,window).iter().any(|action|action.id==capability.action_id){return Err(PluginAssemblyError::new("plugin-assembly.receipt-capability","receipt action is not offered by the window"));}
+        }
         let assembly = semio_framework_schema_registry::assembly::begin().map_err(|error| PluginAssemblyError::new("plugin-assembly.unavailable", error.to_string()))?;
         semio_plugin_decl_registry::artifact_registration::commit_artifact_registration_plan(&assembly, registry_plan)?;
         plugin.commit_original_producers();
-        let PluginDescriptorParts{activation_events,capability_requests,extension_points,execution,quotas,assets,components}=descriptor.into_parts(&component_app_ids).map_err(|error| PluginAssemblyError::new("plugin-assembly.components", error))?;
-        Ok(plugin.with_descriptor_extras(semio_plugin_plugin_program::PluginDescriptorExtras { package_id, activation_events, capability_requests, extension_points, execution, quotas, assets, components }))
+        Ok(plugin.with_descriptor_extras(semio_plugin_plugin_program::PluginDescriptorExtras { package_id, activation_events, capability_requests, extension_points, execution, quotas, assets, components, window_selection_receipts, picker_custody_receipts }))
     }
 }
 

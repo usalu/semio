@@ -9,9 +9,9 @@ pub fn reach_cause(row: &Value, now_ms: i64, policy: &Value) -> &'static str {
     let Some(wall) = row["entry"]["wallMs"].as_i64() else {
         return if attest.is_none() { "never-enrolled" } else { "not-in-roster" };
     };
-    if now_ms.saturating_sub(wall) >= policy["reach"]["entryStaleMilliseconds"].as_i64().unwrap_or(0) {
-        return "stale-entry";
-    }
+    let stale_after = policy["reach"]["entryStaleMilliseconds"].as_i64().unwrap_or(0);
+    let answered = probe["ok"].as_bool() == Some(true) && probe["atMs"].as_i64().is_some_and(|at| now_ms.saturating_sub(at) < stale_after);
+    if now_ms.saturating_sub(wall) >= stale_after && !answered { return "stale-entry"; }
     if probe.is_null() { return "unprobed"; }
     if probe["ok"].as_bool() == Some(true) { return "reachable"; }
     if text.contains("cannot find module") { return "gate-crash"; }

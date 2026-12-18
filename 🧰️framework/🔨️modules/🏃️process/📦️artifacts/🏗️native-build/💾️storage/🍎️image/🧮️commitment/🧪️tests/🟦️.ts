@@ -21,7 +21,7 @@ test("the corpus is schema-valid",()=>{expect(validateJsonSchemaSubset(schema.de
 test("the reserve and the ceiling equal the oracle and the hand-checked rows",()=>{
  const ours=corpus.ceiling.map(row=>({reserveBytes:nativeImageCommitmentReserveBytesV1(row.hostCapacityBytes),ceilingBytes:nativeImageCommitmentCeilingV1(row)}));
  expect(ours).toEqual(answers.ceiling);expect(ours).toEqual(corpus.ceiling.map(row=>({reserveBytes:row.reserveBytes,ceilingBytes:row.ceilingBytes})));
- expect(nativeImageCommitmentReserveBytesV1(228*GiB)).toBe(Math.ceil(228*GiB*0.08/GiB)*GiB);expect(nativeImageCommitmentReserveBytesV1(100*GiB)).toBe(16*GiB);
+ expect(nativeImageCommitmentReserveBytesV1(228*GiB)).toBe(Math.ceil(228*GiB*0.08/GiB)*GiB);expect(nativeImageCommitmentReserveBytesV1(100*GiB)).toBe(16*GiB);expect(nativeImageCommitmentReserveBytesV1(995e9)).toBe(32*GiB);expect(nativeImageCommitmentReserveBytesV1(256*GiB)).toBe(Math.ceil(256*GiB*0.08/GiB)*GiB);
 });
 test("a host that falls below its reserve promises nothing more, and one with room above it promises the overcommitted free bytes on top of what is written",()=>{
  const base={hostCapacityBytes:228*GiB,allocatedBytes:80*GiB};

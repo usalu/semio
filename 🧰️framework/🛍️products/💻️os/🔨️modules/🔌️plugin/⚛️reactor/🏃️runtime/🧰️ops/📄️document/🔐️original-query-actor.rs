@@ -1,6 +1,6 @@
 //! 🔐️ Receives the issued query actor from the Source-owned host cursor before Store admission.
 use semio_framework_job::{OriginalSourceBinding,OriginalTurnFailure,StepContext};
-use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,ValueError,ValueRefusalKind,retirement::controlled::ControlledRetirement,SharedUtf8};
+use semio_framework_value::{RetirementDemand,RetainedCloneProgress,RetainedCloneStep,ValueError,ValueRefusalKind,retirement::controlled::ControlledRetirement,SharedUtf8};
 use semio_plugin_mounted_owner::actor_capture::{ActorCapture,MOUNTED_ACTOR_TEXT_BYTES};
 use std::mem::size_of;
 
@@ -60,12 +60,21 @@ impl OriginalQueryActorReceiver{
   self.validate(cx)?;if self.closed{return Ok(true)}
   if !self.closing{if !paid(cx,size_of::<bool>(),0,0,true)?{return Ok(false)}self.closing=true;return Ok(false)}
   if let Some(owner)=self.actor.as_mut(){
-   if !owner.terminal_is_empty(){let grant=cx.retained_grant();let Some((poll,_))=cx.with_original_effect(grant,|_,effect|owner.step(effect))?else{return Ok(false)};let turn=semio_framework_value::RetirementPollExit::settled(poll).map_err(|_|invalid("query actor retirement is pending"))?;semio_framework_job::receive_original_retained_work(cx,turn)?;return Ok(false)}
+   if !owner.terminal_is_empty(){let grant=cx.retained_grant();let Some((poll,_))=cx.with_original_effect(grant,|_,effect|owner.step(grant.maximum_copy_bytes,effect))?else{return Ok(false)};let turn=semio_framework_value::RetirementPollExit::settled(poll).map_err(|_|invalid("query actor retirement is pending"))?;semio_framework_job::receive_original_retained_work(cx,turn)?;return Ok(false)}
    if !paid(cx,size_of::<Option<ControlledRetirement<SharedUtf8>>>(),0,0,true)?{return Ok(false)}self.actor.take();return Ok(false)
   }
   if !self.capture.terminal_is_empty(){let turn=self.capture.close_step(cx.retained_grant());semio_framework_job::receive_original_retained_work(cx,turn)?;return Ok(false)}
   if self.filled>0{let count=self.filled.min(64);if !paid(cx,count+size_of::<usize>(),0,0,true)?{return Ok(false)}self.bytes[self.filled-count..self.filled].fill(0);self.filled-=count;return Ok(false)}
   if !paid(cx,size_of::<bool>()+size_of::<Option<usize>>(),0,0,true)?{return Ok(false)}self.length=None;self.closed=true;Ok(true)
+ }
+ pub fn retirement_demands(&self,copy:usize)->Result<RetirementDemand,ValueError>{
+  let step=|copy_bytes:usize|RetirementDemand{copy_bytes,depth:1,..Default::default()};
+  if self.closed{return Ok(Default::default())}
+  if !self.closing{return Ok(step(size_of::<bool>()))}
+  if let Some(owner)=self.actor.as_ref(){return if owner.terminal_is_empty(){Ok(step(size_of::<Option<ControlledRetirement<SharedUtf8>>>()))}else{owner.next_demand(copy)}}
+  if !self.capture.terminal_is_empty(){return Ok(self.capture.close_demand())}
+  if self.filled>0{return Ok(step(self.filled.min(64)+size_of::<usize>()))}
+  Ok(step(size_of::<bool>()+size_of::<Option<usize>>()))
  }
  pub fn terminal_is_empty(&self)->bool{self.closed&&self.actor.is_none()&&self.capture.terminal_is_empty()&&self.filled==0}
 }
@@ -119,7 +128,7 @@ mod tests{
    for _ in 0..4096{epoch+=1;if caller.turn(grant,|cx|{cx.bind_original_source_epoch(epoch)?;owner.as_mut().unwrap().close_step(cx)}).unwrap(){break}}
    assert!(owner.as_ref().unwrap().terminal_is_empty());epoch+=1;
    caller.turn(grant,|cx|{cx.bind_original_source_epoch(epoch)?;cx.consume_retained(RetainedCloneProgress{copied_items:1,released_bytes:size_of::<OriginalQueryActorReceiver>(),..Default::default()})?;cx.consume_fuel(1);drop(owner.take());Ok(())}).unwrap();
-   if let Some(actor)=actor.take(){let mut retired=ControlledRetirement::retain(actor);for _ in 0..4096{epoch+=1;if caller.turn(grant,|cx|{cx.bind_original_source_epoch(epoch)?;let g=cx.retained_grant();let Some((poll,_))=cx.with_original_effect(g,|_,effect|retired.step(effect))?else{return Ok(false)};let turn=semio_framework_value::RetirementPollExit::settled(poll).map_err(|_|invalid("actor retirement is pending"))?;semio_framework_job::receive_original_retained_work(cx,turn).map(|step|matches!(step,RetainedCloneStep::Complete(_)))}).unwrap(){break}}assert!(retired.terminal_is_empty())}
+   if let Some(actor)=actor.take(){let mut retired=ControlledRetirement::retain(actor);for _ in 0..4096{epoch+=1;if caller.turn(grant,|cx|{cx.bind_original_source_epoch(epoch)?;let g=cx.retained_grant();let Some((poll,_))=cx.with_original_effect(g,|_,effect|retired.step(g.maximum_copy_bytes,effect))?else{return Ok(false)};let turn=semio_framework_value::RetirementPollExit::settled(poll).map_err(|_|invalid("actor retirement is pending"))?;semio_framework_job::receive_original_retained_work(cx,turn).map(|step|matches!(step,RetainedCloneStep::Complete(_)))}).unwrap(){break}}assert!(retired.terminal_is_empty())}
    caller.retire(grant);foreign.retire(grant);
   }
  }

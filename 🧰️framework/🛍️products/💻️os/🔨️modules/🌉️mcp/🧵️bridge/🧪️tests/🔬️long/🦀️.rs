@@ -86,7 +86,7 @@ async fn an_evil_origin_is_rejected_before_the_websocket_upgrade() {
 /// 🔁️ The full scenario `📓️sol-P1c-packet.md`'s acceptance list names in one place: `Hello`→
 /// `Welcome`, a `ShellState` publish becomes readable via [`BridgeHandle::last_shell_state`], a
 /// server-pushed `ShellCommand` reaches the client, and the client's `ShellCommandResult` becomes
-/// readable via [`BridgeHandle::last_command_result`].
+/// consumable through [`BridgeHandle::register_shell_command_result`].
 #[tokio::test]
 async fn full_bridge_lifecycle_hello_state_push_and_command_result() {
     let (addr, handle, server_task) = boot("secret", vec![]).await;
@@ -105,6 +105,7 @@ async fn full_bridge_lifecycle_hello_state_push_and_command_result() {
     assert_eq!(recv_frame(&mut socket).await, GatewayToShell::Pong);
     assert_eq!(handle.last_shell_state(id), Some(state_frame));
 
+    let mut waiter = handle.register_shell_command_result(id, 7).expect("reply capacity");
     let pushed = GatewayToShell::ShellCommand { seq: 7, command: vec![1, 2, 3] };
     assert!(handle.send_to(id, pushed.clone()), "send_to must reach the live connection");
     assert_eq!(recv_frame(&mut socket).await, pushed);
@@ -113,7 +114,7 @@ async fn full_bridge_lifecycle_hello_state_push_and_command_result() {
     socket.send(TungsteniteMessage::Binary(result_frame.encode().into())).await.unwrap();
     socket.send(TungsteniteMessage::Binary(ShellToGateway::Ping.encode().into())).await.unwrap();
     assert_eq!(recv_frame(&mut socket).await, GatewayToShell::Pong);
-    assert_eq!(handle.last_command_result(id), Some((7, true, None)));
+    assert_eq!(waiter.take(), Some((true, None)));
 
     assert_eq!(handle.broadcast(GatewayToShell::Pong), Ok(1), "broadcast must reach exactly the one live connection");
     assert_eq!(recv_frame(&mut socket).await, GatewayToShell::Pong);

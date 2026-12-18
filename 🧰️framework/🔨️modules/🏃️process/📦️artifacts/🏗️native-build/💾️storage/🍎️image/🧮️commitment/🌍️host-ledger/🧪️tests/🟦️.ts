@@ -27,7 +27,7 @@ test("APFS commitment replay retains interrupted work and releases only exact ba
    expect(actual.rows.map(row=>row.id),sample.name).toEqual(sample.ids);
    expect(actual.rows.map(({id,bytes})=>({id,bytes})),sample.name).toEqual(oracle);
    expect(actual.heldBytes,sample.name).toBe(sample.heldBytes);
-   expect(actual.heldBytes,sample.name).toBe(oracle.reduce((sum,row)=>sum+row.bytes,0));
+   expect(actual.heldBytes,sample.name).toBe(oracle.reduce((sum,row)=>sum+(db.query("select min(?1,4294967296) as charge").get(row.bytes) as {charge:number}).charge,0));
   }
   expect(()=>projectHostCommitmentJournalV1({version:1,containerUuid:fixture.containerUuid,events:[]},"99999999-9999-9999-9999-999999999999")).toThrow("Exact APFS commitment container");
  }finally{db.close();}

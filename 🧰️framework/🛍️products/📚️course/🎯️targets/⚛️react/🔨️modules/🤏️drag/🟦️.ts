@@ -62,6 +62,7 @@ function ghostOf(source: HTMLElement): HTMLElement {
   copy.querySelectorAll("select").forEach((select, index) => (select.value = shown[index]!.value));
   copy.removeAttribute("id");
   for (const element of copy.querySelectorAll("[id]")) element.removeAttribute("id");
+  for (const element of [copy, ...copy.querySelectorAll("*")]) for (const own of element.getAttributeNames()) if (own.startsWith("data-shared-border")) element.removeAttribute(own);
   copy.style.width = `${source.getBoundingClientRect().width}px`;
   copy.classList.add("ui-glass");
   copy.setAttribute("data-level", "menu");

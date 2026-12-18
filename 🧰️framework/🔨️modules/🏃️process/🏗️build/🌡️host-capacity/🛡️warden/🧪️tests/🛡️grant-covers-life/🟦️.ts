@@ -1,12 +1,12 @@
 import {TEST_WARDEN_DOORS_V1} from "../🎛️policy/🟦️.ts";
 import{expect,test}from"bun:test";
 import{Database}from"bun:sqlite";
-import{mkdtempSync,readFileSync,readdirSync,rmSync}from"node:fs";
+import{mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{unadmittedWardenRootsV1,type HostWardenRowV1,type HostWardenSubjectV1}from"../../🟦️.ts";
-import{admitUnadmittedTreeV1,explicitGrantCoversWardenV1,wardenProcessStartV1}from"../../🔁️loop/🟦️.ts";
-import{readProcessStartV1}from"../../../../../🔖️identity/🟦️.ts";
+import{admitUnadmittedTreeV1,wardenAdoptionDispositionV1,explicitGrantCoversWardenV1,wardenProcessStartV1}from"../../🔁️loop/🟦️.ts";
+import{readDarwinBootTimeV1,readProcessStartV1}from"../../../../../🔖️identity/🟦️.ts";
 import{readHostCapacityPolicyV1,type HostRequestV1,type HostSampleV1}from"../../../📏️decision/🟦️.ts";
 import{newHostCapacityIdV1,tryHoldHostCapacityV1}from"../../../🎫️gate/🟦️.ts";
 import{readGrants}from"../../../🎫️gate/📖️status/🟦️.ts";
@@ -85,7 +85,9 @@ test("the warden keeps its synthetic grant while its exact spawned holder lives 
   expect(typeof startMs).toBe("number");
   const sample=async()=>({host:{...decisionFixture.cases[0]!.host as HostSampleV1,atMs:Date.now(),totalMegabytes:65536,availableMegabytes:49152},swappedOutMegabytes:null});
   const sleep=()=>new Promise<void>(resolve=>{wakes.push(resolve);});
-  expect(await admitUnadmittedTreeV1({pid,start,kind:"bun-eval",megabytes:512,label:"test"},{hostPolicy:policy,directory,sample,sleep})).toBe("granted");
+  const concurrent=await Promise.all([0,1].map(()=>admitUnadmittedTreeV1({pid,start,kind:"bun-eval",megabytes:512,label:"test"},{hostPolicy:policy,directory,sample,sleep})));
+  expect(concurrent.filter(value=>value==="granted").length).toBeGreaterThanOrEqual(1);
+  expect(concurrent.every(value=>value==="granted"||value==="refused")).toBe(true);
   expect(await admitUnadmittedTreeV1({pid,start,kind:"bun-eval",megabytes:512,label:"test"},{hostPolicy:policy,directory,sample,sleep})).toBe("granted");
   expect(await admitUnadmittedTreeV1({pid,start,kind:"bun-eval",megabytes:1024,label:"test"},{hostPolicy:policy,directory,sample,sleep})).toBe("refused");
   const grants=join(directory,"grants"),rows=readdirSync(grants).filter(name=>name.endsWith(".json"));
@@ -165,4 +167,33 @@ test.skipIf(process.platform!=="darwin"||!process.versions.bun)("an explicit gra
   for(let turn=0;turn<40&&readdirSync(grants).length>0;turn++)await Bun.sleep(5);
   rmSync(directory,{recursive:true,force:true});
  }
+});
+
+
+test("adoption reserves at most once per verified process birth",()=>{
+ const rows=JSON.parse(readFileSync(new URL("📐️adoption.json",import.meta.url),"utf8"));
+ const db=new Database(":memory:");
+ try{for(const entry of rows){
+  const query=db.query("SELECT CASE WHEN EXISTS (SELECT 1 FROM json_each($rows) WHERE json_extract(value, '$.pid')=42 AND json_type(value, '$.foreign') IS NOT NULL) THEN 'refused' WHEN EXISTS (SELECT 1 FROM json_each($rows) WHERE json_extract(value, '$.pid')=42 AND json_extract(value, '$.startMs')=1001 AND json_extract(value, '$.bootAtMs')=900 AND json_type(value, '$.lentSinceMs') IS NULL AND json_extract(value, '$.operation')!='unadmitted-run') THEN 'covered' WHEN EXISTS (SELECT 1 FROM json_each($rows) WHERE json_extract(value, '$.pid')=42 AND json_extract(value, '$.startMs')=1001 AND json_extract(value, '$.bootAtMs')=900 AND json_type(value, '$.lentSinceMs') IS NULL AND json_extract(value, '$.operation')='unadmitted-run') THEN CASE WHEN EXISTS (SELECT 1 FROM json_each($rows) WHERE json_extract(value, '$.pid')=42 AND json_extract(value, '$.startMs')=1001 AND json_extract(value, '$.bootAtMs')=900 AND json_type(value, '$.lentSinceMs') IS NULL AND json_extract(value, '$.operation')='unadmitted-run' AND json_extract(value, '$.reservedMegabytes')>=512) THEN 'granted' ELSE 'refused' END ELSE 'new' END AS result");
+  expect(wardenAdoptionDispositionV1({pid:42,startMs:1001,bootAtMs:900},entry.rows,512),entry.name).toBe(entry.result);
+  expect((query.get({$rows:JSON.stringify(entry.rows)}) as {result:string}).result,entry.name).toBe(entry.result);
+ }}finally{db.close();}
+});
+
+
+test.skipIf(process.platform!=="darwin"||!process.versions.bun)("an unmarked row never becomes a reused adoption or produces another",async()=>{
+ const policy=readHostCapacityPolicyV1(decisionFixture.policy),directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_ROOT??tmpdir(),"warden-foreign-"));
+ const child=Bun.spawn([process.execPath,"--eval","await Bun.stdin.text()"],{stdin:"pipe",stdout:"ignore",stderr:"ignore"});
+ try{
+  const pid=child.pid,start=wardenProcessStartV1(pid),startMs=readProcessStartV1(pid),bootAtMs=readDarwinBootTimeV1();
+  if(typeof startMs!=="number"||typeof bootAtMs!=="number")throw Error("exact process identity required");
+  const folder=join(directory,"grants");mkdirSync(folder,{recursive:true});
+  writeFileSync(join(folder,"foreign.json"),JSON.stringify({id:"foreign",operation:"unadmitted-run",jobs:1,cpu:1,reservedMegabytes:1024,admittedAtMs:Date.now(),observedMegabytes:null,pid,startMs,bootAtMs,retainReservation:true}));
+  const sample=async()=>({host:{...decisionFixture.cases[0]!.host as HostSampleV1,atMs:Date.now(),totalMegabytes:65536,availableMegabytes:49152},swappedOutMegabytes:null});
+  const foreign=readGrants(directory,Date.now(),policy,undefined,undefined,false).find(row=>row.id==="foreign");
+  expect(foreign?.foreign).toBeDefined();
+  expect(foreign?.operation==="unadmitted-run"&&foreign.pid===pid&&foreign.startMs===startMs&&foreign.lentSinceMs===undefined&&foreign.reservedMegabytes>=512).toBe(true);
+  expect(await admitUnadmittedTreeV1({pid,start,kind:"bun-eval",megabytes:512,label:"test"},{hostPolicy:policy,directory,sample})).toBe("refused");
+  expect(readdirSync(folder).filter(name=>name.endsWith(".json"))).toEqual(["foreign.json"]);
+ }finally{child.stdin.end();await child.exited;rmSync(directory,{recursive:true,force:true});}
 });

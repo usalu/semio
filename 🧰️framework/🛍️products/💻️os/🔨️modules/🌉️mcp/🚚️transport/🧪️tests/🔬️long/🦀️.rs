@@ -374,6 +374,7 @@ async fn bridge_is_live_on_the_same_merged_app_run_http_builds() {
     let _pong = socket.next().await.unwrap().unwrap();
     assert_eq!(bridge_handle.last_shell_state(id), Some(state_frame));
 
+    let mut waiter = bridge_handle.register_shell_command_result(id, 1).expect("reply capacity");
     let pushed = GatewayToShell::ShellCommand { seq: 1, command: vec![9] };
     assert!(bridge_handle.send_to(id, pushed.clone()));
     let received_bytes = match socket.next().await.unwrap().unwrap() {
@@ -385,7 +386,7 @@ async fn bridge_is_live_on_the_same_merged_app_run_http_builds() {
     socket.send(TungsteniteMessage::Binary(result_frame.encode().into())).await.unwrap();
     socket.send(TungsteniteMessage::Binary(ShellToGateway::Ping.encode().into())).await.unwrap();
     let _pong2 = socket.next().await.unwrap().unwrap();
-    assert_eq!(bridge_handle.last_command_result(id), Some((1, true, None)));
+    assert_eq!(waiter.take(), Some((true, None)));
     drop(socket);
 
     let mut wrong_request = format!("ws://{addr}/bridge").into_client_request().unwrap();

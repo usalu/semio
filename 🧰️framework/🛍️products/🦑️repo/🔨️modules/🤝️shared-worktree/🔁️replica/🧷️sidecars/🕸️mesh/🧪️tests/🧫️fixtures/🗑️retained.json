@@ -1,0 +1,17 @@
+{
+ "description": "EN: Directory names below `.cache/b` and whether the retained-partition collector owns them (`birth-<digest>`, `torn-<digest>`, `<partition>-stranded-<ms>`); live partitions and look-alikes are never collected. DE: Verzeichnisnamen unter `.cache/b` und ob der Sammler zurückgehaltener Partitionen sie besitzt; lebende Partitionen und Doppelgänger werden nie gesammelt.",
+ "rows": [
+  {"name": "birth-3f2a9c0d1e4b", "retained": true},
+  {"name": "torn-0a1b2c3d4e5f", "retained": true},
+  {"name": "r-stranded-1797548435817", "retained": true},
+  {"name": "o-stranded-1", "retained": true},
+  {"name": "r", "retained": false},
+  {"name": "o", "retained": false},
+  {"name": "l", "retained": false},
+  {"name": "rebirth-1", "retained": false},
+  {"name": "untorn-1", "retained": false},
+  {"name": "r-stranded-", "retained": false},
+  {"name": "r-stranded-12x", "retained": false},
+  {"name": "stranded-1", "retained": false}
+ ]
+}

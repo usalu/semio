@@ -13,6 +13,8 @@ pub struct OriginalActorReturnSlot<T>{target:ManuallyDrop<ActorReturnTarget<T>>,
 impl<T> OriginalActorReturnSlot<T>{
  pub const fn empty()->Self{Self{target:ManuallyDrop::new(ActorReturnTarget{owner:None,borrowed:false,metadata:ActorReturnMetadata{written:false,binding:None,address:0,donor_address:0}}),home:ManuallyDrop::new(semio_framework_job::OriginalCallerReturnPlace::empty()),donor:ManuallyDrop::new(semio_framework_job::OriginalCallerReturnPlace::empty()),metadata:ManuallyDrop::new(semio_framework_job::OriginalCallerReturnPlace::empty())}}
  pub fn peek(&self)->Option<&T>{if self.target.borrowed{None}else{self.target.owner.as_ref()}}
+ /// ✏️ Mutably borrows the settled owner in place at its pinned address.
+ pub fn peek_mut(&mut self)->Option<&mut T>{if self.target.borrowed{None}else{self.target.owner.as_mut()}}
  /// 📬️ Whether a written return still needs its Source receipts settled.
  pub fn return_is_pending(&self)->bool{self.target.metadata.written||(self.metadata.is_admitted()&&self.target.metadata.donor_address==0)}
  /// 📍️ Whether the pinned donor must remain in place for this slot.

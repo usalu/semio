@@ -2,6 +2,7 @@ import {CargoMembershipStaleV1,cargoMembershipDriftV1} from "./🧭️membership
 import{routeRegisteredCommandV1}from"../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import {isRepoErrorV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import{profilePhaseV1}from"../../🏗️build/⏱️profile/🟨️.mjs";
+import{closePreparationV1}from"../../🏗️build/🦀️cargo-closure/🛠️preparation/🟦️.ts";
 import{ConcurrentEditErrorV1,STALE_IMPLEMENTATION_CODES_V1,churnLanguagesV1,concurrentEditOfV1,concurrentEditV1,retryOnConcurrentEditV1}from"../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import selectionSchema from"./🧬️schema/🎯️selection.json"with{type:"json"};
 import cargoRequestSchema from"../../🏗️build/⌨️command/🦀️cargo/📥️request/🧬️schema/🔣️.json"with{type:"json"};
@@ -69,9 +70,9 @@ const operate=(step:CargoPhysicalOperationV1,verified?:Set<string>,observations?
  if(step.operation==="settle")return drain(step.attempt(1));
  if(step.operation==="recipe"){recipeCurrent(step);const result=runToolSyncV1(runtimeCommandNameV1(),[step.path,...step.args],{cwd:step.cwd,env:step.environment,stdio:["ignore","pipe","inherit"],timeout:30_000});if(result.stdout.byteLength)process.stderr.write(result.stdout);if(result.status!==0)throw Error(`Cargo owner preparation failed: ${step.path} (${result.status})`);return;}
  if(step.operation==="list"){const replayed=observations&&replayListing(step,cargoPriorListingV1(observations,step.path),verified);if(replayed)return replayed;directory(step.root,step.path,verified);return readdirSync(step.path,{withFileTypes:true});}
+ if(step.operation==="presence"){try{directory(step.root,step.path===resolve(step.root)?step.root:dirname(step.path),verified);const info=lstatSync(step.path);if(info.isSymbolicLink())throw Error(`Cargo workspace path contains a symlink: ${step.path}`);return true;}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return false;throw error;}}
  directory(step.root,step.path===resolve(step.root)?step.root:dirname(step.path),verified);
  if(step.operation==="state")return lstatSync(step.path);
- if(step.operation==="presence"){try{const info=lstatSync(step.path);if(info.isSymbolicLink())throw Error(`Cargo workspace path contains a symlink: ${step.path}`);return true;}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return false;throw error;}}
  const file=resolve(step.root,step.path),info=lstatSync(file);if(info.isSymbolicLink())throw Error(`Cargo workspace path contains a symlink: ${step.path}`);if(!info.isFile())throw Error(`Cargo manifest is not a regular file: ${step.path}`);return readFileSync(file,"utf8");
 };
 /** 🧠️ Parses one manifest text once while the same text is read again by the discovery, duplicate, member and publication passes of one run; the key is the exact text, so a changed manifest is always parsed anew. */
@@ -232,7 +233,7 @@ function* declaredPlan(root:string,manifest:string,names:readonly string[]):Carg
     if(found.size===wanted.size)break;
     const path=slash(relative(root,join(directory,"Cargo.toml")));
     if(!(yield {operation:"presence",path:join(directory,"Cargo.toml"),root}))continue;
-    const name=(yield* readDocument(path)).package?.name;
+    let name:unknown;try{name=(yield* readDocument(path)).package?.name;}catch{continue;}
     if(typeof name!=="string"||!wanted.has(name))continue;
     if(found.has(name)||!(yield* memberPlan(root,rules,path,readDocument))||(yield* selectPlan(root,path,readDocument,scopes)).directory!==owner.directory)return undefined;
     found.set(name,{directory:slash(dirname(path)),manifest:path,name,workspace:owner.directory});
@@ -724,8 +725,11 @@ export async function prepareCargoWorkspaceInvocation(storage:CargoPreparationSt
  const select=():CargoPreparationInvocationV1|undefined=>profilePhaseV1("cargo.prepare.select",()=>cargoWorkspacePreparationInvocationV1(storage,root,args,cwd,environment));
  let request:CargoPreparationInvocationV1|undefined;try{request=select();}catch(error){if(!(await healCargoMembershipV1(root,args,cwd,environment,control)).length)throw error;request=select();}
  if(!request||profilePhaseV1("cargo.prepare.witness",()=>cargoPreparationInvocationCurrentV1(storage,root,request!)))return;
- await profilePhaseV1("cargo.prepare.heal",()=>healCargoMembershipV1(root,args,cwd,environment,control));
- await profilePhaseV1("cargo.prepare.lock",()=>refreshCargoLockBeforeAdmissionV1(root,args,cwd,environment,control));
+ const closing=profilePhaseV1("cargo.prepare.close",()=>closePreparationV1({root,manifest:request!.args[3]!,packages:request!.args.slice(4).filter((_,index)=>index%2===1),environment:{...process.env,...environment},signal:control.signal}));
+ if(closing.kind!=="closed"){
+  await profilePhaseV1("cargo.prepare.heal",()=>healCargoMembershipV1(root,args,cwd,environment,control));
+  await profilePhaseV1("cargo.prepare.lock",()=>refreshCargoLockBeforeAdmissionV1(root,args,cwd,environment,control));
+ }
  const child="bun" in process.versions?{command:request.command,arguments:request.args,environment:request.environment,tool:"bun"}:routeRegisteredCommandV1("bun",request.args,request.cwd,request.environment);
  if(!("bun" in process.versions)&&child.tool!=="bun")throw Error("Registered Bun runtime required for Cargo owner preparation");
  const result=await profilePhaseV1("cargo.prepare.child",()=>captureOwnedCommandResultV1(child.command,child.arguments,request.cwd,{control,env:child.environment,output:{maximumBytes:16777216,maximumLines:65536}}));

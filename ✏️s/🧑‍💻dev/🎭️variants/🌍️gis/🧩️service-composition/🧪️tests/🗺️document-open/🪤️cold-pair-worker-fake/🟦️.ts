@@ -47,6 +47,7 @@ export function createColdPairWorkerClass({ vitest, dependencies, fakes, probe, 
   const owedSurfaces: Record<string, any>[] = [];
   let lazyPending = false;
   class ColdPairWorker {
+    private readonly viewSequences = new Map<string, bigint>();
     port!: MessagePort;
     binding!: { schema: string; nonce: string; generation: string };
     postMessage(init: Record<string, any>): void {
@@ -118,7 +119,12 @@ export function createColdPairWorkerClass({ vitest, dependencies, fakes, probe, 
         const panelRefresh = events[0]?.tag === "surface-visible" && (continuation || events[0].val.surface.surface !== windowKindId);
         if (panelRefresh) {
           if (!continuation) owedSurfaces.push(...panelVisible(state.browserActorViewState!), ...sectionVisible(state.browserActorViewState!, false));
-          expect(events).toEqual([owedSurfaces.shift()]);
+          const expected = owedSurfaces.shift()!;
+          const actual = events[0].val;
+          expect(typeof actual.viewSequence).toBe("bigint");
+          expect(actual.viewSequence > (this.viewSequences.get(actual.surface.surface) ?? 0n)).toBe(true);
+          this.viewSequences.set(actual.surface.surface, actual.viewSequence);
+          expect(events).toEqual([{ ...expected, val: { ...expected.val, viewSequence: actual.viewSequence } }]);
           probe.panelRefreshes++;
         }
         const visible = events[0]?.tag === "surface-visible" && !panelRefresh ? events[0].val : null;

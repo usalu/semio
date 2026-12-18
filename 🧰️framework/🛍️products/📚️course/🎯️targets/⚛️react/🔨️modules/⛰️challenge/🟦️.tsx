@@ -7,11 +7,11 @@
  * @see ../🪪️identity/🟦️.tsx — the fieldset pattern
  */
 
-import { useId, type ReactElement } from "react";
+import { type ReactElement } from "react";
 import { CHALLENGES, challengeRules, type Challenge } from "@semio-tech/course";
 import type { CourseLocale, CourseText } from "../🌐️i18n/🟦️.ts";
 import { formatPoints } from "../📏️quantity/🟦️.ts";
-import { ROW, RadioChoice } from "../🪟️chrome/🟦️.tsx";
+import { Icon, Radio, RadioGroup } from "@semio-tech/ui-react/chrome";
 
 import { CHALLENGE_HINTS, CHALLENGE_ICONS, CHALLENGE_LABELS } from "./🏷️labels/🟦️.ts";
 export { CHALLENGE_HINTS, CHALLENGE_ICONS, CHALLENGE_LABELS } from "./🏷️labels/🟦️.ts";
@@ -21,16 +21,16 @@ export function challengeScored(challenge: Challenge, points: number, text: Cour
   return text("course.challenge.scored", { challenge: text(CHALLENGE_LABELS[challenge]), points: formatPoints(points, locale), par: formatPoints(challengeRules(challenge).par, locale) });
 }
 
-/** 🧗️ The challenge chooser of a quiz's page: four radios, each with what it asks and its most points. It is the content of a flush card that the
- * card's title chip names (`labelledBy`): every choice is a cell, the choices are separated by the card's single lines, and the chosen one is a filled toggle cell with its icon. */
+/** 🧗️ The challenge chooser of a quiz's page: four radio cards, each with its icon, what it asks and its most points. The
+ * block's heading names the group (`labelledBy`); the chosen card is tinted and bordered, its radio is the real control. One card to a
+ * row on a phone, two from 30rem of room and four in a row from 56rem. */
 export function ChallengeChooser(props: { readonly challenge: Challenge; readonly labelledBy: string; readonly onChange: (challenge: Challenge) => void; readonly text: CourseText; readonly locale: CourseLocale }): ReactElement {
   const { challenge, onChange, text, locale } = props;
-  const scope = useId();
-  return (
-    <div role="radiogroup" aria-labelledby={props.labelledBy} data-options={CHALLENGES.length} {...ROW} className="course-kinds min-w-0">
+    return (
+    <RadioGroup aria-labelledby={props.labelledBy} value={challenge} onValueChange={(value) => onChange(value as Challenge)} className="course-challenges" wrap>
       {CHALLENGES.map((option) => (
-        <RadioChoice key={option} id={`${scope}-${option}`} icon={CHALLENGE_ICONS[option]} name={`${scope}-challenge`} value={option} checked={challenge === option} onChange={() => onChange(option)} label={text(CHALLENGE_LABELS[option])} hint={text(CHALLENGE_HINTS[option], { par: formatPoints(challengeRules(option).par, locale) })} />
+        <Radio key={option} value={option} icon={<Icon icon={CHALLENGE_ICONS[option]} size={20} />} label={text(CHALLENGE_LABELS[option])} description={text(CHALLENGE_HINTS[option], { par: formatPoints(challengeRules(option).par, locale) })} />
       ))}
-    </div>
+    </RadioGroup>
   );
 }

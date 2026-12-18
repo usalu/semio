@@ -75,7 +75,7 @@ async function snapshotRetireDirectoryV1(path:string):Promise<void>{
 /** 🧹️ Removes idle snapshot lanes by age, surplus or measured storage pressure under their individual leases. */
 export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPolicyV1=rules,options:SnapshotPruneOptionsV1={}):Promise<readonly string[]>{
  options.signal?.throwIfAborted();
- const gone:string[]=[],suffix=limits.storage.lockSuffix,files=[limits.storage.manifestFile,"lane.json","receipt.json","execution.json"];
+ const gone:string[]=[],suffix=limits.storage.lockSuffix,files=[limits.storage.manifestFile,"lane.json","receipt.json","execution.json","linked.json","imports.json",limits.storage.manifestFile+".pinning"];
  if(!lstatSync(base,{throwIfNoEntry:false})?.isDirectory())return gone;
  const names=readdirSync(base);
  for(const name of names)if(name.startsWith(snapshotRetiredPrefixV1)&&nowMs-(lstatSync(join(base,name),{throwIfNoEntry:false})?.mtimeMs??nowMs)>900_000)snapshotDeleteDetachedV1(join(base,name));

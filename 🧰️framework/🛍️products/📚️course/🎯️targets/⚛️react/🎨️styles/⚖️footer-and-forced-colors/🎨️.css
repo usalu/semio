@@ -1,8 +1,17 @@
-/* ⚖ The footer, reduced motion and the forced-colours (Windows high contrast) rules. */
+/* ⚖ The footer, the band clearance and the forced-colours (Windows high contrast) rules. */
 
-/* ⚖️ The footer: one quiet row under every screen. */
+/* ⚖️ The footer is a shared-border frame (level, hairline and cells are the compositor's): the course only keeps it at the touch height and clear of the home indicator. No fill, border, gap, radius or scroll of its own. */
 .course-footer {
-  height: calc-size(auto, round(up, size, var(--device-pixel)));
+  box-sizing: border-box;
+  min-block-size: var(--course-touch);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  padding-block-end: env(safe-area-inset-bottom);
+  color: var(--course-ink);
+  font-size: var(--course-meta-size);
+}
+
+.course-footer-end {
+  margin-inline-start: auto;
 }
 
 /* 🧊 The navbar and the footer lie one layer above the canvas: both are glass bands (`ui-glass` at panel level with the chip tint, clear enough for the content to show through), and the main area runs beneath them from the top edge of the client to its bottom edge.
@@ -44,14 +53,23 @@
   margin-block-start: var(--course-clear-top);
 }
 
-/* 🔲️ Forced colours (Windows high contrast): backgrounds, shadows and custom colours are replaced by system colours,
-   so every state that is shown through one of them gets a shape or a system colour pair of its own here. */
+/* 🔲️ Forced colours (Windows high contrast): backgrounds and custom colours are replaced by system colours and the compositor's borders keep their lines. The states the compositor paints as a border colour (selected, expanded, the current page, the active cell) get a solid `Highlight` outline as a shape, invalid a dashed `CanvasText` one; the pressed segment, the current task and the label under a dragged item keep their `Highlight` fill (pinned by `🌗️contrast-states`), and the marks of figures their system-colour fills. */
 @media (forced-colors: active) {
   .course-app [aria-pressed="true"],
   .course-app [aria-current="step"] {
     forced-color-adjust: none;
     background-color: Highlight;
     color: HighlightText;
+  }
+
+  .course-app :is([aria-selected="true"], [aria-current="page"], [aria-expanded="true"], [data-active], [data-state="on"], [data-state="active"]) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  .course-app [aria-invalid="true"] {
+    outline: 3px dashed CanvasText;
+    outline-offset: -3px;
   }
 
   .course-me {
@@ -97,5 +115,10 @@
   .course-app [aria-disabled="true"],
   .course-app :disabled {
     color: GrayText;
+  }
+
+  .course-app > header,
+  .course-footer {
+    border-color: CanvasText;
   }
 }

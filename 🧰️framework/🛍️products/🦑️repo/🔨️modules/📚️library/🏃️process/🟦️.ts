@@ -15,6 +15,7 @@ import { routeRegisteredCommandV1, runToolSyncV1, startToolV1 } from "../../../.
  * extension store and `⚙️vite.config.ts`) never drags the repository library's `🔍️discovery` taxonomy
  * walk into its module graph. */
 import { spawnSync } from "node:child_process";
+import { finished } from "node:stream/promises";
 import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
 import {homedir} from "node:os";
@@ -23,6 +24,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cargoInvocationManifestV1, prepareCargoWorkspaceInvocation } from "../🗂️workspaces/🦀️cargo/🟦️.ts";
+import {closePlanningV1} from "../🏗️build/🦀️cargo-closure/🕸️planning/🟦️.ts";
 import {repositoryCargoPreparationStorageV1} from "../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
 import { getWorkspaceRoot } from "../🗂️workspaces/🟦️.ts";
 import { cargoDirectories } from "../⚡️caching/🦀️cargo/🗂️directories/🟦️.ts";
@@ -118,21 +120,24 @@ async function cargoStreamingStatusOwnedV1(args: readonly string[], cwd: string,
   if(!retained)await prepareCargoWorkspaceInvocation(repositoryCargoPreparationStorageV1(workspace),workspace,args,cwd,env,control);
   const compiles=["build","rustc","check","run","clippy","test","bench","doc"].includes(args[0]??""),directories=cargoDirectories(workspace,env),observes=observesCargoInvocation(args,env);
   if(policy.buildDirectory!==directories.build)throw Error("Cargo relay compiler store differs from its original policy");if(compiles)args=cargoArtifactArgumentsV1(args,policy);
+  const closing=compiles&&!retained?closePlanningV1({root:workspace,cwd,args,environment:env,signal:control.signal}):undefined,closed=closing?.kind==="closed"?closing:undefined;
+  if(closing&&(closed||!closing.silent))process.stderr.write("[cargo] "+closing.notice+"\n");
   const lease=compiles?await acquireCargoBuildLeaseV1({directory:policy.leaseDirectory,buildDirectory:directories.build,targetDirectory:directories.target,args,signal:control.signal,control}):undefined;
   try{return await withCompilerWorkspaceSharedWriteV1(operation.storage,operation.policy.leaseDirectory,control,async()=>{
   const buildDirectory=observes?directories.build:undefined,provenanceRoot=env.SEMIO_TEST_ARTIFACT_DIR??(buildDirectory?join(buildDirectory,"semio-cargo-provenance"):undefined),builtAtMs=Date.now(),units:any[]=[],buildScripts:any[]=[];
   if(compiles){
    const source=retained?.source??workspace,lockCustody=retained?{leaseDirectory:policy.leaseDirectory,receiptWorkspace:workspace,immutable:true}:undefined;
-   const graph=await captureCargoCompilationGraphV1({workspaceRoot:source,cwd,program:"cargo",prefix:[],args,environment:env,maximumOutputBytes:cargoPlanningOutputBytesV1,...lockCustody?{lockCustody}:{}},control,actualCargoCompilerPlanningPortV1());
+   const planning=actualCargoCompilerPlanningPortV1(),graph=await captureCargoCompilationGraphV1({workspaceRoot:source,cwd,program:"cargo",prefix:[],args,environment:env,maximumOutputBytes:cargoPlanningOutputBytesV1,...lockCustody?{lockCustody}:{},...closed?{closing:closed}:{}},control,planning);
    await admitCargoSourceBoundariesV1(graph,source,operation.sourceBoundary,control,actualCargoSourceAdmissionPortV1(env,cwd,operation.storage));await operation.storage.recheck();
   }
   if(provenanceRoot)requireNativeStoragePathV1(operation.storage.backing.root,provenanceRoot);
   {
   checkResourceLeaseControl(control);
-  const child = startToolV1("cargo", [...args], { cwd, env: compiles||buildDirectory?{...env,CARGO_UNSTABLE_MTIME_ON_USE:"true",CARGO_TARGET_DIR:directories.target,CARGO_BUILD_BUILD_DIR:directories.build,SEMIO_COMPILER_RESOURCE_ROOT:join(directories.build,"semio-compiler-resources")}:env, stdio: ["inherit", "pipe", "pipe"], detached: process.platform !== "win32" });
-  const observation = provenanceRoot ? (async () => { for await (const line of createInterface({ input: child.stdout!, crlfDelay: Infinity })) { let message; try { message = JSON.parse(line); } catch { continue; } if (message.reason === "compiler-artifact") units.push({ message,evidence:{version:1,kind:"discovery",paths:[],producer:null} }); else if (message.reason === "build-script-executed") buildScripts.push(message); } })() : Promise.resolve();
-  child.stdout!.pipe(process.stdout, { end: false });
-  child.stderr!.pipe(process.stderr, { end: false });
+  const child = startToolV1("cargo", [...closed?.invocation.args??args], { cwd, env: compiles||buildDirectory?{...env,CARGO_UNSTABLE_MTIME_ON_USE:"true",CARGO_TARGET_DIR:directories.target,CARGO_BUILD_BUILD_DIR:directories.build,SEMIO_COMPILER_RESOURCE_ROOT:join(directories.build,"semio-compiler-resources")}:env, stdio: ["inherit", "pipe", "pipe"], detached: process.platform !== "win32" });
+  const stdout=closed?closed.stream(child.stdout!):child.stdout!,stderr=closed?closed.stream(child.stderr!):child.stderr!;
+  const observation = provenanceRoot ? (async () => { for await (const line of createInterface({ input: stdout, crlfDelay: Infinity })) { let message; try { message = JSON.parse(line); } catch { continue; } if (message.reason === "compiler-artifact") units.push({ message,evidence:{version:1,kind:"discovery",paths:[],producer:null} }); else if (message.reason === "build-script-executed") buildScripts.push(message); } })() : Promise.resolve();
+  stdout.pipe(process.stdout, { end: false });
+  stderr.pipe(process.stderr, { end: false });
   let stopped: string | undefined, status = 1;
   const stop = (reason: string): void => {
     stopped ??= reason;
@@ -152,6 +157,7 @@ async function cargoStreamingStatusOwnedV1(args: readonly string[], cwd: string,
       child.once("close", (exitCode, exitSignal) => accept([exitCode, exitSignal]));
     });
     status = code ?? 1;
+    if(closed)await Promise.all([finished(stdout),finished(stderr)]);
     if (stopped || signal) throw new Error(`cargo ${args.join(" ")} ${stopped ?? `killed by signal ${signal}`}`);
     return status;
   } finally {

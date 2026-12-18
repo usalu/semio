@@ -401,6 +401,14 @@ run_privileged() {
   fi
 }
 
+system_packages_installable() {
+  [ "${SEMIO_SYSTEM_PACKAGES:-auto}" = off ] && return 1
+  if [ "$(id -u)" -ne 0 ] && ! { command -v sudo >/dev/null 2>&1 && sudo -n true >/dev/null 2>&1; }; then
+    return 1
+  fi
+  ! grep -qE '^[^ ]+ /usr [^ ]+ ro[ ,]' /proc/mounts 2>/dev/null
+}
+
 linux_package_manager() {
   local manager
   for manager in apt-get dnf pacman zypper; do
@@ -771,7 +779,9 @@ ensure_native_toolchain() {
     ;;
   Linux)
     local manager packages=() package
-    if manager="$(linux_package_manager)"; then
+    if ! system_packages_installable; then
+      log "System packages are not installed here (no root privileges or a read-only system volume, as on SteamOS); the user-space toolchain is used."
+    elif manager="$(linux_package_manager)"; then
       while IFS= read -r package; do packages+=("$package"); done < <(linux_toolchain_packages "$manager")
       log "Installing the native toolchain with $manager: ${packages[*]}"
       install_linux_packages "$manager" "${packages[@]}" || log "The native toolchain install through $manager failed (package index, lock or privileges); setup continues and reports what is missing."

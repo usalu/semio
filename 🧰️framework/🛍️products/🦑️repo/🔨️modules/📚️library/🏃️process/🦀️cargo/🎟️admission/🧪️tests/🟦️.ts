@@ -3,6 +3,8 @@ import {readFile} from "node:fs/promises";
 import ts from "typescript";
 import {transform} from "esbuild";
 import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import {relative,resolve,join} from "node:path";
 import * as routing from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl} from "@semio-tech/process/leases";
 import {withBuildTestInvocationV1} from "@semio-tech/process/testing/invocation";
@@ -23,4 +25,10 @@ test("generated budget child callbacks pass their actual received Original to th
 test("Cargo test preparation owns the schema-declared compile-phase budget and never the test-level deadline",()=>{
  const owner=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="runRepositoryCargoTests");if(!owner)throw Error("Actual Cargo test owner required");
  const body=owner.getText(tree);expect(body).toContain("buildPreparationBudgetMs(");expect(body).not.toContain("testLevelBudgetMs(");
+});
+
+test("profile owner preserves workspace metadata policy against SQLite",()=>{
+ const entry=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="cargoProfileOwnerV1");if(!entry)throw Error("Actual Cargo profile owner required");
+ const code=ts.transpileModule(entry.getText(tree).replace("export function","function"),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");
+ try{for(const row of corpus.profileOwners){const bindings={relative,resolve,join,cargoWorkspaceForManifest:()=>({manifest:row.owner}),readFileSync:()=>row.repository?"repository":"isolated",runtimeParseTomlV1:(value:string)=>value==="repository"?{workspace:{metadata:{semio:{repository:true}}}}:{workspace:{}}},owner=new Function(...Object.keys(bindings),code+";return cargoProfileOwnerV1;")(...Object.values(bindings));const kind=(db.query("select case when ? then 'repository' else 'isolated' end kind").get(Number(row.repository)) as {kind:string}).kind;expect(owner("/fixture",row.manifest)).toEqual({owner:row.owner,kind});}}finally{db.close();}
 });

@@ -27,17 +27,22 @@ pub struct PluginRegistryEntry {
     pub owner_root: PathBuf,
     /// 📦️ The component crate path relative to the repo root, resolved with the exact build mode.
     pub crate_path: PathBuf,
+    pub activation_events: Vec<String>,
 }
 
 /// 🧭️ Locates the repo root — identical algorithm to `🏃️run/🏗️bootstrap/🦀️.rs::find_repo_root` (walk up from
 /// this crate's own `CARGO_MANIFEST_DIR` for paired build and package workspace markers, `SEMIO_REPO_ROOT` override first) so a direct
 /// `cargo run -p semio-os-mcp` from an arbitrary cwd still resolves correctly.
 pub fn find_repo_root() -> Result<PathBuf, GatewayError> {
-    if let Ok(value) = std::env::var("SEMIO_REPO_ROOT") {
-        let candidate = PathBuf::from(value);
-        if is_repository_root(&candidate).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error))? {
+    find_repo_root_with_override(std::env::var_os("SEMIO_REPO_ROOT").map(PathBuf::from))
+}
+
+fn find_repo_root_with_override(explicit: Option<PathBuf>) -> Result<PathBuf, GatewayError> {
+    if let Some(candidate) = explicit {
+        if candidate.is_absolute() && is_repository_root(&candidate).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error))? {
             return Ok(candidate);
         }
+        return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "SEMIO_REPO_ROOT must name an absolute declared package workspace with build authority"));
     }
     let mut candidate = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     loop {
@@ -60,7 +65,7 @@ pub(crate) fn plugin_registry_entries(repo_root:&Path,catalog:&component_artifac
     let mut entries=Vec::with_capacity(catalog.plugins.len());
     for row in &catalog.plugins{
         let owner_root=repo_root.join(&row.crate_path).parent().and_then(Path::parent).ok_or_else(||GatewayError::new(GatewayErrorCode::Internal,format!("plugin registry row `{}` has an implausibly shallow cratePath `{}`",row.plugin_id,row.crate_path)))?.to_path_buf();
-        entries.push(PluginRegistryEntry{plugin_id:row.plugin_id.clone(),owner_root,crate_path:PathBuf::from(&row.crate_path)});
+        entries.push(PluginRegistryEntry{plugin_id:row.plugin_id.clone(),owner_root,crate_path:PathBuf::from(&row.crate_path),activation_events:row.activation_events.clone()});
     }
     Ok(entries)
 }
@@ -277,6 +282,14 @@ pub fn load_package_descriptor(owner_root: &Path) -> Result<semio_framework::Pac
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn invalid_explicit_repository_root_refuses_manifest_ancestor_fallback() {
+        let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+        assert!(find_repo_root_with_override(Some(manifest)).is_err());
+        assert!(find_repo_root_with_override(Some(PathBuf::new())).is_err());
+    }
+
     use super::{missing_plugin_model_error, read_component_model_manifest, PluginRegistryEntry};
 
     #[test]
@@ -300,7 +313,7 @@ mod tests {
     fn missing_model_refusal_names_the_plugin_as_the_launcher_schema_declares() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../../📡️stdio/📦️component-models/🧪️tests/🔣️.json")).unwrap();
         for row in fixture["missing"].as_array().unwrap() {
-            let entry = PluginRegistryEntry { plugin_id: row["pluginId"].as_str().unwrap().into(), owner_root: "/owner".into(), crate_path: row["cratePath"].as_str().unwrap().into() };
+            let entry = PluginRegistryEntry { plugin_id: row["pluginId"].as_str().unwrap().into(), owner_root: "/owner".into(), crate_path: row["cratePath"].as_str().unwrap().into(), activation_events: Vec::new() };
             assert_eq!(missing_plugin_model_error(&entry).to_tool_error_payload(), row["payload"], "{}", row["name"]);
         }
     }

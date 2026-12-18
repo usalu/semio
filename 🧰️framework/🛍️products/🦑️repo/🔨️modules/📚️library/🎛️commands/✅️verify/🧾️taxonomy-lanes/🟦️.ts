@@ -272,18 +272,18 @@ export abstract class VerifyTaxonomyLanes extends Script {
    * [[runCargoLint]] documents for the identical choice.
    */
   protected async runRustWarnings(args: string[]): Promise<void> {
-    rustWarningScopeChecks(this.root);
-    if (args.includes("--scope-only")) return;
-    const targetIndex = args.indexOf("--target");
-    const target = targetIndex >= 0 ? args[targetIndex + 1] : undefined;
-    if (targetIndex >= 0 && !target) throw refuseVerifyV1("invalid","lanes.rust-warnings-target-needs-a");
     const explicit: string[] = [];
     for (const [index, argument] of args.entries()) {
       const name = args[index + 1];
       if (argument === "-p" && name) explicit.push(name);
     }
-    const scope = rustWarningTargetScope(this.root, target);
-    const packages = explicit.length > 0 ? explicit : scope.packages;
+    if (explicit.length === 0 || args.includes("--scope-only")) rustWarningScopeChecks(this.root);
+    if (args.includes("--scope-only")) return;
+    const targetIndex = args.indexOf("--target");
+    const target = targetIndex >= 0 ? args[targetIndex + 1] : undefined;
+    if (targetIndex >= 0 && !target) throw refuseVerifyV1("invalid","lanes.rust-warnings-target-needs-a");
+    const scope = rustWarningTargetScope(this.root, target, explicit);
+    const packages = scope.packages;
     if (packages.length === 0) throw refuseVerifyV1("failed","lanes.rust-warnings-no-crates-resolved",{target:String(target ?? "native")});
     sayVerifyV1("lanes.rust-warnings-crate",{target:String(target ?? "native"),packages:packages.length});
     for (const pkg of packages) {

@@ -45,7 +45,11 @@
     "📉️pareto/🔣️.json",
     "🟧️heatmap/🔣️.json",
     "🏞️minimized-surface/🔣️.json",
-    "📊️bar-chart/🔣️.json"
+    "📊️bar-chart/🔣️.json",
+    "🤖️robot/🔣️.json",
+    "💬️prompt/🔣️.json",
+    "🧠️neural-network/🔣️.json",
+    "🔤️token/🔣️.json"
   ],
   "bonds": [
     {
@@ -614,6 +618,69 @@
         "cloudy"
       ],
       "affinity": -0.7
+    },
+    {
+      "between": [
+        "robot",
+        "prompt"
+      ],
+      "affinity": 0.8
+    },
+    {
+      "between": [
+        "prompt",
+        "token"
+      ],
+      "affinity": 0.8
+    },
+    {
+      "between": [
+        "neural-network",
+        "token"
+      ],
+      "affinity": 0.6
+    },
+    {
+      "between": [
+        "robot",
+        "neural-network"
+      ],
+      "affinity": 0.7
+    },
+    {
+      "between": [
+        "robot",
+        "servy"
+      ],
+      "affinity": 0.4
+    },
+    {
+      "between": [
+        "prompt",
+        "neural-network"
+      ],
+      "affinity": 0.5
+    },
+    {
+      "between": [
+        "neural-network",
+        "heatmap"
+      ],
+      "affinity": 0.3
+    },
+    {
+      "between": [
+        "token",
+        "cell"
+      ],
+      "affinity": 0.3
+    },
+    {
+      "between": [
+        "token",
+        "formula"
+      ],
+      "affinity": -0.3
     }
   ],
   "casts": [
@@ -660,7 +727,11 @@
         "pareto",
         "heatmap",
         "minimized-surface",
-        "bar-chart"
+        "bar-chart",
+        "robot",
+        "prompt",
+        "neural-network",
+        "token"
       ]
     },
     {
@@ -805,6 +876,17 @@
       ],
       "rotation": [
         "bar-chart"
+      ]
+    },
+    {
+      "scene": "topic-ai",
+      "core": [
+        "robot",
+        "prompt",
+        "neural-network"
+      ],
+      "rotation": [
+        "token"
       ]
     },
     {
@@ -1287,6 +1369,54 @@
       },
       "near": {
         "species": "heatmap"
+      },
+      "within": 90,
+      "every": 18,
+      "then": [
+        {
+          "on": "near",
+          "trick": "demonstrate",
+          "mood": "curious"
+        },
+        {
+          "on": "when",
+          "mood": "proud",
+          "rapport": 0.05
+        }
+      ]
+    },
+    {
+      "id": "r70",
+      "when": {
+        "species": "robot",
+        "state": "exploring"
+      },
+      "near": {
+        "species": "prompt"
+      },
+      "within": 90,
+      "every": 18,
+      "then": [
+        {
+          "on": "near",
+          "trick": "demonstrate",
+          "mood": "curious"
+        },
+        {
+          "on": "when",
+          "mood": "proud",
+          "rapport": 0.05
+        }
+      ]
+    },
+    {
+      "id": "r70-token",
+      "when": {
+        "species": "neural-network",
+        "state": "exploring"
+      },
+      "near": {
+        "species": "token"
       },
       "within": 90,
       "every": 18,

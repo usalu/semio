@@ -28,6 +28,10 @@ use document_and_child_commands::{arm_local_interaction_query, arm_context_menu,
 mod document_archive_commands;
 use document_archive_commands::{arm_load_document_archive, arm_merge_document_archive, arm_poll_document_archive_load, arm_cancel_document_archive_load, arm_acknowledge_document_archive_load, arm_read_document_identity, arm_read_document_archive};
 
+#[path = "📸️projection-commands/🦀️.rs"]
+mod projection_commands;
+use projection_commands::{arm_begin_projection_capture, arm_poll_projection_capture, arm_read_projection_capture_page, arm_close_projection_capture};
+
 #[path = "⚙️config-commands/🦀️.rs"]
 mod config_commands;
 use config_commands::{arm_load_config, arm_read_config, arm_load_window_config, arm_read_window_configs};
@@ -154,8 +158,9 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         }
     }
     if let Some((envelope_seq,PluginCommandIngress::Decoded(owner)))=command.as_mut(){let envelope_seq=*envelope_seq;
-        let manifest_result=if owner.command_seq.is_some(){
-            match owner.advance_manifest_step(runtime,instance_id,identity,cx).await{
+        let manifest_result=if let Some(manifest_seq)=owner.command_seq{
+            let mounted_origin=state.mounted_origin.and_then(|origin|origin.action_origin(instance_id,envelope_seq,manifest_seq));
+            match owner.advance_manifest_step(runtime,instance_id,state.commit_witness,state.window_selection,state.picker_custody,mounted_origin,identity,cx).await{
                 Ok(Some(result))=>Some(result),
                 result=>{if let Err(failure)=result{let identity=owner.receiving.as_ref().map_or((cx.operation(),cx.generation()),|owner|owner.identity());retain_decoded_exchange_failure(command,Some(failure),identity,None);}cx.note_silent_gate("exchange#manifest-step-pending",None);return Ok(PluginExchangeOutput::default())}
             }
@@ -352,6 +357,10 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             protocol::AppCommand::PollDocumentArchiveLoad { .. } => arm_poll_document_archive_load(runtime, instance_id, identity, cx, &mut frames, &mut flags, command).await?,
             protocol::AppCommand::CancelDocumentArchiveLoad { .. } => arm_cancel_document_archive_load(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::AcknowledgeDocumentArchiveLoad { .. } => arm_acknowledge_document_archive_load(runtime, instance_id, &mut frames, command).await?,
+            protocol::AppCommand::BeginProjectionCapture { .. } => if let Some(output) = arm_begin_projection_capture(runtime, instance_id, &mut frames, command, cx).await? { cx.note_silent_gate("exchange#projection-begin-pending", None); return Ok(output); },
+            protocol::AppCommand::PollProjectionCapture { .. } => if let Some(output) = arm_poll_projection_capture(runtime, instance_id, identity, cx, &mut frames, command).await? { cx.note_silent_gate("exchange#projection-poll-pending", None); return Ok(output); },
+            protocol::AppCommand::ReadProjectionCapturePage { .. } => if let Some(output) = arm_read_projection_capture_page(runtime, instance_id, &mut state.projection_page, cx, &mut frames, command).await? { cx.note_silent_gate("exchange#projection-page-pending", None); return Ok(output); },
+            protocol::AppCommand::CancelProjectionCapture { .. } | protocol::AppCommand::AcknowledgeProjectionCapture { .. } => if let Some(output) = arm_close_projection_capture(runtime, instance_id, identity, cx, &mut frames, command).await? { cx.note_silent_gate("exchange#projection-close-pending", None); return Ok(output); },
             protocol::AppCommand::ReadDocumentIdentity { .. } => arm_read_document_identity(runtime, instance_id, identity, &mut frames, command).await?,
             protocol::AppCommand::ReadDocumentArchive { .. } => arm_read_document_archive(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::ReadHistory { .. } => arm_read_history(runtime, instance_id, &mut frames, command).await?,

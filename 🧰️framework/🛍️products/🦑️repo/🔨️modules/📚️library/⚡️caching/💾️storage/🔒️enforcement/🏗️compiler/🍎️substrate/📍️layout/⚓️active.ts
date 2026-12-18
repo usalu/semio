@@ -35,6 +35,13 @@ export function repositoryFundedDarwinCompilerPlacementV1(workspace:string):Plac
   child:Object.freeze({directory,leaseDirectory,filesystemBytes,maximumPhysicalBytes}),childKey,fence:dirname(held.directory),root:join(directory,"m"),maximumWorkspaceBytes:strict.maximumWorkspaceBytes,maximumArtifactBytes:strict.maximumArtifactBytes});
 }
 
+/** 🧲️ The funded lane to adopt: none when the parent cannot fund the quoted lane or the lane was never born.
+ * @see ./🪙️funded.ts */
+export function repositoryAdoptableDarwinCompilerPlacementV1(workspace:string):PlacementV1|undefined{
+ let placement:PlacementV1;try{placement=repositoryFundedDarwinCompilerPlacementV1(workspace);}catch{return undefined;}
+ return repositoryFundedDarwinCompilerPresentV1(placement)?placement:undefined;
+}
+
 /** 🔎️ Discovers the exact candidate without making its pathname an authorization: the lane is present only when its directory exists and the lease databases that adopting it reads existing-only were published, because an adoption that finds none is refused inside the admitted command and cannot be continued from. */
 export function repositoryFundedDarwinCompilerPresentV1(placement:PlacementV1):boolean{
  return lstatSync(placement.child.directory,{throwIfNoEntry:false})!==undefined&&[placement.parent,placement.child].every(envelope=>nativePlatformExistingImageCustodyPublishedV1(envelope.leaseDirectory,envelope.directory));

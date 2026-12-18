@@ -1,0 +1,5 @@
+# Seeded ASIF Worker Proof
+
+Darwin 27.2.0 on the 16 GiB worker mounted the blank formatted APFSX image with root UID 0 when ownership was enforced. An unowned mount showed UID 501 and accepted chown, but the next owners-enabled mount still showed UID 0 and refused writes. Managed ownership probe 20261217T055310188Z-47658-fcnojz repeated the refusal on the exact disposable backing.
+
+Managed probe 20261217T055347863Z-48464-fdt22b created a 64 MiB seeded case-sensitive UDRW image, converted it to ASIF with diskutil, and grew the detached backing to 103,079,215,104 bytes. The normal owners-enabled mount reported UID 501, equal to the caller. It preserved the seed, admitted writes to both case variants and proved their inodes were distinct. Peak physical allocation across seed and ASIF was 77,742,080 bytes. The owned device detached successfully. The selected birth budget remains 134,217,728 physical bytes above the existing 2,147,483,648-byte host reserve. [diskutil image command reference](https://keith.github.io/xcode-man-pages/diskutil.8.html)

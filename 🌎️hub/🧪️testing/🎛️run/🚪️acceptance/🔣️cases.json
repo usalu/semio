@@ -1,5 +1,31 @@
 {
   "projects": [{"value":"os-hub-ts","valid":true},{"value":"@semio-tech/repo-lib","valid":true},{"value":"-bad","valid":false},{"value":"os:hub","valid":false},{"value":"@scope/","valid":false}],
-  "contexts": [{"mode":"release","snapshot":"off","marker":false,"roots":["/live","/live","/live","/live"],"valid":true},{"mode":"prototype","snapshot":"off","marker":false,"roots":["/live","/live","/live","/live"],"valid":false},{"mode":"release","snapshot":"on","marker":false,"roots":["/live","/live","/live","/live"],"valid":false},{"mode":"release","snapshot":"off","marker":true,"roots":["/live","/live","/live","/live"],"valid":false},{"mode":"release","snapshot":"off","marker":false,"roots":["/live","/other","/live","/live"],"valid":false},{"mode":"release","snapshot":"off","marker":false,"roots":["/live","/live","/other","/live"],"valid":false},{"mode":"release","snapshot":"off","marker":false,"roots":["/live","/live","/live","/other"],"valid":false}],
-  "selections": [{"args":["repo","run","os-hub-ts:test-authenticated-cad"],"valid":true},{"args":["repo","run","os-hub-ts:test-authenticated-cad","--configuration=release"],"valid":true},{"args":["repo","run","os-hub-ts:test-authenticated-cad","--configuration=prototype"],"valid":false},{"args":["repo","run","os-hub-ts:test-authenticated-cad","--","--testNamePattern=other"],"valid":false},{"args":["repo","run","os-hub-ts:two-client-e2e"],"valid":false}]
+  "contexts": [
+    {"mode":"release","snapshot":null,"marker":true,"roots":["/pin","/pin","/pin","/pin"],"valid":true},
+    {"mode":"release","snapshot":"on","marker":true,"roots":["/pin","/pin","/pin","/pin"],"valid":true},
+    {"mode":"prototype","snapshot":"on","marker":true,"roots":["/pin","/pin","/pin","/pin"],"valid":false},
+    {"mode":"release","snapshot":"on","marker":false,"roots":["/live","/live","/live","/live"],"valid":false},
+    {"mode":"release","snapshot":"off","marker":true,"roots":["/pin","/pin","/pin","/pin"],"valid":false},
+    {"mode":"release","snapshot":"0","marker":true,"roots":["/pin","/pin","/pin","/pin"],"valid":false},
+    {"mode":"release","snapshot":"false","marker":true,"roots":["/pin","/pin","/pin","/pin"],"valid":false},
+    {"mode":"release","snapshot":"on","marker":true,"roots":["/pin","/other","/pin","/pin"],"valid":false},
+    {"mode":"release","snapshot":"on","marker":true,"roots":["/pin","/pin","/other","/pin"],"valid":false},
+    {"mode":"release","snapshot":"on","marker":true,"roots":["/pin","/pin","/pin","/other"],"valid":false}
+  ],
+  "selections": [
+    {"args":["repo","run","os-hub-ts:test-authenticated-cad"],"valid":true},
+    {"args":["repo","run","os-hub-ts:test-authenticated-cad","--configuration=release"],"valid":true},
+    {"args":["nx","run","os-hub-ts:test-authenticated-cad","--configuration=release"],"valid":true},
+    {"args":["nx","run","os-hub-ts:test-authenticated-cad","--configuration=release","--parallel=2"],"valid":true},
+    {"args":["nx","run","os-hub-ts:test-authenticated-cad","--parallel=2"],"valid":true},
+    {"args":["nx","run","os-hub-ts:test-authenticated-cad","--parallel=0"],"valid":false},
+    {"args":["nx","run","os-hub-ts:test-authenticated-cad","--parallel=-1"],"valid":false},
+    {"args":["nx","run","os-hub-ts:test-authenticated-cad","--parallel=2","--parallel=3"],"valid":false},
+    {"args":["nx","run","os-hub-ts:test-authenticated-cad","--configuration=release","--configuration=release"],"valid":false},
+    {"args":["nx","run","os-hub-ts:test-authenticated-cad","--","--parallel=2"],"valid":false},
+    {"args":["repo","run","os-hub-ts:test-authenticated-cad","--parallel=2"],"valid":false},
+    {"args":["repo","run","os-hub-ts:test-authenticated-cad","--configuration=prototype"],"valid":false},
+    {"args":["repo","run","os-hub-ts:test-authenticated-cad","--","--testNamePattern=other"],"valid":false},
+    {"args":["repo","run","os-hub-ts:two-client-e2e"],"valid":false}
+  ]
 }

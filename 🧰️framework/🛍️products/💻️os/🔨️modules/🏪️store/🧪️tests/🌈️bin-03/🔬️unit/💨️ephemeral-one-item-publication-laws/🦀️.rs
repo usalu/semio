@@ -284,3 +284,39 @@ let mut store = PresenceStore::<DemoSnapshot, DemoMutation>::new(DemoSnapshot { 
     assert!(close.terminal_is_empty());
 }
 
+
+#[test]
+fn transient_committed_read_is_exact_funded_and_cancellation_safe() {
+    let mut receiving_fixture=FixtureStoreReceiving::new(physical_test_close_grant());
+    let grant=ephemeral_test_close_grant();
+    let factory=DemoEphemeralPreparationFactory::admissible();
+    let mut store=TransientStore::<DemoSnapshot,DemoMutation>::new(DemoSnapshot{n:Some(0)});
+    let mut cancelled=store.begin_publish_one_leased(semio_framework_job::OperationId(100),0,DemoMutation::SetN(SetN{n:2}),&factory,Arc::new(DemoInitialSnapshotRetirementFactory)).unwrap();
+    let mut cancelled_read=None;
+    assert!(store.cancel_publish_one(&mut cancelled));
+    let _=receiving_fixture.receive_with_work(|receiving|store.advance_publish_one_with_read(&mut cancelled,grant,receiving,&mut cancelled_read)).unwrap();
+    assert!(cancelled_read.is_none());
+    close_ephemeral_publication(&mut cancelled);
+    let mut publication=store.begin_publish_one_leased(semio_framework_job::OperationId(101),0,DemoMutation::SetN(SetN{n:11}),&factory,Arc::new(DemoInitialSnapshotRetirementFactory)).unwrap();
+    let mut pinned=None;
+    while publication.phase()!=semio_os_store_one_item::ArtifactStoreOneItemPublicationPhase::Publishing {
+        receiving_fixture.receive_with_work(|receiving|store.advance_publish_one_with_read(&mut publication,grant,receiving,&mut pinned)).unwrap();
+        assert!(pinned.is_none());
+    }
+    let mut short=grant;
+    short.maximum_copy_bytes=publication.commit_demand().copy_bytes;
+    assert!(matches!(receiving_fixture.receive_with_work(|receiving|store.advance_publish_one_with_read(&mut publication,short,receiving,&mut pinned)).unwrap(),ArtifactStoreOneItemAdvance::Blocked));
+    assert!(pinned.is_none());
+    let receipt=match receiving_fixture.receive_with_work(|receiving|store.advance_publish_one_with_read(&mut publication,grant,receiving,&mut pinned)).unwrap(){ArtifactStoreOneItemAdvance::Published(receipt,_)=>receipt,other=>panic!("expected publication: {other:?}")};
+    assert_eq!(receipt,LaneItemReceipt{generation_before:0,generation_after:1});
+    assert!(std::ptr::eq(pinned.as_ref().unwrap().get::<DemoSnapshot>().unwrap(),store.current_root().as_ref()));
+    assert!(publication.acknowledge());
+    close_ephemeral_publication(&mut publication);
+    let mut later=store.begin_publish_one_leased(semio_framework_job::OperationId(102),1,DemoMutation::SetN(SetN{n:17}),&factory,Arc::new(DemoInitialSnapshotRetirementFactory)).unwrap();
+    loop {if matches!(receiving_fixture.receive_with_work(|receiving|store.advance_publish_one(&mut later,grant,receiving)).unwrap(),ArtifactStoreOneItemAdvance::Published(_, _)){break}}
+    assert_eq!(pinned.as_ref().unwrap().get::<DemoSnapshot>().unwrap().n,Some(11));
+    assert_eq!(store.current_root().n,Some(17));
+    assert!(later.acknowledge());
+    close_ephemeral_publication(&mut later);
+    drop(pinned);
+}

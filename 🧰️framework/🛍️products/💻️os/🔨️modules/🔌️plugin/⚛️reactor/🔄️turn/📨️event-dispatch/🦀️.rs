@@ -11,7 +11,7 @@ pub(super) fn select_turn_event<PA: PluginApp>(runtime: &PluginRuntime<PA>, even
         original_receiving::retain_completed(runtime,events,cx)?;
     }
     if matches!(events.as_ref(),Some(Event::StagedFormRequested { .. })) {original_receiving::forms::retain(runtime,events,cx)?;}
-    let selected_event = if matches!(events.as_ref(),Some(Event::Completed { .. }|Event::DocumentOriginalCompleted { .. }|Event::StagedFormRequested { .. }|Event::OriginalMediaControl(_)|Event::NaturalSourcePrepare(_)|Event::NaturalSourceControl(_)|Event::FolderArchiveLoad(_))) {
+    let selected_event = if matches!(events.as_ref(),Some(Event::Completed { .. }|Event::DocumentOriginalCompleted { .. }|Event::StagedFormRequested { .. }|Event::OriginalMediaControl(_)|Event::NaturalSourcePrepare(_)|Event::NaturalSourceControl(_)|Event::MountedDownloadControl(_)|Event::WindowSelectionControl(_)|Event::FolderArchiveLoad(_))) {
         None
     } else if events.is_some() {
         let grant=cx.retained_grant();
@@ -61,7 +61,7 @@ pub(super) async fn dispatch_turn_event<PA: PluginApp>(runtime: &PluginRuntime<P
                 }
             }
             Event::InstanceClose(_) | Event::InstanceLifecycleAck(_) => {}
-            Event::OriginalMediaControl(_) | Event::NaturalSourcePrepare(_) | Event::NaturalSourceControl(_) | Event::FolderArchiveLoad(_) => unreachable!("raw event uses the original command prologue"),
+            Event::OriginalMediaControl(_) | Event::NaturalSourcePrepare(_) | Event::NaturalSourceControl(_) | Event::MountedDownloadControl(_)|Event::WindowSelectionControl(_)|Event::FolderArchiveLoad(_) => unreachable!("raw event uses the original command prologue"),
             Event::CommandIngressPage { .. } => {
                 return Err(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new("plugin.command-page-event-bypass"), "command page must use poll_kernel's dedicated owner argument").into());
             }
@@ -69,7 +69,7 @@ pub(super) async fn dispatch_turn_event<PA: PluginApp>(runtime: &PluginRuntime<P
                 return Err(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new("plugin.cold-pair-page-event-bypass"), "cold document pair page must use poll_kernel's dedicated owner argument").into());
             }
             Event::StagedFormRequested { .. } => unreachable!("staged request donation uses the original borrowed receiver"),
-            Event::UiIntent { instance, intent } => ui_intent_event(runtime, instance, intent, dirty)?,
+            Event::UiIntent { instance, intent, origin } => ui_intent_event(runtime, instance, intent, origin, dirty)?,
             Event::SurfaceVisible { surface, body_key, view_state } => {
                 if let Some(instance) = parse_surface_instance(&surface) {
                     native_close_key(runtime, instance)?;
@@ -174,9 +174,12 @@ pub(super) async fn dispatch_turn_event<PA: PluginApp>(runtime: &PluginRuntime<P
 /// 🌳️ Deduped per instance — several intents on the same surface this turn must not queue a
 /// redundant re-render (the second `diff()` would return `None` anyway, but there is no reason
 /// to pay for it).
-fn ui_intent_event<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance: semio_framework::kernel::PluginInstanceId, intent: Vec<u8>, dirty: &mut DirtyPollOwners) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+fn mounted_origin_matches(origin:Option<semio_framework::kernel::MountedUiActionOrigin>,generation:u64)->bool{origin.is_none_or(|origin|origin.activation_generation==generation&&origin.action_sequence!=0)}
+
+fn ui_intent_event<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance: semio_framework::kernel::PluginInstanceId, intent: Vec<u8>, origin: Option<semio_framework::kernel::MountedUiActionOrigin>, dirty: &mut DirtyPollOwners) -> Result<(), semio_framework_job::OriginalTurnFailure> {
     let numeric_instance = instance.0.parse::<u32>().map_err(|_| reactor_close_fault("invalid intent instance"))?;
-    native_close_key(runtime, numeric_instance)?;
+    let key=native_close_key(runtime, numeric_instance)?;
+    if !mounted_origin_matches(origin,key.lifetime.activation_generation){return Err(reactor_close_fault("mounted intent origin does not match the live activation").into())}
     if let Ok(intent_value) = store::pack_rt::decode_wire_value(&intent) {
         if let Ok(intent) = serde_json::from_value::<ui_contract::UiIntent>(intent_value.into()) {
             if parse_surface_instance(intent.surface.as_ref()) != Some(numeric_instance) {
@@ -185,7 +188,7 @@ fn ui_intent_event<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance: semio_f
             let current_revision = PATCHES.with(|patches| patches.revision(&intent.surface.0));
             if !is_stale_intent(intent.revision, current_revision, DEFAULT_REVISION_TOLERANCE) {
                 dirty
-                    .try_intent(numeric_instance, intent)
+                    .try_intent(numeric_instance, RetainedUiIntent{intent,origin})
                     .map_err(|_| semio_framework::Fault::new(semio_framework::FaultOrigin::Os, semio_framework::FaultCode::new("ui.dirty-intent-capacity"), "fixed dirty intent authority is saturated"))?;
             }
         }
@@ -257,4 +260,17 @@ pub(super) async fn advance_original_receiving<PA: PluginApp>(runtime: &PluginRu
     original_receiving::advance_responses(runtime,identity,&mut *effects,cx).await?;
     original_receiving::advance_intents(runtime,identity,&mut *effects,cx).await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod mounted_intent_origin_tests {
+ use super::*;
+ #[test]
+ fn accepts_only_the_live_generation_and_nonzero_action(){
+  use semio_framework::kernel::MountedUiActionOrigin;
+  assert!(mounted_origin_matches(None,12));
+  assert!(mounted_origin_matches(Some(MountedUiActionOrigin{activation_generation:12,action_sequence:7}),12));
+  assert!(!mounted_origin_matches(Some(MountedUiActionOrigin{activation_generation:13,action_sequence:7}),12));
+  assert!(!mounted_origin_matches(Some(MountedUiActionOrigin{activation_generation:12,action_sequence:0}),12));
+ }
 }

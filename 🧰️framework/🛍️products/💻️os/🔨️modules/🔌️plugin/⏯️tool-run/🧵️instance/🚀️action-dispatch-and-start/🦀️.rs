@@ -208,8 +208,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     pub(super) fn drain_tool_run_port(&mut self) {
         for index in 0..self.tool_runs.entries.len() {
             while let Some(effect) = self.tool_runs.entries[index].port.pop_effect() {
-                if let Err(effect) = self.tools.typed_effect_outbox.push(effect) {
-                    self.tool_runs.entries[index].port.restore_effect(effect);
+                if let Err(owned) = self.tools.typed_effect_outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect::independent(effect)) {
+                    self.tool_runs.entries[index].port.restore_effect(owned.effect);
                     return;
                 }
             }

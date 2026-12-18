@@ -2,9 +2,9 @@ import {repositoryLeaseDirectoryV1} from "../../📚️library/📦️packages/�
 import{requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1}from"../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {AsyncLocalStorage} from "node:async_hooks";
 import {createHash,randomBytes} from "node:crypto";
-import {mkdirSync,lstatSync,readdirSync,readFileSync,statfsSync,writeFileSync,rmSync} from "node:fs";
+import {chmodSync,existsSync,mkdirSync,lstatSync,readdirSync,readFileSync,statfsSync,writeFileSync,rmSync} from "node:fs";
 import {join,resolve,basename,dirname} from "node:path";
-import {withRepositoryCacheStoreV1,type RepositoryCacheStoreV1} from "../../📚️library/📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
+import {withRemovalOnlyRepositoryCacheStoreV1,withRepositoryCacheStoreV1,type RepositoryCacheStoreV1} from "../../📚️library/📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {acquireResourceLease,acquireQueuedResourceLease,checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -45,12 +45,13 @@ export function repositoryTestArtifactPathV1(workspace:string,...parts:string[])
 export function requireRepositoryTestArtifactRetirementV1(workspace:string):void{repositoryTestArtifactRootV1(workspace);if(scopes.getStore()?.access!=="exclusive")throw Error("Exclusive original test artifact retirement required");}
 
 /** 🎛️ Confines child scratch and framework cache locations to the retained diagnostics owner. */
-export function repositoryTestArtifactEnvironmentV1(workspace:string,base:NodeJS.ProcessEnv=process.env):NodeJS.ProcessEnv{const root=repositoryTestArtifactRootV1(workspace),temporary=repositoryTestArtifactPathV1(workspace,"tmp"),cache=repositoryTestArtifactPathV1(workspace,"cache");mkdirSync(temporary,{recursive:true});mkdirSync(cache,{recursive:true});return {...base,SEMIO_TEST_ARTIFACT_DIR:root,SEMIO_DIAGNOSTIC_DIRECTORY:temporary,TMPDIR:temporary,TMP:temporary,TEMP:temporary,XDG_CACHE_HOME:cache,PIP_CACHE_DIR:join(cache,"pip"),PYTHONPYCACHEPREFIX:join(cache,"py"),GOCACHE:join(cache,"go"),GOMODCACHE:join(cache,"gomod"),DOTNET_CLI_HOME:join(cache,"dotnet"),NUGET_PACKAGES:join(cache,"nuget")};}
+export function repositoryTestArtifactEnvironmentV1(workspace:string,base:NodeJS.ProcessEnv=process.env):NodeJS.ProcessEnv{const root=repositoryTestArtifactRootV1(workspace),temporary=repositoryTestArtifactPathV1(workspace,"tmp"),cache=repositoryTestArtifactPathV1(workspace,"cache");mkdirSync(temporary,{recursive:true});mkdirSync(cache,{recursive:true});return {...base,SEMIO_TEST_ARTIFACT_DIR:root,SEMIO_DIAGNOSTIC_DIRECTORY:temporary,TMPDIR:temporary,TMP:temporary,TEMP:temporary,XDG_CACHE_HOME:cache,PIP_CACHE_DIR:join(cache,"pip"),PYTHONPYCACHEPREFIX:join(cache,"py"),GOCACHE:join(cache,"go"),GOMODCACHE:join(cache,"gomod"),GOFLAGS:[base.GOFLAGS,schema.definitions.Protocol.const.goFlags].filter(Boolean).join(" "),DOTNET_CLI_HOME:join(cache,"dotnet"),NUGET_PACKAGES:join(cache,"nuget")};}
 
 /** 🦑️ Applies the closed finite run retention policy under original reader custody, then relieves the diagnostics image: above its high-water mark the oldest runs that have ended (no live task or run reader lease, older than the minimum age) are retired until the low-water mark is met. With `dryRun` nothing is removed and the answer names what would go. */
 export async function retainRepositoryTestArtifactsV1(workspace:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,policy:Readonly<{version:1;maximumRetainedBytes:number;maximumRuns:number}>,tasks?:readonly string[],options:Readonly<{dryRun?:boolean;nowMs?:number;volume?:()=>Readonly<{total:number;free:number}>}>={}):Promise<{removed:string[];swept:string[];held:string[];releasedBytes:number;retainedRuns:number;freedBytes:number}>{
  requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);if(validateJsonSchemaSubset(schema.definitions.Retention,policy).length||tasks?.some(task=>!/^[a-f0-9]{24}$/u.test(task)))throw Error("Closed finite test retention required");
- return withRepositoryCacheStoreV1(workspace,"diagnostics",invocation,phaseControl,async(store,actualPhase)=>{
+ const empty={removed:[],swept:[],held:[],releasedBytes:0,retainedRuns:0,freedBytes:0};
+ return (await withRemovalOnlyRepositoryCacheStoreV1(workspace,"diagnostics",invocation,phaseControl,async(store,actualPhase)=>{
   const root=requireNativeStoragePathV1(store.root,join(store.root,"tests")),directory=repositoryLeaseDirectoryV1(workspace),dryRun=options.dryRun===true,rules=schema.definitions.Protocol.const,writer=await acquireQueuedResourceLease({directory,resource:"repository-test-retention:"+root,mode:"exclusive",owner:randomBytes(8).toString("hex"),signal:actualPhase.signal,control:actualPhase}),removed:string[]=[],swept:string[]=[],held:string[]=[],rows:{path:string;stamp:number}[]=[],kept:{path:string;allocated:number;stamp:number}[]=[];let bytes=0,runs=0,retained=0,freed=0;
   const custody=async<R>(path:string,body:()=>Promise<R>):Promise<R|undefined>=>{
    let taskReader:Awaited<ReturnType<typeof acquireResourceLease>>|undefined,reader:Awaited<ReturnType<typeof acquireResourceLease>>|undefined;
@@ -58,7 +59,7 @@ export async function retainRepositoryTestArtifactsV1(workspace:string,invocatio
    try{return await body();}finally{reader.release();taskReader?.release();}
   };
   try{
-   await store.recheck();mkdirSync(root,{recursive:true});const device=lstatSync(root).dev;
+   await store.recheck();if(!existsSync(root))return empty;const device=lstatSync(root).dev;
    const count=(path:string,seen=new Set<string>()):number=>{checkResourceLeaseControl(actualPhase);const status=lstatSync(path),key=status.dev+":"+status.ino;if(status.isSymbolicLink())return 0;if(status.dev!==device)throw Error("Original test run filesystem required");if(seen.has(key))return 0;seen.add(key);if(status.isFile())return status.blocks*512;if(!status.isDirectory())throw Error("Original test run file or directory required");return status.blocks*512+readdirSync(path).reduce((sum,name)=>sum+count(join(path,name),seen),0);};
    for(const task of tasks??readdirSync(root).filter(name=>!rules.reservedChildren.includes(name))){
     const parent=requireNativeStoragePathV1(root,join(root,task)),status=lstatSync(parent);if(!/^[a-f0-9]{24}$/u.test(task)||!status.isDirectory()||status.isSymbolicLink())throw Error("Original test task inventory required");
@@ -66,11 +67,13 @@ export async function retainRepositoryTestArtifactsV1(workspace:string,invocatio
    }
    const receiptOf=(path:string):boolean=>{const receipt=requireNativeStoragePathV1(root,join(path,"run.json"));let file;try{file=lstatSync(receipt);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;return false;}
     if(!file.isFile()||file.isSymbolicLink()||file.nlink!==1||file.size>1024)throw Error("Original test run receipt required");if(file.size===0)return true;const value=JSON.parse(readFileSync(receipt,"utf8"));if(validateJsonSchemaSubset(schema.definitions.Run,value).length||value.task!==basename(join(path,".."))||value.run!==basename(path))throw Error("Original test run receipt identity required");return true;};
-   const retire=async(path:string,allocated:number):Promise<void>=>{if(!dryRun){await store.recheck();rmSync(path,{recursive:true});}runs--;freed+=allocated;removed.push(path);};
+   const unlock=(path:string):void=>{let status;try{status=lstatSync(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;}if(!status.isDirectory()||status.isSymbolicLink())return;if((status.mode&0o700)!==0o700)chmodSync(path,status.mode|0o700);for(const name of readdirSync(path))unlock(join(path,name));};
+   const sweep=async(target:string):Promise<boolean>=>{for(let attempt=1;;attempt++){try{rmSync(target,{recursive:true,force:true});return true;}catch(error){const code=(error as NodeJS.ErrnoException).code;if(!rules.sweepRetryCodes.includes(code??""))throw error;if(attempt>=rules.sweepAttempts)return false;checkResourceLeaseControl(actualPhase);unlock(target);await new Promise(done=>setTimeout(done,rules.sweepRetryMilliseconds*attempt));}}};
+   const retire=async(path:string,allocated:number):Promise<boolean>=>{if(!dryRun){await store.recheck();if(!await sweep(path)){held.push(path);return false;}}runs--;freed+=allocated;removed.push(path);return true;};
    for(const row of rows.sort((a,b)=>b.stamp-a.stamp||a.path.localeCompare(b.path))){
     const outcome=await custody(row.path,async()=>{
      await store.recheck();if(!receiptOf(row.path)){bytes+=count(row.path);held.push(row.path);return;}
-     let sweptBytes=0;for(const child of rules.bulkyChildren){const target=requireNativeStoragePathV1(root,join(row.path,child));let status;try{status=lstatSync(target);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")continue;throw error;}if(status.isSymbolicLink())continue;const size=count(target);if(!dryRun){await store.recheck();rmSync(target,{recursive:true,force:true});}sweptBytes+=size;swept.push(target);}freed+=sweptBytes;
+     let sweptBytes=0;for(const child of rules.bulkyChildren){const target=requireNativeStoragePathV1(root,join(row.path,child));let status;try{status=lstatSync(target);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")continue;throw error;}if(status.isSymbolicLink())continue;const size=count(target);if(!dryRun){await store.recheck();if(!await sweep(target)){held.push(row.path);return;}}sweptBytes+=size;swept.push(target);}freed+=sweptBytes;
      const allocated=count(row.path)-(dryRun?sweptBytes:0);if(bytes+allocated>policy.maximumRetainedBytes||retained>=policy.maximumRuns)await retire(row.path,allocated);else{bytes+=allocated;retained++;kept.push({path:row.path,allocated,stamp:row.stamp});}
     });
     if(outcome===undefined&&!held.includes(row.path)&&!removed.includes(row.path)&&!kept.some(item=>item.path===row.path))held.push(row.path);
@@ -79,12 +82,12 @@ export async function retainRepositoryTestArtifactsV1(workspace:string,invocatio
    let need=used>Math.floor(total*rules.highWaterShare)?used-Math.floor(total*rules.lowWaterShare):0;
    for(const row of kept.sort((a,b)=>a.stamp-b.stamp||a.path.localeCompare(b.path))){
     if(need<=0)break;checkResourceLeaseControl(actualPhase);if(now-row.stamp<rules.minimumAgeMilliseconds)continue;
-    const done=await custody(row.path,async()=>{if(!receiptOf(row.path))return false;await retire(row.path,row.allocated);return true;});
+    const done=await custody(row.path,async()=>{if(!receiptOf(row.path))return false;return await retire(row.path,row.allocated);});
     if(done){need-=row.allocated;bytes-=row.allocated;retained--;}else if(done===undefined)held.push(row.path);
    }
    return {removed,swept,held,releasedBytes:bytes,retainedRuns:runs,freedBytes:freed};
   }finally{writer.release();}
- });
+ }))??empty;
 }
 
 /** 💬️ The one-line answer of `repo cache gc` for the finite test run store, in the selected language. */

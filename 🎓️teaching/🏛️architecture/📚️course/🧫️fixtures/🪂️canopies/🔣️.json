@@ -662,6 +662,74 @@
         30,
         0
       ]
+    },
+    {
+      "id": "robot",
+      "motif": {
+        "en": "Robot antenna dome with panel seams",
+        "de": "Roboterantennenkuppel mit Plattenfugen"
+      },
+      "shape": {
+        "kind": "path",
+        "d": "M -30 0 Q -30 -26 0 -26 Q 30 -26 30 0 Z M 0 -26 V -34 M -3 -34 H 3 M -15 0 V -20 M 15 0 V -20 M -8 -12 H 8"
+      },
+      "rim": [
+        -30,
+        0,
+        30,
+        0
+      ]
+    },
+    {
+      "id": "prompt",
+      "motif": {
+        "en": "Speech-bubble dome with text lines and caret",
+        "de": "Sprechblasenkuppel mit Textzeilen und Schreibmarke"
+      },
+      "shape": {
+        "kind": "path",
+        "d": "M -30 0 Q -30 -28 0 -28 Q 30 -28 30 0 Z M -14 -10 H 14 M -14 -17 H 5 M 8 -17 V -13"
+      },
+      "rim": [
+        -30,
+        0,
+        30,
+        0
+      ]
+    },
+    {
+      "id": "neural-network",
+      "motif": {
+        "en": "Layered network graph of nodes and links",
+        "de": "Geschichteter Netzgraph aus Knoten und Verbindungen"
+      },
+      "shape": {
+        "kind": "path",
+        "d": "M -30 0 L -15 -26 L 0 -10 L 15 -26 L 30 0 Z M -15 -26 L 15 -26 M 0 -10 V 0 M -15 -26 V 0 M 15 -26 V 0"
+      },
+      "rim": [
+        -30,
+        0,
+        30,
+        0
+      ]
+    },
+    {
+      "id": "token",
+      "motif": {
+        "en": "Text-snippet tile with folded corner",
+        "de": "Textschnipselkachel mit umgeknickter Ecke"
+      },
+      "shape": {
+        "kind": "path",
+        "d": "M -30 0 V -22 H 14 L 30 -6 V 0 Z M 14 -22 V -6 H 30 M -22 -14 H 2 M -22 -8 H -6"
+      },
+      "rim": [
+        -30,
+        0,
+        30,
+        0
+      ]
     }
   ]
 }

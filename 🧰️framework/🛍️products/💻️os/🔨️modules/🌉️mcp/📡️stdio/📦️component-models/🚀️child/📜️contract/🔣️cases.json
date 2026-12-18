@@ -1,0 +1,47 @@
+{
+  "valid": {
+    "version": 1,
+    "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "catalogDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "pluginId": "note",
+    "cratePath": "plugins/note",
+    "packageName": "note-component",
+    "mode": "release",
+    "target": "note-component:component-model:release"
+  },
+  "invalid": [
+    {
+      "cratePath": "../note"
+    },
+    {
+      "cratePath": "plugins\\note"
+    },
+    {
+      "mode": "debug"
+    },
+    {
+      "target": "other:component-model:release"
+    },
+    {
+      "catalogDigest": "bad"
+    },
+    {
+      "authority": "caller"
+    },
+    {
+      "sourceDigest": "cut"
+    },
+    {
+      "sourceDigest": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+    },
+    {
+      "pluginId": "invalid/id"
+    },
+    {
+      "cratePath": "root/../note"
+    },
+    {
+      "cratePath": "C:/note"
+    }
+  ]
+}

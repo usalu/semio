@@ -729,6 +729,13 @@
         "critical"
       ]
     },
+    "UncoveredPressure": {
+      "description": "EN: The host pressure levels at which new heavy work waits while no fresh enforcing warden covers the host (no state, a stale or future state, or an observing warden): nobody sheds memory, so nobody may add to it. A calm host still bootstraps the first warden. DE: Die Druckstufen des Rechners, bei denen neue schwere Arbeit wartet, solange kein frischer durchsetzender Speicherwaechter den Rechner abdeckt (kein Zustand, ein veralteter oder zukuenftiger Zustand oder ein nur beobachtender Waechter): niemand gibt Speicher frei, also darf niemand mehr belegen. Ein ruhiger Rechner startet den ersten Waechter weiterhin.",
+      "const": [
+        "warn",
+        "critical"
+      ]
+    },
     "Trigger": {
       "enum": [
         "available",

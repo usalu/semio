@@ -23,6 +23,27 @@
       "admitted": true
     },
     {
+      "name": "ready-resized",
+      "info": {
+        "Format": "UDRW",
+        "Size Information": {
+          "Total Bytes": 5393915904
+        }
+      },
+      "admitted": true,
+      "extent": 5393874944
+    },
+    {
+      "name": "resized-map-short",
+      "info": {
+        "Format": "UDRW",
+        "Size Information": {
+          "Total Bytes": 5393915903
+        }
+      },
+      "admitted": false
+    },
+    {
       "name": "wrong-format",
       "info": {
         "Format": "UDRO",
@@ -80,5 +101,6 @@
       },
       "admitted": false
     }
-  ]
+  ],
+  "resizeMapBytes": 40960
 }

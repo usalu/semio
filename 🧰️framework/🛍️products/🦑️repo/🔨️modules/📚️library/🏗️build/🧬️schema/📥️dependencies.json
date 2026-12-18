@@ -74,8 +74,8 @@
     },
     "BackingUnavailable": {
       "const": {
-        "en": "The published {partition} partition is missing its directory backing. Run repo doctor --only=storage,dependencies for the owning storage diagnosis.",
-        "de": "Der veröffentlichten Partition {partition} fehlt ihr Speicherverzeichnis. Führen Sie repo doctor --only=storage,dependencies für die zuständige Speicherdiagnose aus."
+        "en": "The published {partition} partition is missing its directory backing while a mount of another volume still holds its data root, so it cannot be reborn. Detach that mount (repo doctor --only=storage,dependencies names the partition) and run the command again; without a mount the partition is reborn automatically.",
+        "de": "Der veröffentlichten Partition {partition} fehlt ihr Speicherverzeichnis, während ein Mount eines anderen Volumes noch ihre Datenwurzel hält; sie kann nicht neu angelegt werden. Lösen Sie diesen Mount (repo doctor --only=storage,dependencies nennt die Partition) und führen Sie den Befehl erneut aus; ohne Mount wird die Partition automatisch neu angelegt."
       }
     },
     "Usage": {

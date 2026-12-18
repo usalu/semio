@@ -25,8 +25,8 @@
   "invalidPolicies": [
     {
       "id": "proctor-policy",
-      "replace": "ghcr.io/usalu/architecture-course-proctor:${PROCTOR_TAG:-latest}\n    pull_policy: missing",
-      "with": "ghcr.io/usalu/architecture-course-proctor:${PROCTOR_TAG:-latest}\n    pull_policy: always",
+      "replace": "ghcr.io/usalu/architecture-course-proctor:${PROCTOR_TAG:?release-tag-required}\n    pull_policy: missing",
+      "with": "ghcr.io/usalu/architecture-course-proctor:${PROCTOR_TAG:?release-tag-required}\n    pull_policy: always",
       "error": "The offline stack requires its authored proctor pull policy"
     }
   ],

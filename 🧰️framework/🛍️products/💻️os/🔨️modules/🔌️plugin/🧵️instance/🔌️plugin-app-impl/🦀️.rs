@@ -178,7 +178,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     }
     fn projection_capture_continuation(&self,operation:u64,receipt:&[u8;32],cx:&StepContext<'_>)->bool{self.ingest.projection_capture_continuation(operation,receipt,cx)}
     fn projection_capture_poll_continuation(&self,operation:u64,cx:&StepContext<'_>)->bool{self.ingest.projection_capture_poll_continuation(operation,cx)}
-    fn advance_projection_capture_worker(&mut self,identity:&mut EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<(),PluginLifecycleFailure>{self.ingest.advance_projection_capture_worker(&mut self.tools,&self.mounted_policy,&self.stores.store,identity,cx)}
+    fn advance_projection_capture_worker(&mut self,identity:&mut EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<(),PluginLifecycleFailure>{let _=identity;match self.ingest.advance_projection_capture_output(&mut self.tools,&self.stores.store,cx)?{Some(mount)=>self.tools.drive_typed_operation_worker(&self.mounted_policy,mount.0,cx),None=>Ok(())}}
     fn take_projection_capture_receipt(&mut self,cx:&StepContext<'_>)->Option<(semio_framework_job::OperationId,RetainedCloneGrant,RetainedCloneProgress,bool)>{self.ingest.take_projection_capture_receipt(&mut self.tools,self.media.reserved_mount.as_ref().and_then(|mount| mount.operation.as_ref().map(|operation| operation.operation)),cx)}
     fn projection_capture_ack_allowed(&self,operation:u64,cx:&StepContext<'_>)->bool{self.ingest.projection_capture_ack_allowed(operation,cx)}
     fn advance_projection_capture_ack(&mut self,operation:u64,identity:&mut EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{{let _=identity;if !self.ingest.projection_capture_begin_ack(operation,cx)? {return Ok(false)} self.close_projection_capture_exact(operation,cx)}}
@@ -577,16 +577,33 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     fn acknowledge_typed_operation_result(&mut self, token: TypedOperationResultToken) -> Result<bool, Fault> { self.members_ctx().acknowledge_typed_operation_result(token) }
 
+    fn enqueue_selection_ack_request(&mut self,token:TypedOperationResultToken,birth:u64,origin:semio_framework::kernel::MountedUiActionOrigin,request_id:u64,cx:&mut StepContext<'_>)->Result<Option<bool>,OriginalTurnFailure>{self.members_ctx().enqueue_selection_ack_request(token,birth,origin,request_id,cx)}
+    fn selection_ack_receipt_settled(&mut self,token:TypedOperationResultToken,birth:u64,origin:semio_framework::kernel::MountedUiActionOrigin,request_id:u64)->Option<bool>{self.members_ctx().selection_ack_receipt_settled(token,birth,origin,request_id)}
+    fn release_selection_ack(&mut self,token:TypedOperationResultToken,birth:u64,origin:semio_framework::kernel::MountedUiActionOrigin,request_id:u64,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().release_selection_ack(token,birth,origin,request_id,cx)}
+    fn enqueue_witness_ack_request(&mut self,token:TypedOperationResultToken,birth:u64,request_id:u64,cx:&mut StepContext<'_>)->Result<Option<bool>,OriginalTurnFailure>{self.members_ctx().enqueue_witness_ack_request(token,birth,request_id,cx)}
+    fn witness_ack_receipt_settled(&mut self,token:TypedOperationResultToken,birth:u64,request_id:u64)->Option<bool>{self.members_ctx().witness_ack_receipt_settled(token,birth,request_id)}
+    fn enqueue_witness_ack_release(&mut self,token:TypedOperationResultToken,birth:u64,request_id:u64,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().enqueue_witness_ack_release(token,birth,request_id,cx)}
+    fn request_witness_abandon(&mut self,receiver:u32,operation:u64,generation:u64,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().request_witness_abandon(receiver,operation,generation,cx)}
+    fn witness_abandon_ready(&mut self,receiver:u32,operation:u64,generation:u64)->Option<bool>{self.members_ctx().witness_abandon_ready(receiver,operation,generation)}
+    fn acknowledge_witness_abandon(&mut self,receiver:u32,operation:u64,generation:u64,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().acknowledge_witness_abandon(receiver,operation,generation,cx)}
     fn take_typed_operation_effect(&mut self) -> Option<Effect> {
-        if self.tools.typed_effect_outbox.items.front().is_some_and(pending_picker_effect) {
+        if self.tools.typed_effect_outbox.items.front().is_some_and(|owned|pending_picker_effect(&owned.effect)) {
             return None;
         }
-        self.tools.typed_effect_outbox.pop()
+        self.tools.typed_effect_outbox.pop().map(|owned|owned.effect)
     }
 
     fn original_picker_effect(&mut self) -> Option<&mut Effect> {
-        self.tools.typed_effect_outbox.items.front_mut().filter(|effect| pending_picker_effect(effect))
+        self.tools.typed_effect_outbox.items.front_mut().filter(|owned|pending_picker_effect(&owned.effect)).map(|owned|&mut owned.effect)
     }
+
+    fn original_picker_custody(&self)->Option<(semio_framework::kernel::MountedUiActionOrigin,u64,u64,u32)>{
+        use semio_plugin_instance_jobs::jobs_components::HostEffectOwner;
+        let owned=self.tools.typed_effect_outbox.items.front().filter(|owned|pending_picker_effect(&owned.effect))?;
+        match owned.owner{HostEffectOwner::Mounted{origin:Some(origin),operation,generation,instance}=>Some((origin,operation,generation,instance)),_=>None}
+    }
+
+    fn original_picker_retained_bytes(&self)->usize { std::mem::size_of::<Option<semio_plugin_instance_jobs::jobs_components::OwnedHostEffect>>() }
 
     fn discard_original_picker_effect(&mut self) {
         if self.original_picker_effect().is_some() {
@@ -641,7 +658,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
         if !self.capture_command_host_event_route(meta.as_ref(),cx)?{return Ok(None)}
         let log_generation_before = self.history.log_generation;
-        let result = self.command_ctx().dispatch_action(action, args, &mut None, false, meta, identity, cx).await?;
+        let result = self.command_ctx().dispatch_action(action, args, &mut None, false, false, false, None, meta, identity, cx).await?;
         let Some(result)=result else{return Ok(None)};
         self.child_composition.follow_derivable_children(&mut self.stores, identity).await?;
         Ok(Some(self.render_ctx().finish_recorded(log_generation_before, action, result).await))
@@ -662,10 +679,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         self.pending.framework_reserved_commit_progress()
     }
 
-    async fn handle_action_invocation(&mut self, address: &semio_framework::manifest::ActionAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, commit_witness: bool, meta: &mut Option<ActionMeta>, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Option<InvocationResult>,OriginalTurnFailure> {
+    async fn handle_action_invocation(&mut self, address: &semio_framework::manifest::ActionAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, commit_witness: bool, window_selection: bool, picker_custody: bool, mounted_origin: Option<semio_framework::kernel::MountedUiActionOrigin>, meta: &mut Option<ActionMeta>, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Option<InvocationResult>,OriginalTurnFailure> {
         if commit_witness { return Err(plugin_sdk_fault("commit witness request has no authenticated native admission").into()); }
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
-        if !self.capture_command_host_event_route(meta.as_ref(),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-action-invocation#host-event-route-pending"),None);return Ok(None)}  self.members_ctx().handle_action_invocation(address, source_args, original_fault, active_mode_id, meta, identity, cx).await
+        if !self.capture_command_host_event_route(meta.as_ref(),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-action-invocation#host-event-route-pending"),None);return Ok(None)}  self.members_ctx().handle_action_invocation(address, source_args, original_fault, active_mode_id, window_selection, picker_custody, mounted_origin, meta, identity, cx).await
         }.await;
         self.lifecycle_ctx().settle_command_lease(&outcome,cx);
         outcome
@@ -741,7 +758,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     }
 
     /// 🎯️ The retained intent source donates its original converted arguments and selected metadata to the same declared native command ingress.
-    async fn handle_intent_frame(&mut self,intent:&UiIntent,args:&mut Option<DslValue>,original_fault:&mut Option<Fault>,meta:&mut Option<ActionMeta>,identity:&mut EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<Option<InvocationResult>,OriginalTurnFailure>{
+    async fn handle_intent_frame(&mut self,intent:&UiIntent,args:&mut Option<DslValue>,original_fault:&mut Option<Fault>,meta:&mut Option<ActionMeta>,origin:Option<semio_framework::kernel::MountedUiActionOrigin>,identity:&mut EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<Option<InvocationResult>,OriginalTurnFailure>{
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
         if !self.capture_command_host_event_route(meta.as_ref(),cx)?{return Ok(None)}
         if intent.action.version!=1{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"intent action version must match the declared native command producer").into())}
@@ -753,12 +770,13 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
             return context.drive_original_emission(cx).await
         }
         if context.original_typed_command.tool_tag_dispatch==Some(true){context.original_emission.admit_empty(intent.action.name.as_str(),meta,cx)?;return Ok(None)}
-        if context.original_typed_command.input_ready()||context.original_typed_command.receipt.is_some()||context.original_typed_command.metadata.is_some(){return context.drive_original_direct_typed_command(meta,identity,cx).await}
+        if context.original_typed_command.input_ready()||context.original_typed_command.receipt.is_some()||context.original_typed_command.metadata.is_some(){if !context.original_typed_command.bind_mounted_origin(origin,cx)?{return Ok(None)}return context.drive_original_direct_typed_command(meta,identity,cx).await}
         {
             match context.capture_original_direct_tool_tag(intent.action.name.as_str(),args.as_ref(),meta,identity,cx).await?{None=>return Ok(None),Some(true)=>{context.original_emission.admit_empty(intent.action.name.as_str(),meta,cx)?;return Ok(None)},Some(false)=>{}}
 
         }
         if !context.prepare_original_typed_action(intent.action.name.as_str(),args,original_fault,cx).await?{return Ok(None)}
+        if !context.original_typed_command.bind_mounted_origin(origin,cx)?{return Ok(None)}
         context.drive_original_direct_typed_command(meta,identity,cx).await
         }.await;
         self.lifecycle_ctx().settle_command_lease(&outcome,cx);
@@ -921,7 +939,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
             return Ok(false);
         }
         let history = document_archive_history_decoder(source.spr_len()).map_err(|error| plugin_sdk_fault(error.to_string()))?;
-        let load = ActiveDocumentArchiveLoad::new_paged(operation, archive.take().expect("checked verified archive pages").into_pages(), Vec::new(), true, history);
+        let load = ActiveDocumentArchiveLoad::new_paged(operation, archive.take().expect("checked verified archive pages"), Vec::new(), true, history);
         self.ingest.document_archive_loads.insert_admitted(operation, load);
         cx.consume_retained(charge)?;
         cx.consume_fuel(1);
@@ -951,7 +969,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         if matches!(seen.state, protocol::DocumentArchiveLoadState::Ready)
             && self.ingest.document_archive_loads.get(operation).is_some_and(|load| !load.merge)
         {
-            self.render_ctx().initialize_document_interaction(identity).await?;
+            self.render_ctx().initialize_document_interaction(identity, true).await?;
         }
         Ok(seen)
     }
@@ -966,6 +984,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         };
         Ok(protocol::DocumentArchivePack { parent_pack: pack, parent_spr: spr, members: Vec::new() })
     }
+
+    fn document_incarnation(&self) -> Option<u64> { Some(self.child_composition.document_incarnation) }
+
+    fn document_witness_state(&self) -> Option<(u64, u64)> { Some((self.child_composition.document_incarnation, self.stores.store.generation_now())) }
 
     fn document_identity(&self) -> Option<String> {
         let id = &self.stores.store.envelope().id;
@@ -1116,6 +1138,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     async fn context_menu(&mut self, request: &ContextMenuRequest, view_state: &ViewModel) -> Vec<ContextMenuItemSpec> { self.render_ctx().context_menu(request, view_state).await }
 
     async fn produce_media(&mut self, port: &str, owner: &mut semio_os_kernel::io::control::NativeSnapshotEncodeOwner<'_,'_>,cx:&mut StepContext<'_>) -> Result<Option<MediaArtifact>,semio_plugin_decl_app::MediaArtifactOperationFailure> { self.members_ctx().produce_media(port, owner, cx).await }
+
+    fn mounted_download_step(&mut self,operation:u64,generation:u64,offset:u64,length:u32,action:u8,cx:&mut StepContext<'_>)->Result<(Option<(u64,Option<Vec<u8>>,bool)>,bool,bool),OriginalTurnFailure>{
+        self.media.mounted_download_step(operation,generation,offset,length,action,cx)
+    }
 
     fn original_media_live_document(&self) -> Option<RawLiveDocument<'_>> {
         Some((&self.stores.store.envelope().id, self.stores.store.content_revision()))

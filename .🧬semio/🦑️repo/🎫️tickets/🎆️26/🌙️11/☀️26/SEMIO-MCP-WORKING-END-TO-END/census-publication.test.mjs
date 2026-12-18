@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import cases from "./census-publication-cases.json" with {type:"json"};
-import { awaitCatalogPublication, catalogNotifications } from "./census-publication.mjs";
+import registryCases from "./census-registry-cases.json" with {type:"json"};
+import { awaitCatalogPublication, catalogNotifications, refusedRegistryDiscovery } from "./census-publication.mjs";
 
 for (const row of cases) test(row.name, async () => {
   const notifications = catalogNotifications();
@@ -22,4 +23,17 @@ for (const row of cases) test(row.name, async () => {
   if (row.expected === null) await expect(publication).rejects.toThrow(row.diagnostic);
   else expect(await publication).toBe(row.expected);
   expect(observed).toBe(row.observations.length);
+});
+
+test("held catalog evidence refuses skipped or downgraded native registry discovery", () => {
+  const db = new Database(":memory:");
+  try {
+    const oracle = db.query(`SELECT (?1 GLOB '[[]mcp registry] skipping plugin *'
+      OR ?1 GLOB '[[]mcp registry] catalog compile failed*'
+      OR ?1 GLOB '[[]mcp registry] *gateway-only capabilities') AS refused`);
+    for (const row of registryCases) {
+      expect(Boolean(oracle.get(row.line).refused)).toBe(row.refused);
+      expect(refusedRegistryDiscovery(row.line)).toBe(row.refused);
+    }
+  } finally { db.close(); }
 });

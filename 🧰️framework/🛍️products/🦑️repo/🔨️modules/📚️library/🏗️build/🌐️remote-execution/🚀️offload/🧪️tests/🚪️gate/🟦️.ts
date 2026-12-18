@@ -20,6 +20,7 @@ test("the offload gate follows the language-neutral vectors, asking only the sig
   expect(vectors.unmeasuredWaitMilliseconds).toBe(OFFLOAD_POLICY_V1.limits.unmeasuredWaitMilliseconds);
   expect(vectors.finalsWaitMilliseconds).toBe(OFFLOAD_POLICY_V1.finals.waitMilliseconds);
   expect(vectors.fleetIdleOverheadPercent).toBe(OFFLOAD_POLICY_V1.limits.fleetIdleOverheadPercent);
+  expect(vectors.saturationLoadPerCore).toBe(OFFLOAD_POLICY_V1.limits.saturationLoadPerCore);
   for (const row of vectors.cases as Record<string, any>[]) {
     const asked: string[] = [];
     const answer = await offloadGateV1({
@@ -30,6 +31,7 @@ test("the offload gate follows the language-neutral vectors, asking only the sig
       beyondHost: () => { asked.push("beyond-host"); return row.beyondHost === true; },
       worth: () => { asked.push("worth"); return row.worth as "worth" | "cheap" | "unmeasured"; },
       ...row.worthIdle === undefined ? {} : { worthWhenIdle: () => { asked.push("worth-idle"); return row.worthIdle as "worth" | "cheap" | "unmeasured"; } },
+      ...row.saturated === undefined ? {} : { saturated: () => { asked.push("saturated"); return row.saturated as boolean; } },
       ...row.fleetIdle === undefined ? {} : { fleetIdle: async () => { asked.push("fleet-idle"); return row.fleetIdle as boolean; } },
       slotQueueMilliseconds: () => { asked.push("slot"); return row.slotQueueMilliseconds; },
       host: async () => { asked.push("host"); return row.host as "admit" | "wait"; },

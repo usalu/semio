@@ -8,7 +8,7 @@ import { dirname, join, relative } from "node:path";
 import { observedFs } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import { printArtifactNxOutputV1 } from "../../../../../../../📓️print/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { storeReceiptOutputV1 } from "../../../🧾️store-receipt/🟨️.mjs";
-import {generatedCargoComponentTargetV1,generatedCargoComponentModelTargetV1,hasGeneratedCargoComponentLibraryV1,hasGeneratedCargoComponentV1} from "../../../📸️snapshot/🎯️source/🧬️generated/🟨️.mjs";
+import {generatedCargoComponentTargetV1,generatedCargoComponentModelTargetV1,generatedCargoComponentModelArgumentsV1,hasGeneratedCargoComponentV1} from "../../../📸️snapshot/🎯️source/🧬️generated/🟨️.mjs";
 const { existsSync, readFileSync, statSync } = observedFs;
 
 /** 🏷️ Names this component as its roster entry does. */
@@ -82,15 +82,15 @@ export async function cargoTargets(root, workspaceRoot, commandInputs,scripts) {
  * It replays from the task cache: the crate's exact Cargo closure, the committed descriptor pair, the Rust toolchain, the pinned Binaryen manifest, the jco
  * and preview2 shim packages and the driver's own import closure are its inputs, and the receipt of the module and model directories it published into the
  * products store is its one restorable output (a hit is verified against the store). Cargo compiles one component at a time, so the target is serial.
- * It is never part of a release graph, which compiles every component inside its one driver task.
+ * It is never part of a release graph either: a release realises its Cargo passes as the pass tasks of its own project (`metadata.semio.release.passes[].task`), one per component workspace, with the same driver and the same store receipts.
  * @see ../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts
  * @see ../../../🧾️store-receipt/🧬️schema/🔣️.json */
 export function componentBuildTargets(root, workspaceRoot) {
   const path = join(workspaceRoot, root, "Cargo.toml");
   if (!existsSync(path)) return {};
-  const manifest = readToml(path), metadata = manifest.package?.metadata;
-  if (!hasGeneratedCargoComponentV1(manifest)) return {};
-  if (!hasGeneratedCargoComponentLibraryV1(manifest)) throw new Error(`Component ${metadata.component.package} must be a cdylib-only component crate: ${path}`);
+  const manifest = readToml(path);
+  const modelArguments = generatedCargoComponentModelArgumentsV1(manifest, buildPath(relative(workspaceRoot, path)));
+  if (!modelArguments) return {};
   const script = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts", owner = buildPath(join(root, "..", "..")), toolchain = POLICY.toolchains.cargo;
   const binaryen = buildPath(relative(workspaceRoot, projectSourcePathV1(join(LIBRARY_ROOT, "⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🧬️schema/🔣️.json"))));
   return { [generatedCargoComponentTargetV1.name]: withCacheDecision(executionTargetV1("orchestration", {
@@ -109,7 +109,7 @@ export function componentBuildTargets(root, workspaceRoot) {
     dependsOn: ["@semio-tech/os-plugin-describe-rs:build"],
     inputs: ["nativeSources", "^nativeSources", { dependentTasksOutputFiles: "**/*" }, `{workspaceRoot}/${owner}/🛂️.descriptor.semio`, `{workspaceRoot}/${owner}/🔣️.json`, ...toolchain.files.map((file) => `{workspaceRoot}/${file}`), ...toolchain.environment.map((env) => ({ env })), ...toolchain.commands.map((runtime) => ({ runtime })), { runtime: 'node -p "process.platform.concat(process.arch)"' }],
     outputs: [generatedCargoComponentModelTargetV1.output],
-    options: { cwd: ".", command: `repo ${JSON.stringify(script)} component --manifest ${JSON.stringify(buildPath(relative(workspaceRoot, path)))} --facet model`, forwardAllArgs: false },
+    options: { cwd: ".", command: `repo ${JSON.stringify(modelArguments[0])} ${modelArguments[1]} ${modelArguments[2]} ${JSON.stringify(modelArguments[3])} ${modelArguments[4]} ${modelArguments[5]}`, forwardAllArgs: false },
   }), "deterministic", "pure-function-of-inputs") };
 }
 
@@ -122,7 +122,8 @@ export function componentCrateRoots(configFiles, workspaceRoot) {
 
 /** 🚀️ Gives every release orchestrator target (`metadata.semio.release`, a `PipelineV1` declaration) the Nx prerequisites its driver consumes and nothing else:
  * the declared prerequisites (toolchains, catalog generation) and the native generators of every component crate and every job root, all cached at t = 0. The
- * driver itself compiles, so the release graph is these generators, the orchestrator, and nothing per component.
+ * driver compiles only what no graph task realises; every release job and Cargo pass that names its task (`jobs[].task`, `passes[].task`) is its own graph
+ * task, and a pass target (`metadata.semio.componentPassV1`, its Cargo workspace manifest) gets the native generators of exactly the component crates below that workspace.
  * @see ../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧬️schema/🔣️.json */
 export function withReleasePipelinePreparation(project, workspaceRoot, contracts, componentRoots, cache = new Map(), closures = new Map()) {
   for (const target of Object.values(project.targets ?? {})) {
@@ -132,6 +133,14 @@ export function withReleasePipelinePreparation(project, workspaceRoot, contracts
     const roots = [...new Set([...componentRoots, ...pipeline.jobs.map((job) => buildPath(job.root)).filter((root) => existsSync(join(workspaceRoot, root, "Cargo.toml")) && readToml(join(workspaceRoot, root, "Cargo.toml")).package)])];
     const generators = roots.flatMap((root) => nativePreparation(root, workspaceRoot, contracts, false, cache, closures).map((contract) => contract.target));
     target.dependsOn = [...new Set([...(target.dependsOn ?? []), ...pipeline.prerequisites, ...generators])].sort();
+  }
+  for (const target of Object.values(project.targets ?? {})) {
+    const pass = target.metadata?.semio?.componentPassV1;
+    if (!pass) continue;
+    if (pass.version !== 1 || typeof pass.workspace !== "string" || !pass.workspace.endsWith("Cargo.toml")) throw new Error(`Release component pass must name its Cargo workspace manifest: ${project.name}`);
+    const directory = dirname(buildPath(pass.workspace)), roots = componentRoots.filter((root) => directory === "." || root === directory || root.startsWith(`${directory}/`));
+    const generators = roots.flatMap((root) => nativePreparation(root, workspaceRoot, contracts, false, cache, closures).map((contract) => contract.target));
+    target.dependsOn = [...new Set([...(target.dependsOn ?? []), ...generators])].sort();
   }
   return project;
 }

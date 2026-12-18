@@ -45,6 +45,10 @@
         { "type": "object", "additionalProperties": false, "required": ["ok", "op", "error"], "properties": { "ok": { "const": false }, "op": { "type": ["string", "null"] }, "error": { "$ref": "#/$defs/notice" } } }
       ]
     },
+    "lifecycle": {
+      "description": "How long an install, start or rollback waits for a freshly started service to answer, and how often it asks.",
+      "const": { "answerMilliseconds": 180000, "pollMilliseconds": 500 }
+    },
     "identity": {
       "type": "object",
       "additionalProperties": false,

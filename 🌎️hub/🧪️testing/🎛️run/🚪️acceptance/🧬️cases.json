@@ -52,7 +52,10 @@
             "enum": [
               "off",
               "on",
-              "digest"
+              "digest",
+              "0",
+              "false",
+              null
             ]
           },
           "marker": {

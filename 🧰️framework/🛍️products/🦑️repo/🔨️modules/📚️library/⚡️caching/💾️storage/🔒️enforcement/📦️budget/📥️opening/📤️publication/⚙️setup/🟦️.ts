@@ -1,12 +1,12 @@
 import { refuseCachingV1 } from "../../../../../../📖️texts/🟦️.ts";
-import type{ScriptInvocation}from"@semio-tech/process/routing";
-import{checkResourceLeaseControl,type ResourceLeaseControl}from"@semio-tech/process/leases";
+import type{ScriptInvocation}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import{checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{repositoryCacheImagePublicationOptionsV1,prepareRepositoryDependencyBootstrapV1}from"../🟦️.ts";
 import{observeRepositoryDependencyMaintenanceParentV1}from"../📸️observation/🟦️.ts";
 import{retireObsoleteRepositoryDependencyGenerationsV1}from"./♻️retirement/🟦️.ts";
 import{observeRepositoryDependencyBootstrapFundingV1,reconcileRepositoryDependencyBootstrapFundingV1,retryWhileDependencyStoreBusyV1,retryWhileDependencyFundingMovesV1,dependencyStoreWaitPortsForV1,dependencyStoreShelteredByAncestorV1,observeDependencyStoreHoldersV1,readRepositoryDependencyFundingCurrentV1,dependencyStoreVerdictV1,withDependencyStoreWaitBoundV1,DEPENDENCY_STORE_WAIT_V1}from"./💰️funding/🟦️.ts";
 import{sayCachingV1}from"../../../../../../📖️texts/🟦️.ts";
-import{publishObservedNativePlatformImageV1}from"@semio-tech/process/artifacts/native-build/storage/publication/platform";
+import{publishObservedNativePlatformImageV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📤️publication/🌐️platform/🟦️.ts";
 import{readNativeImageRetirementFileV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📄️retirement-file/🟦️.ts";
 import{join}from"node:path";
 import{lstatSync}from"node:fs";

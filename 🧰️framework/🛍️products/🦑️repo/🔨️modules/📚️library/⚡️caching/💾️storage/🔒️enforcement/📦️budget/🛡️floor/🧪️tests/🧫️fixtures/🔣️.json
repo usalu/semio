@@ -5,42 +5,80 @@
       "volumeBytes": 107374182400,
       "minimumBytes": 17179869184,
       "volumePercent": 10,
-      "expected": 17179869184
+      "expected": 17179869184,
+      "maximumBytes": 34359738368
     },
     {
       "id": "exact-crossover",
       "volumeBytes": 171798691840,
       "minimumBytes": 17179869184,
       "volumePercent": 10,
-      "expected": 17179869184
+      "expected": 17179869184,
+      "maximumBytes": 34359738368
     },
     {
       "id": "large-disk-takes-percent",
       "volumeBytes": 994284929024,
       "minimumBytes": 17179869184,
       "volumePercent": 10,
-      "expected": 99428492903
+      "expected": 34359738368,
+      "maximumBytes": 34359738368
     },
     {
       "id": "one-above-crossover",
       "volumeBytes": 171798691841,
       "minimumBytes": 17179869184,
       "volumePercent": 10,
-      "expected": 17179869185
+      "expected": 17179869185,
+      "maximumBytes": 34359738368
     },
     {
       "id": "odd-percent-rounds-up",
       "volumeBytes": 1000000007,
       "minimumBytes": 1048576,
       "volumePercent": 3,
-      "expected": 30000001
+      "expected": 30000001,
+      "maximumBytes": 34359738368
     },
     {
       "id": "zero-volume-takes-minimum",
       "volumeBytes": 0,
       "minimumBytes": 17179869184,
       "volumePercent": 10,
+      "expected": 17179869184,
+      "maximumBytes": 34359738368
+    },
+    {
+      "id": "mini-256-gb-keeps-its-tenth",
+      "volumeBytes": 250685575168,
+      "minimumBytes": 17179869184,
+      "volumePercent": 10,
+      "maximumBytes": 34359738368,
+      "expected": 25068557517
+    },
+    {
+      "id": "terabyte-host-is-capped",
+      "volumeBytes": 995000000000,
+      "minimumBytes": 17179869184,
+      "volumePercent": 10,
+      "maximumBytes": 34359738368,
+      "expected": 34359738368
+    },
+    {
+      "id": "cap-below-minimum-keeps-minimum",
+      "volumeBytes": 995000000000,
+      "minimumBytes": 17179869184,
+      "volumePercent": 10,
+      "maximumBytes": 1073741824,
       "expected": 17179869184
+    },
+    {
+      "id": "exact-cap-crossover",
+      "volumeBytes": 343597383680,
+      "minimumBytes": 17179869184,
+      "volumePercent": 10,
+      "maximumBytes": 34359738368,
+      "expected": 34359738368
     }
   ],
   "admission": [

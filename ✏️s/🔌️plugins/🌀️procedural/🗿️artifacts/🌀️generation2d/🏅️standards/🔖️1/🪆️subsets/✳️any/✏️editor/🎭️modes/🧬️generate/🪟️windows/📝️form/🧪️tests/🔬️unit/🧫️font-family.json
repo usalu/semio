@@ -1,0 +1,72 @@
+{
+  "operator": "draw.text",
+  "port": "family",
+  "labels": {
+    "en": "Font family",
+    "de": "Schriftfamilie"
+  },
+  "options": [
+    {
+      "value": "Anta",
+      "en": "Anta",
+      "de": "Anta"
+    },
+    {
+      "value": "Kelly Slab",
+      "en": "Kelly Slab",
+      "de": "Kelly Slab"
+    },
+    {
+      "value": "Share Tech Mono",
+      "en": "Share Tech Mono",
+      "de": "Share Tech Mono"
+    },
+    {
+      "value": "Noto Emoji",
+      "en": "Noto Emoji",
+      "de": "Noto Emoji"
+    }
+  ],
+  "cases": [
+    {
+      "id": "font",
+      "schema": "text",
+      "targetKind": "draw.text",
+      "targetPort": "family",
+      "connected": true,
+      "choice": true
+    },
+    {
+      "id": "plain",
+      "schema": "text",
+      "targetKind": "draw.text",
+      "targetPort": "text",
+      "connected": true,
+      "choice": false
+    },
+    {
+      "id": "unwired",
+      "schema": "text",
+      "targetKind": "draw.text",
+      "targetPort": "family",
+      "connected": false,
+      "choice": false
+    },
+    {
+      "id": "other",
+      "schema": "text",
+      "targetKind": "draw.rectangle",
+      "targetPort": "family",
+      "connected": true,
+      "choice": false
+    },
+    {
+      "id": "number",
+      "schema": "number",
+      "targetKind": "draw.text",
+      "targetPort": "family",
+      "connected": true,
+      "choice": false
+    }
+  ]
+}

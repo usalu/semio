@@ -1,0 +1,5 @@
+{
+  "mutation": { "ChangeSliderValue": { "id": "slider", "value": 31 } },
+  "canvasHistory": [[62, 42], [63, 42], [62, 42], [63, 42]],
+  "svg": { "vertices": [[0, 0], [31, 0], [31, 10], [0, 10]], "closed": true }
+}

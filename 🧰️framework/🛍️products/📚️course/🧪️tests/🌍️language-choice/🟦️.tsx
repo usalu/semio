@@ -149,7 +149,8 @@ describe("🌍️ language choice", () => {
     const main = document.getElementById("course-main")!;
     expect(main.className).not.toMatch(/\bp[xytblr]?-/u);
     const card = main.querySelector<HTMLElement>("[data-card=language]")!;
-    expect(card.parentElement).toBe(main);
+    for (let at = card.parentElement; at !== null && at !== main; at = at.parentElement) expect(at.className, "the scroll area between the card and main adds no padding").not.toMatch(/\bp[xytblr]?-|\bmax-w-|\bmx-auto\b/u);
+    expect(main.contains(card)).toBe(true);
     expect(card.className).toContain("w-full");
     expect(card.className).toContain("flex-1");
     for (const element of [main, card]) expect(element.className).not.toMatch(/\bmax-w-|\bmx-auto\b/u);
@@ -208,7 +209,7 @@ describe("🌍️ language choice", () => {
     release();
     await waitFor(() => expect(document.title).toBe(title("home", "de")));
     await userEvent.setup().keyboard("{Escape}");
-    await userEvent.setup().click(screen.getByRole("button", { name: "Anmelden" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Weiter" }));
     await waitFor(() => expect(document.title).toBe(title("identity", "de")));
   });
 });

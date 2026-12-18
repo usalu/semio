@@ -31,7 +31,8 @@ pub fn cancellation_issuer_original_creation_physical_birth_and_close(){
   let row:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/pending-keyed.json")).unwrap();
   let key=ToolOperationKey{app_instance_id:row["instance"].as_u64().unwrap() as u32,document:ArtifactDocumentAuthority(row["document"].as_u64().unwrap() as u32),operation_id:OperationId(row["originalOperation"].as_u64().unwrap()),base_revision:semio_framework_job::RevisionId(row["revision"].as_u64().unwrap()),generation:Generation(row["generation"].as_u64().unwrap())};
   let mut sibling=key.clone();sibling.operation_id=OperationId(row["siblingOperation"].as_u64().unwrap());
-  for _ in 0..3 {let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(phase,|same|issuer.begin_keyed(&key,same)));assert!(result.unwrap().is_none());born+=heap.requested_bytes;released+=heap.released_bytes;}
+  let mut pending_lease=None;
+  for _ in 0..3 {let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(phase,|same|{pending_lease=issuer.begin_keyed(&key,same)?;Ok(pending_lease.is_some())}));assert!(!result.unwrap());assert!(pending_lease.is_none());born+=heap.requested_bytes;released+=heap.released_bytes;}
   assert_eq!(issuer.pending_keyed_retirement_demands(&sibling,phase.maximum_copy_bytes).unwrap().is_some(),row["siblingDemand"].as_bool().unwrap());
   let denied=RetainedCloneGrant{maximum_items:0,..phase};let before=cx.retained_progress();
   cx.with_retained_loan(denied,|same|issuer.close_pending_keyed(&key,same)).unwrap();assert_eq!(cx.retained_progress(),before);

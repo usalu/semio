@@ -14,6 +14,8 @@ pub const JOURNAL: &str = "history.journal";
 pub const LEASE: &str = "history.lease";
 pub const READ: &str = "history.read";
 pub const FRESH: Duration = Duration::from_secs(10);
+/// 📏️ The most bytes one journal holds: past it the recorder starts a new journal (new id), so a cursor of the old one is answered with `None` and the caller compares modification times.
+pub const LIMIT: u64 = 4 << 20;
 
 fn now_millis() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |span| span.as_millis() as u64)
@@ -78,6 +80,8 @@ pub struct Writer {
     folder: PathBuf,
     journal: String,
     file: std::fs::File,
+    written: u64,
+    limit: u64,
 }
 
 impl Writer {
@@ -85,10 +89,17 @@ impl Writer {
     pub fn start(folder: &Path) -> std::io::Result<Self> {
         std::fs::create_dir_all(folder)?;
         let journal = format!("{:x}-{:x}", now_millis(), std::process::id());
-        let file = std::fs::OpenOptions::new().create(true).write(true).truncate(true).open(folder.join(JOURNAL))?;
-        let writer = Self { folder: folder.to_path_buf(), journal, file };
+        let file = std::fs::OpenOptions::new().create(true).append(true).open(folder.join(JOURNAL))?;
+        file.set_len(0)?;
+        let writer = Self { folder: folder.to_path_buf(), journal, file, written: 0, limit: LIMIT };
         writer.beat(false)?;
         Ok(writer)
+    }
+
+    /// 📏️ Holds at most `limit` bytes per journal instead of [`LIMIT`].
+    pub fn limited(mut self, limit: u64) -> Self {
+        self.limit = limit;
+        self
     }
 
     /// 💓️ Renews the lease; `complete` says every folder of the checkout is watched.
@@ -102,7 +113,17 @@ impl Writer {
     pub fn append(&mut self, rows: &[(char, bool, &str)]) -> std::io::Result<()> {
         let mut text = String::new();
         for (kind, folder, path) in rows { text.push_str(&format!("{kind}\t{}\t{}\n", if *folder { 'd' } else { 'f' }, escape(path))); }
+        if self.written.saturating_add(text.len() as u64) > self.limit { self.rotate()?; }
+        self.written += text.len() as u64;
         self.file.write_all(text.as_bytes())
+    }
+
+    /// 🔄️ Replaces the full journal by an empty one with a new id.
+    fn rotate(&mut self) -> std::io::Result<()> {
+        self.journal = format!("{:x}-{:x}", now_millis(), std::process::id());
+        self.file.set_len(0)?;
+        self.written = 0;
+        self.beat(true)
     }
 
     /// 👀️ Whether a reader asked for the journal within `idle`.
@@ -124,9 +145,11 @@ pub fn record(root: &Path, folder: &Path, skip: std::sync::Arc<dyn Fn(&Path) -> 
     use std::sync::{Arc, Mutex};
     let root = std::fs::canonicalize(root)?;
     let writer = Arc::new(Mutex::new(Writer::start(folder)?));
+    let own = std::fs::canonicalize(folder)?;
     let tap = {
         let (writer, root) = (Arc::clone(&writer), root.clone());
         Arc::new(move |path: &Path, is_folder: bool, appeared: bool, removed: bool| {
+            if path.parent() == Some(own.as_path()) && path.file_name().and_then(|name| name.to_str()).is_some_and(|name| name == JOURNAL || name.starts_with(LEASE)) { return; }
             let Ok(relative) = path.strip_prefix(&root) else { return };
             let text = relative.components().map(|part| part.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/");
             let kind = if removed { 'r' } else if appeared { 'a' } else { 'm' };

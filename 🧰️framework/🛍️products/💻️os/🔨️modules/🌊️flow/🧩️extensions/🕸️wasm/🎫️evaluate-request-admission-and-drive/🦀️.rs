@@ -111,7 +111,7 @@ const DEFAULT_ROUND_UNITS: u64 = 256;
 const MAXIMUM_ROUND_UNITS: u64 = 4096;
 
 /// 📊️ Tracks a reply's work and elapsed-time ceilings across worker polls.
-pub(super) struct EvaluationRound {
+pub struct EvaluationRound {
     remaining: u64,
     started_us: Option<u64>,
 }
@@ -188,7 +188,7 @@ pub fn evaluate_step_envelope_cold(registry:&neural_engine::SharedRegistry,reque
     reply
 }
 
-pub(super) fn evaluation_admit_original_request(registry:&neural_engine::SharedRegistry,mut request:EvaluateRequest,jobs:&mut EvaluationJobRegistry,existing:Option<usize>,mut physical:RetainedCloneProgress,admitted_slot:&mut Option<usize>,cx:&mut semio_framework_job::StepContext<'_>)->EvaluationReply {
+pub fn evaluation_admit_original_request(registry:&neural_engine::SharedRegistry,mut request:EvaluateRequest,jobs:&mut EvaluationJobRegistry,existing:Option<usize>,mut physical:RetainedCloneProgress,admitted_slot:&mut Option<usize>,cx:&mut semio_framework_job::StepContext<'_>)->EvaluationReply {
     let memory_grant=cx.retained_grant();let mut round=EvaluationRound::new(request.round_units);let identity=registry.owner_identity();
     let mut returned_request=None;
     let slot=if let Some(slot)=existing{
@@ -239,7 +239,7 @@ pub(super) fn evaluation_admit_original_request(registry:&neural_engine::SharedR
     *admitted_slot=Some(slot);evaluation_drive_original(registry,jobs,slot,memory_grant,Some(&mut round),physical,returned_request,cx)
 }
 
-pub(super) fn evaluation_drive_original(registry:&neural_engine::SharedRegistry,jobs:&mut EvaluationJobRegistry,slot:usize,memory_grant:RetainedCloneGrant,mut round:Option<&mut EvaluationRound>,mut physical:RetainedCloneProgress,returned_request:Option<EvaluateRequest>,cx:&mut semio_framework_job::StepContext<'_>)->EvaluationReply {
+pub fn evaluation_drive_original(registry:&neural_engine::SharedRegistry,jobs:&mut EvaluationJobRegistry,slot:usize,memory_grant:RetainedCloneGrant,mut round:Option<&mut EvaluationRound>,mut physical:RetainedCloneProgress,returned_request:Option<EvaluateRequest>,cx:&mut semio_framework_job::StepContext<'_>)->EvaluationReply {
     let (key,retained)=jobs.jobs.slot_entry_mut(slot).unwrap();
     loop{
         if cx.should_yield(){return EvaluationReply{retirement_posted:false,external_pending:false,pending_source:None,wire:None,complete:false,faulted:false,retirement_progress:physical,returned_request,refusal:None}}

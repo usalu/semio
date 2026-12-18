@@ -130,6 +130,54 @@ fn the_file_journal_replays_the_vectors_only_while_its_lease_is_fresh() {
 }
 
 #[test]
+fn a_full_journal_starts_a_new_one_so_old_cursors_are_dropped() {
+    use crate::history::journal::{cursor, replay, Writer};
+    let base = std::env::temp_dir().join(format!("folder-journal-limit-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&base);
+    let (root, folder) = (base.join("r"), base.join("r").join(".cache"));
+    fs::create_dir_all(&root).unwrap();
+    let root = fs::canonicalize(&root).unwrap();
+    let mut writer = Writer::start(&folder).unwrap().limited(64);
+    writer.beat(true).unwrap();
+    let since = cursor(&folder).unwrap();
+    for step in 0..40 { writer.append(&[('m', false, &format!("file-{step}"))]).unwrap(); }
+    assert!(fs::metadata(folder.join("history.journal")).unwrap().len() <= 64);
+    assert_eq!(replay(&root, &folder, &since), None);
+    let fresh = cursor(&folder).unwrap();
+    assert_ne!(fresh.volume, since.volume);
+    writer.append(&[('m', false, "last")]).unwrap();
+    assert_eq!(replay(&root, &folder, &fresh).unwrap().changes.len(), 1);
+    writer.retire();
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn the_recorder_does_not_record_its_own_journal_writes() {
+    let base = std::env::temp_dir().join(format!("folder-journal-self-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&base);
+    fs::create_dir_all(&base).unwrap();
+    let root = fs::canonicalize(&base).unwrap();
+    let folder = root.join(".cache");
+    fs::create_dir_all(&folder).unwrap();
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let recorder = {
+        let (root, folder, stop) = (root.clone(), folder.clone(), Arc::clone(&stop));
+        let skip: Arc<dyn Fn(&Path) -> bool + Send + Sync> = Arc::new(|_| false);
+        std::thread::spawn(move || crate::history::journal::record(&root, &folder, skip, Duration::from_secs(60), &stop))
+    };
+    std::thread::sleep(Duration::from_millis(1500));
+    fs::write(root.join("seed"), "one").unwrap();
+    std::thread::sleep(Duration::from_millis(3000));
+    let size = fs::metadata(folder.join("history.journal")).map_or(0, |meta| meta.len());
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    recorder.join().unwrap().unwrap();
+    let text = fs::read_to_string(folder.join("history.journal")).unwrap_or_default();
+    assert!(size < 4096 && !text.contains("history.journal") && !text.contains("history.lease"), "{size} {text}");
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
 #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
 fn the_native_journal_replays_the_vectors_including_the_last_write() {
     let vectors = vectors();

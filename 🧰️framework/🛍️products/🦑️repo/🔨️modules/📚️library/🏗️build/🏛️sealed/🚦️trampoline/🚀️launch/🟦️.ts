@@ -5,6 +5,7 @@ import{constants as osConstants}from"node:os";
 import{graphChildEnvironmentV1}from"../../../🧠️memory/🐏️child-environment/🟨️.mjs";
 import{partitionDigestVariableV1,partitionRootVariableV1}from"../../🔀️partition/📌️retention/🟦️.ts";
 import{SEALED_WORKSPACE_ROOT_VARIABLE_V1}from"../../🏠️workspace/🟦️.ts";
+import{pinScopePolicyV1,pinOwnerTokenV1}from"../../🪪️pin-scope/🟦️.ts";
 
 /** 🚀️ What a start of a sealed door needs: the launch arguments, where its snapshot is (an open descriptor the child inherits, else it is streamed from the path), the environment of the caller and what the sealed door adds to it. */
 export type SealedDoorLaunchV1=Readonly<{
@@ -19,7 +20,7 @@ export type SealedDoorNotStartedV1=Readonly<{stage:"spawn"|"timeout"|"exited-bef
  * @see ./../🟦️.ts the trampoline, ../../✅️verification/🏃️promote/🟦️.ts the verified promotion */
 export function runSealedDoorV1(input:SealedDoorLaunchV1):Promise<number|undefined>{
  return new Promise(accept=>{
-  const child=spawn(process.execPath,[...input.launch],{windowsHide:true,stdio:["inherit","inherit",input.onNotStarted?"pipe":"inherit",input.snapshotDescriptor??"pipe","pipe"],env:{...input.environment,...(input.readsGraph?graphChildEnvironmentV1():{}),...(input.pin&&input.pinned?{SEMIO_SEALED_PARTITION_PIN:input.pin,[partitionDigestVariableV1]:input.pinned,[partitionRootVariableV1]:input.pinRoot??input.root}:{}),[SEALED_WORKSPACE_ROOT_VARIABLE_V1]:input.root,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",...input.overrides}}),forwards=(["SIGINT","SIGTERM","SIGHUP"] as const).map(signal=>[signal,()=>{stopped=true;try{child.kill(signal);}catch{}}] as const);
+  const child=spawn(process.execPath,[...input.launch],{windowsHide:true,stdio:["inherit","inherit",input.onNotStarted?"pipe":"inherit",input.snapshotDescriptor??"pipe","pipe"],env:{...input.environment,...(input.readsGraph?graphChildEnvironmentV1():{}),...(input.pin&&input.pinned?{SEMIO_SEALED_PARTITION_PIN:input.pin,[partitionDigestVariableV1]:input.pinned,[partitionRootVariableV1]:input.pinRoot??input.root,[pinScopePolicyV1.owner]:pinOwnerTokenV1()}:{}),[SEALED_WORKSPACE_ROOT_VARIABLE_V1]:input.root,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",...input.overrides}}),forwards=(["SIGINT","SIGTERM","SIGHUP"] as const).map(signal=>[signal,()=>{stopped=true;try{child.kill(signal);}catch{}}] as const);
   let ready=false,stopped=false,timedOut=false,timer:ReturnType<typeof setTimeout>|undefined,killTimer:ReturnType<typeof setTimeout>|undefined,firstLine="";
   const unanswered=(detail:Partial<SealedDoorNotStartedV1>&Pick<SealedDoorNotStartedV1,"stage">)=>{try{input.onNotStarted?.({exit:null,signal:null,error:"",line:firstLine,...detail});}catch{}};
   child.stderr?.on("data",(chunk:Buffer)=>{try{process.stderr.write(chunk);}catch{}if(firstLine===""){const lines=chunk.toString("utf8").split(/\r?\n/u).map(line=>line.trim()).filter(Boolean);firstLine=(lines.find(line=>/error|cannot|not found|unexpected/iu.test(line))??lines[0]??"").slice(0,300);}});

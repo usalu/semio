@@ -3,6 +3,8 @@
 mod core;
 #[path = "🧾️metadata.rs"]
 mod metadata;
+#[path = "🪆️binding.rs"]
+mod binding;
 pub use core::{DrawingTextAffine, DrawingTextFamily, DrawingTextLayout};
 pub use metadata::{DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize};
 

@@ -342,7 +342,7 @@ pub struct OriginalMediaWireLoan {
 semio_framework_value::native_json_codec!{
 #[borrowed_json(protocol="crate::projection::KernelJson")]
 #[value(rename_all = "camelCase")]
-pub enum OriginalMediaWirePhase { Begin, Page, Complete, Cancel }
+pub enum OriginalMediaWirePhase { Begin, Page, Complete, Cancel, CustodyPage, CustodyAck }
 }
 semio_framework_value::native_json_codec!{
 #[borrowed_json(protocol="crate::projection::KernelJson")]
@@ -360,6 +360,11 @@ pub struct OriginalMediaWireCommit {
 semio_framework_value::native_json_codec!{
 #[borrowed_json(protocol="crate::projection::KernelJson")]
 #[value(rename_all = "camelCase")]
+pub struct PickerCustodyIdentity { pub activation_generation:u64, pub action_sequence:u64 }
+}
+semio_framework_value::native_json_codec!{
+#[borrowed_json(protocol="crate::projection::KernelJson")]
+#[value(rename_all = "camelCase")]
 pub struct OriginalMediaWireAck {
     pub loan: OriginalMediaWireLoan,
     pub owner: u64,
@@ -369,6 +374,7 @@ pub struct OriginalMediaWireAck {
     pub phase: OriginalMediaWirePhase,
     pub page_index: Option<u32>,
     pub commit: Option<OriginalMediaWireCommit>,
+    pub custody: Option<PickerCustodyIdentity>,
     pub result: OriginalMediaWireResult,
 }
 }
@@ -420,7 +426,24 @@ pub enum NaturalSourceWireResult { Retry, Pending, Accepted, Stale, Refused }
 semio_framework_value::native_json_codec!{
 #[borrowed_json(protocol="crate::projection::KernelJson")]
 #[value(rename_all = "camelCase")]
+pub struct MountedDownloadChunk { pub offset:String, pub bytes:Option<Vec<u8>>, pub output_closed:bool }
+}
+semio_framework_value::native_json_codec!{
+#[borrowed_json(protocol="crate::projection::KernelJson")]
+#[value(rename_all = "camelCase")]
+pub struct MountedDownloadAck { pub instance:u32, pub activation_generation:u64, pub operation_id:String, pub generation:String, pub offset:String, pub action:String, pub length:u32, pub chunk:Option<MountedDownloadChunk>, pub acknowledged:bool, pub source_closed:bool }
+}
+semio_framework_value::native_json_codec!{
+#[borrowed_json(protocol="crate::projection::KernelJson")]
+#[value(rename_all = "camelCase")]
+pub struct WindowSelectionAck { pub instance:u32, pub activation_generation:u64, pub action_sequence:u64, pub operation:u64, pub operation_generation:u64, pub page_generation:u64, pub sequence:u32, pub attempt:u8, pub request_id:u64, pub phase:String, pub result:u8 }
+}
+semio_framework_value::native_json_codec!{
+#[borrowed_json(protocol="crate::projection::KernelJson")]
+#[value(rename_all = "camelCase")]
 pub enum CommandIngressStatus {
+    MountedDownloadAck(MountedDownloadAck),
+    WindowSelectionAck(WindowSelectionAck),
     OriginalMediaAck(OriginalMediaWireAck),
     NaturalSourceAck(NaturalSourceWireAck),
     Idle,

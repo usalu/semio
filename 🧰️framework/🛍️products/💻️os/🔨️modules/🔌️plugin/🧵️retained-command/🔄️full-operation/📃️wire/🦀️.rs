@@ -2,6 +2,8 @@
 use semio_framework::kernel::UiDirtyScope;
 use semio_framework_pack_json::{JsonWriteNode,JsonWriteSource};
 use semio_framework_value::{NativeEncodeControl,Number,ValueError,ValueRefusalKind};
+#[path="🧾️selection/🦀️.rs"]
+pub mod selection;
 #[path="🧾️witness/🦀️.rs"]
 pub mod witness;
 use witness::{WitnessFragmentWire,WitnessTerminalWire};

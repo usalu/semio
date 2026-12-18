@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "directory",
+    "path": "node_modules"
+  },
+  {
+    "kind": "directory",
+    "path": "node_modules/@scope"
+  },
+  {
+    "kind": "link",
+    "path": "node_modules/@scope/package"
+  }
+]

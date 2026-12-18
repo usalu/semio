@@ -10,9 +10,9 @@ import { PreferencesPanel, localStore, memoryStorageOrigin, courseText, readPref
 
 const PREFERENCES: CoursePreferences = { theme: "system", textSize: "normal", showCursors: true, others: "submitted", animateIcons: true, iconsChosen: false, pets: "lively", petsLiveliness: "lively", petsChosen: false, petsPlay: true, petsMischief: true, challenges: {} };
 
-function media(matches: { readonly mobile: boolean; readonly tablet: boolean }): void {
+function media(matches: { readonly mobile: boolean; readonly tablet: boolean; readonly coarse?: boolean }): void {
   window.matchMedia = ((query: string) => ({
-    matches: query === UI_MOBILE_MEDIA_QUERY ? matches.mobile : query === UI_TABLET_MEDIA_QUERY ? matches.tablet : false,
+    matches: query === UI_MOBILE_MEDIA_QUERY ? matches.mobile : query === UI_TABLET_MEDIA_QUERY ? matches.tablet : query === `${UI_TABLET_MEDIA_QUERY}, (pointer: coarse)` ? matches.tablet || matches.coarse === true : false,
     media: query,
     onchange: null,
     addEventListener() {},
@@ -42,6 +42,16 @@ describe("device choice", () => {
     expect(readPreferences(localStore(origin.tab(), "arch")).device).toBe("tablet");
     store.write("preferences", { theme: "dark", device: "phone" });
     expect(readPreferences(store).device).toBeUndefined();
+  });
+
+  it("measures a touch screen wider than the tablet band as a tablet, a mouse-driven window of that width as desktop", () => {
+    media({ mobile: false, tablet: false, coarse: true });
+    const { unmount } = render(<PreferencesPanel preferences={PREFERENCES} locale="en" text={courseText("en")} onChange={() => undefined} />);
+    expect(pressed(screen.getByRole("group", { name: "Device" }))).toEqual(["Tablet"]);
+    unmount();
+    media({ mobile: false, tablet: false });
+    render(<PreferencesPanel preferences={PREFERENCES} locale="en" text={courseText("en")} onChange={() => undefined} />);
+    expect(pressed(screen.getByRole("group", { name: "Device" }))).toEqual(["Desktop"]);
   });
 
   it("shows desktop and tablet on a desktop window and hides them on a phone", () => {

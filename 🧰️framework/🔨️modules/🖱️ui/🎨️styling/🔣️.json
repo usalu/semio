@@ -57,9 +57,9 @@
     "touch": "0.275rem"
   },
   "fontStacks": {
-    "sans": "Anta, \"Anta Extended\", \"Anta Math\", \"Anta Symbols\", \"Noto Emoji\", \"Noto Emoji 0\", \"Noto Emoji 1\", \"Noto Emoji 2\", \"Noto Emoji 3\", \"Noto Emoji 4\", \"Noto Emoji 5\", \"Noto Emoji 6\", \"Noto Emoji 7\", \"Noto Emoji 8\", \"Noto Emoji 9\", \"Noto Emoji 10\", \"Noto Emoji 11\"",
-    "serif": "\"Kelly Slab\", \"Kelly Slab Extended\", \"Kelly Slab Cyrillic\", \"Noto Emoji\", \"Noto Emoji 0\", \"Noto Emoji 1\", \"Noto Emoji 2\", \"Noto Emoji 3\", \"Noto Emoji 4\", \"Noto Emoji 5\", \"Noto Emoji 6\", \"Noto Emoji 7\", \"Noto Emoji 8\", \"Noto Emoji 9\", \"Noto Emoji 10\", \"Noto Emoji 11\"",
-    "mono": "\"Share Tech Mono\", \"Noto Emoji\", \"Noto Emoji 0\", \"Noto Emoji 1\", \"Noto Emoji 2\", \"Noto Emoji 3\", \"Noto Emoji 4\", \"Noto Emoji 5\", \"Noto Emoji 6\", \"Noto Emoji 7\", \"Noto Emoji 8\", \"Noto Emoji 9\", \"Noto Emoji 10\", \"Noto Emoji 11\""
+    "sans": "Anta, \"Anta Extended\", \"Anta Math\", \"Anta Symbols\", \"Noto Emoji\"",
+    "serif": "\"Kelly Slab\", \"Kelly Slab Extended\", \"Kelly Slab Cyrillic\", \"Noto Emoji\"",
+    "mono": "\"Share Tech Mono\", \"Noto Emoji\""
   },
   "fontFaces": [
     {

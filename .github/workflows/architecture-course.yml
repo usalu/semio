@@ -13,7 +13,8 @@
 # against the current checkout's proctor. Its isolated cross-origin artifact is separate from the production CDN build.
 # One-time repository settings (the runbook lists them in order): Settings → Pages → Source "GitHub Actions", custom
 # domain architektur-und-technologie.de (with this source the domain is the repository setting; the artifact's
-# `CNAME` file is ignored and dot files are not uploaded) and the domain verified for the account; after the first push,
+# `CNAME` file is ignored; Pages never runs Jekyll on an Actions deployment, so a skipped `.nojekyll` changes nothing, and
+# `_headers` is ignored too: the sealed document carries the policies) and the domain verified for the account; after the first push,
 # the GHCR package made public so hosts pull without login.
 # No stored secrets: Pages deploys with the OIDC token, the registry push with GITHUB_TOKEN, which no step sees before
 # the image is built. Every action is pinned to a commit; the checkout leaves no credential in the workspace.
@@ -69,7 +70,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 24.15.0
+          node-version: 24.22.3
           package-manager-cache: false
       - uses: ./.github/actions/repo-launcher
       - name: Provision the native repository frontend
@@ -107,7 +108,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 24.15.0
+          node-version: 24.22.3
           package-manager-cache: false
       - uses: ./.github/actions/repo-launcher
       - name: Provision the native repository frontend
@@ -159,7 +160,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 24.15.0
+          node-version: 24.22.3
           package-manager-cache: false
       - uses: ./.github/actions/repo-launcher
       - name: Provision the native repository frontend

@@ -3,7 +3,7 @@
  * @see ../../🫡️deputy/🟦️.ts — the deciders on the device
  */
 
-import { emptyLearnerState, evolveLearner, challengeRules, type Command, type Event, type HandleView, type Id, type LearnerState } from "@semio-tech/course";
+import { challengeRules, type Command, type Event, type HandleView, type Id, type Identity, type LearnerState } from "@semio-tech/course";
 import type { Deputy } from "../../🫡️deputy/🟦️.ts";
 import { type Outbox } from "../../📮️outbox/🟦️.ts";
 import { type DeputySeat } from "../📋️session-model/🟦️.ts";
@@ -55,7 +55,7 @@ export class Deputising {
   /** 🗃️ The learner `learner` as the held views describe it; a learner this device does not act as has nothing held. */
   held(learner: Id): LearnerState {
     const { learner: acting, learnerView, runs } = this.state.read();
-    return acting?.id === learner ? this.deputy!.state({ learner, identity: acting.identity, view: learnerView, runs }) : emptyLearnerState(learner);
+    return acting?.id === learner ? this.deputy!.state({ learner, identity: acting.identity, view: learnerView, runs }) : this.deputy!.empty(learner);
   }
 
   /** 📥️ Makes `after` — the learner once `events` happened — what the device holds: the view of every run the events
@@ -70,14 +70,19 @@ export class Deputising {
     if (view !== undefined) this.state.dispatch({ type: "learner-loaded", view });
   }
 
+  /** 🪪️ Holds a learner the deputy registered: no run yet, the identity the deputy chose. */
+  adopted(learner: Id, identity: Identity): void {
+    this.fold({ ...this.deputy!.empty(learner), identity }, []);
+  }
+
   /** 🏷️ The deputy's decision of `command`: rejected like the proctor would, or accepted — then the command waits in
    * the outbox and its events are folded into the held views (a registration is folded by whoever adopts the learner). */
   deputise(command: Command): CommandVerdict {
-    const before = command.type === "identify-learner" ? emptyLearnerState(command.learner) : this.held(command.learner);
+    const before = command.type === "identify-learner" ? this.deputy!.empty(command.learner) : this.held(command.learner);
     const taken = this.deputy!.decide(before, command, this.link.now());
     if ("rejection" in taken) return { kind: "rejected", rejection: taken.rejection };
     this.outbox.enqueue(command);
-    if (command.type !== "identify-learner") this.fold(taken.events.reduce(evolveLearner, before), taken.events);
+    if (command.type !== "identify-learner") this.fold(taken.events.reduce(this.deputy!.evolve, before), taken.events);
     return { kind: "accepted", events: taken.events };
   }
 

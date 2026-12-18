@@ -10,12 +10,14 @@ import { reduceBootstrapUiState, reduceExecutionTargetUiState, type BootstrapUiS
 import { canonicalSurfaceId } from "../../🔐️identity-binding/🟦️.ts";
 import type { ShellCoreAfterIdentityAndDocumentPorts } from "../../🔒️identity-document-ports/🟦️.ts";
 import type { Dispatch, RefObject, SetStateAction } from "../../../⚛️react-port/🟦️.ts";
+import {browserActorWindowPatchKeysV1} from "./🪟️window-keys.ts";
 
 /** 🩻️ Validates a browser actor ui patch offer against the open session and answers a verdict per surface. */
-export function handleBrowserActorUiPatchMessage({ openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, setBrowserActorUiVersion, publishUiRefreshSectionsV1, uiRefreshCacheRef, message, worker, core }: Pick<ShellCoreAfterIdentityAndDocumentPorts, "openDocumentSessionsRef" | "browserActorUiByRuntimeKeyRef" | "setBrowserActorUiVersion" | "publishUiRefreshSectionsV1" | "uiRefreshCacheRef"> & {
+export function handleBrowserActorUiPatchMessage({ openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, setBrowserActorUiVersion, publishUiRefreshSectionsV1, uiRefreshCacheRef, message, worker, core, isWorkerCurrent }: Pick<ShellCoreAfterIdentityAndDocumentPorts, "openDocumentSessionsRef" | "browserActorUiByRuntimeKeyRef" | "setBrowserActorUiVersion" | "publishUiRefreshSectionsV1" | "uiRefreshCacheRef"> & {
   readonly message: Extract<BackboneWorkerResponse, Readonly<{ kind: "browser-actor-ui-patch" }>>;
   readonly worker: Worker;
   readonly core: ShellCoreAfterIdentityAndDocumentPorts;
+  readonly isWorkerCurrent: () => boolean;
 }) {
   const runtimeKey = documentRuntimeKeyV1({ kind: "hub", dataClass: "persistedShared", spaceId: message.scope.spaceId, documentId: message.scope.documentId });
   const entry = openDocumentSessionsRef.current.get(runtimeKey);
@@ -38,9 +40,16 @@ export function handleBrowserActorUiPatchMessage({ openDocumentSessionsRef, brow
     answer(message.patches.map((patch) => ({ surface: patch.surface, outcome: "rejected" as const, revision: 0, reason: refusal })));
     return;
   }
-  const applied = applyBrowserActorUiPatchesV1(message.patches, new Set(entry.session.app.windowKinds.map((kind) => kind.id)), browserActorPanelKeysV1(entry.session.app), retained === undefined ? null : { windows: retained.windows, panels: retained.panels, sections: retained.sections });
+  const keys = browserActorWindowPatchKeysV1(entry.session, core.shellStateRef.current.pluginRuntime.session, core.shellStateRef.current.layout.extraWindowInstances);
+  const applied = applyBrowserActorUiPatchesV1(message.patches, keys, browserActorPanelKeysV1(entry.session.app), retained === undefined ? null : { windows: retained.windows, panels: retained.panels, sections: retained.sections });
   if (applied.stores !== null && retained === undefined) {
-    const actions = new BrowserActorActionMailboxV1((request) => worker.postMessage({ wire: encodeBackboneWorkerRequest({ ...request, clientInstanceId: entry.clientInstanceId }) }));
+    const actions = new BrowserActorActionMailboxV1((request) => worker.postMessage({ wire: encodeBackboneWorkerRequest({ ...request, clientInstanceId: entry.clientInstanceId }) }), 30_000, 32, (request) => {
+      const currentEntry = openDocumentSessionsRef.current.get(runtimeKey);
+      const currentActor = browserActorUiByRuntimeKeyRef.current.get(runtimeKey);
+      if (!isWorkerCurrent() || currentEntry !== entry || currentActor?.actions !== actions || currentActor.clientInstanceId !== entry.clientInstanceId || currentActor.sessionInstanceId !== entry.session.instanceId) return;
+      const { kind: _kind, payload: _payload, commitWitness: _witness, ...owner } = request;
+      worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "browser-actor-witness-cancel", clientInstanceId: entry.clientInstanceId, owner }) });
+    });
     browserActorUiByRuntimeKeyRef.current.set(runtimeKey, { clientInstanceId: message.clientInstanceId, activationGeneration: message.activationGeneration, verifiedSurfaceId: message.verifiedSurfaceId, scope: { ...message.scope }, sessionInstanceId: entry.session.instanceId, windows: applied.stores.windows, panels: applied.stores.panels, sections: applied.stores.sections, identity: null, actions });
   }
   if (applied.stores !== null && (retained === undefined || applied.surfacesAdded)) setBrowserActorUiVersion((current) => current + 1);

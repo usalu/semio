@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Exact Window Transient Observation",
+  "description": "A proposed bounded guest capture, not an action receipt. The payload is the exact guest-encoded selection value, including null; authentication and current-owner checks are separate obligations.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "owner", "documentGeneration", "windowGeneration", "selection"],
+  "properties": {
+    "version": { "const": 1 },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spaceId", "documentId", "pluginId", "appId", "instanceId", "activationGeneration", "windowId", "windowKindId"],
+      "properties": {
+        "spaceId": { "$ref": "#/definitions/id" },
+        "documentId": { "$ref": "#/definitions/id" },
+        "pluginId": { "$ref": "#/definitions/id" },
+        "appId": { "$ref": "#/definitions/id" },
+        "instanceId": { "$ref": "#/definitions/u64" },
+        "activationGeneration": { "$ref": "#/definitions/u64" },
+        "windowId": { "$ref": "#/definitions/id" },
+        "windowKindId": { "$ref": "#/definitions/id" }
+      }
+    },
+    "documentGeneration": { "$ref": "#/definitions/u64" },
+    "windowGeneration": { "$ref": "#/definitions/u64" },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["encoding", "bytesBase64"],
+      "properties": {
+        "encoding": { "const": "json-utf8" },
+        "bytesBase64": { "type": "string", "minLength": 4, "maxLength": 5464, "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$" }
+      }
+    }
+  },
+  "definitions": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "u64": { "type": "string", "pattern": "^(?:0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]|1844674407370955161[0-4]|18446744073709551615)$" }
+  }
+}

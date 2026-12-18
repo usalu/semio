@@ -64,6 +64,11 @@ impl Fem3dSurfaceMeshBuild {
             _ => "fem3d.surface.invalid",
         }
     }
+    /// 📌️ Borrows the completed resource while its original builder retains custody.
+    pub fn ready_resource(&self) -> Option<&Mesh3dResourceOwner> {
+        if self.closing || self.phase != 8 { return None; }
+        self.owner.as_ref()
+    }
     /// 🎟️ Quotes the next native or retained source step before it runs.
     pub fn advance_demands(&self) -> Result<RetirementDemand, Mesh3dFault> {
         if self.closing {

@@ -6,6 +6,7 @@ export async function registerIntroductiondemoarcpointAndMoreTests(vitest: Tests
   type IntroductionStepDefinition = any;
   const { describe, expect, it, vi } = vitest;
   const { render, fireEvent, act } = await import("@testing-library/react");
+  const { INTRODUCTION_DEMO_RESOLVE_MS } = await import("../../../🎯️targets/⚛️react/🎬️introduction-demo/🟦️.tsx");
 
   describe("introductionDemoArcPoint", () => {
     it("starts and ends exactly at the endpoints, and bulges away from the straight line in between", () => {
@@ -118,6 +119,34 @@ export async function registerIntroductiondemoarcpointAndMoreTests(vitest: Tests
         expect(document.documentElement.getAttribute("data-introduction-demonstrating")).toBe("true");
         unmount();
         expect(document.documentElement.hasAttribute("data-introduction-demonstrating")).toBe(false);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("reads the target's layout a few times a second while the ghost moves every frame", () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+      try {
+        render(
+          <div>
+            <button id="tool.fill">Fill</button>
+            <UIIntroduction introduction={{ title: "Welcome", steps: demoSteps }} stepIndex={0} onStepIndexChange={vi.fn()} onDismiss={vi.fn()} />
+          </div>,
+        );
+        const target = document.getElementById("tool.fill")!;
+        const reads = vi.spyOn(target, "getBoundingClientRect");
+        act(() => {
+          vi.advanceTimersByTime(INTRODUCTION_DEMO_IDLE_THRESHOLD_MS);
+        });
+        reads.mockClear();
+        const ghost = document.querySelector<HTMLElement>('[data-slot="introduction-demonstration"] > div');
+        const before = ghost?.style.transform;
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+        expect(reads.mock.calls.length).toBeGreaterThan(0);
+        expect(reads.mock.calls.length).toBeLessThanOrEqual(Math.ceil(1000 / INTRODUCTION_DEMO_RESOLVE_MS) + 1);
+        expect(ghost?.style.transform).not.toBe(before);
       } finally {
         vi.useRealTimers();
       }

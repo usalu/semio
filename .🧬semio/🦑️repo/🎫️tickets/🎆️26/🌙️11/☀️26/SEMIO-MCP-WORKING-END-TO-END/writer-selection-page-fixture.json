@@ -1,0 +1,36 @@
+{
+  "selected": {
+    "version": 1,
+    "kind": "window-transient-text-selection",
+    "activationGeneration": "42",
+    "actionSequence": "7",
+    "operationId": "17",
+    "operationGeneration": "9",
+    "instanceId": 1,
+    "documentGeneration": "6",
+    "windowId": "writer-2",
+    "windowKindId": "writer",
+    "generationBefore": "19",
+    "generationAfter": "20",
+    "selection": {
+      "start": "3",
+      "end": "9",
+      "splice": "7"
+    }
+  },
+  "cleared": {
+    "version": 1,
+    "kind": "window-transient-text-selection",
+    "activationGeneration": "42",
+    "actionSequence": "7",
+    "operationId": "17",
+    "operationGeneration": "9",
+    "instanceId": 1,
+    "documentGeneration": "6",
+    "windowId": "writer-2",
+    "windowKindId": "writer",
+    "generationBefore": "19",
+    "generationAfter": "20",
+    "selection": null
+  }
+}

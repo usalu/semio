@@ -74,7 +74,7 @@ pub struct TestClipboardJob<const RETAINED: bool, const TOOLS: u8> {
         }
     }
 
-    impl<const RETAINED: bool, const TOOLS: u8> semio_plugin_decl_reserved_work::ArtifactReservedWork<TestApp<RETAINED, TOOLS>> for TestClipboardJob<RETAINED, TOOLS> {
+    impl<const RETAINED: bool, const TOOLS: u8> semio_plugin_decl_app::tool_contract::ArtifactReservedWork<TestApp<RETAINED, TOOLS>> for TestClipboardJob<RETAINED, TOOLS> {
         fn step<'a>(&'a mut self, request: &'a mut semio_plugin_decl_app::tool_contract::ArtifactReservedToolJobRequest<TestApp<RETAINED, TOOLS>>, cx: &mut semio_framework_job::StepContext<'_>, _return_claim: &mut semio_framework_job::OriginalJobReturnClaim<'_>) -> semio_framework_job::InteractiveJobStep<'a> {
             semio_framework_job::InteractiveJobStep::from_callback(self.step_value(request, cx))
         }
@@ -217,6 +217,7 @@ pub  async fn test_retained_command_payload(completion: ArtifactToolCompletion<T
         let(snapshot_read,issuer)=crate::job_close_fixture::FixtureSnapshotOwner::new(snapshot.clone(),3,[5;32]);
         let payload=semio_plugin_retained_command::ArtifactRetainedCommandPayload::new(
             semio_plugin_retained_command::ArtifactRetainedCommandInputs {
+                contract: semio_framework::ToolExecutionContract::resumable(1, 1, 1, 1, 1, 1, 1),
                 command: TestCommand::SetLabel { value: "wire".into() },
                 snapshot,
                 snapshot_read,

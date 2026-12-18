@@ -1,0 +1,9 @@
+# Replica history streaming assessment
+
+The Rust engine's `stored_put_paths` and `stored_shas` in `⚙️engine/🦀️.rs` read each segment into a complete UTF-8 string and then collect a per-segment vector before extending the global set. Their peak allocation is therefore a candidate for reduction, but this has not been measured against the running daemon or isolated in a compiled benchmark.
+
+The existing whole-file read discards the entire segment if reading or UTF-8 validation fails, including valid records before the failure. A line-by-line reader that immediately updates the global set would change that evidence. Per-segment staging preserves this behavior but can itself hold every distinct path or hash and temporarily duplicate entries already in the global set; an improvement is therefore not guaranteed for all segment compositions. Streaming also needs to preserve unterminated final lines, CRLF, and the current behavior of ignoring malformed JSON and events.
+
+A neutral regression should supply multiple segments including duplicate put and link events, malformed JSON, CRLF, a valid final line without a newline, and invalid UTF-8 after a valid event. Compare both sets with the current whole-file decoding oracle, and inject an I/O failure after a valid line to verify that the whole segment is discarded. Measure peak allocated bytes for segments with repeated and distinct records, including overlap with prior segments. The existing Rust and TypeScript scenario fixture is an appropriate integration check, but no direct matching TypeScript history-set adapter was identified in this bounded inspection.
+
+No production changes were made: without a verified light compiled test and an allocation measurement, the proposed per-segment staging does not yet establish the requested measurable improvement while preserving failure semantics. No daemon was restarted or managed build launched.

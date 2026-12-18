@@ -145,8 +145,8 @@ export default defineTestAdapter({
         await mount(h(HomeScreen, { session: client as never, state: initial(true), text: courseText("en"), locale: "en", preferences, onPreferences: () => undefined } as never));
         notEqual(document.querySelector('[data-course-grid="root"]'), null);
         equal(document.querySelector('[data-layered-card="intro"]'), null);
-        await waitFor(() => buttonNamed(courseText("en")("course.identity.signIn")) !== undefined);
-        await click(buttonNamed(courseText("en")("course.identity.signIn"))!);
+        await waitFor(() => buttonNamed(courseText("en")("course.identity.submit")) !== undefined);
+        await click(buttonNamed(courseText("en")("course.identity.submit"))!);
         deepStrictEqual(client.open.calls.at(-1), [{ screen: "identity" }]);
         await cleanup();
         return { projection: { opened: client.open.calls.at(-1) } };
@@ -174,8 +174,8 @@ export default defineTestAdapter({
         equal(dialog(), null);
         await press("Escape");
         equal(store.read("introduced"), true);
-        await waitFor(() => buttonNamed("Sign in") !== undefined);
-        const signIn = buttonNamed("Sign in")!;
+        await waitFor(() => buttonNamed("Continue") !== undefined);
+        const signIn = buttonNamed("Continue")!;
         await click(signIn);
         await waitFor(() => dialog() !== null);
         equal(dialog()!.getAttribute("aria-modal"), "true");

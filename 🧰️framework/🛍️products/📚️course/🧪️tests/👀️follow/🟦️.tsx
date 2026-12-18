@@ -11,7 +11,7 @@ import { computeAccessibleName } from "dom-accessibility-api";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CameraRelay, evolveFollow, followStep, publicPresenceRun, followedCourseState, usePresenceCapture, usePresenceViewport, type FollowEvent } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🔨️modules/👀️follow/🟦️.tsx";
-import { EMPTY_PRESENCE_VIEW, FOLLOW_DEPARTURE_GRACE_MS, FOLLOW_REJOIN_GRACE_MS, Dialog, FollowProvider, LeaderboardCard, PresenceFooter, PresenceProvider, followedPreferences, initialCourseState, localStore, memoryStorageOrigin, observerSession, courseText, readPreferences, useFollow, type CoursePresenceSnapshot, type CourseSession, type RoomStatus } from "@semio-tech/course-react";
+import { EMPTY_PRESENCE_VIEW, FOLLOW_DEPARTURE_GRACE_MS, FOLLOW_REJOIN_GRACE_MS, Dialog, FollowProvider, LeaderboardPage, PresenceFooter, PresenceProvider, followedPreferences, initialCourseState, localStore, memoryStorageOrigin, observerSession, courseText, readPreferences, useFollow, type CoursePresenceSnapshot, type CourseSession, type RoomStatus } from "@semio-tech/course-react";
 import { RunScreen } from "@semio-tech/course-react/modules/run/.tsx";
 import { DEFAULT_BOARD, boardKey } from "@semio-tech/course-react";
 import type { Leaderboard, LeaderboardRow, Place, PresencePresentation, RunView, Sheet } from "@semio-tech/course";
@@ -319,12 +319,12 @@ describe("ephemeral following", () => {
     const shown = (sort: PresencePresentation["sort"]) => {
       const presentation: PresencePresentation = { leaderboard, leaderboardAt: 42, board: { period: "all-time" }, sort };
       const state = followedCourseState(own, { tag: "alice", identity: { kind: "pseudonym", handle: "alice" }, place: { screen: "leaderboard" }, active: true, view: presentation });
-      return <FollowProvider {...callbacks} following="alice" presentation={presentation} onSort={published}><LeaderboardCard session={session} state={state} text={courseText("en")} locale="en" revealed onOpen={() => undefined} /></FollowProvider>;
+      return <FollowProvider {...callbacks} following="alice" presentation={presentation} onSort={published}><LeaderboardPage session={session} state={state} text={courseText("en")} locale="en" view={{ opened: true, revealed: false }} /></FollowProvider>;
     };
     const result = render(shown(vectors.sort[0] as PresencePresentation["sort"]));
     for (const vector of vectors.sort) {
       result.rerender(shown(vector as PresencePresentation["sort"]));
-      const names = [...result.container.querySelectorAll("tbody [data-cell='name']")].map((cell) => cell.textContent?.replace(" (you)", ""));
+      const names = [...result.container.querySelectorAll("tbody [data-cell='name']")].map((cell) => cell.textContent?.replace(" You", ""));
       const oracle = orderBy(rows, ["total"], [vector.direction === "ascending" ? "asc" : "desc"]).map((row) => row.tag);
       expect(names).toEqual(vector.expected);
       expect(names).toEqual(oracle);

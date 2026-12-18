@@ -10,7 +10,7 @@ import type { Page, Request } from "@playwright/test";
 import { PRESENCE_HEARTBEAT_MS, PRESENCE_SILENCE_FACTOR } from "../../../../../🧰️framework/🛍️products/🖥️server/📦️packages/🟦️typescript/🧬️wire-types/🟦️.ts";
 import { RETRY_TIMING } from "../../../../../🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/📦️packages/🟦️typescript/🔨️modules/🛂️proctor/🟦️.ts";
 import { platform } from "node:os";
-import { answerRun, answerTask, card, enter, expect, handle, openTask, playQuiz, primary, proctor, quizOf, screen, test, type Device, type Locale } from "../../🎭️e2e/🚶️learner/🟦️.ts";
+import { answerRun, answerTask, card, titleLink, enter, expect, handle, openTask, playQuiz, primary, proctor, quizOf, screen, test, type Device, type Locale } from "../../🎭️e2e/🚶️learner/🟦️.ts";
 
 //#region 🎚️Settings
 const LEARNERS = Number(process.env.RECONNECT_LEARNERS ?? 10);
@@ -92,7 +92,7 @@ async function arrange(index: number, device: Device, started: number): Promise<
   if (place === "run" || place === "run-idle") {
     await playQuiz(device, QUIZ.id);
     await openTask(device, 0);
-  } else if (place === "board") await primary(card(device.page, "board")).click();
+  } else if (place === "board") await titleLink(device.page, "board").click();
   return { index, device, place, sockets, hidden: false, offline: false };
 }
 //#endregion 🧑‍🎓️Learners

@@ -19,10 +19,12 @@ const cache = join(workspace, ".cache", "b", "p", "m", "vite", mode!, "architect
 const pdfs = join(workspace, ".cache", "b", "p", "m", "vite", "architecture-course-direct-pdfs");
 mkdirSync(cache, { recursive: true });
 mkdirSync(pdfs, { recursive: true });
+const placeholder = new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
 for (const assignment of course.assignments) for (const document of Object.values<{ file: string }>(assignment.documents)) {
   if (existsSync(join(pdfs, document.file))) continue;
-  const answer = await fetch(`https://${deployment.site.host}/assignments/${document.file}`, { signal: AbortSignal.timeout(60_000) });
+  const answer = await fetch(`https://${deployment.site.host}/assignments/${document.file}`, { signal: AbortSignal.timeout(60_000) }).catch(() => new Response(null, { status: 599 }));
   const bytes = new Uint8Array(await answer.arrayBuffer());
+  if (!answer.ok && process.env.SITE_DIRECT_PLACEHOLDER_PDFS === "1") { writeFileSync(join(pdfs, document.file), placeholder); console.log(`[site-direct] PLACEHOLDER pdf for the unpublished ${document.file}; never upload this artifact`); continue; }
   if (!answer.ok || new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") throw Error(`Published assignment PDF unavailable: ${document.file}`);
   writeFileSync(join(pdfs, document.file), bytes);
 }
@@ -65,7 +67,7 @@ if (command === "dev" && !(await answers())) void (async () => {
   console.log(`[site-direct] the proctor answers on http://127.0.0.1:${proctorPort}`);
 })().catch(error => console.log(`[site-direct] no proctor: ${error instanceof Error ? error.message : String(error)}; the site stays up and waits for one on port ${proctorPort}`));
 const channels = JSON.stringify([{ name: "course-assignment-pdfs", endpoint: `http://127.0.0.1:${address.port}/pdfs`, secret }]);
-const args = ["tools", "exec", "vite", "--", ...(command === "build" ? ["build"] : ["--host", "127.0.0.1", "--port", "6061", "--strictPort"]), "--mode", mode!, "--configLoader", "native", "--config", "../../🏗️builder/🌐️vite/🟦️.ts"];
+const args = ["tools", "exec", "vite", "--", ...(command === "build" ? ["build"] : ["--host", "127.0.0.1", "--port", process.env.TEACHING_ARCHITECTURE_COURSE_PORT ?? "6061", "--strictPort"]), "--mode", mode!, ...(process.env.SITE_DIRECT_VITE_ARGS?.split(" ").filter(Boolean) ?? []), "--configLoader", "native", "--config", "../../🏗️builder/🌐️vite/🟦️.ts"];
 const vite = spawn("repo", args, { cwd: join(site, "📦️packages/🟦️typescript"), stdio: "inherit", env: { ...process.env, PROCTOR_PORT: proctorPort, SEMIO_BUILD_MODE: mode, SEMIO_VITE_CACHE_DIRECTORY: cache, SEMIO_VITE_RUNTIME_CHANNELS_V1: channels } });
 children.push(vite);
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => stop(130));

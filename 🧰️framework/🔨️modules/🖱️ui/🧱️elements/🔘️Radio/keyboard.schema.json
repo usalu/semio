@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["sequences"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "sequences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "values", "disabled", "initial", "keys", "expected"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "values": { "type": "array", "items": { "type": "string" } },
+          "disabled": { "type": "array", "items": { "type": "string" } },
+          "initial": { "type": "string" },
+          "keys": { "type": "string" },
+          "expected": { "type": "string" }
+        }
+      }
+    }
+  }
+}

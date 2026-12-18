@@ -1,0 +1,5 @@
+# Graph stale admission retention
+
+During a stale memo read, owner discovery retained two no-longer-needed strong references: the invalidated `previous` cut and `storedAdmission`, the prior aggregate. The aggregate was needed only to decide whether to skip rewriting the durable memo when every owner was reused. The prior cut local is now cleared before discovery; the aggregate is represented by a SHA-256 identity of the same JSON representation and compared only in that existing all-reused branch. Owner and observation witness validation, durable memo format, admission limits and physical memory floor are unchanged.
+
+The schema-backed neutral identity cases match an independent SQLite JSON comparison. The direct repository runner `check-graph-admission-identity.ts` passed the two identity/lifetime tests and the existing bounded memo-read test. The tests prove those references end before discovery; no heap dump or live lane access was performed, so no numeric reduction or causal share of the observed 3,451 MiB is claimed.

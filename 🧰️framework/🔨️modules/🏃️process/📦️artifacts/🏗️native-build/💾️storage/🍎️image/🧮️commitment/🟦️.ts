@@ -13,8 +13,8 @@ export const NATIVE_IMAGE_COMMITMENT_V1=protocol;
 export type NativeImageCommitmentRowV1=Readonly<{id:string;capacityBytes:number;allocatedBytes:number}>;
 /** 🌡️ What the host promised and can promise: the sums over all images, the ceiling and the room left under it. */
 export type NativeImageCommitmentV1=Readonly<{hostCapacityBytes:number;hostFreeBytes:number;allocatedBytes:number;declaredBytes:number;committedBytes:number;ceilingBytes:number;roomBytes:number;rows:readonly NativeImageCommitmentRowV1[]}>;
-/** 🛡️ The bytes of the host volume that stay free of any promise: the larger of the floor and the percentage of the volume, aligned up. Pure and language-agnostic. */
-export function nativeImageCommitmentReserveBytesV1(hostCapacityBytes:number):number{return Math.max(protocol.reserveFloorBytes,alignUp(Math.floor(hostCapacityBytes*protocol.reservePercent/100)));}
+/** 🛡️ The bytes of the host volume that stay free of any promise: the percentage of the volume, aligned up, never below the floor and never above the ceiling, so the reserve grows with a small disk and stops growing on a terabyte disk. Pure and language-agnostic. */
+export function nativeImageCommitmentReserveBytesV1(hostCapacityBytes:number):number{return Math.max(protocol.reserveFloorBytes,Math.min(protocol.reserveCeilingBytes,alignUp(Math.floor(hostCapacityBytes*protocol.reservePercent/100))));}
 /** 🏔️ The most the declared capacities of all images together may add up to: the smaller of the volume less its reserve and the blocks the images hold now plus the free bytes above the reserve times the overcommit, aligned down; 0 when the host is below its reserve. Pure and language-agnostic. */
 export function nativeImageCommitmentCeilingV1(facts:Readonly<{hostCapacityBytes:number;hostFreeBytes:number;allocatedBytes:number}>):number{
  const reserve=nativeImageCommitmentReserveBytesV1(facts.hostCapacityBytes),hard=facts.hostCapacityBytes-reserve,soft=facts.allocatedBytes+Math.floor(Math.max(0,facts.hostFreeBytes-reserve)*protocol.overcommitPercent/100);

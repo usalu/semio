@@ -16,6 +16,7 @@
   {"name": "build-cache", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["cache"], "roles": ["server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop", "outlives": true},
   {"name": "compile-health", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["health"], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop", "outlives": false},
   {"name": "fleet-power", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔋️power/🛰️sidecar.ts", "arguments": ["sidecar"], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop", "outlives": false},
+  {"name": "fleet-host", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/🛰️sidecar/🟦️.ts", "arguments": ["sidecar"], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "run", "outlives": false},
   {"name": "fleet-mesh", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs", "arguments": ["sidecar"], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "code", "onRetired": "run", "outlives": false}
  ]}
 }

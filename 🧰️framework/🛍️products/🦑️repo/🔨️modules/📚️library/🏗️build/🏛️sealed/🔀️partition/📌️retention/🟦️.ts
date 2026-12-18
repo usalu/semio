@@ -55,6 +55,16 @@ export function acquirePartitionGroupV1(root:string,doorEntry:string,kernelEntri
   if(next){const count=db.query<{count:number},[]>("SELECT COUNT(*) AS count FROM groups").get()?.count??0;if(!row&&count>=schema.$defs.limits.const.groups)throw refuseBuildV1("invalid","sealed.sealed-partition-group-capacity-exceeded");const previous=old&&JSON.stringify(old)!==JSON.stringify(next)?[old,...(row?JSON.parse(row.previous):[])].slice(0,policy.keepPrevious):row?JSON.parse(row.previous):[];db.run("INSERT OR REPLACE INTO groups(id,current,previous) VALUES(?,?,?)",id,JSON.stringify(next),JSON.stringify(previous));}
   if(livePins(db).length>=schema.$defs.limits.const.readers)throw refuseBuildV1("invalid","sealed.sealed-partition-reader-capacity-exceeded");const token=randomUUID();db.run("INSERT INTO pins(token,pid,value) VALUES(?,?,?)",token,process.pid,JSON.stringify(group));return Object.freeze({token,group,committed:next!==undefined,missing:Object.freeze(expected.filter(entry=>!group.kernels.some(value=>value.entry===entry)))});});
 }
+/** 🛟️ Whether a start can run a coherent group that covers its door and kernels without capturing anything: the current or an earlier group of exactly these entries, else a stored group of the same door that covers every requested kernel, that is usable here. A subset group does not serve (the kernels it lacks could not run).
+ * @see ../../🧪️tests/🔀️partition/🟦️.ts */
+export function partitionServesV1(root:string,doorEntry:string,kernelEntries:readonly string[],policy:SealedPolicyV1=sealedPolicyV1):boolean{
+ const id=groupKey(doorEntry,kernelEntries),expected=[...kernelEntries].sort(),covers=(group:PartitionGroupV1)=>group.door.entry===doorEntry&&expected.every(entry=>group.kernels.some(value=>value.entry===entry));
+ return withPartitionStoreV1(root,policy,db=>{
+  const row=db.query<{current:string;previous:string},[string]>("SELECT current,previous FROM groups WHERE id=?").get(id),own=row?[parse(row.current),...previousGroupsV1(row.previous)]:[];
+  if(own.some(group=>!!group&&covers(group)&&partitionUsableV1(root,group,policy)))return true;
+  return db.query<{current:string;previous:string},[]>("SELECT current,previous FROM groups").all().flatMap(value=>[parse(value.current),...previousGroupsV1(value.previous)]).some(group=>!!group&&covers(group)&&partitionUsableV1(root,group,policy));
+ });
+}
 /** 🧪️ Pins a candidate group for its caller WITHOUT making it current: the snapshots and loaders of the group are retained (a collection never removes a pinned root) and a reader can run exactly this group, while the current group of the same entries stays as it is until a promotion commits the candidate (`acquirePartitionGroupV1`). `undefined` when the candidate is not usable here. */
 export function pinPartitionCandidateV1(root:string,candidate:PartitionGroupV1,policy:SealedPolicyV1=sealedPolicyV1):string|undefined{
  if(!partitionUsableV1(root,candidate,policy))return undefined;

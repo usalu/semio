@@ -8,6 +8,7 @@ import{advanceScriptInvocation,requireIssuedResourceControlInvocationV1,type Scr
 import{checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{repositoryCommandKernelKeyV1,repositoryCommandKernelV1}from"../../⌨️command/🧭️selection/🟦️.ts";
 import{partitionEntryKeysV1}from"../📍️establish/🟦️.ts";
+import{pinOwnerTokenV1,pinScopePolicyV1}from"../🪪️pin-scope/🟦️.ts";
 import{partitionGroupDigestV1,partitionGroupV1,pinPartitionCandidateV1,releasePartitionPinV1,withPartitionRootsV1}from"../🔀️partition/📌️retention/🟦️.ts";
 import{promoteLiveTreeV1}from"../🔁️promoter/🟦️.ts";
 import{inheritedPartitionValidV1}from"../🚦️trampoline/🟦️.ts";
@@ -43,6 +44,6 @@ export async function withIsolatedSealedCandidateV1<T>(source:string,ownerRoot:s
   requireIssuedResourceControlInvocationV1(control,original);
   const group=partitionGroupV1(door.pointer,staged.slice(1).map(row=>row.pointer)),token=pinPartitionCandidateV1(store,group);if(!token)throw Error("Usable coherent isolated implementation required");return{token,group};
  },staged=>releaseStagedSealedV1(sealedEntryOfV1(store,staged.pointer.entry),staged.pointer.digest),held=>releasePartitionPinV1(store,held.token),async held=>{
-  requireIssuedResourceControlInvocationV1(control,original);return body({[sealedPolicyV1.modeVariable]:"sealed",SEMIO_SEALED_PARTITION_PIN:held.token,SEMIO_SEALED_PARTITION_ROOT:store,SEMIO_SEALED_PARTITION_DIGEST:partitionGroupDigestV1(held.group),SEMIO_SEALED_DOOR_DIGEST:held.group.door.digest});
+  requireIssuedResourceControlInvocationV1(control,original);return body({[sealedPolicyV1.modeVariable]:"sealed",SEMIO_SEALED_PARTITION_PIN:held.token,SEMIO_SEALED_PARTITION_ROOT:store,SEMIO_SEALED_PARTITION_DIGEST:partitionGroupDigestV1(held.group),SEMIO_SEALED_DOOR_DIGEST:held.group.door.digest,[pinScopePolicyV1.owner]:pinOwnerTokenV1()});
  });}finally{generation.files.clear();generation.listings.clear();generation.kinds.clear();let empty=false;try{empty=withPartitionRootsV1(store,sealedPolicyV1,roots=>roots.length===0);}catch{}if(empty)await rm(store,{recursive:true,force:true});}
 }

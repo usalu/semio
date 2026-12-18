@@ -27,7 +27,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     it("plans the Stdio catalog as a source-only prerequisite and budgets the selected Play release", async () => {
       const project = JSON.parse(readFileSync(new URL("../../📋️project.json", import.meta.url), "utf8"));
       const pipeline = project.targets[fixture.release.target].metadata.semio.release;
-      const { root, policies, ...job } = fixture.release.stdioCatalogJob;
+      const { root, policies, task, ...job } = fixture.release.stdioCatalogJob;
       const driver = "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass";
       const driverSchema = JSON.parse(read(`${driver}/🧬️schema/🔣️.json`));
       const validate = new (require("ajv"))({ strict: false }).compile({ $ref: "#/definitions/PipelineJobV1", definitions: driverSchema.definitions });

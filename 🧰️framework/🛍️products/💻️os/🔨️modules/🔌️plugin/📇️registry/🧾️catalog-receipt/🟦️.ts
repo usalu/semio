@@ -109,3 +109,14 @@ export function catalogReceiptCurrentV1(root:string,outDir:string,view:RegistryC
  const receipt=readCatalogReceiptV1(root,outDir);
  return receipt!==undefined&&receipt.outputs===catalogOutputsDigestV1(outDir)&&catalogReceiptHoldsV1(receipt,view,root);
 }
+
+/** 📦️ Validates the original receipt against the caller's complete observed output bytes. */
+export function catalogObservedReceiptCurrentV1(root:string,text:string,outputs:readonly Readonly<{path:string;bytes:Uint8Array}>[],view:RegistryCatalogInputView):boolean{
+ try{
+  const receipt=JSON.parse(text) as CatalogReceiptV1;
+  if(receipt.version!==1||!Array.isArray(receipt.inputs)||receipt.generator!==catalogGeneratorDigestV1(root))return false;
+  const hash=createHash("sha256"),seen=new Set<string>();
+  for(const row of outputs){if(!row.path||row.path===CATALOG_RECEIPT_FILE||seen.has(row.path))return false;seen.add(row.path);hash.update(row.path+"\0").update(row.bytes).update("\0");}
+  return receipt.outputs===hash.digest("hex")&&catalogReceiptHoldsV1(receipt,view,root);
+ }catch{return false;}
+}

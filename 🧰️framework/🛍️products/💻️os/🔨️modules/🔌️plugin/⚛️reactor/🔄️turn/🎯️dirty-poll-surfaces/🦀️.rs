@@ -8,9 +8,14 @@ pub(super) const DIRTY_INTENT_INSTANCE_CAPACITY: usize = 64;
 
 const DIRTY_INTENT_CAPACITY: usize = 64;
 
+pub(super) struct RetainedUiIntent {
+    pub intent: ui_contract::UiIntent,
+    pub origin: Option<semio_framework::kernel::MountedUiActionOrigin>,
+}
+
 pub(super) struct DirtyIntentBatch {
     pub instance: u32,
-    pub intents: ui_contract::UiFixedList<ui_contract::UiIntent, DIRTY_INTENT_CAPACITY>,
+    pub intents: ui_contract::UiFixedList<RetainedUiIntent, DIRTY_INTENT_CAPACITY>,
 }
 
 #[doc(hidden)]
@@ -208,7 +213,7 @@ impl DirtyPollOwners {
     }
 
     #[expect(clippy::result_large_err, reason = "Refusal returns the original fixed-capacity input so its caller can retry or retire that exact owner without an extra allocation.")]
-    pub(super) fn try_intent(&mut self, instance: u32, intent: ui_contract::UiIntent) -> Result<(), ui_contract::UiIntent> {
+    pub(super) fn try_intent(&mut self, instance: u32, intent: RetainedUiIntent) -> Result<(), RetainedUiIntent> {
         if let Some(batch) = self.intents.iter_mut().find(|batch| batch.instance == instance) {
             return batch.intents.try_push(intent);
         }

@@ -3,7 +3,7 @@
 use super::*;
 
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X: InstanceExtension> MembersCtx<'ctx, A, M, X> {
-    pub async fn handle_action_invocation(&mut self, address: &semio_framework::manifest::ActionAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure> {
+    pub async fn handle_action_invocation(&mut self, address: &semio_framework::manifest::ActionAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, window_selection: bool, picker_custody: bool, mounted_origin: Option<semio_framework::kernel::MountedUiActionOrigin>, meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure> {
         if matches!(address.action_id.as_str(), "undo" | "redo") {
             return Err(plugin_sdk_fault("history commands are not window actions").into());
         }
@@ -34,7 +34,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         if !self.ingress.action_source_capture_ready(&address.action_id, cx){cx.note_silent_gate("action-invocation#source-capture-pending",None);return Ok(None)}
         let log_generation_before = self.history.log_generation;
         let previous_kind = self.host_events.invocation_kind.replace(kind);
-        let result = self.as_command().dispatch_action(&address.action_id, source_args, original_fault, false, meta, identity, cx).await;
+        let result = self.as_command().dispatch_action(&address.action_id, source_args, original_fault, false, window_selection, picker_custody, mounted_origin, meta, identity, cx).await;
         self.host_events.invocation_kind = previous_kind;
         let Some(result) = result? else{cx.note_silent_gate("action-invocation#dispatch-pending",None);return Ok(None)};
         Ok(Some(self.as_render().finish_recorded(log_generation_before, &address.action_id, result).await))

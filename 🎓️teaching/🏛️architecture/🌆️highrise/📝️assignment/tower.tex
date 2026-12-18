@@ -1,0 +1,31 @@
+\newcommand{\HighriseStorey}{.7}
+\newcommand{\HighriseModule}[5]{%
+\pgfmathsetmacro{\HighriseBottom}{#3*\HighriseStorey}%
+\pgfmathsetmacro{\HighriseTop}{\HighriseBottom+\HighriseStorey}%
+\pgfmathsetmacro{\HighriseSill}{\HighriseBottom+.14}%
+\pgfmathsetmacro{\HighriseHead}{\HighriseBottom+.56}%
+\fill[#4!30!semio-white] (#1,#2,\HighriseTop)--(#1+1,#2,\HighriseTop)--(#1+1,#2+1,\HighriseTop)--(#1,#2+1,\HighriseTop)--cycle;
+\fill[#4!62!semio-white] (#1,#2,\HighriseBottom)--(#1+1,#2,\HighriseBottom)--(#1+1,#2,\HighriseTop)--(#1,#2,\HighriseTop)--cycle;
+\fill[#4!46!semio-white] (#1+1,#2,\HighriseBottom)--(#1+1,#2+1,\HighriseBottom)--(#1+1,#2+1,\HighriseTop)--(#1+1,#2,\HighriseTop)--cycle;
+\ifnum#5=0
+\fill[semio-white] (#1+.14,#2,\HighriseSill)--(#1+.86,#2,\HighriseSill)--(#1+.86,#2,\HighriseHead)--(#1+.14,#2,\HighriseHead)--cycle;
+\fill[semio-white] (#1+1,#2+.14,\HighriseSill)--(#1+1,#2+.86,\HighriseSill)--(#1+1,#2+.86,\HighriseHead)--(#1+1,#2+.14,\HighriseHead)--cycle;
+\else
+\fill[semio-white] (#1+.16,#2,\HighriseBottom+.06)--(#1+.44,#2,\HighriseBottom+.06)--(#1+.44,#2,\HighriseHead)--(#1+.16,#2,\HighriseHead)--cycle (#1+.56,#2,\HighriseBottom+.06)--(#1+.84,#2,\HighriseBottom+.06)--(#1+.84,#2,\HighriseHead)--(#1+.56,#2,\HighriseHead)--cycle;
+\fill[semio-white] (#1+1,#2+.16,\HighriseBottom+.06)--(#1+1,#2+.44,\HighriseBottom+.06)--(#1+1,#2+.44,\HighriseHead)--(#1+1,#2+.16,\HighriseHead)--cycle (#1+1,#2+.56,\HighriseBottom+.06)--(#1+1,#2+.84,\HighriseBottom+.06)--(#1+1,#2+.84,\HighriseHead)--(#1+1,#2+.56,\HighriseHead)--cycle;
+\fill[#4!80!semio-dark] (#1,#2-.22,\HighriseBottom)--(#1+1,#2-.22,\HighriseBottom)--(#1+1,#2,\HighriseBottom)--(#1,#2,\HighriseBottom)--cycle;
+\fi
+\draw[semio-dark,line width=.25pt] (#1,#2,\HighriseBottom)--(#1+1,#2,\HighriseBottom)--(#1+1,#2+1,\HighriseBottom)--(#1+1,#2+1,\HighriseTop)--(#1,#2+1,\HighriseTop)--(#1,#2,\HighriseTop)--cycle (#1,#2,\HighriseTop)--(#1+1,#2,\HighriseTop)--(#1+1,#2+1,\HighriseTop) (#1+1,#2,\HighriseBottom)--(#1+1,#2,\HighriseTop);
+}
+\newcommand{\HighriseSegment}[7]{%
+\foreach \z in {#1,...,#2}{\foreach \y in {#6,...,#5}{\foreach \x in {#3,...,#4}{%
+\pgfmathtruncatemacro{\HighriseKind}{mod(\x+\y+\z,2)}%
+\HighriseModule{\x}{\y}{\z}{#7}{\HighriseKind}}}}%
+}
+\newcommand{\HighriseTower}{%
+\begin{tikzpicture}[x={(.866cm,-.5cm)},y={(.866cm,.5cm)},z={(0cm,1cm)},line join=round]
+\fill[semio-light-gray] (-.6,-.8,0)--(4.6,-.8,0)--(4.6,3.6,0)--(-.6,3.6,0)--cycle;
+\HighriseSegment{0}{5}{0}{3}{0}{2}{semio-primary}
+\HighriseSegment{6}{12}{0}{3}{1}{2}{semio-gray}
+\HighriseSegment{13}{17}{0}{2}{1}{2}{semio-gray}
+\end{tikzpicture}}

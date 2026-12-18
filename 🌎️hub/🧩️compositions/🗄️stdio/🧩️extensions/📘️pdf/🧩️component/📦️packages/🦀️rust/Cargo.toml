@@ -17,6 +17,30 @@ role = "hub"
 deployment-directory = "📘️stdio-pdf"
 component-kind = "plugin"
 depends-on = ["stdio"]
+factory-codec-owner = "semio-hub-stdio-pdf-1-7-editors"
+
+[package.metadata.semio.factory-creation-target]
+app = "s.stdio.pdf@1.7/*#editor"
+artifact = "s.stdio.pdf"
+schema = "stdio.pdf.1.7"
+
+[[package.metadata.semio.factory-shards]]
+package = "semio-hub-stdio-pdf-1-4-component"
+manifest = "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+component = "semio-hub-stdio-pdf-1-4"
+apps = ["s.stdio.pdf@1.4/a#editor", "s.stdio.pdf@1.4/a#viewer", "s.stdio.pdf@1.4/*#editor", "s.stdio.pdf@1.4/*#viewer", "s.stdio.pdf@1.4/x#editor", "s.stdio.pdf@1.4/x#viewer"]
+
+[[package.metadata.semio.factory-shards]]
+package = "semio-hub-stdio-pdf-1-7-editors-component"
+manifest = "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/✏️editors/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+component = "semio-hub-stdio-pdf-1-7-editors"
+apps = ["s.stdio.pdf@1.7/a#editor", "s.stdio.pdf@1.7/*#editor", "s.stdio.pdf@1.7/e#editor", "s.stdio.pdf@1.7/h#editor", "s.stdio.pdf@1.7/ua#editor", "s.stdio.pdf@1.7/vt#editor", "s.stdio.pdf@1.7/x#editor"]
+
+[[package.metadata.semio.factory-shards]]
+package = "semio-hub-stdio-pdf-1-7-viewers-component"
+manifest = "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/👁️viewers/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+component = "semio-hub-stdio-pdf-1-7-viewers"
+apps = ["s.stdio.pdf@1.7/a#viewer", "s.stdio.pdf@1.7/*#viewer", "s.stdio.pdf@1.7/e#viewer", "s.stdio.pdf@1.7/h#viewer", "s.stdio.pdf@1.7/ua#viewer", "s.stdio.pdf@1.7/vt#viewer", "s.stdio.pdf@1.7/x#viewer"]
 
 # 🎮️ ONE row per shipped editor, each pinning its own `app`: `semio-tech play`'s coverage laws reach every editor a
 # descriptor declares and every viewer through its pane's editor⇄viewer switch exactly when every shipped app owns a

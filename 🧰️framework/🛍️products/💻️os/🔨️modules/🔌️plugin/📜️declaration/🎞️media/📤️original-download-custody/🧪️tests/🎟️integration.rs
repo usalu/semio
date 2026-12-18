@@ -8,7 +8,10 @@ fn claimed_original_queue_is_borrowed_acknowledged_and_closed_on_its_source(){
     use semio_framework_job::{OriginalConstructionAdmission,OriginalConstructionDemand,admit_original_construction_settled};
     use semio_framework_job::original_return_source::{OriginalSourceStockSlot,OriginalSourceStockSlotBirth};
     let law:serde_json::Value=serde_json::from_str(include_str!("scope-refund.json")).unwrap();
-    assert_eq!(law["cases"][0]["refused"],true);assert_eq!(law["cases"][1]["refused"],false);
+    let wrong_serial_delta = law["cases"][0]["serialDelta"].as_u64().unwrap();
+    let wrong_serial_refused = law["cases"][0]["refused"].as_bool().unwrap();
+    assert_eq!(law["cases"][1]["serialDelta"], 0);
+    assert_eq!(law["cases"][1]["refused"], false);
     let stock=RetainedCloneGrant{maximum_items:65536,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<19,maximum_depth:4096};
     let mut caller=OriginalJobFixtureCaller::admit(OperationId(10413),Generation(1),stock,||Some(0),u64::MAX,1_000_000);
     let mut decoder=caller.admitted_decoder();
@@ -40,7 +43,7 @@ fn claimed_original_queue_is_borrowed_acknowledged_and_closed_on_its_source(){
     assert!(caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|Ok(custody.as_mut().unwrap().acknowledge_claimed_page(0,3,cx).is_err())).unwrap());
     let mut end=None;for _ in 0..128{end=caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|custody.as_mut().unwrap().read_claimed_page(3,cx)).unwrap();if end.is_some(){break}}assert!(matches!(end,Some((3,None,true))));
     let mut wrong_serial_checked=false;
-    custody.as_mut().unwrap().begin_close();for _ in 0..65536{if custody.as_ref().unwrap().terminal_is_empty(){break}caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|{let owner=custody.as_mut().unwrap();if owner.has_claim(){if !owner.claim_returned_to_scope(){owner.return_claim_to_source(cx)?;return Ok(())}if !wrong_serial_checked{let serial=cx.original_receiving_scope_serial().unwrap();assert!(cx.with_original_retirement(|cx|cx.refund_original_receiving_scope(serial.wrapping_add(1))).is_err());assert_eq!(cx.original_receiving_scope_serial(),Some(serial));wrong_serial_checked=true;return Ok(())}owner.retire_reserved_download(cx)?;return Ok(())}owner.close_step(cx)?;Ok(())}).unwrap();}
+    custody.as_mut().unwrap().begin_close();for _ in 0..65536{if custody.as_ref().unwrap().terminal_is_empty(){break}caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|{let owner=custody.as_mut().unwrap();if owner.has_claim(){if !owner.claim_returned_to_scope(){owner.return_claim_to_source(cx)?;return Ok(())}if !wrong_serial_checked{let serial=cx.original_receiving_scope_serial().unwrap();assert_eq!(cx.with_original_retirement(|cx|cx.refund_original_receiving_scope(serial.wrapping_add(wrong_serial_delta))).is_err(),wrong_serial_refused);assert_eq!(cx.original_receiving_scope_serial(),Some(serial));wrong_serial_checked=true;return Ok(())}owner.retire_reserved_download(cx)?;return Ok(())}owner.close_step(cx)?;Ok(())}).unwrap();}
     assert!(wrong_serial_checked);
     assert!(custody.as_ref().unwrap().terminal_is_empty());drop(custody);
     for _ in 0..65536{if admission.terminal_is_empty(){break}caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|admission.close_step(cx))).unwrap();}assert!(admission.terminal_is_empty());

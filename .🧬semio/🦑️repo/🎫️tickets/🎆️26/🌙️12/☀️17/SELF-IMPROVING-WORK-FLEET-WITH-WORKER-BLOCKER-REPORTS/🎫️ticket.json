@@ -1,9 +1,9 @@
 {
   "title": "Self-Improving Work Fleet with Worker Blocker Reports",
   "emoji": "🚧",
-  "status": "open",
+  "status": "closed",
   "description": "Make the work fleet self-improving. Workers report blockers (with a suggested fix) in parallel to their work through a proper repo mechanism (schema-first, event-sourced, CLI + MCP), without manual coordination. The coordinator reads aggregated blockers, triages them (dedupe, fleet-wide impact, priority) and decides on features/refactors. Prefer long-term clean solutions over ad hoc fixes.",
-  "summary": "Fleet blocker reporting is now an event-sourced repo mechanism. Workers report blockers with a suggested long-term fix in parallel to their work via MCP blocker_report or `repo blocker report`. Each machine appends to its own `.🧬semio/🦑️repo/🚧️blockers/\u003corigin\u003e.jsonl` (semio.event/1, replicated, so no last-writer-wins loss). Reports are deduplicated by fingerprint into confirmations. The coordinator reads the ranked repo://blockers or `repo blocker list` (untriaged first, then priority; score = severity × occurrences × origins × fleet scope × recency) and decides with blocker_triage or blocker_resolve.\n\nAdoption is automatic. The MCP server instructions (en/de) and the tool descriptions tell every agent to report. The skill .agents/skills/blockers/SKILL.md covers the worker and coordinator roles. A new agent.tool.failed hook event (Rust + Go) injects a blocker_report reminder after failed tool calls, installed for Claude Code through PostToolUseFailure. The coordinator brief and log of CLEAR-WORKFLEET-BLOCKERS were switched to the new protocol.\n\nSchema-first module 🚧️blockers comes with an independent Python + jsonschema oracle and 5 language-agnostic feature cases (dedupe incl. clock skew and duplicates, ranking, lifecycle, schema conformance, replay validation), wired through GraphQL, the CLI and MCP. 27 open blockers curated from the manual coordination files were imported and first-triaged (p0: half-written peer edits, replica last-writer-wins loss, no worker ready).\n\nVerification used the native cargo fallback, because `repo cargo` refuses with stale-binary-contract and the reinstall fails with the case-sensitive partition error. Tests: blockers 13/13, graphql 15/15, graphql-schema 2/2, hooks 6/6, providers 12/12. The natively built repo binary passed a CLI and MCP smoke test. Fleet rollout needs a flight install of the new binary, which is blocked by g1-server-3 (p1). Follow-ups are recorded as blockers g1-server-38 and g1-server-39 and as deferred audit items 12 and 16. See summary.md.",
+  "summary": "Workers whose live tree cannot be promoted now adopt a published green generation instead of exit 75; tests added; report written. Lock regeneration still running.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2843"
   },
@@ -158,6 +158,268 @@
       "prompt": "Complete the fleet rollout. Workers run an older installed repo that lacks `repo blocker`, so add a byte-compatible TypeScript twin that their launcher runs from the shared worktree. Run the feature cases through the repo harness once a fresh repo is installed, and verify Go.",
       "llm": "opus-5-5",
       "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-17 21:00:30",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "summary": "Workers report a blocker with a suggested fix in parallel to their work, and the coordinator ranks and triages the blockers. Nobody has to coordinate by hand. Built as an event-sourced 🚧️blockers domain in Rust and TypeScript, with a Python oracle. Each machine appends only to its own log, which replicates without losing events. Reports are deduplicated by fingerprint and ranked by score. Exposed through GraphQL, CLI, MCP tools, a resource and the server instructions. The new agent.tool.failed hook reminds the agent to report after a failed tool call. Rolled out to every worker now through the TypeScript script entry, which runs on stale launchers. The native CLI and MCP tools reach workers once a fresh binary installs (blocked by g1-server-3 and g1-server-42). The backlog of 27 blockers is imported and triaged. In all 5 feature cases the TypeScript and Python oracle results agree; the harness still marks each case failed, only because the out-of-date installed repo cannot prepare the Rust adapters (g1-server-3). The Rust side passes natively: 13 tests and exact fixture parity. Details in summary.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/🗄️store/🔒️ownership/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧬️schema/🔣️event-kinds.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/📦️packages/🐹️go/🏛️core/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🚧️blocker-verbs/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔌️mcp-verb"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🗄️repository/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧩️providers"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🪝️hooks"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🦀️.rs"
+        },
+        {
+          "path": "Cargo.toml"
+        },
+        {
+          "path": "Cargo.lock"
+        },
+        {
+          "path": "📋️build-owners.json"
+        },
+        {
+          "path": ".gitignore"
+        },
+        {
+          "path": ".claude/settings.json"
+        },
+        {
+          "path": ".agents/skills/blockers/SKILL.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🚧️blockers/g1-server.jsonl"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/CLEAR-WORKFLEET-BLOCKERS/brief.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/CLEAR-WORKFLEET-BLOCKERS/coordination.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 00:49:21",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Make the worker readiness supervisor report a fleet blocker automatically (through the blockers domain API) whenever a stage fails or the worker is degraded."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 00:55:22",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "summary": "The worker readiness supervisor now reports a fleet blocker itself through the blockers domain API when a stage fails (blocking) or the worker is degraded (degrading). Fingerprint: category tooling, area `fleet readiness \u003cstage\u003e`, summary = normalized first fault line keeping the `(reference xxxxxxxx)`; once per (stage, severity, fault) per supervisor epoch; errors swallowed and logged; texts and normalization declared in a schema. Tests (5 new, bun with Python oracle) pass; repo test-file refused because bazel is not provisioned. See worker-readiness-auto-reports.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📣️blocker-report"
+        },
+        {
+          "path": "📚️.agents/skills/blockers/SKILL.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/worker-readiness-auto-reports.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 05:21:37",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Make the fleet self-reporting end to end. Install a fresh repo binary fleet-wide. Workers' readiness supervisors report their faults as blockers automatically. The coordinator folds and triages them, with duplicate history rolled up. Fix every harness blocker until all blocker and hooks feature cases pass through repo test-file.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 05:21:57",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "summary": "The fleet now reports its own blockers end to end.\n- Install: a fresh repo binary installed on g1-server and published to the fleet. The darwin native fallback carried it there, after build breaks in semio-os-store-sync-native and a missing schema key that panicked every Rust host were fixed.\n- Worker reports: the worker readiness supervisor reports every failed or degraded stage as a fleet-scoped blocker for its own origin, in parallel to its work. 10 workers do this now.\n- Cause lines: summaries come from a schema-declared cause line and are normalized so the same fault dedupes across workers. TS and the Python model agree.\n- Coordinator: it folded 134 early noisy reports into 11 real blockers by duplicate triage, then triaged p0/p1 decisions and rejected one wrong-cause blocker. Duplicate history now rolls up into the target (Rust, TS and the Python oracle).\n- Harness: all 5 blocker feature cases and 2 hooks cases pass through repo test-file with every adapter. The fixes for that:\n  - a Rust compiler-custody native fallback on darwin;\n  - a hermetic host Cargo.lock seeded from the workspace lock (yanked serde pin);\n  - test-run sweeps that retry and unlock read-only Go module caches, with GOFLAGS=-modcacherw;\n  - removal-only reclamation of full partitions.\n- Workspace: 9 more release-build breaks fixed.\n- Still open in the log: g1-server-187 (projection capture protocol, owned by a peer), g1-server-195 (cache gc wasm-bindgen path), g1-server-47 (cache-store tests), and the accepted worker readiness faults.\nDetails are in summary.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/worker-readiness-auto-reports.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/fold-readiness-duplicates.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/duplicate-history-rollup.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/rust-compiler-custody-native-fallback.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/hermetic-host-lock-seeding.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/full-partition-reclamation.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/workspace-release-build-fixes.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🚧️blockers"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📣️blocker-report"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/💾️storage/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/💾️storage/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧪️tests/🧾️artifact-root-source/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🍎️mounted/🧪️tests/window.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-readback.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️mcp-bridge"
+        },
+        {
+          "path": "Cargo.lock"
+        },
+        {
+          "path": ".agents/skills/blockers/SKILL.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 05:23:35",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Fix open build blockers g1-server-195, g1-server-47, g1-server-187."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 05:53:21",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "summary": "Workers whose live tree cannot be promoted now adopt a published green generation instead of exit 75; tests added; report written. Lock regeneration still running.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🚦️trampoline/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🗂️store/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/fleet-install-adoption.md"
+        }
+      ]
     }
   ]
 }

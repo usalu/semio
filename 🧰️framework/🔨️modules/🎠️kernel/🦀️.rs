@@ -679,36 +679,41 @@ pub enum PureInvocation {
 pub struct ExpectedDocumentWitness {
     pub version: u8,
     pub lifetime: semio_framework_actor::instance_lifetime::ActorInstanceLifetime,
-    #[value(serialize_with = "document_incarnation_to_value")]
+    #[value(serialize_with = "document_counter_to_value")]
     pub incarnation: u64,
+    #[value(serialize_with = "document_counter_to_value")]
+    pub generation: u64,
 }
 
-fn document_incarnation_to_value(value: &u64) -> DslValue { DslValue::String(value.to_string()) }
+fn document_counter_to_value(value: &u64) -> DslValue { DslValue::String(value.to_string()) }
 
 impl semio_framework_value::FromValue for ExpectedDocumentWitness {
     fn from_value(value: DslValue) -> Result<Self, semio_framework_value::ValueError> {
         use semio_framework_value::{ValueError, ValueRefusalKind};
         let invalid = || ValueError::new(ValueRefusalKind::InvalidValue, "invalid expected document witness");
         let DslValue::Object(entries) = value else { return Err(invalid()) };
-        if entries.len() != 3 || entries.iter().any(|(key, _)| !["version", "lifetime", "incarnation"].contains(&key.as_str())) { return Err(invalid()); }
+        if entries.len() != 4 || entries.iter().any(|(key, _)| !["version", "lifetime", "incarnation", "generation"].contains(&key.as_str())) { return Err(invalid()); }
         let mut version = None;
         let mut lifetime = None;
         let mut incarnation = None;
+        let mut generation = None;
+        let decimal = |value: DslValue| -> Result<u64, semio_framework_value::ValueError> {
+            let DslValue::String(text) = value else { return Err(invalid()) };
+            if text.is_empty() || text.len() > 20 || (text.len() > 1 && text.starts_with('0')) || !text.bytes().all(|byte| byte.is_ascii_digit()) { return Err(invalid()); }
+            text.parse::<u64>().map_err(|_| invalid())
+        };
         for (key, value) in entries {
             match key.as_str() {
                 "version" if version.is_none() => version = Some(<u8 as semio_framework_value::FromValue>::from_value(value)?),
                 "lifetime" if lifetime.is_none() => lifetime = Some(<semio_framework_actor::instance_lifetime::ActorInstanceLifetime as semio_framework_value::FromValue>::from_value(value)?),
-                "incarnation" if incarnation.is_none() => {
-                    let DslValue::String(text) = value else { return Err(invalid()) };
-                    if text.is_empty() || text.len() > 20 || (text.len() > 1 && text.starts_with('0')) || !text.bytes().all(|byte| byte.is_ascii_digit()) { return Err(invalid()); }
-                    incarnation = Some(text.parse::<u64>().map_err(|_| invalid())?);
-                }
+                "incarnation" if incarnation.is_none() => incarnation = Some(decimal(value)?),
+                "generation" if generation.is_none() => generation = Some(decimal(value)?),
                 _ => return Err(invalid()),
             }
         }
-        let (Some(1), Some(lifetime), Some(incarnation)) = (version, lifetime, incarnation) else { return Err(invalid()) };
+        let (Some(1), Some(lifetime), Some(incarnation), Some(generation)) = (version, lifetime, incarnation, generation) else { return Err(invalid()) };
         if !lifetime.is_valid() { return Err(invalid()); }
-        Ok(Self { version: 1, lifetime, incarnation })
+        Ok(Self { version: 1, lifetime, incarnation, generation })
     }
 }
 
@@ -821,9 +826,9 @@ pub enum MessageEndpoint {
 }
 
 pub use ::replication::wire::command_ingress::{
-    FixedCommandPage, CommandPageSet, PagedCommand, PagedCommandReader, CommandEnvelope, CommandBatch, CommandEnvelopeSet, RejectedCommandBuild, RejectedCommandBuildRegistry, CommandBatchProgress, CommandBatchDriver, CommandDriverRegistry, CommandPageCursor, CommandIngressStatus, COMMAND_PAGE_MAXIMUM_BYTES, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_BATCH_MAXIMUM_ITEMS, INVOCATION_RESULT_PACK_MAXIMUM_BYTES,
+    FixedCommandPage, CommandPageSet, PagedCommand, PagedCommandReader, CommandEnvelope, CommandBatch, CommandEnvelopeSet, RejectedCommandBuild, RejectedCommandBuildRegistry, CommandBatchProgress, CommandBatchDriver, CommandDriverRegistry, CommandPageCursor, CommandIngressStatus, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck, COMMAND_PAGE_MAXIMUM_BYTES, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_BATCH_MAXIMUM_ITEMS, INVOCATION_RESULT_PACK_MAXIMUM_BYTES,
     NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
-    OriginalMediaWireLoan, OriginalMediaWireControl, OriginalMediaControlEvent, OriginalMediaWirePhase, OriginalMediaWireResult, OriginalMediaWireCommit, OriginalMediaWireAck, ORIGINAL_MEDIA_COMMAND_KIND
+    OriginalMediaWireLoan, OriginalMediaWireControl, OriginalMediaControlEvent, OriginalMediaWirePhase, OriginalMediaWireResult, OriginalMediaWireCommit, PickerCustodyIdentity, OriginalMediaWireAck, ORIGINAL_MEDIA_COMMAND_KIND
 };
 
 /// 📬️ Everything the host delivers into a guest's `reactor::poll` — the full inbound contract
@@ -836,6 +841,18 @@ pub use semio_framework_actor::instance_lifetime::{ActorInstanceCloseRequest, Ac
 mod cold_pair;
 
 pub use cold_pair::{ColdDocumentPairApplied, ColdDocumentPairCursor, ColdDocumentPairFrontier, ColdDocumentPairHeader, ColdDocumentPairPage, ColdPairIngressStatus, COLD_PAIR_MAXIMUM_BYTES, COLD_PAIR_MAXIMUM_PAGES, COLD_PAIR_PAGE_MAXIMUM_BYTES};
+
+/// 🪟️ A control for one exact mounted selection page and action.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
+#[serde(rename_all="camelCase", deny_unknown_fields)]
+#[value(crate="::semio_framework_value",rename_all="camelCase",deny_unknown_fields)]
+pub struct WindowSelectionControlEvent { pub instance:u32, pub activation_generation:u64, pub action_sequence:u64, pub operation:u64, pub operation_generation:u64, pub page_generation:u64, pub sequence:u32, pub attempt:u8, pub request_id:u64, pub phase:String }
+
+/// 🌊️ A control for the exact mounted download held by this instance.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
+#[serde(rename_all="camelCase", deny_unknown_fields)]
+#[value(crate="::semio_framework_value",rename_all="camelCase",deny_unknown_fields)]
+pub struct MountedDownloadControlEvent { pub instance:u32, pub activation_generation:u64, pub operation_id:String, pub generation:String, pub offset:String, pub action:String, pub length:u32 }
 
 /// 📂️ One scoped folder archive load request: its Shell instance and the exact `SEMIOL1I` wire that `semio-os-channel-archive-ingress` validates.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
@@ -856,6 +873,12 @@ impl FolderArchiveLoadEvent {
             && self.request[8..12] == self.instance.to_le_bytes()
     }
 }
+
+/// 🧷️ A mounted action identity supplied by its authenticated host.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
+#[serde(rename_all="camelCase",deny_unknown_fields)]
+#[value(crate="::semio_framework_value",rename_all="camelCase",deny_unknown_fields)]
+pub struct MountedUiActionOrigin { pub activation_generation:u64, pub action_sequence:u64 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", rename_all_fields = "camelCase", deny_unknown_fields)]
@@ -901,6 +924,8 @@ pub enum Event {
     NaturalSourcePrepare(NaturalSourcePrepare),
     NaturalSourceControl(NaturalSourceControlEvent),
     FolderArchiveLoad(FolderArchiveLoadEvent),
+    MountedDownloadControl(MountedDownloadControlEvent),
+    WindowSelectionControl(WindowSelectionControlEvent),
 
     /// 🎬️ `wit-flip` (26/08/20) — a user action against a UI node, `pack`-encoded
     /// `semio_ui_contract::UiIntent`. Separate from paged command ingress so the host can
@@ -909,6 +934,7 @@ pub enum Event {
     UiIntent {
         instance: PluginInstanceId,
         intent: Vec<u8>,
+        origin: Option<MountedUiActionOrigin>,
     },
 
     SurfaceVisible {

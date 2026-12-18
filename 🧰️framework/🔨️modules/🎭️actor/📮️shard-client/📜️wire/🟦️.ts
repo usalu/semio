@@ -91,8 +91,10 @@ export function createShardCommandIngressPages(input: {
   readonly instance: number;
   readonly seq: bigint;
   readonly command: Uint8Array;
+  readonly windowSelectionReceipt?: true;
 }): readonly ShardCommandIngressPage[] {
   if (input.command.length === 0) throw new Error("command ingress cannot encode an empty command");
+  if(input.windowSelectionReceipt && input.command[0]!==1)throw new Error("selection receipt requires an action command");
   const pageCount = Math.ceil(input.command.length / ACTOR_BYTE_PAGE_BYTES);
   if (pageCount > SHARD_COMMAND_MAXIMUM_PAGES) throw new Error(`command ingress exceeds ${SHARD_COMMAND_MAXIMUM_PAGES} pages`);
   const pages: ShardCommandIngressPage[] = [];
@@ -111,7 +113,7 @@ export function createShardCommandIngressPages(input: {
         pageIndex,
         pageCount,
         itemCount: 0,
-        metadata: 0,
+        metadata: input.windowSelectionReceipt ? 2 : 0,
       },
       bytes: bytes.slice(),
       page: createActorBytePage(bytes),

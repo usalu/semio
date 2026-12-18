@@ -23,7 +23,7 @@ export async function runFleetMeshCliV1(args:readonly string[],environment:NodeJ
  const launch=(words:readonly string[],seconds:number)=>{const command=meshLaunchV1(installed.directory,mesh,words,environment);return run(command.file,command.args,controller.signal,seconds*1000);};
  try{
   if(parsed.action==="call"){
-   const outcome=await launch(["call",parsed.origin,parsed.verb,...parsed.args],policy.callTimeoutSeconds);
+   const outcome=await launch(["call",parsed.origin,parsed.verb,...parsed.args],(policy.verbTimeoutSeconds as Readonly<Record<string,number>>)[parsed.verb]??policy.callTimeoutSeconds);
    if(controller.signal.aborted)return policy.exit.cancelled;
    if(outcome.error!==undefined){refuse(say("refuse.spawn",{script:installed.script,error:outcome.error}));return policy.exit.usage;}
    const reply=meshJsonLinesV1(outcome.stdout)[0]??{ok:false,status:outcome.status,error:(outcome.stderr||outcome.stdout).trim()};

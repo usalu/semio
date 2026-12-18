@@ -7,7 +7,7 @@ import {repositoryPartitionBaseDirectoryV1} from "../../../📦️budget/🟦️
 import {sampleRepositoryHostFloorV1} from "../../../📦️budget/🛡️floor/🟦️.ts";
 import {repositoryFundedDarwinCompilerPlacementV1,repositoryFundedDarwinCompilerPresentV1,withAdoptedDarwinCompilerChildV1} from "../📍️layout/⚓️active.ts";
 import {observeExistingRepositoryCompilerV1} from "../../📥️preflight.ts";
-import {requireDarwinRustBirthAuthorityV1} from "./🎟️authority.ts";
+import {darwinRustBirthAuthorizedV1,requireDarwinRustBirthAuthorityV1} from "./🎟️authority.ts";
 import {withFundedDarwinCompilerChildSetupV1} from "./🔗️attach/🟦️.ts";
 import {withDarwinCompilerParentSetupV1} from "./🏪️parent.ts";
 
@@ -30,9 +30,18 @@ export async function provisionDarwinCompilerSubstrateV1(invocation:ScriptInvoca
   if(!floor)throw Error("Darwin compiler host floor could not be measured");
   const {child,childKey,fence,root}=placement;
   await withDarwinHostCommitmentV1({targetAncestor:fence,target:child.directory,bytes:child.maximumPhysicalBytes,minimumFreeBytes:floor.floorBytes,control:actual},(commitment,childControl)=>
-   withFundedDarwinCompilerChildSetupV1({parent,invocation,control:childControl,childKey,filesystemBytes:child.filesystemBytes,commitment},async(mounted)=>{
+   withFundedDarwinCompilerChildSetupV1({parent,invocation,control:childControl,childKey,filesystemBytes:child.filesystemBytes,commitment},async(mounted,reservation)=>{
     if(mounted.root!==root)throw Error("Exact funded Darwin compiler root required");
+    await reservation.recheck();
+    if(reservation.allocation.phase==="reserved")await reservation.commit();
     await mounted.recheck();
    }));
  });
+}
+
+/** 🌅️ Births the funded case-sensitive compiler lane for the command that demands it, so the stage needing the lane never waits for `tools setup all`; a command without birth authority, a present lane or a host that is no Darwin leaves everything to the ordinary case check. @see ../../../🔠️case.ts */
+export async function ensureDarwinCompilerLaneV1(invocation:ScriptInvocation,control:ResourceLeaseControl):Promise<void>{
+ if(process.platform!=="darwin"||!darwinRustBirthAuthorizedV1(invocation,control))return;
+ if(repositoryFundedDarwinCompilerPresentV1(repositoryFundedDarwinCompilerPlacementV1(requireDarwinRustBirthAuthorityV1(invocation,control))))return;
+ await provisionDarwinCompilerSubstrateV1(invocation,control);
 }

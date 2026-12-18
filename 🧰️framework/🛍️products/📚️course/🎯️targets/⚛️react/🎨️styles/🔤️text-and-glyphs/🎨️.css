@@ -1,16 +1,33 @@
 /* 🔤 The learner's text size as the root font size, word wrapping and the monochrome emoji glyphs. */
 
+/* 🖥️ A large display shows the same page larger instead of the same text smaller: from 1920 px of width the root size grows with the window by 0.00625 px per px (16 px at 1920 px, 18 px at 2240 px, 20 px at 2560 px, 25.5 px at 3440 px), so the 14.4 px base text reads 18 px at 2560 px, and every token is rem-based, so the whole page follows. No viewport query: the root size is the one thing that is not a room of a part. */
 :root {
-  font-size: calc(100% * var(--course-text-scale, 1));
+  font-size: max(calc(100% * var(--course-text-scale, 1)), calc((16px + (100vw - 1920px) * 0.00625) * var(--course-text-scale, 1)));
+}
+
+/* 🔠️ The design system's tiniest label (9.6 px, the close and enlarge labels of a window cap) reads as the smallest text of the course: 12 px. */
+.course-app .text-tiny {
+  font-size: var(--text-xs, 0.75rem);
+  line-height: var(--text-xs--line-height, 1rem);
 }
 
 .course-app {
   overflow-wrap: break-word;
-  hyphens: auto;
+  hyphens: manual;
 }
 
-.course-app :where(p, h1, h2, h3, h4, li, label, legend, summary, figcaption, dd, dt) {
-  overflow-wrap: anywhere;
+.course-app :where(h1, h2, h3, h4) {
+  text-wrap: balance;
+}
+
+.course-prose {
+  hyphens: manual;
+}
+
+@container course-card (min-width: 28rem) {
+  .course-app .course-prose[lang] {
+    hyphens: auto;
+  }
 }
 
 /* 🔤️ Table headings and numbers never break inside a word (the table scrolls in its card instead); learner names are

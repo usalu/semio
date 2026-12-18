@@ -161,7 +161,7 @@ pub fn expand_retire_owned(input: &DeriveInput) -> syn::Result<TokenStream> {
     let components = field_types(input);
     let mut recursive = false;
     for attribute in input.attrs.iter().filter(|attribute| attribute.path().is_ident("retire_owned")) {
-        attribute.parse_nested_meta(|meta| if meta.path.is_ident("recursive") { recursive = true; Ok(()) } else { Err(meta.error("expected `recursive`")) })?;
+        attribute.parse_nested_meta(|meta| if meta.path.is_ident("recursive") { recursive = true; Ok(()) } else if meta.path.is_ident("always_ready") { Ok(()) } else { Err(meta.error("expected `recursive` or `always_ready`")) })?;
     }
     let ready = if recursive { quote! { true } } else { match &input.data {
         Data::Struct(data) => {

@@ -1,0 +1,33 @@
+{
+  "description": "EN: Language-agnostic vectors of the drain policy of the replica daemon (Rust daemon only, the declared numbers are in `🧬️schema/🔣️.json` Pace: catchUpQueue 2000, followSliceMilliseconds 500, catchUpFollowSliceMilliseconds 4000, drainFollowSliceMilliseconds 20000, drainDutyMilliseconds 30000). A replica drains when it is receive-only with paths to apply or a compare running, or when at least catchUpQueue paths wait; while it drains the apply slice is the drain slice, a receive-only publish that can only answer retry is skipped and the watch and git duties run once per drain duty interval. DE: Sprachunabhängige Vektoren der Drain-Richtlinie des Replikat-Daemons (nur Rust-Daemon, die Zahlen stehen deklariert in `🧬️schema/🔣️.json` Pace). Ein Replikat entleert, wenn es nur empfängt und Pfade anzuwenden oder einen Vergleich laufen hat oder wenn mindestens catchUpQueue Pfade warten; währenddessen ist der Apply-Slice der Drain-Slice, ein Publish eines nur empfangenden Replikats, der nur retry antworten kann, entfällt, und die Watch- und Git-Aufgaben laufen einmal je Drain-Aufgabenintervall.",
+  "drains": [
+    { "receiveOnly": false, "rebasing": false, "queued": 0, "expected": false },
+    { "receiveOnly": false, "rebasing": false, "queued": 1999, "expected": false },
+    { "receiveOnly": false, "rebasing": false, "queued": 2000, "expected": true },
+    { "receiveOnly": false, "rebasing": true, "queued": 5, "expected": false },
+    { "receiveOnly": true, "rebasing": false, "queued": 0, "expected": false },
+    { "receiveOnly": true, "rebasing": false, "queued": 1, "expected": true },
+    { "receiveOnly": true, "rebasing": true, "queued": 0, "expected": true },
+    { "receiveOnly": true, "rebasing": true, "queued": 106000, "expected": true }
+  ],
+  "slices": [
+    { "queued": 0, "draining": false, "expected": 500 },
+    { "queued": 1999, "draining": false, "expected": 500 },
+    { "queued": 2000, "draining": false, "expected": 4000 },
+    { "queued": 5, "draining": true, "expected": 20000 },
+    { "queued": 323000, "draining": true, "expected": 20000 }
+  ],
+  "publish": [
+    { "receiveOnly": false, "queued": 9, "compareOpen": true, "expected": false },
+    { "receiveOnly": true, "queued": 9, "compareOpen": false, "expected": true },
+    { "receiveOnly": true, "queued": 0, "compareOpen": true, "expected": true },
+    { "receiveOnly": true, "queued": 0, "compareOpen": false, "expected": false }
+  ],
+  "duties": [
+    { "draining": false, "now": 100, "last": 100, "expected": true },
+    { "draining": true, "now": 100, "last": 100, "expected": false },
+    { "draining": true, "now": 29999, "last": 0, "expected": false },
+    { "draining": true, "now": 30000, "last": 0, "expected": true },
+    { "draining": true, "now": 0, "last": 18446744073709551615, "expected": false }
+  ]
+}

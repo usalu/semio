@@ -2,15 +2,42 @@ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../�
 import {withContainedIssuedResourceControlV1,withRequestedIssuedResourceControlV1} from "../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import {memoryCountersV1,startTelemetrySamplerV1} from "../../📈️telemetry/🟦️.ts";
 import {createCargoOverheadSamplerV1} from "../../../../🏗️build/🌡️host-capacity/📡️sampling/📈️overhead/🟦️.ts";
+import {readHostCapacityPlanV1,readLiveHostGrantV1} from "../../../../🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
+import {readHostCapacityPolicyV1} from "../../../../🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+import {requestHostCapacityUpgradeV1} from "../../../../🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts";
 import {availableParallelism} from "node:os";
+import {setTimeout as delay} from "node:timers/promises";
 import {existsSync,readdirSync,statSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {ADMISSION_POLICY_V1,admissionBoundsV1,admissionMemoryBytesV1,appendUnitHistoryV1,parentCompilerMemoryAllowanceBytesV1,localUnitHistoryPathV1,readUnitHistoryV1,startAdmissionBrokerV1,unitHistoryPathV1,unitHistoryProfileV1,unitObservationV1,unitOutputBytesV1,type UnitRecordV1} from "../🟦️.ts";
 import {createUnitWaitPublisherV1} from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⏳️unit-waits/🟦️.ts";
+import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
 import {grantGrowthPortV1} from "../🌱️growth-port/🟦️.ts";
 import { sayNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 
 type Environment=Readonly<Record<string,string|undefined>>;
+const hostPolicy=readHostCapacityPolicyV1(buildPolicy.hostCapacity);
+
+/** 🪃️ Waits for the holder to activate or restore a verified reservation during compiler preparation. */
+export async function awaitArtifactParentCompilerMemoryV1(environment:Environment,control:ResourceLeaseControl,sleep:(milliseconds:number,signal:AbortSignal)=>Promise<void>=(milliseconds,signal)=>delay(milliseconds,undefined,{signal})):Promise<number|undefined>{
+ checkResourceLeaseControl(control);
+ const allowance=parentCompilerMemoryAllowanceBytesV1(environment);
+ if(allowance!==0)return allowance;
+ const plan=readHostCapacityPlanV1(environment),claim=environment.SEMIO_HOST_CAPACITY_GRANT;
+ if(plan===undefined||claim!==undefined&&claim!==plan.id)return allowance;
+ const read=()=>readLiveHostGrantV1(environment,plan.id,hostPolicy);
+ if(read()?.quiet===true)await requestHostCapacityUpgradeV1(environment,control);
+ const deadline=Date.now()+hostPolicy.wait.heartbeatMilliseconds;
+ if(read()?.lentSinceMs!==undefined)await control.publish({resource:"compiler:parent-reservation",mode:"shared",elapsedMs:0});
+ while(read()?.lentSinceMs!==undefined){
+  const remaining=Math.min(deadline-Date.now(),checkResourceLeaseControl(control)??Infinity);
+  if(remaining<=0)break;
+  try{await sleep(Math.min(hostPolicy.wait.pollMilliseconds,remaining),control.signal);}
+  catch(error){throw control.signal.aborted?control.signal.reason:error;}
+ }
+ checkResourceLeaseControl(control);
+ return parentCompilerMemoryAllowanceBytesV1(environment);
+}
 
 /** 🧩️ Chains the existing unit cache through the authoritative scheduler. */
 export function artifactCompilerEnvironmentV1(environment:Environment,scheduler:string,broker:string,pass:string):Record<string,string|undefined>{
@@ -20,7 +47,7 @@ export function artifactCompilerEnvironmentV1(environment:Environment,scheduler:
 
 /** 🎟️ Holds the admission broker throughout the compiler child lifetime. */
 export async function withArtifactCompilerAdmissionV1<T>(input:Readonly<{scheduler:string;environment:Environment;parallelism:number;profile:string;target:string;leaseDirectory:string;control:ResourceLeaseControl;historyRoot?:string}>,body:(environment:Environment,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
- const physical=admissionMemoryBytesV1(),parallelism=availableParallelism(),parent=parentCompilerMemoryAllowanceBytesV1(input.environment),pass="artifact";
+ const physical=admissionMemoryBytesV1(),parallelism=availableParallelism(),parent=await awaitArtifactParentCompilerMemoryV1(input.environment,input.control),pass="artifact";
  const root=input.environment.SEMIO_UNIT_CACHE_ROOT,historyRoot=input.historyRoot??(root?join(dirname(root),"components"):undefined);
  const [history,localHistory]=historyRoot?await Promise.all([readUnitHistoryV1(unitHistoryPathV1(historyRoot)),readUnitHistoryV1(localUnitHistoryPathV1(historyRoot))]):[new Map(),new Map()];
  const revoked=new AbortController();

@@ -256,7 +256,10 @@ pub struct PendingBoundedEmission<A: ArtifactApp> {
 
 #[doc(hidden)]
 pub struct PendingLatestWinsCommand<A: ArtifactApp> {
+    pub mounted_origin: Option<semio_framework::kernel::MountedUiActionOrigin>,
     pub commit_witness: bool,
+    pub window_selection: bool,
+    pub picker_custody: bool,
     pub command: ManuallyDrop<Option<Box<A::Command>>>,
     pub command_retirement:RetainedCloneClose,
     pub admission: Option<AdmittedToolCommand>,
@@ -271,6 +274,7 @@ pub struct PendingLatestWinsCommand<A: ArtifactApp> {
     pub original_read_authority:ManuallyDrop<Option<semio_plugin_decl_original_read::DocumentOriginalReadAuthority>>,
     pub original_context:ManuallyDrop<Option<semio_plugin_decl_app::tool_contract::ArtifactOwnedToolJobContext<A>>>,
     pub sealed_context:ManuallyDrop<Option<semio_plugin_decl_app::ArtifactOwnedContextHandle<A>>>,
+    pub context_frontier:Option<[u64;4]>,
     pub retain_composed_result:bool,
     pub operation: semio_framework_job::Operation,
     pub source_identity:semio_framework_job::OriginalSourceBinding,

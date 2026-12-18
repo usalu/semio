@@ -1,7 +1,7 @@
 import { lstat, readFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import { readNativeCallerAuthorityV1, withRepositoryArtifactGroupTaskV1, withRepositoryArtifactGroupV1,sameCallerCheckoutV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+import { artifactsStorageSchema, readNativeCallerAuthorityV1, withRepositoryArtifactGroupTaskV1, withRepositoryArtifactGroupV1,sameCallerCheckoutV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { repositoryCachePartitionDirectoryV1, withRepositoryCacheStoreV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { requireIssuedResourceControlInvocationV1, type ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type { ResourceLeaseControl } from "@semio-tech/process/leases";
@@ -10,6 +10,11 @@ import { resolveComponentModelRequestV1 } from "../../../🔌️plugin/📦️mo
 import modelSchema from "../../../🔌️plugin/📦️model/🧬️schema/🔣️.json" with { type: "json" };
 import { readRetainedComponentModelV1 } from "../../../🔌️plugin/📦️packages/🦀️rust/📦️model/👓️reading/🟦️.ts";
 import { readNativeCatalogV1 } from "../../../🔌️plugin/📇️registry/📥️runtime/🟦️.ts";
+import { assertComponentCheckoutProvenanceV1 } from "../../../🔌️plugin/📦️model/📸️provenance/🟦️.ts";
+import { parseComponentSourcesV1 } from "../../../🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
+import { readArtifactBytesV1 } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
+import { withExistingCheckoutSnapshotV1 } from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import { requireHeldMcpCheckoutV1, type HeldMcpCheckoutV1 } from "../🏗️staging/mcp-checkout.ts";
 import schema from "./🔣️.json" with { type: "json" };
 
 const policy = schema.definitions.Protocol.const, layoutPolicy = modelSchema.definitions.Layout.const;
@@ -33,15 +38,21 @@ export function encodeMcpComponentModelManifestV1(value: unknown): string {
 }
 
 /** 📦️ Retains and verifies the selected catalog's installed component models for the native child. */
-export async function withMcpComponentEnvironmentV1<T>(workspace: string, invocation: ScriptInvocation, phase: ResourceLeaseControl, environment: NodeJS.ProcessEnv, body: (environment: NodeJS.ProcessEnv, control: ResourceLeaseControl) => Promise<T>): Promise<T> {
+export async function withMcpComponentEnvironmentV1<T>(workspace: string, invocation: ScriptInvocation, phase: ResourceLeaseControl, environment: NodeJS.ProcessEnv, body: (environment: NodeJS.ProcessEnv, control: ResourceLeaseControl) => Promise<T>, checkout?: HeldMcpCheckoutV1): Promise<T> {
   requireIssuedResourceControlInvocationV1(phase, invocation);
+  const held = checkout === undefined ? undefined : requireHeldMcpCheckoutV1(checkout, invocation, phase);
+  if (held && resolve(held.workspace) !== resolve(workspace)) throw Error("Exact held MCP component workspace required");
   const catalogRoot = environment.SEMIO_PLUGIN_CATALOG;
   const childEnvironment = { ...environment };
   delete childEnvironment[policy.environment];
-  if (!catalogRoot) return body(childEnvironment, phase);
+  if (!catalogRoot) { const result = await body(childEnvironment, phase); if (checkout) requireHeldMcpCheckoutV1(checkout, invocation, phase); return result; }
   const authority = readNativeCallerAuthorityV1(invocation.capabilities);
   if (!sameCallerCheckoutV1(authority.original,workspace)) throw Error("Actual MCP component workspace required");
   const mode = authority.original.buildMode;
+  const issuedRoot = resolve(authority.sourceRoot) === resolve(workspace) ? undefined : authority.sourceRoot;
+  if (held && (held.mode !== mode || issuedRoot !== undefined && resolve(issuedRoot) !== resolve(held.sourceRoot))) throw Error("Exact held MCP component source required");
+  const sourceRoot = held?.sourceRoot ?? issuedRoot;
+  const admit = async (): Promise<T> => {
   const catalog = readNativeCatalogV1(JSON.parse(await readFile(join(catalogRoot, "🦀️catalog.json"), { encoding: "utf8", signal: phase.signal })));
   try {
     const partition = await lstat(repositoryCachePartitionDirectoryV1(workspace, "products"));
@@ -51,7 +62,9 @@ export async function withMcpComponentEnvironmentV1<T>(workspace: string, invoca
     phase.signal.throwIfAborted();
     return body(childEnvironment, phase);
   }
+  let storeOpened = false;
   return withRepositoryCacheStoreV1(workspace, "products", invocation, phase, async (store, control) => {
+    storeOpened = true;
     const available: { intent: ReturnType<typeof readComponentModelIntentV1>; request: Awaited<ReturnType<typeof resolveComponentModelRequestV1>> }[] = [];
     for (const row of catalog.plugins) {
       control.signal.throwIfAborted();
@@ -61,7 +74,10 @@ export async function withMcpComponentEnvironmentV1<T>(workspace: string, invoca
         await lstat(request.path);
         available.push({ intent, request });
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        control.signal.throwIfAborted();
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+          process.stderr.write(`[semio-os-mcp] component model head of ${intent.pluginId} withheld until republished: ${error instanceof Error ? error.message : String(error)}\n`);
+        }
       }
     }
     if (!available.length) return body(childEnvironment, control);
@@ -73,7 +89,16 @@ export async function withMcpComponentEnvironmentV1<T>(workspace: string, invoca
           const artifact = byPath.get(request.path);
           if (!artifact) throw Error("Retained MCP component model required");
           let model: Awaited<ReturnType<typeof readRetainedComponentModelV1>>;
-          try { model = await readRetainedComponentModelV1(intent, artifact); } catch (error) {
+          try {
+            model = await readRetainedComponentModelV1(intent, artifact);
+            if (sourceRoot !== undefined) {
+              const bytes = await readArtifactBytesV1(join(model.root, modelSchema.definitions.Protocol.const.sources), artifactsStorageSchema.definitions.Protocol.const.maximumOutputBytes, retained.control.signal);
+              const sources = parseComponentSourcesV1(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+              if (sources.sourceTreeDigest !== model.receipt.sourceTreeDigest) throw Error("Exact retained MCP model sources required");
+              await assertComponentCheckoutProvenanceV1(sourceRoot, { sourceTreeDigest: sources.sourceTreeDigest, sources: sources.rows }, retained.control.signal);
+              await model.recheck();
+            }
+          } catch (error) {
             retained.control.signal.throwIfAborted();
             process.stderr.write(`[semio-os-mcp] component model of ${intent.pluginId} withheld until republished: ${error instanceof Error ? error.message : String(error)}\n`);
             continue;
@@ -83,8 +108,18 @@ export async function withMcpComponentEnvironmentV1<T>(workspace: string, invoca
           models.push({ pluginId: intent.pluginId, cratePath: intent.cratePath, root: model.root, ...(preparedActor ? { preparedActor } : {}) });
           await retained.control.publish({ resource: "mcp:component-models", mode: "shared", elapsedMs: 0 });
         }
+        if (checkout) requireHeldMcpCheckoutV1(checkout, invocation, retained.control);
         childEnvironment[policy.environment] = encodeMcpComponentModelManifestV1({ version: 1, mode, models });
         return body(childEnvironment, retained.control);
       }));
+  }).catch(error => {
+    phase.signal.throwIfAborted();
+    if (storeOpened || !environment.SEMIO_OS_MCP_BIN) throw error;
+    process.stderr.write(`[semio-os-mcp] using the explicit native executable without component models: ${error instanceof Error ? error.message : String(error)}\n`);
+    return body(childEnvironment, phase);
   });
+  };
+  const result = held || sourceRoot === undefined ? await admit() : await withExistingCheckoutSnapshotV1(workspace, sourceRoot, phase.signal, () => admit());
+  if (checkout) requireHeldMcpCheckoutV1(checkout, invocation, phase);
+  return result;
 }

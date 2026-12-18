@@ -7,7 +7,9 @@ import {dirname,join,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {readTopologyV1} from "./🟨️topology.mjs";
 import {readMachinesV1} from "./🟨️machines.mjs";
+import {startIdentityPublisherV1} from "./🟨️identity.mjs";
 import {clearV1,planClearV1,readStorageV1,storageTargetsV1} from "./💽️storage/🟨️.mjs";
+import service from "./🧬️service.json" with {type:"json"};
 
 const PEER=/^[a-z0-9][a-z0-9-]{0,39}$/u,VERB=/^[a-z][a-z-]{0,39}$/u,ID=/^[a-f0-9]{32}$/u,MAXIMUM_TIME=253402300799999;
 const STATES=["running","succeeded","failed","refused","interrupted"],OPERATIONS=["identity","status","watch","transcript","topology","drain","machines","storage","clear-plan","clear"],TARGET=/^[a-z][a-z0-9-]{0,39}$/u;
@@ -27,6 +29,7 @@ export function workerStatusNoticeV1(key,values={}){
   "status.transcript-missing":["No transcript is stored for {id}","Für {id} ist kein Protokoll gespeichert"],
   "status.failed":["The worker status request failed: {error}","Die Worker-Status-Anfrage ist fehlgeschlagen: {error}"],
   "status.already-running":["The worker status service already runs as pid {pid}","Der Worker-Status-Dienst läuft bereits als PID {pid}"],
+  "status.identity-failed":["The identity of this machine could not be published: {error}","Die Identität dieser Maschine konnte nicht veröffentlicht werden: {error}"],
   "status.listening":["The worker status service listens on {socket}","Der Worker-Status-Dienst lauscht auf {socket}"],
   "status.client-exited":["The menu bar client exited with {code}; restart in {delay} ms","Der Menüleisten-Client endete mit {code}; Neustart in {delay} ms"],
   "status.client-quit":["The menu bar client was quit by the user and stays closed until the next start","Der Menüleisten-Client wurde vom Benutzer beendet und bleibt bis zum nächsten Start geschlossen"],
@@ -168,6 +171,23 @@ export function workerStatusRequestErrorV1(request){
 }
 
 /** 🔐️ The first 16 hex digits of the sha-256 of this implementation and the topology reader: the identity a status reports and a rollback compares. */
+/** ⏲️ The wait policy of the lifecycle (`🧬️service.json#/$defs/lifecycle`). */
+export const workerStatusLifecycleV1=Object.freeze(service.$defs.lifecycle.const);
+
+/** 🌱️ Whether `identity` is a service that answers, does not drain and started at or after `sinceMs`: the proof that a boot reached a fresh process, independent of which sealed snapshot the launcher serves it from. */
+export const workerStatusFreshV1=(identity,sinceMs)=>identity!==undefined&&identity!==null&&!identity.draining&&(sinceMs===undefined||identity.startedAtMs>=sinceMs);
+
+/** ⏳️ Asks `ports.identity` every poll interval of the lifecycle policy until a fresh service answers (`sinceMs`) or, with `gone`, until none answers; returns the last answer once the policy's wait is spent. */
+export async function settleWorkerStatusV1(ports,{gone=false,sinceMs}={}){
+ const {answerMilliseconds,pollMilliseconds}=workerStatusLifecycleV1;
+ for(let waited=0;waited<answerMilliseconds;waited+=pollMilliseconds){
+  const identity=await ports.identity();
+  if(gone?identity===undefined:workerStatusFreshV1(identity,sinceMs))return identity;
+  await ports.sleep(pollMilliseconds);
+ }
+ return await ports.identity();
+}
+
 export function workerStatusImplementationV1(){
  const hash=createHash("sha256");
  for(const name of ["🟨️status.mjs","🟨️topology.mjs"])hash.update(readFileSync(join(dirname(fileURLToPath(import.meta.url)),name)));
@@ -307,6 +327,8 @@ export async function serveWorkerStatusV1({socket=workerStatusSocketV1(),worktre
  log(workerStatusNoticeV1("status.listening",{socket}));
  signal?.addEventListener("abort",()=>void shutdown(),{once:true});
  if(signal?.aborted)void shutdown();
+ const storeRoot=()=>{const root=readJson(join(worktree,".cache","f","machine.json"))?.storeRoot;return typeof root==="string"?root:undefined;};
+ void startIdentityPublisherV1({target:()=>({storeRoot:storeRoot(),origin:origin()??undefined}),signal:lifetime.signal,failed:error=>log(workerStatusNoticeV1("status.identity-failed",{error:String(error?.message??error).slice(0,200)}))});
  launch();
  return ended;
 }

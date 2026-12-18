@@ -3,7 +3,7 @@
 import { decodeLocalInteractionQueryReply, encodeLocalInteractionQueryReply, readBool, readBytes, readStr, readU8, readVarintU64, readVarintU64Exact, readVecBytes, writeBool, writeBytes, writeStr, writeVarintU64, writeVarintU64Exact, writeVecBytes } from "../../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
 import { INVOCATION_RESULT_PACK_MAXIMUM_BYTES } from "../../🎁️packs/🟦️.ts";
 import { type AppFrameValue, readDocumentArchive, readOptU64, readVecChildHeadPackEntry, readVecChildPackEntry, readVecWindowConfigPackEntry, writeDocumentArchive, writeOptU64, writeVecChildHeadPackEntry, writeVecChildPackEntry, writeVecWindowConfigPackEntry } from "../../🪢️wire-contracts/🟦️.ts";
-import { APP_FRAME_TAGS, assertAppDocumentIdentity, exactMediaExportFrame, MEDIA_EXPORT_STATES, readMediaExportHandle, writeMediaExportHandle } from "../🏷️codec-primitives/🟦️.ts";
+import { APP_FRAME_TAGS, assertAppDocumentIdentity, assertProjectionPage, assertProjectionStatus, exactMediaExportFrame, MEDIA_EXPORT_STATES, readMediaExportHandle, writeMediaExportHandle } from "../🏷️codec-primitives/🟦️.ts";
 
 //#region 🔖️AppChannelCodec
 //#region 🔖️Codec
@@ -19,6 +19,26 @@ export function encodeAppFrame(frame: AppFrameValue): Uint8Array {
     writeBool(out, identity.parent_document_id !== null);
     if (identity.parent_document_id !== null) writeStr(out, identity.parent_document_id);
     writeVarintU64Exact(out, identity.base_revision);
+  } else if ("ProjectionCaptureStatus" in frame) {
+    const value = frame.ProjectionCaptureStatus;
+    assertProjectionStatus(value.state, value.receipt, value.fault);
+    out.push(APP_FRAME_TAGS.ProjectionCaptureStatus);
+    writeVarintU64Exact(out, value.in_reply_to);
+    writeVarintU64Exact(out, value.operation);
+    out.push(value.state);
+    writeVarintU64Exact(out, value.completed);
+    writeVarintU64Exact(out, value.total);
+    writeBytes(out, value.receipt);
+    writeBytes(out, value.fault);
+  } else if ("ProjectionCapturePage" in frame) {
+    const value = frame.ProjectionCapturePage;
+    assertProjectionPage(value.data, value.terminal);
+    out.push(APP_FRAME_TAGS.ProjectionCapturePage);
+    writeVarintU64Exact(out, value.in_reply_to);
+    writeVarintU64Exact(out, value.operation);
+    writeVarintU64Exact(out, value.offset);
+    writeBytes(out, value.data);
+    writeBool(out, value.terminal);
   } else if ("MediaExportSubmitted" in frame) {
     out.push(APP_FRAME_TAGS.MediaExportSubmitted);
     writeVarintU64Exact(out, frame.MediaExportSubmitted.in_reply_to);
@@ -312,6 +332,17 @@ export function decodeAppFrame(bytes: Uint8Array): AppFrameValue {
       return { Draft: { in_reply_to: readVarintU64(bytes, pos), pack: readBytes(bytes, pos), spr: readBytes(bytes, pos), ops: readStr(bytes, pos) } };
     case APP_FRAME_TAGS.Children:
       return { Children: { in_reply_to: readVarintU64(bytes, pos), entries: readVecChildPackEntry(bytes, pos) } };
+    case APP_FRAME_TAGS.ProjectionCaptureStatus: {
+      const in_reply_to = readVarintU64Exact(bytes, pos), operation = readVarintU64Exact(bytes, pos), state = readU8(bytes, pos);
+      const completed = readVarintU64Exact(bytes, pos), total = readVarintU64Exact(bytes, pos), receipt = readBytes(bytes, pos), fault = readBytes(bytes, pos);
+      assertProjectionStatus(state, receipt, fault);
+      return exactMediaExportFrame(bytes, pos, { ProjectionCaptureStatus: { in_reply_to, operation, state, completed, total, receipt, fault } });
+    }
+    case APP_FRAME_TAGS.ProjectionCapturePage: {
+      const in_reply_to = readVarintU64Exact(bytes, pos), operation = readVarintU64Exact(bytes, pos), offset = readVarintU64Exact(bytes, pos), data = readBytes(bytes, pos), terminal = readBool(bytes, pos);
+      assertProjectionPage(data, terminal);
+      return exactMediaExportFrame(bytes, pos, { ProjectionCapturePage: { in_reply_to, operation, offset, data, terminal } });
+    }
     case APP_FRAME_TAGS.ChildHeads:
       return { ChildHeads: { in_reply_to: readVarintU64(bytes, pos), entries: readVecChildHeadPackEntry(bytes, pos) } };
     case APP_FRAME_TAGS.Ephemeral:

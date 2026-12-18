@@ -53,7 +53,7 @@ fn close_cancellation_presence_publication(
 /// 🧱️ One `Publishing` presence operation that owns no publication yet: the fixture every cancellation and closing law mounts its pending publication on.
 fn presence_publication_operation<A: ArtifactApp>(operation: semio_framework_job::Operation, revision: [u8; 32], lease: semio_plugin_operation::ToolCancellationLease, cx: &semio_framework_job::StepContext<'_>) -> MountedTypedCommandFullOperation<A> {
     MountedTypedCommandFullOperation::<A> { reserved_construction: Default::default(),
-                    source_identity: semio_framework_job::OriginalSourceBinding::borrow(cx),
+                    mounted_origin:None,source_identity: semio_framework_job::OriginalSourceBinding::borrow(cx),
                     original_emission_caller: None,
                     original_emission_decoder: None,
                     original_emission_body: None,

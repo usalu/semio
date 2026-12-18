@@ -34,6 +34,20 @@
       "allocatedBytes": 1073741824,
       "reserveBytes": 17179869184,
       "ceilingBytes": 0
+    },
+    {
+      "hostCapacityBytes": 995000000000,
+      "hostFreeBytes": 51100000000,
+      "allocatedBytes": 10737418240,
+      "reserveBytes": 34359738368,
+      "ceilingBytes": 60129542144
+    },
+    {
+      "hostCapacityBytes": 995000000000,
+      "hostFreeBytes": 600000000000,
+      "allocatedBytes": 0,
+      "reserveBytes": 34359738368,
+      "ceilingBytes": 959925190656
     }
   ],
   "admission": [

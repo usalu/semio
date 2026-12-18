@@ -28,7 +28,8 @@
     "address-stale": "restart-mesh",
     "no-address": "enrol",
     "error": "operator"
-   }
+   },
+   "entryRefreshMilliseconds": 120000
   },
   "selfCheck": {
    "failuresToRestart": 2,
@@ -76,6 +77,63 @@
      ]
     },
     "attestAgeMs": 1000
+   },
+   "expected": "stale-entry"
+  },
+  {
+   "name": "stale entry but the gate answered a probe a minute ago",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797272400000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 1000,
+    "probe": {
+     "ok": true,
+     "reason": "login",
+     "atMs": 1797329940000
+    }
+   },
+   "expected": "reachable"
+  },
+  {
+   "name": "stale entry and an old successful probe",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797272400000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 1000,
+    "probe": {
+     "ok": true,
+     "reason": "login",
+     "atMs": 1797300000000
+    }
+   },
+   "expected": "stale-entry"
+  },
+  {
+   "name": "stale entry and a refused probe",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797272400000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 1000,
+    "probe": {
+     "ok": false,
+     "reason": "refused",
+     "atMs": 1797329940000
+    }
    },
    "expected": "stale-entry"
   },

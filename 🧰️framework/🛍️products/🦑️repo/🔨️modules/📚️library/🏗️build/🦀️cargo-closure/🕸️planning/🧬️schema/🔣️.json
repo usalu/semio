@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://repo.cargo/ClosedPlanningV1",
+  "title": "Closed Cargo planning / Geschlossene Cargo-Planung",
+  "description": "EN: The planning of a build (the resolved `cargo metadata`, the `--unit-graph`) and the compile spawn of a pass run against the closed workspace of the crates the pass selects; the `metadata` answer is the one of the closed workspace, every path in it points back to the checkout, and a request that cannot be closed (member list wanted, lock moved, stale lock) stays on the whole workspace. DE: Die Planung eines Builds (das aufgelöste `cargo metadata`, der `--unit-graph`) und der Compile-Start eines Durchgangs laufen gegen den geschlossenen Workspace der gewählten Crates; die `metadata`-Antwort ist die des geschlossenen Workspaces, jeder Pfad darin zeigt zurück ins Checkout, und eine Anfrage, die sich nicht schließen lässt (Mitgliederliste verlangt, Lock verschoben, veraltetes Lock), bleibt auf dem ganzen Workspace.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "planningCommands": ["build", "b", "check", "c", "clippy", "doc", "d", "run", "r", "rustc", "test", "t", "bench"],
+        "metadataCommand": "metadata",
+        "memberListFlags": ["--no-deps"],
+        "manifestFlag": "--manifest-path"
+      }
+    },
+    "ArgumentCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "args", "target", "expected"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "args": {"type": "array", "items": {"type": "string"}},
+        "target": {"type": "string"},
+        "expected": {"anyOf": [{"type": "null"}, {"type": "array", "items": {"type": "string"}}]}
+      }
+    }
+  }
+}

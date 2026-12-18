@@ -14,11 +14,12 @@ workspace = true
 
 [lib]
 name = "process3d_edit_store"
-path = "../../🦀️.rs"
+path = "🦀️.rs"
 
 [dependencies]
 semio-framework-diagnostic = { workspace = true }
 semio-framework-value = { workspace = true }
+semio-framework-value-native-decoding = { workspace = true }
 semio-framework-value-native-owned = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }

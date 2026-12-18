@@ -226,7 +226,20 @@ fn a_daemon_that_ends_within_the_stop_turns_is_joined_and_one_that_does_not_is_n
 #[test]
 fn the_follow_slice_grows_with_the_backlog_and_returns_when_it_is_small() {
     use super::follow_slice_milliseconds;
-    for (queued, expected) in [(0usize, 500u64), (1999, 500), (2000, 4000), (323_000, 4000)] { assert_eq!(follow_slice_milliseconds(queued), expected, "queued {queued}"); }
+    for (queued, expected) in [(0usize, 500u64), (1999, 500), (2000, 4000), (323_000, 4000)] { assert_eq!(follow_slice_milliseconds(queued, false), expected, "queued {queued}"); }
+}
+
+#[test]
+fn the_drain_policy_vectors_hold_for_the_daemon() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("drain-policy.json")).unwrap();
+    let flag = |row: &serde_json::Value, key: &str| row[key].as_bool().unwrap();
+    let number = |row: &serde_json::Value, key: &str| row[key].as_u64().unwrap();
+    for row in vectors["drains"].as_array().unwrap() { assert_eq!(super::drains(flag(row, "receiveOnly"), flag(row, "rebasing"), number(row, "queued") as usize), flag(row, "expected"), "{row}"); }
+    for row in vectors["slices"].as_array().unwrap() { assert_eq!(super::follow_slice_milliseconds(number(row, "queued") as usize, flag(row, "draining")), number(row, "expected"), "{row}"); }
+    for row in vectors["publish"].as_array().unwrap() { assert_eq!(super::publish_skipped(flag(row, "receiveOnly"), number(row, "queued") as usize, flag(row, "compareOpen")), flag(row, "expected"), "{row}"); }
+    for row in vectors["duties"].as_array().unwrap() { assert_eq!(super::duty_due(flag(row, "draining"), number(row, "now"), number(row, "last")), flag(row, "expected"), "{row}"); }
+    assert_eq!((pace("catchUpQueue"), pace("drainFollowSliceMilliseconds"), pace("drainDutyMilliseconds")), (2000, 20000, 30000));
+    assert!(pace("drainDutyMilliseconds") < pace("stallMilliseconds") && pace("drainFollowSliceMilliseconds") < pace("healthMilliseconds") * 6);
 }
 
 #[test]

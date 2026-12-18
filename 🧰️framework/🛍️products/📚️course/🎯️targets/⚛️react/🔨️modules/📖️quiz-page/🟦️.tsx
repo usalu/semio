@@ -14,7 +14,8 @@ import { TASK_KIND_LABELS, localized, type CourseLocale, type CourseText } from 
 import { formatPoints } from "../📏️quantity/🟦️.ts";
 import { CHALLENGE_LABELS, ChallengeChooser } from "../⛰️challenge/🟦️.tsx";
 import { badgesEarnedIn } from "../🏅️badges/🟦️.tsx";
-import { CELL, CardAction, CardIcon, CardSection, Dialog, Facts, Glyph, IconLabel, PageFrame, CourseCard, RowList, TaskGlyph, textPresentation, type PaneView } from "../🪟️chrome/🟦️.tsx";
+import { Badge, CardGrid, CardGridCell, Icon, OverviewCardAction, SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react/chrome";
+import { Block, BodyButton, CELL, CardIcon, CourseCard, Dialog, Glyph, IconLabel, PageFrame, PageHeader, ROW, TaskGlyph, textPresentation, type PaneView } from "../🪟️chrome/🟦️.tsx";
 import { PanePeers, usePresenceView } from "../👥️presence/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { CrowdDoor, ScoreFigure, TaskFigures, crowdGate, crowdShown, type CrowdGate, type OthersChoice } from "../🗳️crowd/🟦️.tsx";
@@ -40,37 +41,37 @@ interface QuizProps {
 /** 🕹️ The actions of a quiz: the last result once there is one; without an open run the start at the chosen challenge
  * (again, once submitted); with one the way back into it at its own challenge — unless `ask` is given (the page) and
  * another challenge is chosen: then the start asks through `ask` before the open run is discarded, and the way back
- * stays beside it. */
+ * stays beside it. On the page the one primary action is the start or the way back; on a tile every action is secondary. */
 function actionsOf(props: QuizProps, ask?: () => void): { readonly primary: ReactElement; readonly secondary: readonly ReactElement[] } {
   const { quiz, session, state, text, busy, act, challenge } = props;
+  const page = ask !== undefined;
   const locked = !clientAccess(state.course, quiz.id, Date.now());
   const open = openRunOf(state, quiz.id);
   const opened = openChallengeOf(state, quiz.id) ?? challenge;
   const last = lastSubmittedRunOf(state, quiz.id);
-  const shown = last === undefined ? [] : [<CardAction icon="bar-chart-3" key="last" {...CELL} onClick={() => session.open({ screen: "results", run: last })}>{text("course.home.lastResult")}</CardAction>];
+  const shown = last === undefined ? [] : [<OverviewCardAction key="last" onClick={() => session.open({ screen: "results", run: last })}><Icon icon="bar-chart-3" size="small" />{text("course.home.lastResult")}</OverviewCardAction>];
   const start = (
-    <CardAction icon="play" {...CELL} primary disabled={busy || locked} onClick={open === undefined ? () => act((signal) => session.startRun(quiz.id, challenge, signal)) : ask}>
-      {text(state.learnerView?.best[quiz.id] === undefined ? "course.home.start" : "course.home.again", { challenge: text(CHALLENGE_LABELS[challenge]) })}
-    </CardAction>
+    <OverviewCardAction primary={page} key="start" disabled={busy || locked} onClick={open === undefined || ask === undefined ? () => act((signal) => session.startRun(quiz.id, challenge, signal)) : ask}>{page ? null : <Icon icon="play" size="small" />}
+   {text(state.learnerView?.best[quiz.id] === undefined ? "course.home.start" : "course.home.again", { challenge: text(CHALLENGE_LABELS[challenge]) })}
+  </OverviewCardAction>
   );
   if (open === undefined) return { primary: start, secondary: shown };
   const resume = (
-    <CardAction icon="skip-forward" key="resume" {...CELL} primary={ask === undefined || opened === challenge} disabled={busy || locked} onClick={() => act((signal) => session.resumeRun(open, signal))}>
-      {text("course.home.resume", { challenge: text(CHALLENGE_LABELS[opened]) })}
-    </CardAction>
+    <OverviewCardAction primary={page && opened === challenge} key="resume" disabled={busy || locked} onClick={() => act((signal) => session.resumeRun(open, signal))}>{page && opened === challenge ? null : <Icon icon="skip-forward" size="small" />}
+   {text("course.home.resume", { challenge: text(CHALLENGE_LABELS[opened]) })}
+  </OverviewCardAction>
   );
-  return ask === undefined || opened === challenge ? { primary: resume, secondary: shown } : { primary: start, secondary: [...shown, resume] };
+  return !page || opened === challenge ? { primary: resume, secondary: shown } : { primary: start, secondary: [...shown, resume] };
 }
 
-/** 📋️ The facts of a quiz: its tasks, the learner's best run as points with its challenge, an open run, and how many
- * are learning it now — a fact that keeps its place, invisible and unspoken, while nobody is, so the card does not move
- * when the first learner starts and the last one leaves. */
+/** 📋️ The facts of a quiz: how many tasks it has with the learner's standing — the best run as a percentage with its
+ * challenge, or that it was not tried yet —, an open run, and how many are learning it now — a fact that keeps its
+ * place, invisible and unspoken, while nobody is, so the card does not move when the first learner starts and the last
+ * one leaves. */
 function facts(props: QuizProps, learning: number): readonly ReactNode[] {
-  const { quiz, state, text, locale } = props;
-  const best = state.learnerView?.best[quiz.id];
+  const { quiz, state, text } = props;
   return [
-    text("course.home.tasks", { amount: quiz.tasks.length }),
-    best === undefined ? text("course.home.notYet") : text("course.home.best", { points: formatPoints(best.points, locale), par: formatPoints(challengeRules(best.challenge).par, locale), challenge: text(CHALLENGE_LABELS[best.challenge]) }),
+    standing(props),
     ...(openRunOf(state, quiz.id) === undefined ? [] : [text("course.home.open")]),
     <span data-learning={learning} aria-hidden={learning === 0 ? true : undefined} className={learning === 0 ? "invisible" : undefined}>
       {text("course.presence.learningNow", { count: learning })}
@@ -78,17 +79,35 @@ function facts(props: QuizProps, learning: number): readonly ReactNode[] {
   ];
 }
 
+/** 🎖️ How the learner stands in a quiz: its best run as a percentage with the challenge, or that it was not tried yet. */
+function standing(props: QuizProps): string {
+  const { quiz, state, text } = props;
+  const best = state.learnerView?.best[quiz.id];
+  return best === undefined ? text("course.home.notYet") : text("course.quiz.best", { percent: Math.round(best.score * 100), challenge: text(CHALLENGE_LABELS[best.challenge]) });
+}
+
 function Earned(props: QuizProps): ReactElement | null {
   const { quiz, state, text, locale } = props;
   const earned = badgesEarnedIn(state, quiz.id);
   if (earned.length === 0) return null;
-  return <p className="m-0 mt-auto text-xs text-muted-foreground">{text("course.home.earnedHere", { badges: earned.map((badge) => `${textPresentation(badge.emoji)} ${localized(badge.label, locale)}`).join(", ") })}</p>;
+  return <p {...CELL} className="course-block-caption course-pad-cell m-0">{text("course.home.earnedHere", { badges: earned.map((badge) => `${textPresentation(badge.emoji)} ${localized(badge.label, locale)}`).join(", ") })}</p>;
 }
 
-/** 🃏️ The card of a quiz on the overview; its heading opens the quiz's page (`#<quiz>`). Pets may match it with their
+/** 📋️ Short facts as the cells of one shared-border column, each at the card's padding. */
+function FactCells(props: { readonly items: readonly ReactNode[] }): ReactElement {
+  return (
+    <ul role="list" {...ROW} className="course-fact-list">
+      {props.items.map((item, index) => (
+        <li key={index} {...CELL} className="course-fact-item">{item}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** 🃏️ The tile of a quiz in its topic: its title opens the quiz's page (`#<quiz>`), its description (three lines at most), how many tasks it has and where the learner stands in it, and the start at the last chosen challenge as a secondary action. Pets may match it with their
  * topic, the quiz, but never lift it. */
 export function QuizCardView(props: QuizProps & { readonly revealed: boolean; readonly onOpen?: () => void }): ReactElement {
-  const { quiz, locale, revealed, onOpen } = props;
+  const { quiz, locale, text, revealed, onOpen } = props;
   const id = useId();
   const learning = usePresenceView().roster?.quizzes[quiz.id] ?? 0;
   const { primary, secondary } = actionsOf(props);
@@ -101,12 +120,12 @@ export function QuizCardView(props: QuizProps & { readonly revealed: boolean; re
       href={onOpen === undefined ? undefined : `#${quiz.id}`}
       onOpen={onOpen}
       revealed={revealed}
-      icon={<Glyph emoji={quiz.emoji} className="text-sm" />}
+      icon={<Glyph emoji={quiz.emoji} className="text-xl" />}
       title={localized(quiz.title, locale)}
+      summary={localized(quiz.description, locale)}
       footerRight={<>{secondary}{primary}</>}
     >
-      <p className="m-0 text-xs leading-normal text-foreground">{localized(quiz.description, locale)}</p>
-      <Facts items={facts(props, learning)} />
+      <FactCells items={[text("course.quiz.summaryCounts", { tasks: quiz.tasks.length, state: standing(props) }), ...facts(props, learning).slice(1)]} />
       <Earned {...props} />
     </CourseCard>
   );
@@ -122,8 +141,7 @@ export function sheetOfQuiz(state: CourseState, quiz: string): RunView | undefin
 /** 👥️ What everyone answered in the quiz. Behind a locked gate only the door that an ask opens; else how all runs
  * scored — the learner's best marked — and a figure per task of the learner's own sheet with the learner's newest
  * answers marked (only the scores while the learner has no sheet of the quiz yet), or that nobody answered while nobody
- * did. The card is the last of its page, so nothing moves when it grows. Nothing for a learner who never wants to see
- * the others. */
+ * did. Nothing for a learner who never wants to see the others. */
 function QuizCrowd(props: QuizProps & { readonly gate: CrowdGate; readonly thinking: readonly ThinkingState[] }): ReactElement | null {
   const { quiz, session, state, text, locale, gate, thinking } = props;
   const id = useId();
@@ -132,22 +150,19 @@ function QuizCrowd(props: QuizProps & { readonly gate: CrowdGate; readonly think
   if (gate === "off") return null;
   const title = localized(quiz.title, locale);
   return (
-    <CourseCard flush id={`${id}-crowd`} card="course-crowd" icon={<CardIcon icon="users" />} title={text("course.crowd.title")}>
+    <div data-card="course-crowd">
+    <Block id={`${id}-crowd`} title={text("course.crowd.title")} icon="users" data-block="course-crowd">
       <CrowdDoor gate={gate} onAsk={() => session.askCrowd(quiz.id)} onUnask={() => session.unaskCrowd(quiz.id)} text={text} />
       {!crowdShown(gate) ? null : (crowd?.runs ?? 0) === 0 && thinking.length === 0 ? (
-        <CardSection>
-          <p data-crowd-empty="" className="m-0 text-sm text-muted-foreground">
-            {text("course.crowd.nobody")}
-          </p>
-        </CardSection>
+        <p data-crowd-empty="" className="course-block-caption">
+          {text("course.crowd.nobody")}
+        </p>
       ) : (
         <>
-          <CardSection>
-            <ScoreFigure name={text("course.crowd.scoresFigure", { subject: title })} bins={crowd?.scores} own={state.learnerView?.best[quiz.id]?.score} text={text} locale={locale} />
-          </CardSection>
+          <ScoreFigure name={text("course.crowd.scoresFigure", { subject: title })} bins={crowd?.scores} own={state.learnerView?.best[quiz.id]?.score} text={text} locale={locale} />
           {(sheet?.sheet.tasks ?? []).map((task) => (
-            <section key={task.id} aria-labelledby={`${id}-${task.id}`} {...CELL} className="flex flex-col gap-single p-double">
-              <h3 data-icon-host="" id={`${id}-${task.id}`} className="m-0 text-sm font-semibold">
+            <section key={task.id} aria-labelledby={`${id}-${task.id}`} className="course-crowd-task">
+              <h3 data-icon-host="" id={`${id}-${task.id}`} className="course-row-title">
                 <IconLabel icon={task.icon}>{localized(task.title, locale)}</IconLabel>
               </h3>
               <TaskFigures task={task} title={localized(task.title, locale)} crowd={crowd} thinking={thinking} answer={sheet?.answers[task.id]} text={text} locale={locale} />
@@ -155,16 +170,17 @@ function QuizCrowd(props: QuizProps & { readonly gate: CrowdGate; readonly think
           ))}
         </>
       )}
-    </CourseCard>
+    </Block>
+    </div>
   );
 }
 
-/** 📃️ The page of a quiz behind its card: what it asks, how the learner stands, the challenge of the next run — the
- * one chosen last, remembered on the device —, the action that fits, what everyone answered — for a learner who chose
- * when the `others` show (once submitted, unless said otherwise; never while a run that hides the keys is open) — and
- * the others on this page. With an open run at another challenge than the chosen one, the start asks before the open
- * run is discarded, and the way back into it stays offered. Every task of the list is marked with its topic
- * (`<quiz>/<task>`), so the pets of that task may play with it. */
+/** 📃️ The page of a quiz: what it asks, how the learner stands, the challenge of the next run — the one chosen last,
+ * remembered on the device — with the action that fits, the tasks of the quiz and what everyone answered — for a learner
+ * who chose when the `others` show (once submitted, unless said otherwise; never while a run that hides the keys is open) —
+ * and the others on this page. From laptops on the chooser stands left and the tasks right. With an open run at another
+ * challenge than the chosen one, the start asks before the open run is discarded, and the way back into it stays offered.
+ * Every task of the list is marked with its topic (`<quiz>/<task>`), so the pets of that task may play with it. */
 export function QuizPage(props: QuizProps & { readonly view: PaneView; readonly others?: OthersChoice; readonly onChallenge: (challenge: Challenge) => void }): ReactElement {
   const { quiz, session, state, text, locale, view, challenge, act, onChallenge } = props;
   const id = useId();
@@ -193,22 +209,53 @@ export function QuizPage(props: QuizProps & { readonly view: PaneView; readonly 
   }, [view.opened, quiz.id, session, submissions]);
   const gate = crowdGate(props.others ?? "submitted", "quiz", { asked: state.asked.includes(quiz.id), submitted: lastSubmittedRunOf(state, quiz.id) !== undefined, hidden: opened !== undefined && !challengeRules(opened).keys });
   const close = (): void => setAsking(false);
+  const learningCell = (
+    <SharedBorderRowCell data-learning={learning} aria-hidden={learning === 0 ? true : undefined} className={learning === 0 ? "hidden" : undefined}>{text("course.presence.learningNow", { count: learning })}</SharedBorderRowCell>
+  );
   return (
     <PageFrame page={`quiz:${quiz.id}`} overlay={<PanePeers scope={course === undefined ? undefined : roomScope(course, { screen: "quiz", quiz: quiz.id })} opened={view.opened} />}>
-      <CourseCard flush id={`${id}-quiz`} card="quiz" anchor={PRESENCE_ANCHORS.quiz(quiz.id)} icon={<Glyph emoji={quiz.emoji} className="text-sm" />} title={localized(quiz.title, locale)}>
-        <CardSection>
-          <p className="m-0 text-sm leading-normal">{localized(quiz.description, locale)}</p>
-          <Facts items={facts(props, learning)} />
-        </CardSection>
-      </CourseCard>
-      <CourseCard flush id={`${id}-challenge`} card="quiz-challenge" icon={<Glyph emoji="⛰️" className="text-sm" />} title={text("course.challenge.legend")} footerRight={<>{secondary}{primary}</>}>
-        <ChallengeChooser challenge={challenge} labelledBy={`${id}-challenge`} onChange={onChallenge} text={text} locale={locale} />
-        <CardSection>
-          {opened === undefined ? null : <p className="m-0 text-xs">{text("course.challenge.openRun", { challenge: text(CHALLENGE_LABELS[opened]) })}</p>}
-          <p className="m-0 text-xs text-muted-foreground">{text("course.quizPage.hint")}</p>
-          <Earned {...props} />
-        </CardSection>
-      </CourseCard>
+      <PageHeader icon={<Glyph emoji={quiz.emoji} />} title={localized(quiz.title, locale)} caption={localized(quiz.description, locale)} />
+      <SharedBorderRow wrap data-card="quiz" data-presence-anchor={PRESENCE_ANCHORS.quiz(quiz.id)} className="course-quiz-facts">
+        <SharedBorderRowCell>{text("course.home.tasks", { amount: quiz.tasks.length })}</SharedBorderRowCell>
+        <SharedBorderRowCell>{standing(props)}</SharedBorderRowCell>
+        {opened === undefined ? null : <SharedBorderRowCell><Icon icon="play" size={16} className="shrink-0" />{text("course.home.open")}</SharedBorderRowCell>}
+        {learningCell}
+      </SharedBorderRow>
+      <CardGrid rows="auto" columns="var(--course-quiz-columns, minmax(0, 1fr))" className="course-quiz-grid">
+        <CardGridCell>
+          <CourseCard id={`${id}-challenge`} card="quiz-challenge" headingLevel={2} icon="target" title={text("course.challenge.legend")} footerLeft={<>{secondary}</>} footerRight={primary}>
+            <div {...CELL} className="course-pad-cell">
+              <ChallengeChooser challenge={challenge} labelledBy={`${id}-challenge`} onChange={onChallenge} text={text} locale={locale} />
+            </div>
+            {opened === undefined ? null : <p {...CELL} className="course-block-caption course-pad-cell m-0">{text("course.challenge.openRun", { challenge: text(CHALLENGE_LABELS[opened]) })}</p>}
+            <p {...CELL} className="course-block-caption course-pad-cell m-0">{text("course.quizPage.hint")}</p>
+            <Earned {...props} />
+          </CourseCard>
+        </CardGridCell>
+        <CardGridCell>
+          <CourseCard id={`${id}-tasks`} card="course-tasks" headingLevel={2} icon="list" title={text("course.quizPage.tasks")}>
+            <ol {...ROW} aria-labelledby={`${id}-tasks`} className="course-quiz-task-list">
+              {quiz.tasks.map((task, index) => (
+                <li key={task.id} {...CELL} className="course-quiz-task-item">
+                  <AccessGate course={state.course} page={quiz.id} task={task.id} at={at} locale={locale} text={text}>
+                    <div data-icon-host="" className="course-quiz-task-line">
+                      <span className="course-quiz-task-number">{index + 1}</span>
+                      <TaskGlyph task={task} />
+                      <span data-pet-prop={petProp(quiz.id, task.id)} className="course-quiz-task-title">{localized(task.title, locale)}</span>
+                      <Badge text={text(TASK_KIND_LABELS[task.kind])} />
+                    </div>
+                  </AccessGate>
+                </li>
+              ))}
+            </ol>
+          </CourseCard>
+        </CardGridCell>
+        {gate === "off" ? null : (
+          <CardGridCell className="course-quiz-wide">
+            <QuizCrowd {...props} gate={gate} thinking={course === undefined ? [] : (thinking.get(thinkingScope(course, quiz.id)) ?? [])} />
+          </CardGridCell>
+        )}
+      </CardGrid>
       {asking && opened !== undefined ? (
         <Dialog
           id={`${id}-discard`}
@@ -218,12 +265,13 @@ export function QuizPage(props: QuizProps & { readonly view: PaneView; readonly 
           describedBy={`${id}-discard-body`}
           onEscape={close}
           footerLeft={
-            <CardAction icon="x" data-autofocus="" onClick={close}>
+            <BodyButton icon="x" autofocus onClick={close}>
               {text("course.challenge.keep")}
-            </CardAction>
+            </BodyButton>
           }
           footerRight={
-            <CardAction icon="trash-2"
+            <BodyButton
+              icon="trash-2"
               primary
               onClick={() => {
                 close();
@@ -231,31 +279,14 @@ export function QuizPage(props: QuizProps & { readonly view: PaneView; readonly 
               }}
             >
               {text("course.challenge.discard")}
-            </CardAction>
+            </BodyButton>
           }
         >
-          <p id={`${id}-discard-body`} className="m-0 text-sm leading-normal">
+          <p id={`${id}-discard-body`} className="course-block-caption">
             {text("course.challenge.discardBody", { open: text(CHALLENGE_LABELS[opened]), chosen: text(CHALLENGE_LABELS[challenge]) })}
           </p>
         </Dialog>
       ) : null}
-      <CourseCard flush id={`${id}-tasks`} card="course-tasks" anchor={PRESENCE_ANCHORS.quizTasks(quiz.id)} icon={<CardIcon icon="list" />} title={text("course.quizPage.tasks")}>
-        <RowList as="ol">
-          {quiz.tasks.map((task, index) => (
-            <li key={task.id} {...CELL}>
-              <AccessGate course={state.course} page={quiz.id} task={task.id} at={at} locale={locale} text={text}>
-                <div data-icon-host="" className="flex min-w-0 items-center gap-double px-double py-single text-sm">
-                  <span className="course-nowrap w-[2ch] shrink-0 font-semibold tabular-nums text-muted-foreground">{index + 1}</span>
-                  <TaskGlyph task={task} />
-                  <span data-pet-prop={petProp(quiz.id, task.id)} className="min-w-0 font-medium">{localized(task.title, locale)}</span>
-                  <span className="ml-auto text-xs text-muted-foreground">{text(TASK_KIND_LABELS[task.kind])}</span>
-                </div>
-              </AccessGate>
-            </li>
-          ))}
-        </RowList>
-      </CourseCard>
-      <QuizCrowd {...props} gate={gate} thinking={course === undefined ? [] : (thinking.get(thinkingScope(course, quiz.id)) ?? [])} />
     </PageFrame>
   );
 }

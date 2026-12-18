@@ -16,6 +16,28 @@
         "arguments": ["build", "--release", "--locked", "--bins", "--manifest-path"],
         "unset": ["RUSTC_WRAPPER", "CARGO_BUILD_RUSTC_WRAPPER"],
         "compiler": {"RUSTC": "rustc", "CARGO_BUILD_RUSTC": "rustc"},
+        "chain": {
+          "environment": "SEMIO_REPO_NATIVE_FALLBACK_CHAIN",
+          "disabledValue": "off",
+          "cacheSegments": [".cache", "semio", "native-fallback", "u"],
+          "laneSegments": ["l"],
+          "lane": "n",
+          "jobs": 32,
+          "jobserver": {"variables": ["CARGO_MAKEFLAGS", "MAKEFLAGS"], "flags": "-j"},
+          "linkFailure": "error: linking with",
+          "refusedNotice": {
+            "en": "The unit cache chain is unavailable for the native compile fallback; the release is compiled by plain local rustc.",
+            "de": "Die Unit-Cache-Kette ist für den nativen Compile-Fallback nicht verfügbar; das Release wird mit lokalem rustc ohne Cache gebaut."
+          },
+          "retryNotice": {
+            "en": "The cached native compile failed without a rustc error of the source; it is repeated once with plain local rustc.",
+            "de": "Der native Compile mit Cache ist ohne rustc-Fehler des Quelltexts fehlgeschlagen; er wird einmal mit lokalem rustc ohne Cache wiederholt."
+          },
+          "notice": {
+            "en": "The native compile fallback compiles through the unit cache: units are served from the local and the fleet remote cache and missing units are offloaded to idle remote-execution workers.",
+            "de": "Der native Compile-Fallback kompiliert über den Unit-Cache: Units kommen aus dem lokalen und dem Fleet-Remote-Cache, fehlende Units werden an freie Remote-Execution-Worker ausgelagert."
+          }
+        },
         "targetVariable": "CARGO_TARGET_DIR",
         "buildVariable": "CARGO_BUILD_BUILD_DIR",
         "notice": {
@@ -25,6 +47,21 @@
         "refused": {
           "en": "The native compile fallback failed",
           "de": "Der native Compile-Fallback ist fehlgeschlagen"
+        },
+        "rust": {
+          "sessionNotice": {
+            "en": "The case-sensitive compiler partition is unavailable on this host; this Cargo session runs on the plain machine-state store of any other platform.",
+            "de": "Die schreibungsunterscheidende Compiler-Partition ist auf diesem Rechner nicht verfügbar; diese Cargo-Sitzung läuft auf dem einfachen Maschinenzustands-Speicher jeder anderen Plattform."
+          },
+          "absentReasons": [
+            "store-Unsupported",
+            "store-Unavailable:identity",
+            "store-Unavailable:compiler-partition-receipt",
+            "store-Unavailable:directory-attachment",
+            "store-Unavailable:lease-namespace-directory",
+            "store-Unavailable:boot-ledger-absent"
+          ],
+          "absentPrefixes": ["store-ImageMissing:"]
         }
       }
     }

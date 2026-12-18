@@ -1,8 +1,9 @@
 /** 📮️ Bounded, in-order action replies owned by one displayed browser-actor lifetime. */
 import type { ActionInvocation, CommandInvocation, UiIntent, PluginViewState } from "@semio-tech/framework";
-import { browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1 } from "../🟦️.ts";
+import { browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorMountedDownloadReceiptV1 } from "../🟦️.ts";
 import { createBrowserActorAppCommandRequestV1 } from "../🎛️command/🟦️.ts";
 import { createBrowserActorUiIntentRequestV1 } from "../🧭️intent/🟦️.ts";
+import { CommitWitnessReceiversV1 } from "../🧾️commit-witness/📥️receiver/🟦️.ts";
 
 /** 🎟️ One issued action: its bytes, its waiter, and a completion timer that starts only when it is sent. */
 type QueuedActionV1 = {
@@ -10,6 +11,14 @@ type QueuedActionV1 = {
   readonly resolve: (result: BrowserActorActionResultV1) => void;
   readonly reject: (error: Error) => void;
   timer: ReturnType<typeof setTimeout> | null;
+};
+
+type DownloadOfferReceiver = (offer: BrowserActorClaimedDownloadOfferV1) => void;
+type DownloadOfferSlot = {
+  reply: BrowserActorActionResultV1;
+  receive?: DownloadOfferReceiver;
+  offer?: BrowserActorClaimedDownloadOfferV1;
+  delivered?: true;
 };
 
 const authenticatedRejections = new WeakMap<Error, string>();
@@ -43,13 +52,20 @@ export class BrowserActorActionMailboxV1 {
   private inFlight: QueuedActionV1 | null = null;
   private readonly queue: QueuedActionV1[] = [];
   private closed = false;
+  private reservable: BrowserActorActionRequestV1 | null = null;
+  private witnessSent = new Set<number>();
+  private readonly witnesses: CommitWitnessReceiversV1;
+  private readonly downloads = new Map<number, DownloadOfferSlot>();
 
   /** 🧮️ `capacity` bounds the requests WAITING behind the in-flight one; `timeoutMs` bounds each request from its send, not its issue. */
   private readonly send: (request: BrowserActorActionRequestV1) => void;private readonly timeoutMs: number;private readonly capacity: number;
-  constructor(send: (request: BrowserActorActionRequestV1) => void, timeoutMs = 30_000, capacity = 32) {
+  constructor(send: (request: BrowserActorActionRequestV1) => void, timeoutMs = 30_000, capacity = 32, cancelWitness?: (request: BrowserActorActionRequestV1) => void) {
     this.send = send;
     this.timeoutMs = timeoutMs;
     this.capacity = capacity;
+    this.witnesses = new CommitWitnessReceiversV1(async bytes => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), value => value.toString(16).padStart(2, "0")).join(""), 8, timeoutMs, (request, complete) => {
+      if (this.witnessSent.delete(request.actionSequence) && !complete) cancelWitness?.(request);
+    });
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300_000) throw new Error("browser-actor-action: invalid timeout");
     if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 1_024) throw new Error("browser-actor-action: invalid capacity");
   }
@@ -75,9 +91,35 @@ export class BrowserActorActionMailboxV1 {
     return chunk == null ? undefined : Uint8Array.from(chunk);
   }
 
+  /** 📥️ Crosses one retained download step on the same in-order actor that published its handle. */
+  async mountedDownloadStep(owner: Omit<BrowserActorActionOwnerV1, "actionSequence">, input: BrowserActorMountedDownloadRequestV1): Promise<BrowserActorMountedDownloadReceiptV1> {
+    const result = await this.dispatchRequest(actionSequence => parseBrowserActorActionRequestV1({
+      ...owner, actionSequence, kind: "browser-actor-action",
+      payload: { kind: "mounted-download", ...input },
+    }));
+    if (result.mountedDownloadReceipt === undefined) throw new Error("mounted-download: receipt absent");
+    return result.mountedDownloadReceipt;
+  }
+
   /** 📊️ Requests not yet settled: the waiting queue plus the one in flight. */
   pending(): number {
     return this.queue.length + (this.inFlight === null ? 0 : 1);
+  }
+
+  /** 🎟️ Reserves a witness only during the synchronous send of its exact command. */
+  reserveCommitWitness(request: BrowserActorActionRequestV1) {
+    if (this.reservable !== request) throw new Error("commit receiver: admission refused");
+    return this.witnesses.reserve(request);
+  }
+
+  /** 📥️ Accepts a fragment for an authenticated started operation. */
+  receiveCommitWitnessFragment(owner: BrowserActorActionOwnerV1, value: unknown): boolean {
+    return this.witnesses.fragment(owner, value);
+  }
+
+  /** 🏁️ Verifies the terminal witness for an authenticated started operation. */
+  receiveCommitWitnessTerminal(owner: BrowserActorActionOwnerV1, value: unknown): Promise<boolean> {
+    return this.witnesses.terminal(owner, value);
   }
 
   /** 🎫️ Never throws: `closed` and `queue full` are typed rejections; the sequence is assigned at issue and the send happens in FIFO order. */
@@ -105,9 +147,22 @@ export class BrowserActorActionMailboxV1 {
       this.inFlight = next;
       next.timer = setTimeout(() => this.expire(next), this.timeoutMs);
       try {
-        this.send(next.request);
+        let live = false;
+        this.reservable = next.request;
+        const subscriber = Reflect.get(globalThis, Symbol.for("semio.browser.actor.commit-witness.v1"));
+        if (next.request.payload.kind === "app-command" && typeof subscriber === "function") subscriber(next.request, () => {
+          const held = this.reserveCommitWitness(next.request);
+          live = true;
+          return { result: held.result, cancel: () => { live = false; held.cancel(); } };
+        });
+        const request = live ? { ...next.request, commitWitness: { version: 1 as const } } : next.request;
+        if (live) this.witnessSent.add(request.actionSequence);
+        this.send(request);
+        this.reservable = null;
         return;
       } catch (error) {
+        this.reservable = null;
+        this.witnesses.cancel(next.request);
         if (this.inFlight !== next) return;
         this.retire(next);
         next.reject(error instanceof Error ? error : new Error(String(error)));
@@ -119,6 +174,7 @@ export class BrowserActorActionMailboxV1 {
   private expire(entry: QueuedActionV1): void {
     if (this.closed || this.inFlight !== entry) return;
     this.retire(entry);
+    this.witnesses.cancel(entry.request);
     entry.reject(new Error("browser-actor-action: completion unconfirmed"));
     this.pump();
   }
@@ -144,8 +200,17 @@ export class BrowserActorActionMailboxV1 {
     if (result.outcome === "guest-applied") {
       const payload = current.request.payload;
       if (payload.kind === "segmented-download" ? result.downloadChunk?.operationId !== payload.operationId : result.downloadChunk !== undefined) return false;
+      const mounted = result.mountedDownloadReceipt;
+      if (payload.kind === "mounted-download") {
+        if (mounted === undefined || mounted.operationId !== payload.operationId || mounted.generation !== payload.generation || mounted.offset !== payload.offset || mounted.action !== payload.action || mounted.length !== payload.length) return false;
+      } else if (mounted !== undefined) return false;
     }
     this.retire(current);
+    this.witnesses.started(result);
+    if (result.started !== undefined && result.started.operationId !== "0") {
+      if (this.downloads.size >= 64) this.downloads.delete(this.downloads.keys().next().value!);
+      this.downloads.set(result.actionSequence, { reply: result });
+    }
     if (result.reason !== undefined) {
       const error = new Error(result.reason);
       authenticatedRejections.set(error, result.reason);
@@ -155,10 +220,36 @@ export class BrowserActorActionMailboxV1 {
     return true;
   }
 
+  watchClaimedDownload(result: BrowserActorActionResultV1, receive: DownloadOfferReceiver): void {
+    const slot = this.downloads.get(result.actionSequence);
+    if (slot?.reply !== result || slot.receive !== undefined || slot.delivered) return;
+    if (slot.offer === undefined) slot.receive = receive;
+    else this.deliverClaimedDownload(slot, receive, slot.offer);
+  }
+
+  acceptClaimedDownload(value: unknown): boolean {
+    let offer: BrowserActorClaimedDownloadOfferV1;
+    try { offer = parseBrowserActorClaimedDownloadOfferV1(value); } catch { return false; }
+    const slot = this.downloads.get(offer.actionSequence), started = slot?.reply.started;
+    if (slot === undefined || started === undefined || slot.offer !== undefined || slot.delivered || !browserActorActionOwnerMatchesV1(slot.reply, offer) || started.operationId !== offer.started.operationId || started.generation !== offer.started.generation) return false;
+    if (slot.receive === undefined) slot.offer = offer;
+    else this.deliverClaimedDownload(slot, slot.receive, offer);
+    return true;
+  }
+
+  private deliverClaimedDownload(slot: DownloadOfferSlot, receive: DownloadOfferReceiver, offer: BrowserActorClaimedDownloadOfferV1): void {
+    slot.delivered = true;
+    delete slot.offer;
+    delete slot.receive;
+    receive(offer);
+  }
+
   /** 🛑️ Refuses new work immediately and rejects the in-flight waiter and every queued one, once, without claiming guest completion. */
   close(reason: string): void {
     if (this.closed) return;
     this.closed = true;
+    this.downloads.clear();
+    this.witnesses.close();
     const waiters = this.inFlight === null ? this.queue.splice(0) : [this.inFlight, ...this.queue.splice(0)];
     this.inFlight = null;
     for (const waiter of waiters) {

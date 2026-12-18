@@ -1,4 +1,146 @@
-/* 🗃 Tables that fold into lists in a card too narrow for their columns. */
+/* 🗃 The blocks, lists, tags, meters and tables of the quiz's screens; tables fold into records in a card too narrow for their columns. */
+
+/* 🧱️ A block: one frame of the shared-border compositor (`SharedBorderRow`), its heading, caption and content cells divided by one hairline. The cells carry the padding; a flush block's children reach its edges. */
+.course-block {
+  min-inline-size: 0;
+  color: var(--course-ink);
+}
+
+.course-block > :not([data-shared-border-cell], [data-shared-border-group], [data-shared-border-frame], [data-shared-border-overlay]) {
+  padding: var(--course-s-3) var(--course-card-pad);
+}
+
+.course-block > .course-records {
+  padding: 0;
+}
+
+.course-block-head {
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  gap: var(--course-s-2);
+}
+
+.course-block-title {
+  margin: 0;
+  min-inline-size: 0;
+  flex: 1 1 auto;
+  font-size: var(--course-t-card);
+  font-weight: 400;
+  line-height: var(--course-lh-card);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.course-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.course-block-caption {
+  margin: 0;
+  color: var(--course-ink-2);
+  font-size: var(--course-t-body);
+  line-height: var(--course-lh-body);
+  padding: var(--course-s-2) var(--course-card-pad);
+}
+
+/* 📚️ A plain list: its rows are cells of one group, divided by the compositor's single hairlines; a row is at least 3rem tall. */
+.course-rows-list {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.course-rows-list > li {
+  min-block-size: var(--course-target-min);
+}
+
+/* 📋️ A line of short facts. */
+.course-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--course-s-1) var(--course-s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--course-ink-2);
+  font-size: var(--course-t-caption);
+  line-height: var(--course-lh-caption);
+}
+
+/* 🏷️ A tag: ink after a square mark made of a border, never a box and never interactive. */
+.course-tag {
+  display: inline-flex;
+  max-inline-size: 100%;
+  align-items: center;
+  gap: var(--course-s-1);
+  color: var(--course-ink);
+  font-size: var(--course-t-caption);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.course-tag::before {
+  content: "";
+  flex: none;
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  border: 1px solid currentcolor;
+}
+
+.course-tag[data-tone="success"] {
+  color: var(--course-success);
+}
+
+.course-tag[data-tone="danger"] {
+  color: var(--course-danger);
+}
+
+.course-tag[data-tone="warning"] {
+  color: var(--course-warning);
+}
+
+.course-tag[data-tone]::before {
+  background: currentcolor;
+}
+
+/* 📏️ A progress bar: a native progress of square ends, an 8 px track and the accent fill. */
+.course-meter {
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 24rem;
+  block-size: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--course-line-control);
+  background: var(--course-well);
+  accent-color: var(--course-accent);
+}
+
+.course-meter::-webkit-progress-bar {
+  background: var(--course-well);
+}
+
+.course-meter::-webkit-progress-value {
+  background: var(--course-accent);
+}
+
+.course-meter::-moz-progress-bar {
+  background: var(--course-accent);
+}
+
+@media (forced-colors: active) {
+  .course-meter::-webkit-progress-value {
+    background: Highlight;
+  }
+
+  .course-meter::-moz-progress-bar {
+    background: Highlight;
+  }
+}
 
 /* 🗃️ A table that folds. In a card that is too narrow for its columns a table is no table to scroll sideways but a
    list of records: every row a block — its lead cells on the first line with the name taking the room between them,
@@ -12,16 +154,47 @@
   position: relative;
   container: course-records / inline-size;
   max-inline-size: 100%;
-  overflow-x: auto;
   font-size: calc(var(--course-fold, 36) / 36 * 1rem);
 }
 
 .course-fold {
   --course-records-minimum-fold: 0;
+  inline-size: 100%;
+  border-collapse: collapse;
+  color: var(--course-ink);
+}
+
+.course-fold :is(th, td) {
+  padding: var(--course-s-3) var(--course-s-3);
+  border-block-end: 1px solid var(--course-line);
+  font-size: var(--course-t-body);
+  font-weight: 400;
+  line-height: var(--course-lh-body);
+  text-align: start;
+  vertical-align: top;
+}
+
+.course-fold > thead > tr > th {
+  background: var(--course-well);
+  color: var(--course-ink-2);
+  font-size: var(--course-t-label);
+  line-height: var(--course-lh-label);
+  white-space: nowrap;
 }
 
 .course-fold > tbody > tr:last-child > :is(th, td) {
   border-block-end-width: 0;
+}
+
+.course-fold [data-cell="note"] {
+  max-inline-size: var(--course-measure);
+  color: var(--course-ink-2);
+  font-size: var(--course-t-label);
+}
+
+.course-fold [data-off] {
+  color: var(--course-ink-2);
+  font-size: var(--course-t-caption);
 }
 
 @container course-records (max-width: 36em) {
@@ -50,17 +223,17 @@
 .course-records[data-folded] .course-fold[data-head="sort"] > thead > tr {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-single);
-  padding: var(--spacing-single) var(--spacing-double);
-  border-block-end: var(--stroke-hairline) solid var(--border-normal-color);
+  padding: var(--course-s-3) var(--course-card-pad);
+  border-block-end: 1px solid var(--course-line);
+  background: var(--course-well);
 }
 
 .course-records[data-folded] .course-fold[data-head="sort"] > thead > tr > th {
   display: block;
   max-inline-size: 100%;
-  white-space: normal;
-  padding: 0 var(--spacing-double);
+  padding: 0;
   border: 0;
+  white-space: normal;
 }
 
 .course-records[data-folded] .course-fold[data-head="sort"] > thead > tr > th > button {
@@ -72,9 +245,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--spacing-single) calc(2 * var(--spacing-double));
-  padding: var(--spacing-double) var(--spacing-single);
-  border-block-end: var(--stroke-hairline) solid var(--border-normal-color);
+  gap: var(--course-s-2) var(--course-s-5);
+  padding: var(--course-s-3) var(--course-card-pad);
+  border-block-end: 1px solid var(--course-line);
 }
 
 .course-records[data-folded] .course-fold > tbody > tr:last-child {
@@ -86,7 +259,7 @@
   order: 1;
   flex-basis: 100%;
   block-size: 0;
-  margin-block: calc(var(--spacing-single) * -0.5);
+  margin-block: calc(var(--course-s-1) * -1);
 }
 
 .course-records[data-folded] .course-fold > tbody > tr > * {
@@ -105,15 +278,19 @@
 .course-records[data-folded] .course-fold > tbody > tr > [data-cell="name"] {
   flex: 1 1 0;
   min-inline-size: 50%;
+  font-size: var(--course-t-item);
+  line-height: var(--course-lh-item);
 }
 
 .course-records[data-folded] .course-fold > tbody > tr > td[data-label]:not([data-cell]) {
-  min-inline-size: 5.5rem;
+  min-inline-size: 6rem;
+  font-size: var(--course-t-body);
 }
 
 .course-records[data-folded] .course-fold > tbody > tr > [data-cell="note"] {
   order: 3;
   flex-basis: 100%;
+  font-size: var(--course-t-label);
 }
 
 .course-records[data-folded] .course-fold > tbody > tr > :empty {
@@ -123,20 +300,17 @@
 .course-records[data-folded] .course-fold > tbody > tr > td[data-label]:not([data-cell="lead"])::before {
   content: attr(data-label);
   display: block;
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
+  color: var(--course-ink-2);
+  font-size: var(--course-t-caption);
   font-weight: 400;
 }
 
-
-
-/* 📊️ A table that stays a table whatever the room: the full leaderboard. Its frame scrolls in both dimensions, at most as
-   tall as the screen leaves below the page's chrome; every column is as wide as its widest cell, the headings stay at
+/* 📊️ A table that stays a table whatever the room: the full leaderboard. Its frame scrolls in both dimensions, at most
+   as tall as the screen leaves below the page's chrome; every column is as wide as its widest cell, the headings stay at
    the top and the rank and the learner stay at the start while the rest scrolls beneath and beside them. */
 .course-table-scroll {
   max-inline-size: 100%;
-  max-block-size: max(16rem, 100dvh - 18rem);
-  overflow: auto;
+  max-block-size: max(20rem, 100dvh - 16rem);
   overscroll-behavior: contain;
 }
 
@@ -145,37 +319,52 @@
   min-inline-size: 100%;
   border-collapse: separate;
   border-spacing: 0;
+  color: var(--course-ink);
 }
 
 .course-table :is(th, td) {
+  padding: var(--course-s-3);
+  border-block-end: 1px solid var(--course-line);
+  font-size: var(--course-t-body);
+  font-weight: 400;
+  line-height: var(--course-lh-body);
+  text-align: start;
+  vertical-align: middle;
   white-space: nowrap;
 }
 
 .course-table > thead > tr > th {
   position: sticky;
-  background: var(--surface-bg, var(--base));
   inset-block-start: 0;
   z-index: 2;
+  background: var(--course-well);
+  color: var(--course-ink-2);
+  font-size: var(--course-t-label);
 }
 
 .course-table > :is(thead, tbody) > tr > :is(th, td):nth-child(1):not([colspan]) {
   position: sticky;
-  background: var(--surface-bg, var(--base));
   inset-inline-start: 0;
-  inline-size: 4.5rem;
-  min-inline-size: 4.5rem;
-  max-inline-size: 4.5rem;
   z-index: 1;
+  inline-size: 4rem;
+  min-inline-size: 4rem;
+  max-inline-size: 4rem;
+  background: var(--course-surface-raised);
 }
 
 .course-table > :is(thead, tbody) > tr > :is(th, td):nth-child(2) {
   position: sticky;
-  background: var(--surface-bg, var(--base));
-  inset-inline-start: 4.5rem;
+  inset-inline-start: 4rem;
   z-index: 1;
-  border-inline-end: var(--stroke-hairline) solid var(--border-normal-color);
+  background: var(--course-surface-raised);
+  border-inline-end: 1px solid var(--course-line);
 }
 
 .course-table > thead > tr > th:nth-child(-n + 2) {
   z-index: 3;
+  background: var(--course-well);
+}
+
+.course-table > tbody > tr:last-child > :is(th, td) {
+  border-block-end-width: 0;
 }

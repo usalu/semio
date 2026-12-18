@@ -24,7 +24,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
             topology_revision,
         };
         self.interaction.local_interaction_query =
-            Some(semio_plugin_interaction::live::LocalInteractionLiveQuery::new(request_id, query_generation, self.child_composition.document_incarnation.value(), self.stores.store.generation_now(), identity, self.stores.store.snapshot_read().ok(), self.stores.config_store.snapshot_read().ok(), self.stores.interaction_store.snapshot_read().ok()));
+            Some(semio_plugin_interaction::live::LocalInteractionLiveQuery::new(request_id, query_generation, self.child_composition.document_incarnation, self.stores.store.generation_now(), identity, self.stores.store.snapshot_read().ok(), self.stores.config_store.snapshot_read().ok(), self.stores.interaction_store.snapshot_read().ok()));
         self.interaction.local_interaction_emitted_bytes = 0;
         self.interaction.local_interaction_retired_bytes = 0;
         None
@@ -34,7 +34,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
         let Some(query) = self.interaction.local_interaction_query.as_mut() else {
             return false;
         };
-        query.cancel_if_document_changed(self.child_composition.document_incarnation.value(), self.stores.store.generation_now());
+        query.cancel_if_document_changed(self.child_composition.document_incarnation, self.stores.store.generation_now());
         if !query.reply_ready() || frames.len() >= maximum_frames {
             return false;
         }

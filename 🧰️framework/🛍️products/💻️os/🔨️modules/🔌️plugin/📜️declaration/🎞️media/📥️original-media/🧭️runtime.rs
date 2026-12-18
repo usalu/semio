@@ -18,22 +18,47 @@ pub type RawLiveDocument<'a> = (&'a str, [u8; 32]);
 pub struct OriginalMediaAdmission {
     pub picker: RawMediaPicker,
     pending_receipt: Option<OriginalMediaWireLoan>,
+    mounted_origin: Option<semio_framework::kernel::MountedUiActionOrigin>,
+    mounted_page_acknowledged: bool,
 }
 
 impl OriginalMediaAdmission {
-    pub fn empty() -> Self { Self { picker: RawMediaPicker::empty(), pending_receipt: None } }
+    pub fn empty() -> Self { Self { picker: RawMediaPicker::empty(), pending_receipt: None, mounted_origin:None, mounted_page_acknowledged:false } }
 
     /// 📮️ Admits the exact retained result produced by the mounted application.
     pub fn admit_issued(
-        &mut self, offered: &mut Option<RawMediaIntent>, current: OriginalMediaLoan<'_>, cx: &mut StepContext<'_>,
+        &mut self, offered: &mut Option<RawMediaIntent>, current: OriginalMediaLoan<'_>, origin:Option<semio_framework::kernel::MountedUiActionOrigin>, cx: &mut StepContext<'_>,
     ) -> Result<bool, OriginalTurnFailure> {
         if offered.as_ref().is_some_and(|intent| intent.kind() != ORIGINAL_MEDIA_COMMAND_KIND) {
             return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Original media used an unregistered fixed-page kind").into());
         }
-        self.picker.admit_issued(offered, current, cx)
+        let Some(origin)=origin else{return self.picker.admit_issued(offered,current,cx)};
+        if self.mounted_origin.is_some(){return Err(ValueError::invariant("mounted picker origin already retained").into())}
+        let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<semio_framework::kernel::MountedUiActionOrigin>>()+size_of::<bool>(),..Default::default()};
+        let grant=cx.retained_grant();if cx.should_yield()||cx.is_cancelled()||cx.fuel_remaining()==0||grant.maximum_depth==0||!progress.fits(grant){return Ok(false)}
+        cx.retained_progress().checked_add(progress)?;
+        let admitted=cx.with_retained_loan(semio_framework_value::RetainedCloneGrant{maximum_items:grant.maximum_items-progress.copied_items,maximum_copy_bytes:grant.maximum_copy_bytes-progress.copied_bytes,..grant},|cx|cx.with_original_work_loan(cx.fuel_remaining()-1,u64::MAX,|cx|self.picker.admit_issued(offered,current,cx)))?;
+        if admitted{self.mounted_origin=Some(origin);self.mounted_page_acknowledged=false;cx.consume_retained(progress)?;cx.consume_fuel(1)}
+        Ok(admitted)
     }
 
-    pub fn terminal_is_empty(&self) -> bool { self.picker.terminal_is_empty() && self.pending_receipt.is_none() }
+    fn mounted_picker_identity(&self)->Option<(semio_framework::kernel::MountedUiActionOrigin,OriginalMediaLoan<'_>)>{Some((self.mounted_origin?,self.picker.issued_loan()?))}
+
+    /// 📄️ Borrows the exact issued picker and its mounted action until acknowledged.
+    pub fn mounted_picker_page(&self)->Option<(semio_framework::kernel::MountedUiActionOrigin,OriginalMediaLoan<'_>)>{
+        if self.mounted_page_acknowledged{return None}self.mounted_picker_identity()
+    }
+
+    /// ✅️ Acknowledges only the page currently owned by this issued picker.
+    pub fn acknowledge_mounted_picker_page(&mut self,origin:semio_framework::kernel::MountedUiActionOrigin,loan:OriginalMediaLoan<'_>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        if self.mounted_picker_identity()!=Some((origin,loan)){return Err(ValueError::invariant("mounted picker page acknowledgement changed its owner").into())}
+        if self.mounted_page_acknowledged{return Ok(true)}
+        let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<bool>(),..Default::default()};let grant=cx.retained_grant();
+        if cx.should_yield()||cx.is_cancelled()||cx.fuel_remaining()==0||grant.maximum_depth==0||!progress.fits(grant){return Ok(false)}
+        cx.retained_progress().checked_add(progress)?;self.mounted_page_acknowledged=true;cx.consume_retained(progress)?;cx.consume_fuel(1);Ok(true)
+    }
+
+    pub fn terminal_is_empty(&self) -> bool { self.picker.terminal_is_empty() && self.pending_receipt.is_none() && self.mounted_origin.is_none() }
 
     pub fn close(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if let Some(loan) = self.pending_receipt.as_ref() {
@@ -47,17 +72,25 @@ impl OriginalMediaAdmission {
             cx.consume_fuel(1);
             self.pending_receipt.take();
         }
-        self.picker.close(cx)
+        if !self.picker.close(cx)?{return Ok(false)}
+        if self.mounted_origin.is_some(){
+            let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<semio_framework::kernel::MountedUiActionOrigin>>()+size_of::<bool>(),..Default::default()};let grant=cx.retained_grant();
+            if cx.retirement_should_yield()||cx.fuel_remaining()==0||grant.maximum_depth==0||!progress.fits(grant){return Ok(false)}
+            cx.retained_progress().checked_add(progress)?;self.mounted_origin=None;self.mounted_page_acknowledged=false;cx.consume_retained(progress)?;cx.consume_fuel(1);
+        }
+        Ok(true)
     }
 
     pub fn control(
         &mut self, event: &OriginalMediaControlEvent, live: Option<&RawLiveDocument<'_>>, cx: &mut StepContext<'_>,
     ) -> Result<Option<OriginalMediaWireAck>, OriginalTurnFailure> {
+        if matches!(&event.control,OriginalMediaWireControl::CustodyPage|OriginalMediaWireControl::CustodyAck(_)){return self.custody_control(event,live,cx)}
         let transport = Transport { owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent };
         let (command, phase) = match &event.control {
             OriginalMediaWireControl::Begin { name, media_type } => (Control::Begin { name, media_type }, Phase::Begin),
             OriginalMediaWireControl::Complete => (Control::Complete, Phase::Complete),
             OriginalMediaWireControl::Cancel => (Control::Cancel, Phase::Cancel),
+            OriginalMediaWireControl::CustodyPage|OriginalMediaWireControl::CustodyAck(_)=>unreachable!("custody controls use their exact native owner"),
         };
         let decoded = decode_loan(&event.loan)?;
         let offered = decoded.as_loan();
@@ -68,6 +101,21 @@ impl OriginalMediaAdmission {
             self.picker.control(offered, observe(offered, live), transport, command, cx)?
         };
         Ok(Some(receipt(home, ack)))
+    }
+
+    fn custody_control(&mut self,event:&OriginalMediaControlEvent,live:Option<&RawLiveDocument<'_>>,cx:&mut StepContext<'_>)->Result<Option<OriginalMediaWireAck>,OriginalTurnFailure>{
+        let decoded=decode_loan(&event.loan)?;let offered=decoded.as_loan();
+        let Some(home)=receipt_home(offered,cx)? else{return Ok(None)};
+        let owner=if matches!(&event.control,OriginalMediaWireControl::CustodyPage){self.mounted_picker_page()}else{self.mounted_picker_identity()};
+        let page=owner.and_then(|(origin,loan)|(loan==offered&&observe(offered,live)==offered&&event.kind==ORIGINAL_MEDIA_COMMAND_KIND).then_some(origin));
+        let (phase,result,custody)=match (&event.control,page){
+            (OriginalMediaWireControl::CustodyPage,Some(origin))=>(OriginalMediaWirePhase::CustodyPage,OriginalMediaWireResult::Accepted,Some(semio_framework::kernel::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence})),
+            (OriginalMediaWireControl::CustodyAck(request),Some(origin)) if request.activation_generation==origin.activation_generation&&request.action_sequence==origin.action_sequence=>{let accepted=self.acknowledge_mounted_picker_page(origin,offered,cx)?;(OriginalMediaWirePhase::CustodyAck,if accepted{OriginalMediaWireResult::Accepted}else{OriginalMediaWireResult::Retry},None)},
+            (OriginalMediaWireControl::CustodyPage,_)=>(OriginalMediaWirePhase::CustodyPage,OriginalMediaWireResult::Stale,None),
+            (OriginalMediaWireControl::CustodyAck(_),_)=>(OriginalMediaWirePhase::CustodyAck,OriginalMediaWireResult::Stale,None),
+            _=>unreachable!("custody control only"),
+        };
+        Ok(Some(OriginalMediaWireAck{loan:home,owner:event.owner,seq:event.seq,kind:event.kind,extent:event.extent,phase,page_index:None,commit:None,custody,result}))
     }
 
     pub fn page(
@@ -180,5 +228,5 @@ fn receipt(loan: OriginalMediaWireLoan, ack: Ack<'_>) -> OriginalMediaWireAck {
         ResultCode::Refused => OriginalMediaWireResult::Refused,
     };
     let Transport { owner, seq, kind, extent } = ack.transport;
-    OriginalMediaWireAck { loan, owner, seq, kind, extent, phase, result, page_index, commit: None }
+    OriginalMediaWireAck { loan, owner, seq, kind, extent, phase, result, page_index, commit: None, custody:None }
 }

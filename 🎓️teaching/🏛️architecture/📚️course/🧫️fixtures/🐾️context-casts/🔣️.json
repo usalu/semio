@@ -1,5 +1,5 @@
 {
-  "speciesCount": 39,
+  "speciesCount": 43,
   "topics": [
     {
       "id": "energy",
@@ -74,6 +74,16 @@
         "heatmap",
         "minimized-surface",
         "bar-chart"
+      ]
+    },
+    {
+      "id": "ai",
+      "scene": "topic-ai",
+      "species": [
+        "robot",
+        "prompt",
+        "neural-network",
+        "token"
       ]
     }
   ],

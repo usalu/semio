@@ -5,6 +5,7 @@ import { admitDocumentServiceWireDeclarationV1 } from "@semio-tech/framework/inf
 import { directorySessionAuthorityIsCurrentV1 } from "@semio-tech/framework/directory/session-refresh";
 import { useCallback } from "../../../⚛️react-port/🟦️.ts";
 import { type ActionInvocation, type CommandInvocation, type Effect, type HistoryPatch } from "@semio-tech/framework";
+import { CLAIMED_DOWNLOAD_MARKER_PREFIX } from "@semio-tech/framework/actor/wire-turn";
 import { decodePackWire } from "@semio-tech/framework/packs";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
@@ -15,7 +16,7 @@ import { decodeBrowserActorHostEffectsV1 } from "@semio-tech/framework/browser-b
 import { InferencePortOpeningMailboxV1 } from "@semio-tech/framework/inference/opening";
 import { browserActorProgramIsFocusedV1, browserActorProgramIsPublishedV1, browserActorSpawnedRowV1, browserDocumentActorIdentityV1, sameBrowserActorProgramV1 } from "./🪪️owner/🟦️.ts";
 import { spawnedProgramViewStateV1 } from "../../🪟️spawned-program/🟦️.ts";
-import type { BrowserActorActionResultV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import type { BrowserActorActionResultV1, BrowserActorMountedDownloadRequestV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import type { ShellCoreAfterContributionsAndRefresh } from "../../🔁️contributions-refresh/🟦️.ts";
 import type { useDocumentServicesState } from "../🔶️document-services/🟦️.ts";
 
@@ -111,6 +112,20 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
           if (!current()) throw new Error("segmented-download-owner-retired");
           return chunk;
         },
+        mountedDownloadStep: async (input: BrowserActorMountedDownloadRequestV1) => {
+          const store = retained.windows.get(identity.windowKindId);
+          if (!current() || store === undefined) throw new Error("claimed-download-owner-retired");
+          const receipt = await retained.actions.mountedDownloadStep({
+            scope: retained.scope,
+            verifiedSurfaceId: retained.verifiedSurfaceId,
+            activationGeneration: retained.activationGeneration,
+            appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION,
+            instanceId: identity.instanceId,
+            surfaceRevision: store.getRevisionSnapshot(),
+          }, input);
+          if (!current()) throw new Error("claimed-download-owner-retired");
+          return receipt;
+        },
         refresh: (session: ActiveSession) => {
           if (current() && browserActorProgramIsFocusedV1(shellStateRef.current.pluginRuntime.session, session)) {
             core.postBrowserActorViewState(ensureBackboneWorker(), entry, session);
@@ -135,6 +150,13 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
     const workspace = binding ? core.spawnedWorkspacesRef.current.read(binding) : undefined;
     if (!sameBrowserActorProgramV1(primary, source) && !workspace) return;
     const live = sameBrowserActorProgramV1(primary, source) ? primary : { ...source, viewState: spawnedProgramViewStateV1(primary.viewState, source.app, workspace!.activeModeId) };
+    actor.retained.actions.watchClaimedDownload(result, ({ started, filename, mimeType, maximumBytes }) => {
+      if (!current() || !core.isCurrentEffectOwner(effectOwner)) return;
+      const downloadMediaExport = { filename, mimeType, data: started.operationId, encoding: `${CLAIMED_DOWNLOAD_MARKER_PREFIX}${started.generation}:${maximumBytes}` };
+      void core.applyHostEffectsRef.current([{ downloadMediaExport }], live, undefined, effectOwner).catch(error => {
+        if (current() && core.isCurrentEffectOwner(effectOwner)) console.error("Document actor download failed", error);
+      });
+    });
     const dirty = browserActorWindowConfigDispatchUiScopeV1(result, actionId);
     if (effects.length > 0 || dirty.kind !== "none") await core.applyHostEffectsRef.current(effects, live, dirty, effectOwner);
   }, [applyHistoryPatch, core.isCurrentEffectOwner]);

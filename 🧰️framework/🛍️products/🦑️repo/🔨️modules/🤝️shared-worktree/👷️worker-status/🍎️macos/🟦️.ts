@@ -3,7 +3,7 @@ import {existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, wr
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {FLEET_WORKER_HOME_PLACEHOLDER_V1, FLEET_WORKER_USER_PLACEHOLDER_V1, workerPartsV1, type FleetTopologyV1} from "../../🗺️topology/🟦️.ts";
-import {workerStatusImplementationV1, workerStatusServiceV1} from "../🟨️status.mjs";
+import {settleWorkerStatusV1, workerStatusFreshV1, workerStatusImplementationV1, workerStatusServiceV1} from "../🟨️status.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sources = (): string[] => readdirSync(here).filter(name => name.endsWith(".swift")).sort().map(name => join(here, name));
@@ -23,7 +23,7 @@ export type WorkerStatusPortsV1 = Readonly<{
 }>;
 
 /** 🪪️ The identity the running service reports (`🧬️service.json#/$defs/identity`). */
-export type WorkerStatusIdentityV1 = Readonly<{pid: number; implementation: string; client: Readonly<{state: string; pid: number | null; restarts: number}>; draining: boolean}>;
+export type WorkerStatusIdentityV1 = Readonly<{pid: number; startedAtMs: number; implementation: string; client: Readonly<{state: string; pid: number | null; restarts: number}>; draining: boolean}>;
 
 /** 🧾️ The result of one lifecycle command: what happened, the label, the job state, the running identity and the bilingual notice. */
 export type WorkerStatusResultV1 = Readonly<{action: "installed" | "unchanged" | "started" | "running" | "drained" | "stopped" | "rolled-back" | "restored" | "refused" | "failed"; label: string; loaded: boolean; jobPid: number | null; identity: WorkerStatusIdentityV1 | null; client: string | null; previous: boolean; notice: Readonly<{en: string; de: string}>}>;
@@ -97,28 +97,17 @@ const result = (ports: WorkerStatusPortsV1, action: WorkerStatusResultV1["action
   return {action, label: LABEL, loaded: job.loaded, jobPid: job.pid, identity: identity ?? null, client: digestOf(at.installed) ?? null, previous: existsSync(join(at.previous, APP)) || existsSync(join(at.previous, "agent.plist")), notice: text};
 };
 
-/** ⏳️ Waits until the service answers with this implementation (up to 15 s) or, with `gone`, until it stops answering. */
-async function settle(ports: WorkerStatusPortsV1, gone = false): Promise<WorkerStatusIdentityV1 | undefined> {
-  const implementation = workerStatusImplementationV1();
-  for (let attempt = 0; attempt < 60; attempt++) {
-    const identity = await ports.identity();
-    if (gone ? identity === undefined : identity !== undefined && identity.implementation === implementation && !identity.draining) return identity;
-    await ports.sleep(250);
-  }
-  return gone ? undefined : await ports.identity();
-}
-
 const bootout = async (ports: WorkerStatusPortsV1): Promise<void> => {
-  if (await ports.drain()) await settle(ports, true);
+  if (await ports.drain()) await settleWorkerStatusV1(ports, {gone: true});
   if (loadedPid(ports).loaded) ports.run("launchctl", ["bootout", `gui/${ports.uid}/${LABEL}`]);
 };
 
 const boot = async (ports: WorkerStatusPortsV1): Promise<WorkerStatusIdentityV1 | undefined> => {
-  const domain = `gui/${ports.uid}`;
+  const domain = `gui/${ports.uid}`, sinceMs = Date.now();
   if (!loadedPid(ports).loaded) ports.run("launchctl", ["bootstrap", domain, paths(ports).target]);
   ports.run("launchctl", ["kickstart", `${domain}/${LABEL}`]);
-  const identity = await settle(ports);
-  return identity !== undefined && identity.implementation === workerStatusImplementationV1() && !identity.draining ? identity : undefined;
+  const identity = await settleWorkerStatusV1(ports, {sinceMs});
+  return workerStatusFreshV1(identity, sinceMs) ? identity : undefined;
 };
 
 const place = (ports: WorkerStatusPortsV1, app: string, plist: string): void => {
@@ -133,7 +122,7 @@ const place = (ports: WorkerStatusPortsV1, app: string, plist: string): void => 
   renameSync(`${at.target}.next`, at.target);
 };
 
-/** 📥️ Installs or refreshes the service of this account: builds and proves the client, keeps the installed client and agent as `previous/`, drains the running instance, swaps both in, boots the agent and waits until it answers with this implementation; when it does not, the previous pair is put back and started (`restored`), and without one the agent is removed (`failed`). An unchanged pair whose service answers is left alone. */
+/** 📥️ Installs or refreshes the service of this account: builds and proves the client, keeps the installed client and agent as `previous/`, drains the running instance, swaps both in, boots the agent and waits until a freshly started service answers (`🧬️service.json#/$defs/lifecycle`); when it does not, the previous pair is put back and started (`restored`), and without one the agent is removed (`failed`). An unchanged pair whose service answers is left alone. */
 export async function installWorkerStatusV1(ports: WorkerStatusPortsV1, plist: string, language: "en" | "de"): Promise<WorkerStatusResultV1> {
   const built = await buildWorkerStatusClientV1(ports, language);
   if ("error" in built) return result(ports, "failed", await ports.identity(), notice(`The menu bar client could not be built: ${built.error}`, `Der Menüleisten-Client konnte nicht gebaut werden: ${built.error}`));
@@ -163,7 +152,7 @@ async function restore(ports: WorkerStatusPortsV1, en: string, de: string): Prom
   return result(ports, "restored", await ports.identity(), notice(`The worker status service failed (${en}); the previous one was put back`, `Der Worker-Status-Dienst ist fehlgeschlagen (${de}); der vorherige wurde wiederhergestellt`));
 }
 
-/** ▶️ Loads the installed agent when needed and starts it; `running` when it answers with this implementation. */
+/** ▶️ Loads the installed agent when needed and starts it; `started` when a freshly started service answers. */
 export async function startWorkerStatusV1(ports: WorkerStatusPortsV1): Promise<WorkerStatusResultV1> {
   if (!existsSync(paths(ports).target)) return result(ports, "refused", undefined, notice("The worker status service is not installed: run install first", "Der Worker-Status-Dienst ist nicht installiert: zuerst install ausführen"));
   const identity = await boot(ports);
@@ -180,7 +169,7 @@ export async function workerStatusStateV1(ports: WorkerStatusPortsV1): Promise<W
 
 /** 🚰️ Lets the running service finish its requests and stop with 0: the agent stays loaded (it restarts only after a failure) and starts again at the next login or with start. */
 export async function drainWorkerStatusV1(ports: WorkerStatusPortsV1): Promise<WorkerStatusResultV1> {
-  const asked = await ports.drain(), gone = asked ? await settle(ports, true) === undefined : true;
+  const asked = await ports.drain(), gone = asked ? await settleWorkerStatusV1(ports, {gone: true}) === undefined : true;
   return result(ports, gone ? "drained" : "failed", await ports.identity(), gone ? notice("The worker status service drained and stopped", "Der Worker-Status-Dienst wurde geleert und beendet") : notice("The worker status service still answers after its drain", "Der Worker-Status-Dienst antwortet nach dem Leeren noch"));
 }
 
@@ -203,9 +192,7 @@ export async function rollbackWorkerStatusV1(ports: WorkerStatusPortsV1): Promis
   place(ports, existsSync(app) ? app : at.installed, readFileSync(agent, "utf8"));
   rmSync(at.previous, {recursive: true, force: true});
   renameSync(swap, at.previous);
-  ports.run("launchctl", ["bootstrap", `gui/${ports.uid}`, at.target]);
-  ports.run("launchctl", ["kickstart", `gui/${ports.uid}/${LABEL}`]);
-  const identity = await settle(ports);
+  const identity = await boot(ports);
   return result(ports, identity === undefined ? "failed" : "rolled-back", identity, identity === undefined ? notice("The previous worker status service did not answer", "Der vorherige Worker-Status-Dienst antwortete nicht")
     : notice(`Rolled back: the previous worker status service runs as pid ${identity.pid}`, `Zurückgesetzt: der vorherige Worker-Status-Dienst läuft als PID ${identity.pid}`));
 }

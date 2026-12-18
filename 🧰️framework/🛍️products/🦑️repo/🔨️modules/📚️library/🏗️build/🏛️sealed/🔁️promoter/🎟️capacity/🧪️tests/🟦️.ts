@@ -56,8 +56,8 @@ test("a late cancellation preserves the result of a completed publication",async
  expect(result).toBe("committed");expect(released).toBe(true);expect(closed).toBe(true);
 });
 
-test("the tooling reservation is sized from the peak earlier publications held",async()=>{
+test("the tooling reservation is the size the machine learned",async()=>{
  const sizes:number[]=[];
- for(const taught of[5120,6400])await withSealedPromotionCapacityV1({},()=>{},undefined,async()=>{},{read:()=>undefined,taught:(_directory,megabytes)=>{expect(megabytes).toBe(sealedPolicyV1.promotion.verify.publicationMegabytes);return taught;},reserve:input=>{sizes.push(input.megabytes!);return {granted:Promise.resolve({jobs:1,megabytes:input.megabytes!,environment:{SEMIO_HOST_CAPACITY_GRANT:"new"}}),release:()=>{},ended:async()=>{},serve:async()=>false,rebuild:async()=>false};}});
- expect(sizes).toEqual([5120,6400]);
+ for(const megabytes of[5120,4435])await withSealedPromotionCapacityV1({},()=>{},undefined,async()=>{},{read:()=>undefined,size:(_directory,_environment,flat)=>{expect(flat).toBe(sealedPolicyV1.promotion.verify.publicationMegabytes);return{megabytes,segmentMegabytes:2048,capMegabytes:megabytes,basis:"learned"};},reserve:input=>{sizes.push(input.megabytes!);return {granted:Promise.resolve({jobs:1,megabytes:input.megabytes!,environment:{SEMIO_HOST_CAPACITY_GRANT:"new"}}),release:()=>{},ended:async()=>{},serve:async()=>false,rebuild:async()=>false};}});
+ expect(sizes).toEqual([5120,4435]);
 });

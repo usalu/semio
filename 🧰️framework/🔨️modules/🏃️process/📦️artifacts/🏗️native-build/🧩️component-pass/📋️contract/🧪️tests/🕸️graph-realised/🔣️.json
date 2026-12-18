@@ -1,0 +1,613 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "no task keeps the pipeline as authored",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ]
+          },
+          {
+            "id": "b",
+            "root": ".",
+            "command": [
+              "bun",
+              "b"
+            ],
+            "after": [
+              "job:a"
+            ],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ]
+          }
+        ],
+        "stageAfter": {
+          "describe": [
+            "job:a"
+          ]
+        }
+      },
+      "expected": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ]
+          },
+          {
+            "id": "b",
+            "root": ".",
+            "command": [
+              "bun",
+              "b"
+            ],
+            "after": [
+              "job:a"
+            ],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ]
+          }
+        ],
+        "stageAfter": {
+          "describe": [
+            "job:a"
+          ]
+        }
+      },
+      "refused": false
+    },
+    {
+      "name": "every job realised leaves no job and no stage",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ],
+            "task": "p:a"
+          },
+          {
+            "id": "b",
+            "root": ".",
+            "command": [
+              "bun",
+              "b"
+            ],
+            "after": [
+              "job:a"
+            ],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ],
+            "task": "p:b"
+          }
+        ],
+        "stageAfter": {
+          "browser": [
+            "job:a",
+            "job:b"
+          ]
+        }
+      },
+      "expected": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": []
+      },
+      "refused": false
+    },
+    {
+      "name": "a partly realised pipeline keeps open jobs and prunes their completions",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ],
+            "task": "p:a"
+          },
+          {
+            "id": "b",
+            "root": ".",
+            "command": [
+              "bun",
+              "b"
+            ],
+            "after": [
+              "job:a",
+              "components:x"
+            ],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ]
+          },
+          {
+            "id": "c",
+            "root": ".",
+            "command": [
+              "bun",
+              "c"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ],
+            "task": "p:c"
+          }
+        ],
+        "stageAfter": {
+          "describe": [
+            "job:a"
+          ],
+          "transpile": [
+            "job:b",
+            "job:c"
+          ]
+        }
+      },
+      "expected": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "b",
+            "root": ".",
+            "command": [
+              "bun",
+              "b"
+            ],
+            "after": [
+              "components:x"
+            ],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ]
+          }
+        ],
+        "stageAfter": {
+          "transpile": [
+            "job:b"
+          ]
+        }
+      },
+      "refused": false
+    },
+    {
+      "name": "completions that are not jobs stay",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ],
+            "task": "p:a"
+          }
+        ],
+        "stageAfter": {
+          "x": [
+            "provenance:p",
+            "components:c",
+            "job:a"
+          ]
+        }
+      },
+      "expected": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [],
+        "stageAfter": {
+          "x": [
+            "provenance:p",
+            "components:c"
+          ]
+        }
+      },
+      "refused": false
+    },
+    {
+      "name": "a task that is not project:target is refused",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ],
+            "task": "no task"
+          }
+        ]
+      },
+      "expected": null,
+      "refused": true,
+      "schemaValid": false
+    },
+    {
+      "name": "a duplicate job id is refused",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ],
+            "task": "p:a"
+          },
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ]
+          }
+        ]
+      },
+      "expected": null,
+      "refused": true,
+      "schemaValid": true
+    },
+    {
+      "name": "passes are not part of what the driver runs",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ]
+          }
+        ],
+        "passes": [
+          {
+            "workspace": "w/Cargo.toml",
+            "components": [
+              "x",
+              "y"
+            ],
+            "task": "p:pass-w"
+          }
+        ]
+      },
+      "expected": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ]
+          }
+        ]
+      },
+      "refused": false
+    },
+    {
+      "name": "passes and realised jobs together leave only the open job",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ],
+            "task": "p:a"
+          },
+          {
+            "id": "b",
+            "root": ".",
+            "command": [
+              "bun",
+              "b"
+            ],
+            "after": [
+              "job:a"
+            ],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ]
+          }
+        ],
+        "passes": [
+          {
+            "workspace": "w/Cargo.toml",
+            "components": [
+              "x"
+            ],
+            "task": "p:pass-w"
+          }
+        ],
+        "stageAfter": {
+          "describe": [
+            "job:a"
+          ]
+        }
+      },
+      "expected": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "b",
+            "root": ".",
+            "command": [
+              "bun",
+              "b"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ]
+          }
+        ]
+      },
+      "refused": false
+    },
+    {
+      "name": "a duplicate pass task is refused",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [],
+        "passes": [
+          {
+            "workspace": "w/Cargo.toml",
+            "components": [
+              "x"
+            ],
+            "task": "p:pass"
+          },
+          {
+            "workspace": "v/Cargo.toml",
+            "components": [
+              "y"
+            ],
+            "task": "p:pass"
+          }
+        ]
+      },
+      "expected": null,
+      "refused": true,
+      "schemaValid": true
+    },
+    {
+      "name": "a duplicate pass workspace is refused",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [],
+        "passes": [
+          {
+            "workspace": "w/Cargo.toml",
+            "components": [
+              "x"
+            ],
+            "task": "p:one"
+          },
+          {
+            "workspace": "w/Cargo.toml",
+            "components": [
+              "y"
+            ],
+            "task": "p:two"
+          }
+        ]
+      },
+      "expected": null,
+      "refused": true,
+      "schemaValid": true
+    },
+    {
+      "name": "a component named by two passes is refused",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [],
+        "passes": [
+          {
+            "workspace": "w/Cargo.toml",
+            "components": [
+              "x"
+            ],
+            "task": "p:one"
+          },
+          {
+            "workspace": "v/Cargo.toml",
+            "components": [
+              "x"
+            ],
+            "task": "p:two"
+          }
+        ]
+      },
+      "expected": null,
+      "refused": true,
+      "schemaValid": true
+    },
+    {
+      "name": "a pass without components is refused",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [],
+        "passes": [
+          {
+            "workspace": "w/Cargo.toml",
+            "components": [],
+            "task": "p:one"
+          }
+        ]
+      },
+      "expected": null,
+      "refused": true,
+      "schemaValid": false
+    }
+  ]
+}

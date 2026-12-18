@@ -32,8 +32,9 @@ export function readFleetSettingsV1(root:string,environment:Environment):FleetSe
  const endpoint=environment.SEMIO_REMOTE_CACHE_ENDPOINT;
  if(!isAbsolute(root))return undefined;
  if(!endpoint||environment.SEMIO_UNIT_CACHE_REMOTE==="off"||environment.SEMIO_UNIT_CACHE==="off")return undefined;
- const access=environment.SEMIO_REMOTE_CACHE_ACCESS||accessOfFactsV1(environment)||"read-only";
- return Object.freeze({endpoint:endpoint.replace(/\/+$/u,""),instance:instanceOfV1(environment),token:environment.SEMIO_REMOTE_CACHE_TOKEN||undefined,upload:access==="read-write"&&environment.SEMIO_REMOTE_CACHE_UPLOAD!=="false",timeoutMilliseconds:whole(environment.SEMIO_REMOTE_CACHE_TIMEOUT_SECONDS,1)===undefined?undefined:whole(environment.SEMIO_REMOTE_CACHE_TIMEOUT_SECONDS,1)!*1000,retries:whole(environment.SEMIO_REMOTE_CACHE_RETRIES,0),stateDirectory:join(root,fleet.layout.state),signedRoot:environment.SEMIO_REMOTE_CACHE_SIGNED==="1"?environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||undefined:undefined,identity:endpoint+"|"+(environment.SEMIO_REMOTE_CACHE_GENERATION??"")+"|"+(environment.SEMIO_REMOTE_CACHE_TOKEN?createHash("sha256").update(environment.SEMIO_REMOTE_CACHE_TOKEN).digest("hex").slice(0,8):"")});
+ const access=environment.SEMIO_REMOTE_CACHE_ACCESS||accessOfFactsV1(environment)||"read-only",identity=endpoint+"|"+(environment.SEMIO_REMOTE_CACHE_GENERATION??"")+"|"+(environment.SEMIO_REMOTE_CACHE_TOKEN?createHash("sha256").update(environment.SEMIO_REMOTE_CACHE_TOKEN).digest("hex").slice(0,8):""),denied=join(root,fleet.layout.state,fleet.layout.denied);
+ let refused=false;try{refused=fresh(denied,fleet.breaker.deniedMilliseconds)&&readFileSync(denied,"utf8")===identity;}catch{}
+ return Object.freeze({endpoint:endpoint.replace(/\/+$/u,""),instance:instanceOfV1(environment),token:environment.SEMIO_REMOTE_CACHE_TOKEN||undefined,upload:access==="read-write"&&environment.SEMIO_REMOTE_CACHE_UPLOAD!=="false"&&!refused,timeoutMilliseconds:whole(environment.SEMIO_REMOTE_CACHE_TIMEOUT_SECONDS,1)===undefined?undefined:whole(environment.SEMIO_REMOTE_CACHE_TIMEOUT_SECONDS,1)!*1000,retries:whole(environment.SEMIO_REMOTE_CACHE_RETRIES,0),stateDirectory:join(root,fleet.layout.state),signedRoot:environment.SEMIO_REMOTE_CACHE_SIGNED==="1"?environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||undefined:undefined,identity});
 }
 
 /** 🚦️ Why a request did not give an answer: the server is unreachable or failing, refuses the credential, or does not know the route. */
@@ -52,10 +53,10 @@ export interface FleetClientV1{
  usable():boolean;
  state():"ok"|"down"|"denied";
  claimsUsable():boolean;
- getResult(key:string):Promise<Uint8Array|"miss"|FleetFaultV1>;
- hasResult(key:string):Promise<boolean|undefined>;
+ getResult(key:string,signal?:AbortSignal):Promise<Uint8Array|"miss"|FleetFaultV1>;
+ hasResult(key:string,signal?:AbortSignal):Promise<boolean|undefined>;
  slotKeys?(slot:string):Promise<readonly Readonly<{key:string;storedAtMs:number}>[]|undefined>;
- getBlob(hash:string,size:number):Promise<Uint8Array|undefined>;
+ getBlob(hash:string,size:number,signal?:AbortSignal):Promise<Uint8Array|undefined>;
   hasBlob(hash:string,signal?:AbortSignal):Promise<boolean|undefined>;
  putBlob(hash:string,bytes:UploadBlobV1):Promise<boolean>;
   storeBlob(hash:string,bytes:UploadBlobV1,signal?:AbortSignal):Promise<FleetVerdictV1>;
@@ -63,7 +64,7 @@ export interface FleetClientV1{
   storeResult(key:string,bytes:Uint8Array,slot:string,signal?:AbortSignal):Promise<FleetVerdictV1>;
  claim(key:string,owner:string,ttlMilliseconds:number,expectedMilliseconds?:number):Promise<FleetClaimV1>;
   renew(key:string,owner:string,ttlMilliseconds:number,signal?:AbortSignal):Promise<"granted"|"lost"|"fault">;
- release(key:string,owner:string):Promise<void>;
+ release(key:string,owner:string,signal?:AbortSignal):Promise<void>;
  claimSlot(key:string,slot:string):Promise<boolean>;
  await(key:string,timeoutMilliseconds:number):Promise<"stored"|"lapsed"|"timeout"|"fault">;
 }
@@ -101,8 +102,9 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
    if(signal?.aborted)return "down";
    try{
     const answer=await withDeadline(init.transfer?timeout:bounded(timeout),signal,async deadline=>{const response=await request(url,{method,headers:headers(init.headers),signal:deadline,...(init.body===undefined?{}:{body:init.body})});return {status:response.status,body:method==="HEAD"?new Uint8Array(0):new Uint8Array(await response.arrayBuffer())};});
+    if(signal?.aborted)return "down";
     reachable();
-    if(answer.status===401)mark("denied");
+    if(answer.status===401||method==="PUT"&&answer.status===403)mark("denied");
     return answer;
    }catch{
     if(signal?.aborted)return "down";
@@ -129,16 +131,16 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
   state(){return downNow()||gate.open()?"down":deniedNow()?"denied":"ok";},
   usable(){return!downNow()&&!deniedNow()&&gate.usable();},
   claimsUsable(){return settings.upload&&!fresh(join(settings.stateDirectory,fleet.layout.noClaims),fleet.breaker.noClaimsMilliseconds);},
-  async getResult(key){
-   const answer=await call("GET",`${base}/ac/${key}`,fleet.timeouts.lookupMilliseconds);
+  async getResult(key,signal){
+   const answer=await call("GET",`${base}/ac/${key}`,fleet.timeouts.lookupMilliseconds,{},signal);
    if(typeof answer==="string")return answer;
    if(answer.status===404)return "miss";
    if(busyNow(answer.status))return "miss";
    if(answer.status!==200){const fault=faultOf(answer.status);mark(fault==="unsupported"?"down":fault);return fault==="unsupported"?"down":fault;}
    return answer.body;
   },
-  async hasResult(key){
-   const answer=await call("HEAD",`${base}/ac/${key}`,fleet.timeouts.lookupMilliseconds);
+  async hasResult(key,signal){
+   const answer=await call("HEAD",`${base}/ac/${key}`,fleet.timeouts.lookupMilliseconds,{},signal);
    if(typeof answer==="string")return undefined;
    return answer.status===200?true:answer.status===404?false:undefined;
   },
@@ -148,9 +150,10 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
    const body=json<{slot?:string;keys?:{key?:unknown;storedAtMs?:unknown}[]}>(answer.body);
    return body?.slot===slot&&Array.isArray(body.keys)?body.keys.filter((row):row is {key:string;storedAtMs:number}=>typeof row.key==="string"&&/^[a-f0-9]{64}$/u.test(row.key)&&typeof row.storedAtMs==="number"):undefined;
   },
-  async getBlob(hash,size){
+  async getBlob(hash,size,signal){
+   if(signal?.aborted)return undefined;
    if(hash===EMPTY)return new Uint8Array(0);
-   const answer=await call("GET",`${base}/cas/${hash}`,blobTimeout(size),{transfer:true});
+   const answer=await call("GET",`${base}/cas/${hash}`,blobTimeout(size),{transfer:true},signal);
    if(typeof answer==="string"||answer.status!==200)return undefined;
    const bytes=answer.body;
    return bytes.length===size&&createHash("sha256").update(bytes).digest("hex")===hash?bytes:undefined;
@@ -190,7 +193,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
    const answer=await call("POST",`${base}/v1/slots`,fleet.timeouts.claimMilliseconds,{body:JSON.stringify({entries:[{kind:"ac",key,slot}]}),headers:{"content-type":"application/json"}});
    return typeof answer!=="string"&&answer.status===200;
   },
-  async release(key,owner){await call("POST",`${base}/claim/ac/${key}/release`,fleet.timeouts.claimMilliseconds,{body:JSON.stringify({owner})});},
+  async release(key,owner,signal){await call("POST",`${base}/claim/ac/${key}/release`,fleet.timeouts.claimMilliseconds,{body:JSON.stringify({owner})},signal);},
   async await(key,timeoutMilliseconds){
    const slice=Math.min(fleet.timeouts.awaitSliceMilliseconds,Math.max(0,Math.floor(timeoutMilliseconds)));
    const answer=await call("GET",`${base}/claim/ac/${key}/await?timeoutMilliseconds=${slice}`,slice+fleet.timeouts.claimMilliseconds*2);

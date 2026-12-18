@@ -3,8 +3,15 @@
 use super::*;
 
 //#region 📬️ConfigStorePreparation
+/// 📏️ Raw byte bound of one retained gesture command; the bounded first step and the config mutation extents price against it.
+pub const PROCESS3D_RETAINED_RAW_BYTES: usize = 8_192;
+/// 📏️ Everything the retained config holds APART from the contributions pack: engagement text and the sun colour. The contributions lane is priced separately.
+pub const PROCESS3D_CONFIG_FILTER_STORE_BYTES: usize = 16_384;
+/// 📏️ Maximum retained config bytes: the filter lane plus the contributions lane.
+pub const PROCESS3D_CONFIG_STORE_MAXIMUM_BYTES: usize = PROCESS3D_CONFIG_FILTER_STORE_BYTES + PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES;
+
 #[derive(semio_framework_value::FactoryPayloadRetirement)]
-pub(super) struct Process3dConfigStorePreparationFactory;
+pub struct Process3dConfigStorePreparationFactory;
 
 struct Process3dConfigStorePreparation {
     owners: store::OneItemOwners<Process3dConfig, Process3dConfigMutation>,
@@ -27,7 +34,7 @@ fn process3d_config_mutation_retained_bytes(mutation: &Process3dConfigMutation) 
     }
 }
 
-pub(crate) fn admit_process3d_config_mutation(mutation: &Process3dConfigMutation) -> Result<store::os_store::one_item::ArtifactStoreOneItemFootprint, String> {
+pub fn admit_process3d_config_mutation(mutation: &Process3dConfigMutation) -> Result<store::os_store::one_item::ArtifactStoreOneItemFootprint, String> {
     let retained_bytes = process3d_config_mutation_retained_bytes(mutation);
     let envelope = match mutation {
         Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ .. }) => PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES,
@@ -39,7 +46,7 @@ pub(crate) fn admit_process3d_config_mutation(mutation: &Process3dConfigMutation
     Ok(store::os_store::one_item::ArtifactStoreOneItemFootprint::for_leaf(mutation, retained_bytes))
 }
 
-pub(crate) fn prepare_process3d_config(base: &Process3dConfig, mutation: &Process3dConfigMutation) -> Result<(Process3dConfig, Vec<Process3dConfigMutation>), String> {
+pub fn prepare_process3d_config(base: &Process3dConfig, mutation: &Process3dConfigMutation) -> Result<(Process3dConfig, Vec<Process3dConfigMutation>), String> {
     admit_process3d_config_mutation(mutation)?;
     if process3d_config_retained_bytes(base).is_none_or(|bytes| bytes > PROCESS3D_CONFIG_STORE_MAXIMUM_BYTES) {
         return Err("Process3d config base exceeds its fixed retained preparation envelope".into());
@@ -250,13 +257,13 @@ impl Process3dConfigStorePreparation {
 //#endregion 📬️ConfigStorePreparation
 
 //#region 📬️ArtifactStorePreparation
-pub(crate) use semio_s_artifact_process_process3d_host::{process3d_document_bytes, process3d_document_preparation_factory, process3d_mutation_retained_bytes, PROCESS3D_DOCUMENT_GRANT_BYTES, PROCESS3D_DOCUMENT_MAXIMUM_BYTES, PROCESS3D_DOCUMENT_TEXT_BYTES};
+pub use semio_s_artifact_process_process3d_host::{process3d_document_bytes, process3d_document_preparation_factory, process3d_mutation_retained_bytes, PROCESS3D_DOCUMENT_GRANT_BYTES, PROCESS3D_DOCUMENT_MAXIMUM_BYTES, PROCESS3D_DOCUMENT_TEXT_BYTES};
 
 /// 🧮️ Runs the mutation's own semantic `diff`/`inverse` against `base` and applies the resulting diff,
 /// so the retained lane and the batch lane can never diverge. An `Error`/`Fatal` outcome (a duplicate
 /// step id, a missing target) is a REJECTION here, not a silent no-op: `MutationOutcome::error`/
 /// `fatal` force an EMPTY diff, and publishing anyway would write a no-op edit into history.
-pub(crate) fn prepare_process3d_document(base: &Process3dSnapshot, mutation: &Process3dMutation) -> Result<(Process3dSnapshot, Vec<Process3dMutation>), String> {
+pub fn prepare_process3d_document(base: &Process3dSnapshot, mutation: &Process3dMutation) -> Result<(Process3dSnapshot, Vec<Process3dMutation>), String> {
     process3d_mutation_retained_bytes(mutation).map_err(semio_framework_value::ValueError::into_message)?;
     process3d_document_bytes(base).map_err(semio_framework_value::ValueError::into_message)?;
     let outcome = <Process3dMutation as protocol::ColdMutation<Process3dSnapshot>>::diff(mutation, base);

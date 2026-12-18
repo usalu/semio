@@ -1,0 +1,479 @@
+{
+ "description": "EN: What a change feed answer names for a live tree and the files the persistent snapshot holds: the files whose identity must be compared. The closure is the first folder `🧰️framework` or a file of the root, without `node_modules` and `.cache`. DE: Was eine Antwort des Änderungsstroms für einen lebenden Baum und die vom dauerhaften Quellstand gehaltenen Dateien benennt: die Dateien, deren Identität verglichen werden muss.",
+ "closure": {
+  "roots": [
+   "🧰️framework"
+  ],
+  "excluded": [
+   "node_modules",
+   ".cache"
+  ]
+ },
+ "cases": [
+  {
+   "id": "a file event inside the closure names the file, a file outside it names nothing",
+   "live": [
+    "🧰️framework/a/x.ts",
+    "node_modules/p/i.js",
+    ".cache/b/x"
+   ],
+   "known": [
+    "🧰️framework/a/x.ts"
+   ],
+   "events": [
+    "🧰️framework/a/x.ts",
+    "node_modules/p/i.js",
+    ".cache/b/x"
+   ],
+   "expected": [
+    "🧰️framework/a/x.ts"
+   ]
+  },
+  {
+   "id": "a file event for a file that is gone still names it, the caller stats it",
+   "live": [],
+   "known": [
+    "🧰️framework/a/x.ts"
+   ],
+   "events": [
+    "🧰️framework/a/x.ts"
+   ],
+   "expected": [
+    "🧰️framework/a/x.ts"
+   ]
+  },
+  {
+   "id": "a root file is in the closure",
+   "live": [
+    "package.json"
+   ],
+   "known": [],
+   "events": [
+    "package.json"
+   ],
+   "expected": [
+    "package.json"
+   ]
+  },
+  {
+   "id": "a directory whose entries changed names its direct files only when the snapshot holds one of them",
+   "live": [
+    "🧰️framework/a/x.ts",
+    "🧰️framework/a/new.ts",
+    "🧰️framework/a/sub/deep.ts"
+   ],
+   "known": [
+    "🧰️framework/a/x.ts",
+    "🧰️framework/a/sub/deep.ts"
+   ],
+   "events": [
+    "🧰️framework/a/"
+   ],
+   "expected": [
+    "🧰️framework/a/new.ts",
+    "🧰️framework/a/x.ts"
+   ]
+  },
+  {
+   "id": "a directory that holds only folders the snapshot knows is not walked",
+   "live": [
+    "🧰️framework/m/a/x.ts",
+    "🧰️framework/m/b/y.ts"
+   ],
+   "known": [
+    "🧰️framework/m/a/x.ts",
+    "🧰️framework/m/b/y.ts"
+   ],
+   "events": [
+    "🧰️framework/m/"
+   ],
+   "expected": []
+  },
+  {
+   "id": "a directory moved in holds nothing known: its whole tree is named",
+   "live": [
+    "🧰️framework/n/x.ts",
+    "🧰️framework/n/s/y.ts",
+    "🧰️framework/n/s/t/z.ts",
+    "🧰️framework/n/node_modules/q/i.js"
+   ],
+   "known": [],
+   "events": [
+    "🧰️framework/n/"
+   ],
+   "expected": [
+    "🧰️framework/n/s/t/z.ts",
+    "🧰️framework/n/s/y.ts",
+    "🧰️framework/n/x.ts"
+   ]
+  },
+  {
+   "id": "a directory whose files are all new but whose subfolders are known is not walked",
+   "live": [
+    "🧰️framework/k/new.ts",
+    "🧰️framework/k/s/old.ts"
+   ],
+   "known": [
+    "🧰️framework/k/s/old.ts"
+   ],
+   "events": [
+    "🧰️framework/k/"
+   ],
+   "expected": [
+    "🧰️framework/k/new.ts"
+   ]
+  },
+  {
+   "id": "a directory that is gone names every held file below it and itself",
+   "live": [
+    "🧰️framework/z/other.ts"
+   ],
+   "known": [
+    "🧰️framework/g/x.ts",
+    "🧰️framework/g/s/y.ts",
+    "🧰️framework/z/other.ts",
+    "🧰️framework/gg/x.ts"
+   ],
+   "events": [
+    "🧰️framework/g/"
+   ],
+   "expected": [
+    "🧰️framework/g",
+    "🧰️framework/g/s/y.ts",
+    "🧰️framework/g/x.ts"
+   ]
+  },
+  {
+   "id": "a directory replaced by a file names the file and the files it held",
+   "live": [
+    "🧰️framework/r"
+   ],
+   "known": [
+    "🧰️framework/r/x.ts"
+   ],
+   "events": [
+    "🧰️framework/r/"
+   ],
+   "expected": [
+    "🧰️framework/r",
+    "🧰️framework/r/x.ts"
+   ]
+  },
+  {
+   "id": "a directory outside the closure is not listed",
+   "live": [
+    "🎓️teaching/a.md",
+    ".cache/b/c.rs"
+   ],
+   "known": [],
+   "events": [
+    "🎓️teaching/",
+    ".cache/b/"
+   ],
+   "expected": []
+  },
+  {
+   "id": "unclean paths never enter",
+   "live": [
+    "🧰️framework/a/x.ts"
+   ],
+   "known": [],
+   "events": [
+    "../x.ts",
+    "🧰️framework//a/x.ts",
+    "/abs/x.ts",
+    "🧰️framework/./a/x.ts",
+    "🧰️framework/../a/x.ts",
+    "",
+    "/"
+   ],
+   "expected": []
+  },
+  {
+   "id": "an empty directory names nothing",
+   "live": [],
+   "emptyDirectories": [
+    "🧰️framework/e"
+   ],
+   "known": [],
+   "events": [
+    "🧰️framework/e/"
+   ],
+   "expected": []
+  },
+  {
+   "id": "events repeat and mix kinds: the answer is a set",
+   "live": [
+    "🧰️framework/a/x.ts",
+    "🧰️framework/a/y.ts"
+   ],
+   "known": [
+    "🧰️framework/a/x.ts"
+   ],
+   "events": [
+    "🧰️framework/a/x.ts",
+    "🧰️framework/a/",
+    "🧰️framework/a/x.ts",
+    "🧰️framework/a/"
+   ],
+   "expected": [
+    "🧰️framework/a/x.ts",
+    "🧰️framework/a/y.ts"
+   ]
+  },
+  {
+   "id": "more than sixteen changed directories are judged in one pass over the held files",
+   "live": [
+    "🧰️framework/d0/new.ts",
+    "🧰️framework/d0/old.ts",
+    "🧰️framework/d1/new.ts",
+    "🧰️framework/d1/s/n.ts",
+    "🧰️framework/d2/new.ts",
+    "🧰️framework/d2/old.ts",
+    "🧰️framework/d3/new.ts",
+    "🧰️framework/d3/s/n.ts",
+    "🧰️framework/d4/new.ts",
+    "🧰️framework/d4/old.ts",
+    "🧰️framework/d5/new.ts",
+    "🧰️framework/d5/s/n.ts",
+    "🧰️framework/d6/new.ts",
+    "🧰️framework/d6/old.ts",
+    "🧰️framework/d7/new.ts",
+    "🧰️framework/d7/s/n.ts",
+    "🧰️framework/d8/new.ts",
+    "🧰️framework/d8/old.ts",
+    "🧰️framework/d9/new.ts",
+    "🧰️framework/d9/s/n.ts",
+    "🧰️framework/d10/new.ts",
+    "🧰️framework/d10/old.ts",
+    "🧰️framework/d11/new.ts",
+    "🧰️framework/d11/s/n.ts",
+    "🧰️framework/d12/new.ts",
+    "🧰️framework/d12/old.ts",
+    "🧰️framework/d13/new.ts",
+    "🧰️framework/d13/s/n.ts",
+    "🧰️framework/d14/new.ts",
+    "🧰️framework/d14/old.ts",
+    "🧰️framework/d15/new.ts",
+    "🧰️framework/d15/s/n.ts",
+    "🧰️framework/d16/new.ts",
+    "🧰️framework/d16/old.ts",
+    "🧰️framework/d17/new.ts",
+    "🧰️framework/d17/s/n.ts",
+    "🧰️framework/d18/new.ts",
+    "🧰️framework/d18/old.ts",
+    "🧰️framework/d19/new.ts",
+    "🧰️framework/d19/s/n.ts"
+   ],
+   "known": [
+    "🧰️framework/d0/old.ts",
+    "🧰️framework/d2/old.ts",
+    "🧰️framework/d4/old.ts",
+    "🧰️framework/d6/old.ts",
+    "🧰️framework/d8/old.ts",
+    "🧰️framework/d10/old.ts",
+    "🧰️framework/d12/old.ts",
+    "🧰️framework/d14/old.ts",
+    "🧰️framework/d16/old.ts",
+    "🧰️framework/d18/old.ts"
+   ],
+   "events": [
+    "🧰️framework/d0/",
+    "🧰️framework/d1/",
+    "🧰️framework/d2/",
+    "🧰️framework/d3/",
+    "🧰️framework/d4/",
+    "🧰️framework/d5/",
+    "🧰️framework/d6/",
+    "🧰️framework/d7/",
+    "🧰️framework/d8/",
+    "🧰️framework/d9/",
+    "🧰️framework/d10/",
+    "🧰️framework/d11/",
+    "🧰️framework/d12/",
+    "🧰️framework/d13/",
+    "🧰️framework/d14/",
+    "🧰️framework/d15/",
+    "🧰️framework/d16/",
+    "🧰️framework/d17/",
+    "🧰️framework/d18/",
+    "🧰️framework/d19/"
+   ],
+   "expected": [
+    "🧰️framework/d0/new.ts",
+    "🧰️framework/d0/old.ts",
+    "🧰️framework/d1/new.ts",
+    "🧰️framework/d1/s/n.ts",
+    "🧰️framework/d10/new.ts",
+    "🧰️framework/d10/old.ts",
+    "🧰️framework/d11/new.ts",
+    "🧰️framework/d11/s/n.ts",
+    "🧰️framework/d12/new.ts",
+    "🧰️framework/d12/old.ts",
+    "🧰️framework/d13/new.ts",
+    "🧰️framework/d13/s/n.ts",
+    "🧰️framework/d14/new.ts",
+    "🧰️framework/d14/old.ts",
+    "🧰️framework/d15/new.ts",
+    "🧰️framework/d15/s/n.ts",
+    "🧰️framework/d16/new.ts",
+    "🧰️framework/d16/old.ts",
+    "🧰️framework/d17/new.ts",
+    "🧰️framework/d17/s/n.ts",
+    "🧰️framework/d18/new.ts",
+    "🧰️framework/d18/old.ts",
+    "🧰️framework/d19/new.ts",
+    "🧰️framework/d19/s/n.ts",
+    "🧰️framework/d2/new.ts",
+    "🧰️framework/d2/old.ts",
+    "🧰️framework/d3/new.ts",
+    "🧰️framework/d3/s/n.ts",
+    "🧰️framework/d4/new.ts",
+    "🧰️framework/d4/old.ts",
+    "🧰️framework/d5/new.ts",
+    "🧰️framework/d5/s/n.ts",
+    "🧰️framework/d6/new.ts",
+    "🧰️framework/d6/old.ts",
+    "🧰️framework/d7/new.ts",
+    "🧰️framework/d7/s/n.ts",
+    "🧰️framework/d8/new.ts",
+    "🧰️framework/d8/old.ts",
+    "🧰️framework/d9/new.ts",
+    "🧰️framework/d9/s/n.ts"
+   ]
+  },
+  {
+   "id": "more than sixteen gone directories name the files held below each, and not a sibling of the same prefix",
+   "live": [
+    "🧰️framework/g1x/other.ts"
+   ],
+   "known": [
+    "🧰️framework/g0/x.ts",
+    "🧰️framework/g0/s/y.ts",
+    "🧰️framework/g1/x.ts",
+    "🧰️framework/g1/s/y.ts",
+    "🧰️framework/g2/x.ts",
+    "🧰️framework/g2/s/y.ts",
+    "🧰️framework/g3/x.ts",
+    "🧰️framework/g3/s/y.ts",
+    "🧰️framework/g4/x.ts",
+    "🧰️framework/g4/s/y.ts",
+    "🧰️framework/g5/x.ts",
+    "🧰️framework/g5/s/y.ts",
+    "🧰️framework/g6/x.ts",
+    "🧰️framework/g6/s/y.ts",
+    "🧰️framework/g7/x.ts",
+    "🧰️framework/g7/s/y.ts",
+    "🧰️framework/g8/x.ts",
+    "🧰️framework/g8/s/y.ts",
+    "🧰️framework/g9/x.ts",
+    "🧰️framework/g9/s/y.ts",
+    "🧰️framework/g10/x.ts",
+    "🧰️framework/g10/s/y.ts",
+    "🧰️framework/g11/x.ts",
+    "🧰️framework/g11/s/y.ts",
+    "🧰️framework/g12/x.ts",
+    "🧰️framework/g12/s/y.ts",
+    "🧰️framework/g13/x.ts",
+    "🧰️framework/g13/s/y.ts",
+    "🧰️framework/g14/x.ts",
+    "🧰️framework/g14/s/y.ts",
+    "🧰️framework/g15/x.ts",
+    "🧰️framework/g15/s/y.ts",
+    "🧰️framework/g16/x.ts",
+    "🧰️framework/g16/s/y.ts",
+    "🧰️framework/g17/x.ts",
+    "🧰️framework/g17/s/y.ts",
+    "🧰️framework/g18/x.ts",
+    "🧰️framework/g18/s/y.ts",
+    "🧰️framework/g19/x.ts",
+    "🧰️framework/g19/s/y.ts",
+    "🧰️framework/g1x/other.ts"
+   ],
+   "events": [
+    "🧰️framework/g0/",
+    "🧰️framework/g1/",
+    "🧰️framework/g2/",
+    "🧰️framework/g3/",
+    "🧰️framework/g4/",
+    "🧰️framework/g5/",
+    "🧰️framework/g6/",
+    "🧰️framework/g7/",
+    "🧰️framework/g8/",
+    "🧰️framework/g9/",
+    "🧰️framework/g10/",
+    "🧰️framework/g11/",
+    "🧰️framework/g12/",
+    "🧰️framework/g13/",
+    "🧰️framework/g14/",
+    "🧰️framework/g15/",
+    "🧰️framework/g16/",
+    "🧰️framework/g17/",
+    "🧰️framework/g18/",
+    "🧰️framework/g19/"
+   ],
+   "expected": [
+    "🧰️framework/g0",
+    "🧰️framework/g0/s/y.ts",
+    "🧰️framework/g0/x.ts",
+    "🧰️framework/g1",
+    "🧰️framework/g1/s/y.ts",
+    "🧰️framework/g1/x.ts",
+    "🧰️framework/g10",
+    "🧰️framework/g10/s/y.ts",
+    "🧰️framework/g10/x.ts",
+    "🧰️framework/g11",
+    "🧰️framework/g11/s/y.ts",
+    "🧰️framework/g11/x.ts",
+    "🧰️framework/g12",
+    "🧰️framework/g12/s/y.ts",
+    "🧰️framework/g12/x.ts",
+    "🧰️framework/g13",
+    "🧰️framework/g13/s/y.ts",
+    "🧰️framework/g13/x.ts",
+    "🧰️framework/g14",
+    "🧰️framework/g14/s/y.ts",
+    "🧰️framework/g14/x.ts",
+    "🧰️framework/g15",
+    "🧰️framework/g15/s/y.ts",
+    "🧰️framework/g15/x.ts",
+    "🧰️framework/g16",
+    "🧰️framework/g16/s/y.ts",
+    "🧰️framework/g16/x.ts",
+    "🧰️framework/g17",
+    "🧰️framework/g17/s/y.ts",
+    "🧰️framework/g17/x.ts",
+    "🧰️framework/g18",
+    "🧰️framework/g18/s/y.ts",
+    "🧰️framework/g18/x.ts",
+    "🧰️framework/g19",
+    "🧰️framework/g19/s/y.ts",
+    "🧰️framework/g19/x.ts",
+    "🧰️framework/g2",
+    "🧰️framework/g2/s/y.ts",
+    "🧰️framework/g2/x.ts",
+    "🧰️framework/g3",
+    "🧰️framework/g3/s/y.ts",
+    "🧰️framework/g3/x.ts",
+    "🧰️framework/g4",
+    "🧰️framework/g4/s/y.ts",
+    "🧰️framework/g4/x.ts",
+    "🧰️framework/g5",
+    "🧰️framework/g5/s/y.ts",
+    "🧰️framework/g5/x.ts",
+    "🧰️framework/g6",
+    "🧰️framework/g6/s/y.ts",
+    "🧰️framework/g6/x.ts",
+    "🧰️framework/g7",
+    "🧰️framework/g7/s/y.ts",
+    "🧰️framework/g7/x.ts",
+    "🧰️framework/g8",
+    "🧰️framework/g8/s/y.ts",
+    "🧰️framework/g8/x.ts",
+    "🧰️framework/g9",
+    "🧰️framework/g9/s/y.ts",
+    "🧰️framework/g9/x.ts"
+   ]
+  }
+ ]
+}

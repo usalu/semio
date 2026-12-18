@@ -1,10 +1,10 @@
 """🧮️ Independent oracle of the host-wide image commitment budget: the safety reserve, the ceiling, the admission of a request and the 32 GiB layout invariant, written from the policy text with the standard library only."""
 import json,sys
 GIB=1<<30
-GROWTH_RESERVE=4*GIB;RESERVE_FLOOR=16*GIB;RESERVE_PERCENT=8;OVERCOMMIT=300;ALIGN=GIB
+GROWTH_RESERVE=4*GIB;RESERVE_FLOOR=16*GIB;RESERVE_CEILING=32*GIB;RESERVE_PERCENT=8;OVERCOMMIT=300;ALIGN=GIB
 CAPS={"darwin":32*GIB}
 def reserve(capacity):
-    return max(RESERVE_FLOOR,-(-(capacity*RESERVE_PERCENT//100)//ALIGN)*ALIGN)
+    return max(RESERVE_FLOOR,min(RESERVE_CEILING,-(-(capacity*RESERVE_PERCENT//100)//ALIGN)*ALIGN))
 def ceiling(capacity,free,allocated):
     r=reserve(capacity)
     hard=capacity-r

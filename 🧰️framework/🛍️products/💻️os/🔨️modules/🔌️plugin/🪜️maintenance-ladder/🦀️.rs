@@ -149,8 +149,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         if stage==26{return self.pending.close_document_window_admission(cx, false)}
         if stage==17{return semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|self.tools.latest_wins_keys.advance(effect).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)).map(progressed)}
         if stage==18{
-            if let Some(reason) = self.tools.tool_cancellations.live_cleanup_custody_reason() {
-                return Ok(PluginLifecycleStep::AwaitingInput { reason });
+            if self.tools.tool_cancellations.live_cleanup_awaits_custody() {
+                return Ok(PluginLifecycleStep::AwaitingInput { reason: "live cancellation cleanup awaits its original custody" });
             }
             let before=cx.retained_progress();let complete=self.tools.tool_cancellations.cleanup_slot(self.maintenance.maintenance_cancellation_cursor,cx,true)?;
             let progress=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?;
@@ -546,7 +546,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         let replacement_content_retirements = ArtifactFixedRegistry::new();
         let live_generation = semio_framework_job::Generation(self.stores.store.generation_now());
         let next_content_generation = self.child_composition.child_content_generation.checked_add(1);
-        let next_document_incarnation = self.child_composition.document_incarnation.next();
+        let next_document_incarnation = self.child_composition.document_incarnation.checked_add(1);
         let active = self.ingest.store_replacement_jobs.get_mut(operation_id).ok_or_else(|| maintenance_fault("artifact-store.replacement-owner", "ready store candidate changed before exact commit validation"))?;
         let mounted_permit=if let Some((operation,base_revision))=active.mounted_genesis {
             if base_revision!=self.stores.store.content_revision_now() {

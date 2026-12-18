@@ -1,0 +1,7 @@
+[
+ {"id":"sparse-charges-two-images","heldBytes":8589934592,"commitmentBytes":4294967296,"maximumPhysicalBytes":12349079552,"expected":true},
+ {"id":"exactly-own-charge","heldBytes":4294967296,"commitmentBytes":4294967296,"maximumPhysicalBytes":12349079552,"expected":true},
+ {"id":"own-charge-not-held","heldBytes":4294967295,"commitmentBytes":4294967296,"maximumPhysicalBytes":12349079552,"expected":false},
+ {"id":"charge-above-envelope","heldBytes":17179869184,"commitmentBytes":17179869184,"maximumPhysicalBytes":12349079552,"expected":false},
+ {"id":"nothing-held","heldBytes":0,"commitmentBytes":4294967296,"maximumPhysicalBytes":12349079552,"expected":false}
+]

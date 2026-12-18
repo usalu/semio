@@ -13,6 +13,7 @@ import { playRuntimeComponentIds } from "../🧩️runtime/🟦️.ts";
 import { playModuleCatalogFindingsV1 } from "./📄pages/🟦️.ts";
 import { specificCatalogPublicationV1 } from "../../../../✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts";
 import { publishPlayPageCohortV1, withPublishedPlayPagesV1, type PublishedPlayPagesV1 } from "./📄pages/📦️publication/🟦️.ts";
+import { orchestratePlayReleaseV1 } from "./📦️release-jobs/🟦️.ts";
 import { requireNormReleaseV1, runHeldNormRoutesV1 } from "../🧪️e2e/📦️release/🛣️norm-routes/🟦️.ts";
 
 async function cancellable<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
@@ -21,7 +22,7 @@ async function cancellable<T>(run: (signal: AbortSignal) => Promise<T>): Promise
   try { return await run(controller.signal); } finally { process.removeListener("SIGINT", cancel); process.removeListener("SIGTERM", cancel); }
 }
 
-/** 🏃️ Runs the `BuildScript` command under the caller's roots and invocation and returns the digest of the page cohort this build published. */
+/** 🏃️ Runs the `BuildScript` command under the caller's roots and invocation and returns the digest of the page cohort this build published. Every release job and every component pass that names a graph task (`metadata.semio.release.jobs[].task`, `metadata.semio.release.passes[].task`) ran before this task started; the driver compiles only what no task realised (nothing, for the play release) and the pages are assembled from the outputs. */
 export async function runBuildScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, args: string[]): Promise<string> {
   if (args.length) throw new Error("The play build accepts no arguments; SEMIO_NATIVE_BUILD_GENERATION=fresh selects a cold generation");
   const root = resolve(context.root, "../.."), pipeline = JSON.parse(readFileSync(join(root, "📋️project.json"), "utf8")).targets.build.metadata.semio.release;
@@ -30,8 +31,10 @@ export async function runBuildScript(context: Readonly<{ root: string; repoRoot:
     import("../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts"),
   ]);
   return cancellable(signal => withScriptInvocationSignalV1(context.invocation, signal, async invocation => {
-    await buildReleasePipelineV1(context.repoRoot, pipeline, { facet: "browser", invocation, components: new Set(playRuntimeComponentIds()), network: repositoryCargoNetworkV1(invocation, context.repoRoot), control: scriptCompilerAdmissionControlV1(invocation, "native:driver", 0) });
-    return publishPlayPageCohortV1(context.repoRoot, invocation, PLAY_HOST);
+    return orchestratePlayReleaseV1(context.repoRoot, root, pipeline, new Set(playRuntimeComponentIds()), {
+      drive: async work => { await buildReleasePipelineV1(context.repoRoot, work.pipeline, { facet: "browser", invocation, components: work.components, network: repositoryCargoNetworkV1(invocation, context.repoRoot), control: scriptCompilerAdmissionControlV1(invocation, "native:driver", 0) }); },
+      publish: () => publishPlayPageCohortV1(context.repoRoot, invocation, PLAY_HOST),
+    });
   }));
 }
 

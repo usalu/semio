@@ -55,3 +55,13 @@ let lockEnsurer: ((request: CargoLockEnsureRequestV1) => Promise<CargoLockOutcom
 export function registerCargoLockEnsurerV1(ensurer: (request: CargoLockEnsureRequestV1) => Promise<CargoLockOutcomeV1>): void { lockEnsurer = ensurer; }
 /** 🔏️ Brings the lockfile of the selected workspace up to date with its manifests before a locked Cargo command; a process whose repository layer is not loaded has nothing to refresh. */
 export async function ensureCargoLockCurrentV1(request: CargoLockEnsureRequestV1): Promise<CargoLockOutcomeV1 | "absent"> { return lockEnsurer ? lockEnsurer(request) : "absent"; }
+
+/** 🕸️ One Cargo invocation closed to the crates it selects: `arguments` names the generated manifest in any vector of the same selection (`undefined` when that vector must stay whole), `value`, `text` and `stream` bring what Cargo printed back to checkout paths. */
+export type CargoClosedPlanningV1 = Readonly<{ notice: string; arguments(args: readonly string[]): string[] | undefined; text(text: string): string; value<T>(value: T): T; stream(source: NodeJS.ReadableStream): NodeJS.ReadableStream }>;
+/** 🔭️ Names the invocation to close: the checkout root, the directory Cargo runs in, its compile arguments and environment. */
+export type CargoClosePlanningRequestV1 = Readonly<{ root: string; cwd: string; args: readonly string[]; environment: Readonly<Record<string, string | undefined>>; signal?: AbortSignal }>;
+let closePlanner: ((request: CargoClosePlanningRequestV1) => CargoClosedPlanningV1 | undefined) | undefined;
+/** 🧰️ Registers the closed-workspace planner; the repository layer registers itself when it loads, so the planning of a build needs no import of it. */
+export function registerCargoClosePlannerV1(planner: (request: CargoClosePlanningRequestV1) => CargoClosedPlanningV1 | undefined): void { closePlanner = planner; }
+/** 🧩️ Closes the invocation to the path-dependency closure of its selection, or `undefined` when the whole workspace must run (no repository layer loaded, the selection is not closable, the lock is stale). */
+export function closeCargoPlanningV1(request: CargoClosePlanningRequestV1): CargoClosedPlanningV1 | undefined { return closePlanner?.(request); }

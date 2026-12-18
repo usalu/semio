@@ -44,8 +44,18 @@ const schema = {
     list: {
       type: "object",
       additionalProperties: false,
-      required: ["points", "dividers"],
-      properties: { points: { type: "integer", minimum: 1 }, dividers: { type: "integer", minimum: 2 } },
+      required: ["points", "dividers", "pad", "strutHeight", "strutDepth", "baselineskip", "parskip", "baselineBelowLine", "lineBelowBaseline"],
+      properties: {
+        points: { type: "integer", minimum: 1 },
+        dividers: { type: "integer", minimum: 2 },
+        pad: { type: "number", exclusiveMinimum: 0 },
+        strutHeight: { type: "number", exclusiveMinimum: 0 },
+        strutDepth: { type: "number", minimum: 0 },
+        baselineskip: { type: "number", exclusiveMinimum: 0 },
+        parskip: { type: "number", minimum: 0 },
+        baselineBelowLine: { type: "number" },
+        lineBelowBaseline: { type: "number" },
+      },
     },
     edge: {
       type: "object",
@@ -91,6 +101,15 @@ export function edgeClosedByFooter(edge: number, bottom: number, reach: number):
   return edge - bottom < reach;
 }
 
+/** 📏️ Where a list cell puts its lines, replaying the glue of semio-core.sty: the first baseline below a divider (pad, then the interline glue on the strut depth), the divider below the last baseline of a point without descenders (the strut settle, then pad), and the baseline of a paragraph after the closing line (parskip, then the interline glue on the depth the list leaves). */
+export function listCellOffsets(list: { pad: number; strutHeight: number; strutDepth: number; baselineskip: number; parskip: number }): { below: number; above: number; after: number } {
+  return {
+    below: list.pad + list.baselineskip - list.strutDepth,
+    above: list.strutDepth + list.pad,
+    after: list.parskip + list.baselineskip - (list.parskip + list.strutDepth - list.pad),
+  };
+}
+
 /** 🧩️ Checks the frame junction rules against neutral vectors, independent arithmetic and the LaTeX sources. */
 export function verifyFrameJunctions(): void {
   assert.ok(new Ajv({ strict: true }).compile(schema)(fixture));
@@ -113,6 +132,8 @@ export function verifyFrameJunctions(): void {
   });
   assert.ok(near(left + fixture.stroke, fixture.row.width));
   assert.equal(fixture.list.dividers, Number(evaluate("points + 1", { points: fixture.list.points })));
+  const cell = listCellOffsets(fixture.list);
+  assert.ok(near(cell.below, fixture.list.baselineBelowLine) && near(cell.after, fixture.list.baselineBelowLine) && near(cell.above, fixture.list.lineBelowBaseline), "list cell padding");
   assert.equal(fixture.edge.reach, Number(evaluate("2 * 2^16")));
   for (const sample of fixture.edge.samples) {
     assert.equal(edgeClosedByFooter(sample.edge, sample.bottom, fixture.edge.reach), sample.closed, sample.name);
@@ -136,8 +157,15 @@ export function verifyFrameJunctions(): void {
     String.raw`\AddToHook{env/enumerate/end}{\semio@list@close}`,
     String.raw`\ifsemio@frame@pending
     \semio@frame@open\z@`,
-    String.raw`\nobreak\vskip\dimexpr\itemsep+\parsep\relax
+    String.raw`\nobreak\vskip\semio@list@gap
     \dimen@\z@`,
+    String.raw`\newcommand{\semio@list@pad}{\dimexpr\semio@window@bodypad+\semio@block@sep@skip\relax}`,
+    String.raw`\topsep\z@ \partopsep\z@ \@topsep\z@ \@topsepadd\z@ \itemsep\z@ \parsep\z@ \parskip\z@`,
+    String.raw`\@beginparpenalty\@M \interlinepenalty\@M`,
+    String.raw`\ifsemio@column@framed\else\nobreak\vskip\semio@list@pad\fi`,
+    String.raw`\ifsemio@column@framed\prevdepth\dimen@\else\prevdepth\dp\strutbox\fi`,
+    String.raw`\prevdepth\dimexpr\parskip+\dp\strutbox-\semio@list@pad\relax`,
+    String.raw`\AtBeginDocument{\frenchspacing}`,
     String.raw`\newcommand{\semio@frame@seal}[1]{`,
     String.raw`\cleaders\hbox{\kern-\dimexpr#2\relax\textcolor{semio-chrome-border-normal}{\vrule width\dimexpr#3\relax height\semio@stroke@hairline}}\vskip\semio@stroke@hairline`,
     String.raw`\semio@frame@edge{\penalty-\@lowpenalty}{\dimen@ii}{\hsize+2\dimen@ii}%`,
@@ -160,6 +188,12 @@ export function verifyFrameJunctions(): void {
     String.raw`\AddToHook{cmd/@makecol/before}{\semio@frame@page@end}`,
   ]) assert.ok(core.includes(text), text);
   for (const text of ["semio@frame@mark", "semio@frame@trim", "edge@found"]) assert.ok(!core.includes(text), text);
+  for (const text of [
+    String.raw`\sbox{\semio@chip@slot}{\begingroup#4\vphantom{`,
+    String.raw`gjpqy()}\endgroup}%`,
+    String.raw`\bool_if:NF \l_semio_window_in_item_bool { \mode_if_horizontal:T { \par } }`,
+  ]) assert.ok(window.includes(text), text);
+  assert.equal((window.match(/^ {2}\\semio_block_paragraph_end:$/gm) ?? []).length, 2);
   const clause = window.slice(window.indexOf("%region Clauses"), window.indexOf("%endregion Clauses"));
   for (const text of [
     String.raw`\newcommand{\SemioClause}[1]{%
@@ -214,6 +248,7 @@ const lint = (): { ok: boolean; reason: string | null } => {
 const accepted = { ok: true, reason: null };
 const round = (value: number): number => Math.round(value * 1e6) / 1e6;
 const coarse = (value: number): number => Math.round(value * 10) / 10;
+const milli = (value: number): number => Math.round(value * 1e3) / 1e3;
 const tiles = (): number[][] => {
   const total = Number(evaluate("sum(weights)", { weights: fixture.row.weights })), usable = Number(evaluate("width + (tiles - 1) * stroke", { width: fixture.row.width, tiles: fixture.row.weights.length, stroke: fixture.stroke }));
   let left = 0;
@@ -258,6 +293,18 @@ const handlers = {
     /** 🔮️ mathjs: one divider more than points. */
     oracle: () => ({ projection: { dividers: Number(evaluate("points + 1", { points: fixture.list.points })), lint: accepted } }),
   },
+  "list-cell-padding": {
+    /** 📏️ The baseline offsets of a list cell and of the paragraph after the list. */
+    subject: () => {
+      const cell = listCellOffsets(fixture.list);
+      return { projection: { below: milli(cell.below), above: milli(cell.above), after: milli(cell.after), lint: lint() } };
+    },
+    /** 🔮️ mathjs: one cell padding beyond the strut on both sides of every divider. */
+    oracle: () => {
+      const scope = { pad: fixture.list.pad, height: fixture.list.strutHeight, depth: fixture.list.strutDepth };
+      return { projection: { below: milli(Number(evaluate("pad + height", scope))), above: milli(Number(evaluate("pad + depth", scope))), after: milli(Number(evaluate("pad + height", scope))), lint: accepted } };
+    },
+  },
   "row-tiles": {
     /** 🧱️ Where each tile of a row starts and how wide it is. */
     subject: () => ({ projection: { tiles: fixture.row.lefts.map((left, index) => [coarse(left), coarse(fixture.row.widths[index]!)]), lint: lint() } }),
@@ -283,5 +330,7 @@ export default defineTestAdapter({
     "clause-cells": handlers["latex-frame-sources"],
     "table-break": handlers["latex-frame-sources"],
     "arrangement-height": handlers["latex-frame-sources"],
+    "chip-baseline": handlers["latex-frame-sources"],
+    "window-paragraph-end": handlers["latex-frame-sources"],
   },
 });

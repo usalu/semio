@@ -1,7 +1,7 @@
-/** 🎼️ The release rehearsal of the end-to-end gate without the build graph: the release site baked for a throw-away proctor, served as static files on its own origin the way a CDN serves them (compressed, hashed assets immutable, everything else revalidated), a production-mode proctor that admits only that origin, the control endpoint that stops, starts, freezes and thaws that proctor for the specs of outages (`POST /proctor/stop|start|pause|resume`), and Playwright driving the named projects against it. The production build in `dist/release` is restored afterwards.
+/** 🎼️ The release rehearsal of the end-to-end gate without the build graph: the release site baked for a throw-away proctor, served as static files on its own origin the way a CDN serves them (compressed, hashed assets immutable, everything else revalidated), a production-mode proctor that admits only that origin, the control endpoint that stops, starts, freezes and thaws that proctor for the specs of outages (`POST /proctor/stop|start|pause|resume`), and Playwright driving the named projects against it. The release site is built into the log directory, so the package's `dist` is never touched; the proctor binary is `REHEARSAL_PROCTOR_BINARY` or the prebuilt one in the cache; `REHEARSAL_REUSE_BUILD=1` keeps an earlier build; `REHEARSAL_HOLD=1` serves without running specs (for probes).
  * Usage (from the repository root): node <this file> <log directory> [Playwright arguments…]; `REHEARSAL_PORT_SHIFT` moves its three ports so that a second rehearsal runs beside a long one; `REHEARSAL_PROCTOR_DATA` names a data directory the proctor keeps instead of a fresh one. */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -12,29 +12,19 @@ const [logs, ...forwarded] = process.argv.slice(2);
 if (!logs) throw Error("Usage: site-rehearsal.ts <log directory> [Playwright arguments…]");
 const workspace = resolve(import.meta.dirname, "../../../../../../..");
 const site = join(workspace, "🎓️teaching/🏛️architecture/📚️course");
-const bundle = join(site, "📦️packages/🟦️typescript");
 const shift = Number(process.env.REHEARSAL_PORT_SHIFT ?? 0);
 const ports = { site: 6063 + shift, proctor: 8793 + shift, control: 8794 + shift };
 const origin = { site: `http://127.0.0.1:${ports.site}`, proctor: `http://127.0.0.1:${ports.proctor}` };
 const artifact = join(resolve(logs), "site");
 const direct = join(import.meta.dirname, "site-direct.ts");
 const say = (line: string): void => console.log(`[rehearsal] ${line}`);
-const build = (proctor?: string): void => {
-  const built = spawnSync(process.execPath, [direct, "build", "release"], { cwd: workspace, stdio: "inherit", env: { ...process.env, ...(proctor === undefined ? {} : { PROCTOR_URL: proctor }) } });
+const build = (proctor: string): void => {
+  const built = spawnSync(process.execPath, [direct, "build", "release"], { cwd: workspace, stdio: "inherit", env: { ...process.env, PROCTOR_URL: proctor, SITE_DIRECT_VITE_ARGS: `--outDir ${artifact}` } });
   if (built.status !== 0) throw Error("The release site did not build");
 };
 mkdirSync(resolve(logs), { recursive: true });
-say(`building the release site for ${origin.proctor}`);
-build(origin.proctor);
-rmSync(artifact, { recursive: true, force: true });
-const copy = (from: string, to: string): void => {
-  mkdirSync(to, { recursive: true });
-  for (const entry of readdirSync(from, { withFileTypes: true })) entry.isDirectory() ? copy(join(from, entry.name), join(to, entry.name)) : copyFileSync(join(from, entry.name), join(to, entry.name));
-};
-copy(join(bundle, "dist", "release"), artifact);
-say("restoring the production build");
-const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== "PROCTOR_URL"));
-if (spawnSync(process.execPath, [direct, "build", "release"], { cwd: workspace, stdio: "inherit", env }).status !== 0) throw Error("The production site did not build again");
+if (process.env.REHEARSAL_REUSE_BUILD === "1" && existsSync(join(artifact, "index.html"))) say(`reusing the release site in ${artifact}`);
+else { say(`building the release site for ${origin.proctor} into ${artifact}`); rmSync(artifact, { recursive: true, force: true }); build(origin.proctor); }
 const types: Readonly<Record<string, string>> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".pdf": "application/pdf", ".txt": "text/plain; charset=utf-8", ".wasm": "application/wasm", ".woff2": "font/woff2" };
 const packed = new Map<string, { readonly tag: string; readonly plain: Buffer; readonly gzip: Buffer | undefined; readonly brotli: Buffer | undefined }>();
 const squeezes = new Set([".html", ".js", ".css", ".json", ".webmanifest", ".svg", ".txt", ".wasm"]);
@@ -71,12 +61,13 @@ const kept = process.env.REHEARSAL_PROCTOR_DATA;
 const data = kept === undefined ? join(resolve(logs), "proctor-data") : resolve(kept);
 if (kept === undefined) rmSync(data, { recursive: true, force: true });
 mkdirSync(data, { recursive: true });
-const executable = join(workspace, ".cache", "b", "r", "m", "u", "l", "acd", "t", "debug", process.platform === "win32" ? "proctor.exe" : "proctor");
+const executable = process.env.REHEARSAL_PROCTOR_BINARY ?? join(workspace, ".cache", "b", "r", "m", "u", "l", "acd", process.platform === "darwin" ? "n" : "t", "debug", process.platform === "win32" ? "proctor.exe" : "proctor");
 const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("PROCTOR_")));
 const answers = (): Promise<boolean> => fetch(`${origin.proctor}/instance`, { signal: AbortSignal.timeout(2_000) }).then(answer => answer.ok, () => false);
 let proctor: ChildProcess | undefined;
 const launch = async (): Promise<void> => {
   if (proctor !== undefined) return;
+  if (await answers()) throw Error(`Something else already answers on ${origin.proctor}`);
   proctor = spawn(executable, ["serve"], { cwd: workspace, stdio: "inherit", env: { ...inherited, PROCTOR_PORT: String(ports.proctor), PROCTOR_DATA: data, PROCTOR_COURSE: join(site, "🔣️.json"), PROCTOR_MODE: "production", PROCTOR_ALLOWED_ORIGINS: origin.site } });
   for (let waited = 0; !(await answers()); waited += 1) { if (waited > 120) throw Error("The proctor did not answer"); await new Promise(accept => setTimeout(accept, 500)); }
 };
@@ -97,9 +88,12 @@ const control = createServer((request, response) => {
   act().then(() => { response.statusCode = 204; response.end(); }, (error: unknown) => { response.statusCode = 500; response.end(error instanceof Error ? error.message : String(error)); });
 });
 await new Promise<void>(accept => control.listen(ports.control, "127.0.0.1", accept));
-const stop = (status: number): never => { proctor?.kill(); control.close(); control.closeAllConnections(); server.close(); server.closeAllConnections(); process.exit(status); };
+let running: ChildProcess | undefined;
+const stop = (status: number): never => { running?.kill(); proctor?.kill(); control.close(); control.closeAllConnections(); server.close(); server.closeAllConnections(); process.exit(status); };
+for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => stop(130));
 await launch().catch(() => stop(1));
 say(`site at ${origin.site}, proctor at ${origin.proctor} (production)`);
+if (process.env.REHEARSAL_HOLD === "1") { say("holding: no specs run; stop this process to end"); await new Promise(() => undefined); }
 const cli = join(dirname(createRequire(join(site, "🧪️tests", "🚀️site-boot", "🟦️.ts")).resolve("@playwright/test/package.json")), "..", "..", "playwright", "cli.js");
-const specs = spawn(process.execPath, [cli, "test", "--config", join(site, "🎭️e2e/🎚️config/🟦️.ts"), "--output", join(resolve(logs), "playwright"), ...forwarded], { cwd: workspace, stdio: "inherit", env: { ...process.env, PLAYWRIGHT_BASE_URL: origin.site, TEACHING_ARCHITECTURE_COURSE_E2E_TOPOLOGY: "rehearsal", TEACHING_ARCHITECTURE_COURSE_E2E_PROCTOR: origin.proctor, TEACHING_ARCHITECTURE_COURSE_E2E_CONTROL: `http://127.0.0.1:${ports.control}` } });
+const specs = running = spawn(process.execPath, [cli, "test", "--config", process.env.REHEARSAL_CONFIG ?? join(site, "🎭️e2e/🎚️config/🟦️.ts"), "--output", join(resolve(logs), "playwright"), ...forwarded], { cwd: workspace, stdio: "inherit", env: { ...process.env, PLAYWRIGHT_BASE_URL: origin.site, TEACHING_ARCHITECTURE_COURSE_E2E_TOPOLOGY: "rehearsal", TEACHING_ARCHITECTURE_COURSE_E2E_PROCTOR: origin.proctor, TEACHING_ARCHITECTURE_COURSE_E2E_CONTROL: `http://127.0.0.1:${ports.control}` } });
 specs.on("exit", status => { say(`Playwright ended with status ${status}`); stop(status ?? 1); });

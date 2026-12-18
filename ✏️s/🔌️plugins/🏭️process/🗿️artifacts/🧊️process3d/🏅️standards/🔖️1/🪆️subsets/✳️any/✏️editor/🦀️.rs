@@ -192,9 +192,7 @@ fn process3d_context_menu_items(registry: &AppActionRegistry, view_state: &semio
 mod retained_commands;
 pub(crate) use retained_commands::*;
 
-#[path = "📬️store-preparation/🦀️.rs"]
-mod store_preparation;
-pub(crate) use store_preparation::*;
+pub(crate) use process3d_edit_store::*;
 
 //#region 🧾️ProofCatalogs
 struct Process3dBoundedProofs;

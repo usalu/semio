@@ -57,6 +57,8 @@ pub enum TypedOperationResultLane {
     CommitWitness,
     /// 🛑️ Host-owned cancellation of one document effect under an exact retained receiver.
     HostCancel,
+    /// 🪟️ Accepted window selection under an exact mounted action receiver.
+    WindowSelection,
 }
 
 impl TypedOperationResultLane {
@@ -82,12 +84,13 @@ impl TypedOperationResultLane {
             Self::EphemeralWrite => 16,
             Self::CommitWitness => 17,
             Self::HostCancel => 18,
+            Self::WindowSelection => 19,
         }
     }
 
     /// 🚪️ Checks a renderer wire tag against the result-page vocabulary.
     pub const fn accepts_renderer_tag(tag: u8) -> bool {
-        tag <= Self::Diagnostic.renderer_tag() || tag == Self::CommitWitness.renderer_tag() || tag == Self::HostCancel.renderer_tag()
+        tag <= Self::Diagnostic.renderer_tag() || tag == Self::CommitWitness.renderer_tag() || tag == Self::HostCancel.renderer_tag() || tag == Self::WindowSelection.renderer_tag()
     }
 }
 
@@ -173,3 +176,14 @@ impl TypedOperationResultPage {
     }
 }
 impl Drop for TypedOperationResultPage{fn drop(&mut self){assert!(std::thread::panicking()||matches!(self.body,PageBody::Cold(_)|PageBody::Empty),"typed result page reached Drop before funded original or receiver closure")}}
+
+#[cfg(test)]
+mod renderer_lane_fixture {
+    use super::TypedOperationResultLane;
+    #[test]
+    fn page_lane_tags_follow_shared_fixture() {
+        let values: Vec<u8> = include_str!("🧪️tests/🔣️lanes.json").trim().trim_start_matches("[").trim_end_matches("]").split(",").map(|value| value.parse().unwrap()).collect();
+        assert_eq!(values, [TypedOperationResultLane::Diagnostic.renderer_tag(), TypedOperationResultLane::EphemeralWrite.renderer_tag(), TypedOperationResultLane::CommitWitness.renderer_tag(), TypedOperationResultLane::HostCancel.renderer_tag(), TypedOperationResultLane::WindowSelection.renderer_tag(), 20]);
+        assert_eq!(values.iter().map(|tag| TypedOperationResultLane::accepts_renderer_tag(*tag)).collect::<Vec<_>>(), [true, false, true, true, true, false]);
+    }
+}

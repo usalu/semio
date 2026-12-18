@@ -1,0 +1,4 @@
+[
+  {"id":"mismatch","message":"Native storage backing belongs to another backend: mounted-image (selected directory-partition)","wrap":true},
+  {"id":"unrelated","message":"Native storage receipt changed","wrap":false}
+]

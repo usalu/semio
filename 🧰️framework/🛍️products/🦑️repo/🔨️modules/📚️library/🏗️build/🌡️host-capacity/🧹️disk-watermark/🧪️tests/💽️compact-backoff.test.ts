@@ -1,11 +1,12 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import cases from "./💽️compact-backoff.json";
+import drift from "./💽️compact-drift.json";
 import failures from "./💽️failed-compact.json";
 import failureSchema from "./💽️failed-compact.schema.json";
 import Ajv from "ajv";
 import schema from "./💽️compact-backoff.schema.json";
-import {createDiskWatermarkV1,diskCompactFutileUntilV1} from "../🎛️controller/🟦️.ts";
+import {createDiskWatermarkV1,diskCompactFutileUntilV1,diskCompactSameEvidenceV1} from "../🎛️controller/🟦️.ts";
 import {DISK_WATERMARK_POLICY_V1} from "../🟦️.ts";
 
 test("failed compaction yields to leased host reclaim",async()=>{
@@ -28,7 +29,7 @@ test("failed compaction preserves the lease and retries on changed image evidenc
  const tick=async()=>{controller.tick("enforce");await new Promise<void>(resolve=>setImmediate(resolve));};
  await tick();available=false;at=15000;await tick();expect(starts).toEqual(["compact"]);
  available=true;at=16000;await tick();expect(starts).toEqual(["compact","host"]);
- imageFree--;at=17000;await tick();expect(starts).toEqual(["compact","host","compact"]);await controller.stop();
+ imageFree+=policy.usefulBytes;at=17000;await tick();expect(starts).toEqual(["compact","host","compact"]);await controller.stop();
 });
 
 test("compaction cooldown matches independent arithmetic",()=>{
@@ -61,6 +62,28 @@ test("the controller backs off each futile compact and admits changed evidence",
  at=15000;await tick();expect(starts).toEqual(["compact","compact"]);
  at=30000;await tick();expect(starts).toEqual(["compact","compact","host"]);
  at=31000;await tick();expect(starts).toEqual(["compact","compact","host"]);
- imageFree-=1;at=32000;await tick();expect(starts).toEqual(["compact","compact","host","compact"]);
+ imageFree+=policy.usefulBytes;at=32000;await tick();expect(starts).toEqual(["compact","compact","host","compact"]);
  await controller.stop();
+});
+
+test("small image churn keeps futile history until growth reaches the original baseline",async()=>{
+ const G=1024**3,policy={...DISK_WATERMARK_POLICY_V1,reclaimMode:"enforce" as const,floor:{...DISK_WATERMARK_POLICY_V1.floor,lookaheadSharePercent:100}};
+ let at=0,imageFree=28*G;const starts:string[]=[];
+ const controller=createDiskWatermarkV1({policy,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:256*G,freeBytes:20*G}),images:()=>[{id:"fixture",capacityBytes:32*G,freeBytes:imageFree,allocatedBytes:20*G}],now:()=>at,override:()=>({source:"default"}),lease:()=>()=>undefined,write:()=>{},publish:()=>{},run:async request=>{starts.push(request.scope);return{exitCode:0};}});
+ const tick=async()=>{controller.tick("enforce");await new Promise<void>(resolve=>setImmediate(resolve));};
+ await tick();at=15000;imageFree+=4096;await tick();at=30000;imageFree+=4096;await tick();expect(starts).toEqual(["compact","compact","host"]);
+ at=31000;imageFree+=4096;await tick();expect(starts).toEqual(["compact","compact","host"]);
+ at=32000;imageFree=28*G+policy.usefulBytes;await tick();expect(starts).toEqual(["compact","compact","host","compact"]);await controller.stop();
+});
+
+test("image evidence follows the neutral cases and independent arithmetic",()=>{
+ const oracle=spawnSync("python3",["-I","-c",`import json,sys
+d=json.load(sys.stdin); b=d['baseline']; print(json.dumps([max(0,b['allocatedBytes']+x['allocatedDelta']+b['freeBytes']+x['freeDelta']-b['capacityBytes']) < max(0,b['allocatedBytes']+b['freeBytes']-b['capacityBytes'])+d['usefulBytes'] for x in d['cases']]))`],{input:JSON.stringify(drift),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);const expected=JSON.parse(oracle.stdout) as boolean[];
+ for(const [index,row] of drift.cases.entries()){
+  const current={...drift.baseline,freeBytes:drift.baseline.freeBytes+row.freeDelta,allocatedBytes:drift.baseline.allocatedBytes+row.allocatedDelta};
+  expect(diskCompactSameEvidenceV1(drift.baseline,current,drift.usefulBytes),row.name).toBe(expected[index]);expect(row.same).toBe(expected[index]);
+ }
+ expect(diskCompactSameEvidenceV1(drift.baseline,{...drift.baseline,id:"other"},drift.usefulBytes)).toBe(false);
+ expect(diskCompactSameEvidenceV1(drift.baseline,{...drift.baseline,capacityBytes:drift.baseline.capacityBytes+1},drift.usefulBytes)).toBe(false);
 });

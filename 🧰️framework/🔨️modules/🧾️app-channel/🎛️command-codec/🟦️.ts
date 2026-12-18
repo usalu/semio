@@ -3,7 +3,7 @@
 import { decodeLocalInteractionQueryCommand, encodeLocalInteractionQueryCommand, mutationEnvelopeFromWire, mutationEnvelopeToWire, readBytes, readStr, readVarintU64, readVarintU64Exact, readVecBytes, readVecEnvelope, writeBool, writeBytes, writeStr, writeVarintU64, writeVarintU64Exact, writeVecBytes, writeVecEnvelope } from "../../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
 import { replicationPackCodec } from "../../🎁️packs/🟦️.ts";
 import { type AppCommandValue, type MediaExportHandle, readDocumentArchive, readOptU8, readVecChildPackEntry, readWindowConfigPackEntry, writeDocumentArchive, writeOptU8, writeVecChildPackEntry, writeWindowConfigPackEntry } from "../../🪢️wire-contracts/🟦️.ts";
-import { APP_COMMAND_TAGS, exactMediaExportFrame, readMediaExportHandle, writeMediaExportHandle } from "../🏷️codec-primitives/🟦️.ts";
+import { APP_COMMAND_TAGS, assertProjectionPageSize, exactMediaExportFrame, readMediaExportHandle, readProjectionReceipt, writeMediaExportHandle, writeProjectionReceipt } from "../🏷️codec-primitives/🟦️.ts";
 
 //#region 🔖️AppChannelCodec
 //#region 🔖️Codec
@@ -21,6 +21,25 @@ export function encodeAppCommand(cmd: AppCommandValue): Uint8Array {
     writeVarintU64Exact(out, cmd.SubmitMediaExport.expected_base_revision);
     writeBool(out,cmd.SubmitMediaExport.checkpoint_id!==null);
     if(cmd.SubmitMediaExport.checkpoint_id!==null)writeStr(out,cmd.SubmitMediaExport.checkpoint_id);
+  } else if ("BeginProjectionCapture" in cmd) {
+    out.push(APP_COMMAND_TAGS.BeginProjectionCapture);
+    writeVarintU64Exact(out, cmd.BeginProjectionCapture.seq);
+    writeProjectionReceipt(out, cmd.BeginProjectionCapture.receipt);
+    writeVarintU64Exact(out, cmd.BeginProjectionCapture.maximum_bytes);
+  } else if ("ReadProjectionCapturePage" in cmd) {
+    const value = cmd.ReadProjectionCapturePage;
+    assertProjectionPageSize(value.maximum_bytes);
+    out.push(APP_COMMAND_TAGS.ReadProjectionCapturePage);
+    writeVarintU64Exact(out, value.seq);
+    writeVarintU64Exact(out, value.operation);
+    writeVarintU64Exact(out, value.offset);
+    writeVarintU64(out, value.maximum_bytes);
+  } else if ("PollProjectionCapture" in cmd || "CancelProjectionCapture" in cmd || "AcknowledgeProjectionCapture" in cmd) {
+    const key = "PollProjectionCapture" in cmd ? "PollProjectionCapture" : "CancelProjectionCapture" in cmd ? "CancelProjectionCapture" : "AcknowledgeProjectionCapture";
+    const value = (cmd as Record<typeof key, { readonly seq: bigint; readonly operation: bigint }>)[key];
+    out.push(APP_COMMAND_TAGS[key]);
+    writeVarintU64Exact(out, value.seq);
+    writeVarintU64Exact(out, value.operation);
   } else if ("PollMediaExport" in cmd || "CancelMediaExport" in cmd || "TakeMediaExportChunk" in cmd) {
     const key = "PollMediaExport" in cmd ? "PollMediaExport" : "CancelMediaExport" in cmd ? "CancelMediaExport" : "TakeMediaExportChunk";
     const value = (cmd as Record<typeof key, { readonly seq: bigint; readonly handle: MediaExportHandle }>)[key];
@@ -290,6 +309,19 @@ export function decodeAppCommand(bytes: Uint8Array): AppCommandValue {
       return { ReadChildren: { seq: readVarintU64(bytes, pos) } };
     case APP_COMMAND_TAGS.ReadChildHeads:
       return { ReadChildHeads: { seq: readVarintU64(bytes, pos) } };
+    case APP_COMMAND_TAGS.BeginProjectionCapture:
+      return exactMediaExportFrame(bytes, pos, { BeginProjectionCapture: { seq: readVarintU64Exact(bytes, pos), receipt: readProjectionReceipt(bytes, pos), maximum_bytes: readVarintU64Exact(bytes, pos) } });
+    case APP_COMMAND_TAGS.PollProjectionCapture:
+      return exactMediaExportFrame(bytes, pos, { PollProjectionCapture: { seq: readVarintU64Exact(bytes, pos), operation: readVarintU64Exact(bytes, pos) } });
+    case APP_COMMAND_TAGS.ReadProjectionCapturePage: {
+      const value = { seq: readVarintU64Exact(bytes, pos), operation: readVarintU64Exact(bytes, pos), offset: readVarintU64Exact(bytes, pos), maximum_bytes: readVarintU64(bytes, pos) };
+      assertProjectionPageSize(value.maximum_bytes);
+      return exactMediaExportFrame(bytes, pos, { ReadProjectionCapturePage: value });
+    }
+    case APP_COMMAND_TAGS.CancelProjectionCapture:
+      return exactMediaExportFrame(bytes, pos, { CancelProjectionCapture: { seq: readVarintU64Exact(bytes, pos), operation: readVarintU64Exact(bytes, pos) } });
+    case APP_COMMAND_TAGS.AcknowledgeProjectionCapture:
+      return exactMediaExportFrame(bytes, pos, { AcknowledgeProjectionCapture: { seq: readVarintU64Exact(bytes, pos), operation: readVarintU64Exact(bytes, pos) } });
     case APP_COMMAND_TAGS.ReadHistory:
       return { ReadHistory: { seq: readVarintU64(bytes, pos) } };
     case APP_COMMAND_TAGS.transactionPrepare: {

@@ -56,6 +56,12 @@
     "keepHours": 8,
     "maximumLanes": 6
   },
+  "feed": {
+    "kind": "git-fsmonitor",
+    "socket": ".git/fsmonitor--daemon.ipc",
+    "timeoutMilliseconds": 5000,
+    "maximumBytes": 134217728
+  },
   "incremental": {
     "lane": "main",
     "fullVerifySeconds": 1800,

@@ -263,6 +263,28 @@
       }
     },
     {
+      "id": "todo-index",
+      "root": "native",
+      "kind": "tree",
+      "directory": "t",
+      "budget": {
+        "bytes": 16777216
+      },
+      "collect": {
+        "unusedAgeMs": 3600000,
+        "quietMs": 600000,
+        "custody": "quiet"
+      },
+      "writers": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📇️index/🦀️.rs",
+        "🧰️framework/🔨️modules/📁️filesystem/👀️folder-watch/📜️history/📒️journal/🦀️.rs"
+      ],
+      "purpose": {
+        "en": "Persisted ticket listing and todo indexes of the checkout and the file journal of its changes (history.journal, a few MiB at most: a full journal is replaced by a new one), all derived from the checkout.",
+        "de": "Persistierte Ticketlisten- und Todo-Indizes des Checkouts und das Dateijournal seiner Änderungen (history.journal, höchstens einige MiB: ein volles Journal wird durch ein neues ersetzt), alles aus dem Checkout abgeleitet."
+      }
+    },
+    {
       "id": "command-store",
       "root": "native",
       "kind": "tree",

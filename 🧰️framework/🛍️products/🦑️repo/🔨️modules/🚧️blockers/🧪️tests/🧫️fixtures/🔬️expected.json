@@ -465,16 +465,18 @@
       "fingerprint": "654152d9cc176426250836469bab3f8b1f481d501b708fe8f7777def60618131",
       "reporters": [
        "w1",
-       "w3"
+       "w3",
+       "w2"
       ],
       "origins": [
        "g1-m01",
-       "g1-m03"
+       "g1-m03",
+       "g1-m02"
       ],
-      "confirmations": 1,
+      "confirmations": 2,
       "firstAt": 1800018060000,
       "lastAt": 1800018240000,
-      "score": 12.0
+      "score": 27.0
      },
      "similar": []
     },
@@ -497,17 +499,19 @@
       "reporters": [
        "w1",
        "w3",
-       "w4"
+       "w4",
+       "w2"
       ],
       "origins": [
        "g1-m01",
        "g1-m03",
-       "g1-m04"
+       "g1-m04",
+       "g1-m02"
       ],
-      "confirmations": 2,
+      "confirmations": 3,
       "firstAt": 1800018060000,
       "lastAt": 1800018300000,
-      "score": 27.0
+      "score": 48.0
      }
     },
     {
@@ -537,18 +541,20 @@
       "reporters": [
        "w1",
        "w3",
-       "w4"
+       "w4",
+       "w2"
       ],
       "origins": [
        "g1-m01",
        "g1-m03",
-       "g1-m04"
+       "g1-m04",
+       "g1-m02"
       ],
-      "confirmations": 2,
+      "confirmations": 3,
       "firstAt": 1800018060000,
       "lastAt": 1800018300000,
       "resolution": "Timeouts landed",
-      "score": 26.987007
+      "score": 47.976901
      }
     },
     {
@@ -604,7 +610,7 @@
       0.98093,
       2.972211,
       52.462725,
-      26.762779
+      47.578274
      ]
     },
     {
@@ -638,7 +644,7 @@
      "scores": [
       116.910196,
       2.975551,
-      26.762779
+      47.578274
      ]
     },
     {
@@ -660,7 +666,7 @@
      "scores": [
       2.972211,
       52.462725,
-      26.762779
+      47.578274
      ]
     }
    ],
@@ -844,18 +850,20 @@
      "reporters": [
       "w1",
       "w3",
-      "w4"
+      "w4",
+      "w2"
      ],
      "origins": [
       "g1-m01",
       "g1-m03",
-      "g1-m04"
+      "g1-m04",
+      "g1-m02"
      ],
-     "confirmations": 2,
+     "confirmations": 3,
      "firstAt": 1800018060000,
      "lastAt": 1800018300000,
      "resolution": "Timeouts landed",
-     "score": 26.762779
+     "score": 47.578274
     }
    ],
    "warnings": [],
@@ -1523,7 +1531,7 @@
       0.007813,
       24.998617,
       3.739325,
-      4.592666,
+      48.108531,
       8.018088
      ]
     },
@@ -1536,7 +1544,7 @@
      "scores": [
       24.998617,
       3.739325,
-      4.592666
+      48.108531
      ]
     },
     {
@@ -1692,13 +1700,14 @@
       "w1"
      ],
      "origins": [
-      "g1-b"
+      "g1-b",
+      "g1-a"
      ],
-     "confirmations": 0,
+     "confirmations": 1,
      "firstAt": 1799640000000,
-     "lastAt": 1799640000000,
+     "lastAt": 1800000000000,
      "decision": "deferred",
-     "score": 4.592666
+     "score": 48.108531
     },
     {
      "id": "g1-a-1",
@@ -2220,7 +2229,7 @@
      ],
      "scores": [
       0.953005,
-      16.989738
+      25.731133
      ]
     },
     {
@@ -2228,7 +2237,7 @@
       "g1-m01-1"
      ],
      "scores": [
-      16.989738
+      25.731133
      ]
     },
     {
@@ -2288,12 +2297,12 @@
       "g1-m01",
       "g1-m02"
      ],
-     "confirmations": 1,
+     "confirmations": 2,
      "firstAt": 1800000000000,
-     "lastAt": 1800014400000,
+     "lastAt": 1800018000000,
      "decision": "deferred",
      "resolution": "Banner shipped",
-     "score": 16.989738
+     "score": 25.731133
     }
    ],
    "warnings": [],
@@ -2590,10 +2599,10 @@
        "g1-m01",
        "g1-m02"
       ],
-      "confirmations": 2,
+      "confirmations": 3,
       "firstAt": 1800000000000,
       "lastAt": 1800021600000,
-      "score": 81.0
+      "score": 108.0
      },
      "similar": []
     },
@@ -2622,10 +2631,10 @@
        "g1-m02",
        "g1-m03"
       ],
-      "confirmations": 3,
+      "confirmations": 4,
       "firstAt": 1800000000000,
       "lastAt": 1800025200000,
-      "score": 162.0
+      "score": 202.5
      }
     }
    ],
@@ -2637,7 +2646,7 @@
       "g1-m01-5"
      ],
      "scores": [
-      157.388174,
+      196.735218,
       2.859015,
       2.777624
      ]
@@ -2655,7 +2664,7 @@
       "g1-m01-1"
      ],
      "scores": [
-      157.388174
+      196.735218
      ]
     }
    ],
@@ -2683,10 +2692,10 @@
       "g1-m02",
       "g1-m03"
      ],
-     "confirmations": 3,
+     "confirmations": 4,
      "firstAt": 1800000000000,
      "lastAt": 1800025200000,
-     "score": 157.388174
+     "score": 196.735218
     },
     {
      "id": "g1-m01-6",
@@ -3058,6 +3067,1338 @@
        "origin": "g1-m03",
        "agent": "w3",
        "blocker": "g1-m01-1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "rollup",
+   "steps": [
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m01-1",
+      "status": "open",
+      "summary": "Fleet readiness probe times out",
+      "category": "build",
+      "severity": "blocking",
+      "area": "readiness",
+      "suggestion": {
+       "summary": "Cache the probe",
+       "kind": "refactor",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "31479ca63a39a3d3524bb08f3eea7c6956955fe251bf8dcdfe9cd29f1ddece61",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-m01"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800000000000,
+      "lastAt": 1800000000000,
+      "score": 13.5
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m02-1",
+      "status": "open",
+      "summary": "Readiness check stalls on startup",
+      "category": "tooling",
+      "severity": "degrading",
+      "area": "startup",
+      "suggestion": {
+       "summary": "Cache the probe",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "99b9c01e3faedc3098fc82a94ff1dc30c92280e90872d41a768a293cf54c7d51",
+      "reporters": [
+       "w2"
+      ],
+      "origins": [
+       "g1-m02"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800003600000,
+      "lastAt": 1800003600000,
+      "score": 3.0
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m03-1",
+      "status": "open",
+      "summary": "Worker never reaches ready state",
+      "category": "replica",
+      "severity": "friction",
+      "area": "ready",
+      "suggestion": {
+       "summary": "Cache the probe",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "80190c045b1e37783fd0729e184a4f6690ddc384d434c8b97f72995bad6bf39f",
+      "reporters": [
+       "w3"
+      ],
+      "origins": [
+       "g1-m03"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800007200000,
+      "lastAt": 1800007200000,
+      "score": 1.0
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m04-1",
+      "status": "open",
+      "summary": "Readiness probe flakes during warmup",
+      "category": "flaky",
+      "severity": "friction",
+      "area": "warmup",
+      "suggestion": {
+       "summary": "Cache the probe",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "296a4a70bccb2f8b1e7da57ba90f3d834bb545124bac4c1f70e4af609dd153ee",
+      "reporters": [
+       "w4"
+      ],
+      "origins": [
+       "g1-m04"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800010800000,
+      "lastAt": 1800010800000,
+      "score": 1.0
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m02-1",
+      "status": "open",
+      "summary": "Readiness check stalls on startup",
+      "category": "tooling",
+      "severity": "degrading",
+      "area": "startup",
+      "suggestion": {
+       "summary": "Cache the probe",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "99b9c01e3faedc3098fc82a94ff1dc30c92280e90872d41a768a293cf54c7d51",
+      "reporters": [
+       "w2",
+       "w2b"
+      ],
+      "origins": [
+       "g1-m02"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800003600000,
+      "lastAt": 1800014400000,
+      "score": 6.0
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m03-1",
+      "status": "open",
+      "summary": "Worker never reaches ready state",
+      "category": "replica",
+      "severity": "friction",
+      "area": "ready",
+      "suggestion": {
+       "summary": "Cache the probe",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "80190c045b1e37783fd0729e184a4f6690ddc384d434c8b97f72995bad6bf39f",
+      "reporters": [
+       "w3"
+      ],
+      "origins": [
+       "g1-m03"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800007200000,
+      "lastAt": 1800018000000,
+      "score": 2.0
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m02-1",
+      "status": "duplicate",
+      "summary": "Readiness check stalls on startup",
+      "category": "tooling",
+      "severity": "degrading",
+      "area": "startup",
+      "suggestion": {
+       "summary": "Cache the probe",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "99b9c01e3faedc3098fc82a94ff1dc30c92280e90872d41a768a293cf54c7d51",
+      "reporters": [
+       "w2",
+       "w2b"
+      ],
+      "origins": [
+       "g1-m02"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800003600000,
+      "lastAt": 1800014400000,
+      "decision": "duplicate",
+      "duplicateOf": "g1-m01-1",
+      "score": 5.885581
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m03-1",
+      "status": "duplicate",
+      "summary": "Worker never reaches ready state",
+      "category": "replica",
+      "severity": "friction",
+      "area": "ready",
+      "suggestion": {
+       "summary": "Cache the probe",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "80190c045b1e37783fd0729e184a4f6690ddc384d434c8b97f72995bad6bf39f",
+      "reporters": [
+       "w3"
+      ],
+      "origins": [
+       "g1-m03"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800007200000,
+      "lastAt": 1800018000000,
+      "decision": "duplicate",
+      "duplicateOf": "g1-m01-1",
+      "score": 1.980838
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m04-1",
+      "status": "duplicate",
+      "summary": "Readiness probe flakes during warmup",
+      "category": "flaky",
+      "severity": "friction",
+      "area": "warmup",
+      "suggestion": {
+       "summary": "Cache the probe",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "296a4a70bccb2f8b1e7da57ba90f3d834bb545124bac4c1f70e4af609dd153ee",
+      "reporters": [
+       "w4"
+      ],
+      "origins": [
+       "g1-m04"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800010800000,
+      "lastAt": 1800010800000,
+      "decision": "duplicate",
+      "duplicateOf": "g1-m01-1",
+      "score": 0.971532
+     }
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m05-1",
+      "status": "open",
+      "summary": "Chain head reports a stuck probe",
+      "category": "other",
+      "severity": "friction",
+      "area": "chain-b",
+      "suggestion": {
+       "summary": "Fix chain",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "41b1513c82727d6448ccf1c2ebd40a0008d8cb8a43ff6a60d1d3138edd5a76ce",
+      "reporters": [
+       "w5"
+      ],
+      "origins": [
+       "g1-m05"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800025200000,
+      "lastAt": 1800025200000,
+      "score": 1.0
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m06-1",
+      "status": "open",
+      "summary": "Chain middle reports a hung probe",
+      "category": "other",
+      "severity": "friction",
+      "area": "chain-c",
+      "suggestion": {
+       "summary": "Fix chain",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "0a0a5576fb2ad07a3c247032aec4b155122665d94b9abe120b3075e1a7ed798a",
+      "reporters": [
+       "w6"
+      ],
+      "origins": [
+       "g1-m06"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800028800000,
+      "lastAt": 1800028800000,
+      "score": 1.0
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m07-1",
+      "status": "open",
+      "summary": "Chain target reports a dead probe",
+      "category": "other",
+      "severity": "degrading",
+      "area": "chain-a",
+      "suggestion": {
+       "summary": "Fix chain",
+       "kind": "fix",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "2a01ecd71fabd5f4996ecc822f4190cdb07cc5eaecdc403011ef9bc6b7e4e3b2",
+      "reporters": [
+       "w7"
+      ],
+      "origins": [
+       "g1-m07"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800028800000,
+      "lastAt": 1800028800000,
+      "score": 4.5
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m06-1",
+      "status": "open",
+      "summary": "Chain middle reports a hung probe",
+      "category": "other",
+      "severity": "friction",
+      "area": "chain-c",
+      "suggestion": {
+       "summary": "Fix chain",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "0a0a5576fb2ad07a3c247032aec4b155122665d94b9abe120b3075e1a7ed798a",
+      "reporters": [
+       "w6"
+      ],
+      "origins": [
+       "g1-m06"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800028800000,
+      "lastAt": 1800032400000,
+      "score": 2.0
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m05-1",
+      "status": "duplicate",
+      "summary": "Chain head reports a stuck probe",
+      "category": "other",
+      "severity": "friction",
+      "area": "chain-b",
+      "suggestion": {
+       "summary": "Fix chain",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "41b1513c82727d6448ccf1c2ebd40a0008d8cb8a43ff6a60d1d3138edd5a76ce",
+      "reporters": [
+       "w5"
+      ],
+      "origins": [
+       "g1-m05"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800025200000,
+      "lastAt": 1800025200000,
+      "decision": "duplicate",
+      "duplicateOf": "g1-m06-1",
+      "score": 0.980773
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m06-1",
+      "status": "duplicate",
+      "summary": "Chain middle reports a hung probe",
+      "category": "other",
+      "severity": "friction",
+      "area": "chain-c",
+      "suggestion": {
+       "summary": "Fix chain",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "0a0a5576fb2ad07a3c247032aec4b155122665d94b9abe120b3075e1a7ed798a",
+      "reporters": [
+       "w6"
+      ],
+      "origins": [
+       "g1-m06"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800028800000,
+      "lastAt": 1800032400000,
+      "decision": "duplicate",
+      "duplicateOf": "g1-m07-1",
+      "score": 1.999358
+     }
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m08-1",
+      "status": "open",
+      "summary": "Lone probe wording that was filed twice",
+      "category": "other",
+      "severity": "friction",
+      "area": "undo-a",
+      "suggestion": {
+       "summary": "Merge them",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "ab986760fbf41d8b29134e04394f76f468575a8285fee1e279745a5e37c753c8",
+      "reporters": [
+       "w8"
+      ],
+      "origins": [
+       "g1-m08"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800018000000,
+      "lastAt": 1800018000000,
+      "score": 1.0
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m09-1",
+      "status": "open",
+      "summary": "Second wording of the lone probe",
+      "category": "other",
+      "severity": "friction",
+      "area": "undo-b",
+      "suggestion": {
+       "summary": "Merge them",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "9ac15204a6695b8c57f0a4f894e0c91373cc0b2c88621d5b444b626d800ecdaf",
+      "reporters": [
+       "w9"
+      ],
+      "origins": [
+       "g1-m09"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800018000000,
+      "lastAt": 1800018000000,
+      "score": 1.0
+     },
+     "similar": [
+      "g1-m08-1"
+     ]
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m09-1",
+      "status": "duplicate",
+      "summary": "Second wording of the lone probe",
+      "category": "other",
+      "severity": "friction",
+      "area": "undo-b",
+      "suggestion": {
+       "summary": "Merge them",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "9ac15204a6695b8c57f0a4f894e0c91373cc0b2c88621d5b444b626d800ecdaf",
+      "reporters": [
+       "w9"
+      ],
+      "origins": [
+       "g1-m09"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800018000000,
+      "lastAt": 1800018000000,
+      "decision": "duplicate",
+      "duplicateOf": "g1-m08-1",
+      "score": 0.990419
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m09-1",
+      "status": "accepted",
+      "summary": "Second wording of the lone probe",
+      "category": "other",
+      "severity": "friction",
+      "area": "undo-b",
+      "suggestion": {
+       "summary": "Merge them",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "9ac15204a6695b8c57f0a4f894e0c91373cc0b2c88621d5b444b626d800ecdaf",
+      "reporters": [
+       "w9"
+      ],
+      "origins": [
+       "g1-m09"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800018000000,
+      "lastAt": 1800018000000,
+      "decision": "accepted",
+      "priority": "p2",
+      "score": 0.98093
+     }
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m10-1",
+      "status": "open",
+      "summary": "Lone probe wording kept as duplicate",
+      "category": "other",
+      "severity": "friction",
+      "area": "undo-c",
+      "suggestion": {
+       "summary": "Merge them",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "2d0aa3d91081232125be38abe2598fb0f6746124a76d307bf197a6718a07e74b",
+      "reporters": [
+       "w10"
+      ],
+      "origins": [
+       "g1-m10"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800021600000,
+      "lastAt": 1800021600000,
+      "score": 1.0
+     },
+     "similar": [
+      "g1-m09-1"
+     ]
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m10-1",
+      "status": "duplicate",
+      "summary": "Lone probe wording kept as duplicate",
+      "category": "other",
+      "severity": "friction",
+      "area": "undo-c",
+      "suggestion": {
+       "summary": "Merge them",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "2d0aa3d91081232125be38abe2598fb0f6746124a76d307bf197a6718a07e74b",
+      "reporters": [
+       "w10"
+      ],
+      "origins": [
+       "g1-m10"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800021600000,
+      "lastAt": 1800021600000,
+      "decision": "duplicate",
+      "duplicateOf": "g1-m08-1",
+      "score": 1.0
+     }
+    }
+   ],
+   "queries": [
+    {
+     "ids": [
+      "g1-m01-1",
+      "g1-m07-1",
+      "g1-m08-1",
+      "g1-m09-1",
+      "g1-m02-1",
+      "g1-m06-1",
+      "g1-m03-1",
+      "g1-m05-1",
+      "g1-m10-1",
+      "g1-m04-1"
+     ],
+     "scores": [
+      308.773592,
+      53.482634,
+      3.848895,
+      0.953005,
+      5.663246,
+      1.980838,
+      1.90601,
+      0.971532,
+      0.962224,
+      0.934831
+     ]
+    },
+    {
+     "ids": [
+      "g1-m02-1",
+      "g1-m06-1",
+      "g1-m03-1",
+      "g1-m05-1",
+      "g1-m10-1",
+      "g1-m04-1"
+     ],
+     "scores": [
+      5.663246,
+      1.980838,
+      1.90601,
+      0.971532,
+      0.962224,
+      0.934831
+     ]
+    },
+    {
+     "ids": [
+      "g1-m01-1",
+      "g1-m04-1"
+     ],
+     "scores": [
+      308.773592,
+      0.934831
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id": "g1-m01-1",
+     "status": "open",
+     "summary": "Fleet readiness probe times out",
+     "category": "build",
+     "severity": "blocking",
+     "area": "readiness",
+     "suggestion": {
+      "summary": "Cache the probe",
+      "kind": "refactor",
+      "scope": "fleet"
+     },
+     "evidence": [],
+     "fingerprint": "31479ca63a39a3d3524bb08f3eea7c6956955fe251bf8dcdfe9cd29f1ddece61",
+     "reporters": [
+      "w1",
+      "w2",
+      "w2b",
+      "w3",
+      "w4"
+     ],
+     "origins": [
+      "g1-m01",
+      "g1-m02",
+      "g1-m03",
+      "g1-m04"
+     ],
+     "confirmations": 5,
+     "firstAt": 1800000000000,
+     "lastAt": 1800018000000,
+     "score": 308.773592
+    },
+    {
+     "id": "g1-m07-1",
+     "status": "open",
+     "summary": "Chain target reports a dead probe",
+     "category": "other",
+     "severity": "degrading",
+     "area": "chain-a",
+     "suggestion": {
+      "summary": "Fix chain",
+      "kind": "fix",
+      "scope": "fleet"
+     },
+     "evidence": [],
+     "fingerprint": "2a01ecd71fabd5f4996ecc822f4190cdb07cc5eaecdc403011ef9bc6b7e4e3b2",
+     "reporters": [
+      "w7",
+      "w5",
+      "w6"
+     ],
+     "origins": [
+      "g1-m07",
+      "g1-m05",
+      "g1-m06"
+     ],
+     "confirmations": 3,
+     "firstAt": 1800028800000,
+     "lastAt": 1800032400000,
+     "score": 53.482634
+    },
+    {
+     "id": "g1-m08-1",
+     "status": "open",
+     "summary": "Lone probe wording that was filed twice",
+     "category": "other",
+     "severity": "friction",
+     "area": "undo-a",
+     "suggestion": {
+      "summary": "Merge them",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "ab986760fbf41d8b29134e04394f76f468575a8285fee1e279745a5e37c753c8",
+     "reporters": [
+      "w8",
+      "w10"
+     ],
+     "origins": [
+      "g1-m08",
+      "g1-m10"
+     ],
+     "confirmations": 1,
+     "firstAt": 1800018000000,
+     "lastAt": 1800021600000,
+     "score": 3.848895
+    },
+    {
+     "id": "g1-m09-1",
+     "status": "accepted",
+     "summary": "Second wording of the lone probe",
+     "category": "other",
+     "severity": "friction",
+     "area": "undo-b",
+     "suggestion": {
+      "summary": "Merge them",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "9ac15204a6695b8c57f0a4f894e0c91373cc0b2c88621d5b444b626d800ecdaf",
+     "reporters": [
+      "w9"
+     ],
+     "origins": [
+      "g1-m09"
+     ],
+     "confirmations": 0,
+     "firstAt": 1800018000000,
+     "lastAt": 1800018000000,
+     "decision": "accepted",
+     "priority": "p2",
+     "score": 0.953005
+    },
+    {
+     "id": "g1-m02-1",
+     "status": "duplicate",
+     "summary": "Readiness check stalls on startup",
+     "category": "tooling",
+     "severity": "degrading",
+     "area": "startup",
+     "suggestion": {
+      "summary": "Cache the probe",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "99b9c01e3faedc3098fc82a94ff1dc30c92280e90872d41a768a293cf54c7d51",
+     "reporters": [
+      "w2",
+      "w2b"
+     ],
+     "origins": [
+      "g1-m02"
+     ],
+     "confirmations": 1,
+     "firstAt": 1800003600000,
+     "lastAt": 1800014400000,
+     "decision": "duplicate",
+     "duplicateOf": "g1-m01-1",
+     "score": 5.663246
+    },
+    {
+     "id": "g1-m06-1",
+     "status": "duplicate",
+     "summary": "Chain middle reports a hung probe",
+     "category": "other",
+     "severity": "friction",
+     "area": "chain-c",
+     "suggestion": {
+      "summary": "Fix chain",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "0a0a5576fb2ad07a3c247032aec4b155122665d94b9abe120b3075e1a7ed798a",
+     "reporters": [
+      "w6"
+     ],
+     "origins": [
+      "g1-m06"
+     ],
+     "confirmations": 1,
+     "firstAt": 1800028800000,
+     "lastAt": 1800032400000,
+     "decision": "duplicate",
+     "duplicateOf": "g1-m07-1",
+     "score": 1.980838
+    },
+    {
+     "id": "g1-m03-1",
+     "status": "duplicate",
+     "summary": "Worker never reaches ready state",
+     "category": "replica",
+     "severity": "friction",
+     "area": "ready",
+     "suggestion": {
+      "summary": "Cache the probe",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "80190c045b1e37783fd0729e184a4f6690ddc384d434c8b97f72995bad6bf39f",
+     "reporters": [
+      "w3"
+     ],
+     "origins": [
+      "g1-m03"
+     ],
+     "confirmations": 1,
+     "firstAt": 1800007200000,
+     "lastAt": 1800018000000,
+     "decision": "duplicate",
+     "duplicateOf": "g1-m01-1",
+     "score": 1.90601
+    },
+    {
+     "id": "g1-m05-1",
+     "status": "duplicate",
+     "summary": "Chain head reports a stuck probe",
+     "category": "other",
+     "severity": "friction",
+     "area": "chain-b",
+     "suggestion": {
+      "summary": "Fix chain",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "41b1513c82727d6448ccf1c2ebd40a0008d8cb8a43ff6a60d1d3138edd5a76ce",
+     "reporters": [
+      "w5"
+     ],
+     "origins": [
+      "g1-m05"
+     ],
+     "confirmations": 0,
+     "firstAt": 1800025200000,
+     "lastAt": 1800025200000,
+     "decision": "duplicate",
+     "duplicateOf": "g1-m06-1",
+     "score": 0.971532
+    },
+    {
+     "id": "g1-m10-1",
+     "status": "duplicate",
+     "summary": "Lone probe wording kept as duplicate",
+     "category": "other",
+     "severity": "friction",
+     "area": "undo-c",
+     "suggestion": {
+      "summary": "Merge them",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "2d0aa3d91081232125be38abe2598fb0f6746124a76d307bf197a6718a07e74b",
+     "reporters": [
+      "w10"
+     ],
+     "origins": [
+      "g1-m10"
+     ],
+     "confirmations": 0,
+     "firstAt": 1800021600000,
+     "lastAt": 1800021600000,
+     "decision": "duplicate",
+     "duplicateOf": "g1-m08-1",
+     "score": 0.962224
+    },
+    {
+     "id": "g1-m04-1",
+     "status": "duplicate",
+     "summary": "Readiness probe flakes during warmup",
+     "category": "flaky",
+     "severity": "friction",
+     "area": "warmup",
+     "suggestion": {
+      "summary": "Cache the probe",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "296a4a70bccb2f8b1e7da57ba90f3d834bb545124bac4c1f70e4af609dd153ee",
+     "reporters": [
+      "w4"
+     ],
+     "origins": [
+      "g1-m04"
+     ],
+     "confirmations": 0,
+     "firstAt": 1800010800000,
+     "lastAt": 1800010800000,
+     "decision": "duplicate",
+     "duplicateOf": "g1-m01-1",
+     "score": 0.934831
+    }
+   ],
+   "warnings": [],
+   "events": {
+    "g1-co": [
+     {
+      "sequence": 1,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800021600000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m02-1",
+       "decision": "duplicate",
+       "duplicateOf": "g1-m01-1"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800021600000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m03-1",
+       "decision": "duplicate",
+       "duplicateOf": "g1-m01-1"
+      }
+     },
+     {
+      "sequence": 3,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800021600000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m04-1",
+       "decision": "duplicate",
+       "duplicateOf": "g1-m01-1"
+      }
+     },
+     {
+      "sequence": 4,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800032460000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m05-1",
+       "decision": "duplicate",
+       "duplicateOf": "g1-m06-1"
+      }
+     },
+     {
+      "sequence": 5,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800032520000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m06-1",
+       "decision": "duplicate",
+       "duplicateOf": "g1-m07-1"
+      }
+     },
+     {
+      "sequence": 6,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800021600000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m09-1",
+       "decision": "duplicate",
+       "duplicateOf": "g1-m08-1"
+      }
+     },
+     {
+      "sequence": 7,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800025200000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m09-1",
+       "decision": "accepted",
+       "priority": "p2"
+      }
+     },
+     {
+      "sequence": 8,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800021600000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m10-1",
+       "decision": "duplicate",
+       "duplicateOf": "g1-m08-1"
+      }
+     }
+    ],
+    "g1-m01": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800000000000,
+       "origin": "g1-m01",
+       "agent": "w1",
+       "blocker": "g1-m01-1",
+       "summary": "Fleet readiness probe times out",
+       "category": "build",
+       "severity": "blocking",
+       "area": "readiness",
+       "suggestion": {
+        "summary": "Cache the probe",
+        "kind": "refactor",
+        "scope": "fleet"
+       },
+       "evidence": [],
+       "fingerprint": "31479ca63a39a3d3524bb08f3eea7c6956955fe251bf8dcdfe9cd29f1ddece61"
+      }
+     }
+    ],
+    "g1-m02": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800003600000,
+       "origin": "g1-m02",
+       "agent": "w2",
+       "blocker": "g1-m02-1",
+       "summary": "Readiness check stalls on startup",
+       "category": "tooling",
+       "severity": "degrading",
+       "area": "startup",
+       "suggestion": {
+        "summary": "Cache the probe",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "99b9c01e3faedc3098fc82a94ff1dc30c92280e90872d41a768a293cf54c7d51"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800014400000,
+       "origin": "g1-m02",
+       "agent": "w2b",
+       "blocker": "g1-m02-1"
+      }
+     }
+    ],
+    "g1-m03": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800007200000,
+       "origin": "g1-m03",
+       "agent": "w3",
+       "blocker": "g1-m03-1",
+       "summary": "Worker never reaches ready state",
+       "category": "replica",
+       "severity": "friction",
+       "area": "ready",
+       "suggestion": {
+        "summary": "Cache the probe",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "80190c045b1e37783fd0729e184a4f6690ddc384d434c8b97f72995bad6bf39f"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800018000000,
+       "origin": "g1-m03",
+       "agent": "w3",
+       "blocker": "g1-m03-1"
+      }
+     }
+    ],
+    "g1-m04": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800010800000,
+       "origin": "g1-m04",
+       "agent": "w4",
+       "blocker": "g1-m04-1",
+       "summary": "Readiness probe flakes during warmup",
+       "category": "flaky",
+       "severity": "friction",
+       "area": "warmup",
+       "suggestion": {
+        "summary": "Cache the probe",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "296a4a70bccb2f8b1e7da57ba90f3d834bb545124bac4c1f70e4af609dd153ee"
+      }
+     }
+    ],
+    "g1-m05": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800025200000,
+       "origin": "g1-m05",
+       "agent": "w5",
+       "blocker": "g1-m05-1",
+       "summary": "Chain head reports a stuck probe",
+       "category": "other",
+       "severity": "friction",
+       "area": "chain-b",
+       "suggestion": {
+        "summary": "Fix chain",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "41b1513c82727d6448ccf1c2ebd40a0008d8cb8a43ff6a60d1d3138edd5a76ce"
+      }
+     }
+    ],
+    "g1-m06": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800028800000,
+       "origin": "g1-m06",
+       "agent": "w6",
+       "blocker": "g1-m06-1",
+       "summary": "Chain middle reports a hung probe",
+       "category": "other",
+       "severity": "friction",
+       "area": "chain-c",
+       "suggestion": {
+        "summary": "Fix chain",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "0a0a5576fb2ad07a3c247032aec4b155122665d94b9abe120b3075e1a7ed798a"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800032400000,
+       "origin": "g1-m06",
+       "agent": "w6",
+       "blocker": "g1-m06-1"
+      }
+     }
+    ],
+    "g1-m07": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800028800000,
+       "origin": "g1-m07",
+       "agent": "w7",
+       "blocker": "g1-m07-1",
+       "summary": "Chain target reports a dead probe",
+       "category": "other",
+       "severity": "degrading",
+       "area": "chain-a",
+       "suggestion": {
+        "summary": "Fix chain",
+        "kind": "fix",
+        "scope": "fleet"
+       },
+       "evidence": [],
+       "fingerprint": "2a01ecd71fabd5f4996ecc822f4190cdb07cc5eaecdc403011ef9bc6b7e4e3b2"
+      }
+     }
+    ],
+    "g1-m08": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800018000000,
+       "origin": "g1-m08",
+       "agent": "w8",
+       "blocker": "g1-m08-1",
+       "summary": "Lone probe wording that was filed twice",
+       "category": "other",
+       "severity": "friction",
+       "area": "undo-a",
+       "suggestion": {
+        "summary": "Merge them",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "ab986760fbf41d8b29134e04394f76f468575a8285fee1e279745a5e37c753c8"
+      }
+     }
+    ],
+    "g1-m09": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800018000000,
+       "origin": "g1-m09",
+       "agent": "w9",
+       "blocker": "g1-m09-1",
+       "summary": "Second wording of the lone probe",
+       "category": "other",
+       "severity": "friction",
+       "area": "undo-b",
+       "suggestion": {
+        "summary": "Merge them",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "9ac15204a6695b8c57f0a4f894e0c91373cc0b2c88621d5b444b626d800ecdaf"
+      }
+     }
+    ],
+    "g1-m10": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800021600000,
+       "origin": "g1-m10",
+       "agent": "w10",
+       "blocker": "g1-m10-1",
+       "summary": "Lone probe wording kept as duplicate",
+       "category": "other",
+       "severity": "friction",
+       "area": "undo-c",
+       "suggestion": {
+        "summary": "Merge them",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "2d0aa3d91081232125be38abe2598fb0f6746124a76d307bf197a6718a07e74b"
       }
      }
     ]

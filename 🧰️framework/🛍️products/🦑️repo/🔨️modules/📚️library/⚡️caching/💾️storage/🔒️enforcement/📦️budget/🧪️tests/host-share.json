@@ -1,0 +1,9 @@
+{
+ "$comment": "Unborn partitions are sized from the host: capacity = min(declared, max(hostSharePercent of free bytes, need)), aligned to MiB. Expected bytes are the independent arithmetic of the case, in GiB.",
+ "rust": {"hostSharePercent": 40, "needGiB": 24, "declaredGiB": 96},
+ "cases": [
+  {"name": "a tight host gets the need, never the declaration", "hostFreeGiB": 30, "rustGiB": 24},
+  {"name": "a mid host gets its share", "hostFreeGiB": 70, "rustGiB": 28},
+  {"name": "a roomy host is bounded by the platform image cap or the declaration", "hostFreeGiB": 400, "rustAtMostGiB": 96}
+ ]
+}

@@ -2,7 +2,7 @@ import { firstFatalCompilerDiagnosticV1 } from "./📣️diagnostic.ts";
 import {cargoAdmissionTempfailEvidenceV1} from "../🎟️admission/🔁️tempfail/🟦️.ts";
 import {schedulerAvailableDirectoriesV1,schedulerIdentityV1,schedulerSelectedManifestV1,schedulerSourceDigestV1} from "../🎟️admission/🔖️scheduler/🟦️.ts";
 import {captureOwnedCommandResultV1} from "../../../🎛️owned-execution/📥️capture/🟦️.ts";
-import { ensureCargoLockCurrentV1 } from "../../../🦀️cargo-workspace/🟦️.ts";
+import { closeCargoPlanningV1, ensureCargoLockCurrentV1 } from "../../../🦀️cargo-workspace/🟦️.ts";
 import{withCompilerCapacityConsumptionV1}from"../../../🏗️build/🎟️capacity/🪆️scope/🤲️consumption/🟦️.ts";
 import{withNativeBuildStageCapacityV1,readNativeBuildStageCapacityV1,type NativeBuildStageCapacityV1}from"./🎟️stage/🟦️.ts";
 import{admitNativeBuildPipelineV1,admitNativeBuildPlanV1,type NativeBuildPackageV1,type NativeBuildPassV1,type NativeBuildJobV1,type NativeBuildPipelineJobV1,type NativeBuildPipelineV1,type NativeBuildPlanV1,type NativeBuildGenerationKindV1,type NativeBuildGenerationV1}from"./📋️contract/🟦️.ts";
@@ -893,7 +893,8 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
   const readUnitGraphOnce = async (pass: NativeBuildPassV1, arguments_: readonly string[], environment: Readonly<Record<string,string|undefined>>, effectControl: CompilerAdmissionControl, suffix = ""): Promise<CargoUnitGraphV1> => {
     const port = options.cargo ?? { command: "cargo", args: [] };
     check();graphOperationsOwner.check();checkResourceLeaseControl(effectControl);
-    const request = exec(port.command, [...port.args, ...arguments_], { cwd: options.cwd, signal:effectControl.signal, maxBuffer: 512 * 1024 * 1024, env: scriptResourceProcessEnvironmentV1(effectControl,environment) });
+    const closing = closeCargoPlanningV1({root:options.cwd,cwd:options.cwd,args:arguments_,environment,signal:effectControl.signal});
+    const request = exec(port.command, [...port.args, ...closing?.arguments(arguments_) ?? arguments_], { cwd: options.cwd, signal:effectControl.signal, maxBuffer: 512 * 1024 * 1024, env: scriptResourceProcessEnvironmentV1(effectControl,environment) });
     const terminal=nativeBuildChildTerminalV1(request.child);children.add(request.child);planningChildren.add(request.child);
     let output: Awaited<typeof request>,primary:{error:unknown}|undefined;
     try {
@@ -907,8 +908,9 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     } finally {
       try{await finishNativeBuildChildV1(request.child,terminal,[request],primary,[]);}finally{planningChildren.delete(request.child);children.delete(request.child);}
     }
-    writeFileSync(join(generation.logs, `${policy.unitGraphFile}-${pass.id}${suffix}.json`), output.stdout);
-    const graph=JSON.parse(output.stdout) as CargoUnitGraphV1;
+    const stdout = closing ? closing.text(output.stdout) : output.stdout;
+    writeFileSync(join(generation.logs, `${policy.unitGraphFile}-${pass.id}${suffix}.json`), stdout);
+    const graph=JSON.parse(stdout) as CargoUnitGraphV1;
     requireCargoCompilerOutputPathsV1(generation.build,graph.units.map(unit=>({packageName:cargoUnitPackageNameV1(unit.pkg_id),crateName:unit.target.name.replaceAll("-","_"),profile:pass.profile,platform:unit.platform})));
     return graph;
   };
@@ -1140,17 +1142,20 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
       checkPass();
       broker.registerPass({id:pass.id,profile:passHistoryProfileV1(options.cwd,pass),target:pass.target,...strictFleet?{placement:"fleet-only"}:{}});
       const port = options.cargo ?? {command:"cargo",args:[]};
-      await ensureCargoLockCurrentV1({workspaceRoot:options.cwd,cwd:options.cwd,program:port.command,prefix:port.args,args,environment:inputs.environment,control:effectControl,force:false,lockCustody:{leaseDirectory:options.leaseDirectory,receiptWorkspace:options.originCwd??options.cwd,immutable:resolve(options.originCwd??options.cwd)!==resolve(options.cwd)}});
+      const closable = closeCargoPlanningV1({root:options.cwd,cwd:options.cwd,args,environment:inputs.environment,signal:effectControl.signal}) !== undefined;
+      if (!closable) await ensureCargoLockCurrentV1({workspaceRoot:options.cwd,cwd:options.cwd,program:port.command,prefix:port.args,args,environment:inputs.environment,control:effectControl,force:false,lockCustody:{leaseDirectory:options.leaseDirectory,receiptWorkspace:options.originCwd??options.cwd,immutable:resolve(options.originCwd??options.cwd)!==resolve(options.cwd)}});
       const compile = (suffix:string,mayRetry?: (drift:CargoSourceDriftV1)=>boolean) => (fleetServer ?? jobserver).withClient(async inherited => {
         checkPassStart();
         checkPass();
         const startMs = Date.now(), attemptId=randomBytes(32).toString("hex"), units: {message:any;evidence:unknown}[] = [], buildScripts:unknown[] = [], linked=new Map<string,string>();
         log(`[native-build] ${pass.id}${suffix}: unit-cache attempt ${attemptId}`);
+        const closing = closeCargoPlanningV1({root:options.cwd,cwd:options.cwd,args,environment:inputs.environment,signal:effectControl.signal});
+        if (closing) log(`[native-build] ${pass.id}${suffix}: ${closing.notice}`);
         const sourceAttempt = withholdLink ? new CargoSourceAttemptV1(admittedDigests) : undefined;
         const missingWitnesses = new Map<string, { claim: CargoDepInfoChecksumV1; drift: CargoSourceDriftV1 }>();
         let stream = !retryWarm && !strictFleet;
         const compilerErrors = new Map<string,Set<string>>(), passFiles = new Set<string>(), attemptFailures:string[] = [];
-        const child = spawn(port.command, [...port.args, ...args], {windowsHide:true, cwd: options.cwd, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"], env: scriptResourceProcessEnvironmentV1(effectControl,{ ...withoutJobserverEnvironmentV1(inputs.environment), SEMIO_COMPILER_PARALLELISM:String(tokens), SEMIO_BUILD_MODE: profileBuildModeV1(pass.profile), ...cargoJobs, ...inherited, RUSTC_WRAPPER: scheduler, ...compilerWrapperEnvironmentV1(scheduler, nativeBuildLaneRootV1(generation), options.environment), SEMIO_UNIT_CACHE_ATTEMPT:attemptId, [ADMISSION_POLICY_V1.brokerEnvironment]: broker.endpoint, [ADMISSION_POLICY_V1.passEnvironment]: pass.id, [ADMISSION_POLICY_V1.placementEnvironment]: strictFleet ? "fleet-only" : undefined, CARGO_TARGET_DIR: generation.target, CARGO_BUILD_BUILD_DIR: generation.build, SEMIO_COMPILER_RESOURCE_ROOT: join(generation.build, "semio-compiler-resources"), CARGO_UNSTABLE_FEATURE_UNIFICATION: "true", CARGO_RESOLVER_FEATURE_UNIFICATION: policy.featureUnification, CARGO_TERM_COLOR: "never" }) });
+        const child = spawn(port.command, [...port.args, ...closing?.arguments(args) ?? args], {windowsHide:true, cwd: options.cwd, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"], env: scriptResourceProcessEnvironmentV1(effectControl,{ ...withoutJobserverEnvironmentV1(inputs.environment), SEMIO_COMPILER_PARALLELISM:String(tokens), SEMIO_BUILD_MODE: profileBuildModeV1(pass.profile), ...cargoJobs, ...inherited, RUSTC_WRAPPER: scheduler, ...compilerWrapperEnvironmentV1(scheduler, nativeBuildLaneRootV1(generation), options.environment), SEMIO_UNIT_CACHE_ATTEMPT:attemptId, [ADMISSION_POLICY_V1.brokerEnvironment]: broker.endpoint, [ADMISSION_POLICY_V1.passEnvironment]: pass.id, [ADMISSION_POLICY_V1.placementEnvironment]: strictFleet ? "fleet-only" : undefined, CARGO_TARGET_DIR: generation.target, CARGO_BUILD_BUILD_DIR: generation.build, SEMIO_COMPILER_RESOURCE_ROOT: join(generation.build, "semio-compiler-resources"), CARGO_UNSTABLE_FEATURE_UNIFICATION: "true", CARGO_RESOLVER_FEATURE_UNIFICATION: policy.featureUnification, CARGO_TERM_COLOR: "never" }) });
         const identity=child.pid===undefined?undefined:{pid:child.pid,start:wardenProcessStartV1(child.pid)};
         const terminal=nativeBuildChildTerminalV1(child);children.add(child);
         guestIssued = true;
@@ -1194,7 +1199,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
           const stderrTail: string[] = [],errors=createErrorCaptureV1({blockLines:policy.failureLinesPerUnit,totalLines:policy.failureLinesTotal,lineChars:policy.stderrLineChars});
           streams.push(
             (async () => {
-              for await (const line of createInterface({ input: child.stdout!, crlfDelay: Infinity })) {
+              for await (const line of createInterface({ input: closing ? closing.stream(child.stdout!) : child.stdout!, crlfDelay: Infinity })) {
                 messages.write(line);
                 lastMessageMs = Date.now();noteScriptProcessActivityV1();
                 let message: any;
@@ -1262,7 +1267,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
                 }
               }
             })(),
-            (async () => { for await (const line of createInterface({ input: child.stderr!, crlfDelay: Infinity })) { note(line); errors.push(line); if (line.trim() && !/^\s*(Compiling|Fresh|Checking|Downloaded)\b/u.test(line)) { stderrTail.push(line.length > policy.stderrLineChars ? `${line.slice(0, policy.stderrLineChars)}…` : line); if (stderrTail.length > policy.stderrTailLines) stderrTail.shift(); } } })());
+            (async () => { for await (const line of createInterface({ input: closing ? closing.stream(child.stderr!) : child.stderr!, crlfDelay: Infinity })) { note(line); errors.push(line); if (line.trim() && !/^\s*(Compiling|Fresh|Checking|Downloaded)\b/u.test(line)) { stderrTail.push(line.length > policy.stderrLineChars ? `${line.slice(0, policy.stderrLineChars)}…` : line); if (stderrTail.length > policy.stderrTailLines) stderrTail.shift(); } } })());
           const [exit]=await Promise.all([terminal,...streams]);
           const endedMs=Date.now(),record=identity&&child.signalCode?readHostWardenCancelV1(identity.pid,undefined,endedMs):null;
           const wardenCancel=componentPassWardenCancelV1(identity,startMs,endedMs,child.signalCode,signal.aborted||stopped,retryWarm&&plan.passes.length===1&&jobs.length===0&&linked.size===0,record)?record:undefined;

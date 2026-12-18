@@ -1,0 +1,9 @@
+# Cold Rust Disk Admission Audit
+
+The repository fixed budget declares a host floor of the greater of 16 GiB and 10% of the sampled volume. On a 228 GiB volume that is about 22.8 GiB. The pooled Cargo lane owner samples `statfs(root)` and attempts to evict idle lanes below this floor. It catches non-cancellation failures and continues; this is a relief trigger, not by itself a hard refusal. On a mounted image that path samples the image volume, so it does not prove the physical Data free-space figure.
+
+The separate Darwin per-shard birth policy subtracts a volume-scaled host floor before admitting a new image. The current repository Rust budget has no enabled `imageShards` rule, and `laneImagePortsV1` returns no shard ports without one. The former p-lane shard refusal therefore cannot be assumed to govern this current fixed policy.
+
+The component-pass owner does constrain actual Darwin work by the minimum available bytes on its backing parent and the stage or compiler write mounts. Its declared storage reserve is 2 GiB; its pre-Cargo gate also accounts for predicted pass growth and outstanding writes. Whether a specific cold CAD build can begin requires its actual backing path, physical mount observations and pass prediction. The compiler image admission additionally checks free bytes on the image root against its required reservation and margin. Neither check proves that the 16 GiB/10% floor is a hard Data admission for a mounted ASIF.
+
+The owned lane pool can retire idle lanes only under their claims after retention evidence is preserved; live, held or unresolved lanes are kept. Other repository recovery owners can collect eligible cache objects through their own custody rules. The previous bounded CAS census found no unreferenced objects, and no current candidate inventory or measured reclaim amount was established in this audit. No collection or storage change was run.

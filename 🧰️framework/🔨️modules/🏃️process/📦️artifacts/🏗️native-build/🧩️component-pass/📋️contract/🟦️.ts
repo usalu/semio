@@ -12,11 +12,14 @@ export type NativeBuildPassV1 = Readonly<{ id: string; manifest: string; package
 export type NativeBuildJobV1 = Readonly<{ id: string; cwd: string; command: readonly string[]; after: readonly string[]; profile: string; target: string; workerProtocol: "jobserver" | "reserved" | "exclusive"; lane?: string; environment?: Readonly<Record<string, string>> }>;
 
 /** 🧾️ One job of a product's native build pipeline declaration (`PipelineJobV1`). */
-export type NativeBuildPipelineJobV1 = Readonly<{ id: string; root: string; command: readonly string[]; after: readonly string[]; lane?: string; profile: string; target: string; workerProtocol: "jobserver" | "reserved" | "exclusive"; policies: readonly ("process" | "cargo" | "wasm")[] }>;
+export type NativeBuildPipelineJobV1 = Readonly<{ id: string; root: string; command: readonly string[]; after: readonly string[]; lane?: string; profile: string; target: string; workerProtocol: "jobserver" | "reserved" | "exclusive"; policies: readonly ("process" | "cargo" | "wasm")[]; task?: string }>;
 
 /** 🗂️ A product's native build pipeline declaration (`PipelineV1`): build prerequisites and the jobs the driver runs beside the component passes. */
 export type NativeBuildPrimaryGroupV1 = Readonly<{workspace:string;mode:"prototype"|"release";lean:boolean;members:readonly string[]}>;
-export type NativeBuildPipelineV1 = Readonly<{ prerequisites: readonly string[]; jobs: readonly NativeBuildPipelineJobV1[]; primaryGroups?: readonly NativeBuildPrimaryGroupV1[]; serialPassFallback?: true; stageAfter?: Readonly<Record<string, readonly string[]>> }>;
+
+/** 🧩️ One Cargo pass of the release plan that a graph task realises (`PipelinePassV1`): its workspace manifest, the plugin ids it compiles and the task. */
+export type NativeBuildPipelinePassV1 = Readonly<{ workspace: string; components: readonly string[]; task: string }>;
+export type NativeBuildPipelineV1 = Readonly<{ prerequisites: readonly string[]; jobs: readonly NativeBuildPipelineJobV1[]; passes?: readonly NativeBuildPipelinePassV1[]; primaryGroups?: readonly NativeBuildPrimaryGroupV1[]; serialPassFallback?: true; stageAfter?: Readonly<Record<string, readonly string[]>> }>;
 
 /** 🗺️ Every Cargo pass and job one native build driver owns (`NativeBuildPlanV1`). */
 export type NativeBuildPlanV1 = Readonly<{ version: 1; passes: readonly NativeBuildPassV1[]; jobs?: readonly NativeBuildJobV1[]; stageAfter?: Readonly<Record<string, readonly string[]>> }>;
@@ -40,6 +43,10 @@ export function admitNativeBuildPipelineV1(value: unknown): NativeBuildPipelineV
   if (errors.length) throw Error(`Invalid native build pipeline: ${errors.join("; ")}`);
   const pipeline = value as NativeBuildPipelineV1;
   if (new Set(pipeline.jobs.map((job) => job.id)).size !== pipeline.jobs.length) throw Error("Invalid native build pipeline: duplicate job id");
+  const passes = pipeline.passes ?? [];
+  if (new Set(passes.map((pass) => pass.task)).size !== passes.length) throw Error("Invalid native build pipeline: duplicate pass task");
+  if (new Set(passes.map((pass) => pass.workspace)).size !== passes.length) throw Error("Invalid native build pipeline: duplicate pass workspace");
+  if (new Set(passes.flatMap((pass) => pass.components)).size !== passes.reduce((total, pass) => total + pass.components.length, 0)) throw Error("Invalid native build pipeline: component named by two passes");
   return pipeline;
 }
 
@@ -54,4 +61,27 @@ export function admitNativeBuildPlanV1(value: unknown): NativeBuildPlanV1 {
   const jobs = new Set((plan.jobs ?? []).map(job => `job:${job.id}`));
   for (const dependency of Object.values(plan.stageAfter ?? {}).flat()) if (dependency.startsWith("job:") && !jobs.has(dependency)) throw refuseNativeBuildV1("invalid","component-pass.invalid-native-build-plan-unknown-stage-dependency",{dependency:String(dependency)});
   return plan;
+}
+
+/** 🕸️ The pipeline the driver itself runs once the graph has realised its jobs and passes: every job that names a `task` is removed together with each `job:` completion that names it, because the orchestrator target depends on that task and the scheduler ran it before the driver started; jobs without a task, and every other completion, stay as authored. The `passes` are the graph's business and are not part of what the driver runs.
+ * @see ../🧬️schema/🔣️.json */
+export function graphRealisedPipelineV1(declared: NativeBuildPipelineV1): NativeBuildPipelineV1 {
+  const pipeline = admitNativeBuildPipelineV1(declared), realised = new Set(pipeline.jobs.filter((job) => job.task !== undefined).map((job) => `job:${job.id}`));
+  if (!realised.size && pipeline.passes === undefined) return pipeline;
+  const open = (names: readonly string[]): readonly string[] => names.filter((name) => !realised.has(name));
+  const stages = Object.entries(pipeline.stageAfter ?? {}).map(([stage, names]) => [stage, open(names)] as const).filter(([, names]) => names.length);
+  const { stageAfter: _declared, passes: _passes, ...rest } = pipeline;
+  return admitNativeBuildPipelineV1({ ...rest, jobs: pipeline.jobs.filter((job) => job.task === undefined).map((job) => ({ ...job, after: open(job.after) })), ...(stages.length ? { stageAfter: Object.fromEntries(stages) } : {}) });
+}
+
+/** 🧮️ The work the driver keeps once the graph has realised the pipeline: the pipeline of {@link graphRealisedPipelineV1} and the `components` that no pass task compiles. `idle` is true when nothing is left for the driver (no job and no component), so a release whose every job and pass is a graph task never starts one. A pipeline that declares passes needs the explicit component selection, because only then the components a pass realises can be subtracted.
+ * @see ../🧬️schema/🔣️.json */
+export function graphRealisedWorkV1(declared: NativeBuildPipelineV1, components?: ReadonlySet<string>): Readonly<{ pipeline: NativeBuildPipelineV1; components: ReadonlySet<string> | undefined; idle: boolean }> {
+  const pipeline = graphRealisedPipelineV1(declared), passes = admitNativeBuildPipelineV1(declared).passes ?? [];
+  if (!passes.length) return Object.freeze({ pipeline, components, idle: false });
+  if (components === undefined) throw Error("Invalid native build pipeline: passes need an explicit component selection");
+  const taken = new Set(passes.flatMap((pass) => pass.components)), unknown = [...taken].filter((id) => !components.has(id));
+  if (unknown.length) throw Error(`Invalid native build pipeline: pass components outside the selection: ${unknown.join(", ")}`);
+  const rest = new Set([...components].filter((id) => !taken.has(id)));
+  return Object.freeze({ pipeline, components: rest, idle: !rest.size && !pipeline.jobs.length });
 }

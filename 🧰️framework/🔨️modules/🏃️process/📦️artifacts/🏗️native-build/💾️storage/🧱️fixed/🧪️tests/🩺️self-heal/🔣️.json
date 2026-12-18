@@ -6,6 +6,7 @@
       "receipt": "file",
       "root": "directory",
       "rootDevice": "same",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "fixed.dir",
@@ -22,6 +23,7 @@
       "receipt": "absent",
       "root": "directory",
       "rootDevice": "same",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "fixed.dir",
@@ -37,12 +39,13 @@
       "receipt": "file",
       "root": "directory",
       "rootDevice": "same",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "image.json",
         "m"
       ],
-      "verdict": "refuse-protected",
+      "verdict": "rebirth",
       "alternate": false
     },
     {
@@ -51,13 +54,14 @@
       "receipt": "file",
       "root": "directory",
       "rootDevice": "same",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "foreign.bin",
         "image.json",
         "m"
       ],
-      "verdict": "refuse-protected",
+      "verdict": "rebirth",
       "alternate": false
     },
     {
@@ -66,6 +70,7 @@
       "receipt": "absent",
       "root": "directory",
       "rootDevice": "same",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "foreign.bin",
@@ -80,6 +85,7 @@
       "receipt": "absent",
       "root": "directory",
       "rootDevice": "same",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "m"
@@ -93,6 +99,7 @@
       "receipt": "absent",
       "root": "directory",
       "rootDevice": "same",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "boot-recovery",
@@ -107,6 +114,7 @@
       "receipt": "absent",
       "root": "absent",
       "rootDevice": "none",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [],
       "verdict": "rebirth",
@@ -118,6 +126,7 @@
       "receipt": "file",
       "root": "directory",
       "rootDevice": "same",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "fixed.dir",
@@ -133,6 +142,7 @@
       "receipt": "absent",
       "root": "other",
       "rootDevice": "same",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "m"
@@ -146,6 +156,7 @@
       "receipt": "file",
       "root": "directory",
       "rootDevice": "other",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "foreign.bin",
@@ -161,6 +172,7 @@
       "receipt": "file",
       "root": "directory",
       "rootDevice": "other",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "fixed.dir",
@@ -176,6 +188,7 @@
       "receipt": "absent",
       "root": "directory",
       "rootDevice": "other",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "m"
@@ -189,6 +202,7 @@
       "receipt": "file",
       "root": "directory",
       "rootDevice": "other",
+      "placeholder": "original",
       "holdsRuntime": true,
       "entries": [
         "image.json",
@@ -203,6 +217,7 @@
       "receipt": "file",
       "root": "directory",
       "rootDevice": "other",
+      "placeholder": "original",
       "holdsRuntime": true,
       "entries": [
         "fixed.dir",
@@ -219,12 +234,13 @@
       "receipt": "file",
       "root": "directory",
       "rootDevice": "same",
+      "placeholder": "original",
       "holdsRuntime": true,
       "entries": [
         "image.json",
         "m"
       ],
-      "verdict": "refuse-protected",
+      "verdict": "rebirth",
       "alternate": false
     },
     {
@@ -233,6 +249,7 @@
       "receipt": "absent",
       "root": "other",
       "rootDevice": "same",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "m"
@@ -246,6 +263,7 @@
       "receipt": "absent",
       "root": "directory",
       "rootDevice": "same",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "fixed.dmg",
@@ -260,6 +278,7 @@
       "receipt": "file",
       "root": "directory",
       "rootDevice": "same",
+      "placeholder": "original",
       "holdsRuntime": false,
       "entries": [
         "fixed.dir",
@@ -269,6 +288,84 @@
       ],
       "alternate": true,
       "verdict": "refuse-protected"
+    },
+    {
+      "name": "Lost Placeholder With Receipt Is Reborn",
+      "anchor": "file",
+      "receipt": "file",
+      "root": "directory",
+      "rootDevice": "same",
+      "placeholder": "lost",
+      "holdsRuntime": false,
+      "entries": [
+        "fixed.dir",
+        "image.json",
+        "m",
+        "v"
+      ],
+      "verdict": "rebirth",
+      "alternate": false
+    },
+    {
+      "name": "Lost Placeholder Without Receipt Is Reborn",
+      "anchor": "file",
+      "receipt": "absent",
+      "root": "directory",
+      "rootDevice": "same",
+      "placeholder": "lost",
+      "holdsRuntime": false,
+      "entries": [
+        "fixed.dir",
+        "m",
+        "v"
+      ],
+      "verdict": "rebirth",
+      "alternate": false
+    },
+    {
+      "name": "Lost Placeholder Under A Foreign Mount Is Retained With It",
+      "anchor": "file",
+      "receipt": "absent",
+      "root": "directory",
+      "rootDevice": "other",
+      "placeholder": "lost",
+      "holdsRuntime": false,
+      "entries": [
+        "fixed.dir",
+        "m",
+        "v"
+      ],
+      "verdict": "retain-mounted",
+      "alternate": false
+    },
+    {
+      "name": "Receipt Whose Backing Vanished Beside Retained Foreign Entry Is Reborn",
+      "anchor": "absent",
+      "receipt": "file",
+      "root": "absent",
+      "rootDevice": "none",
+      "placeholder": "original",
+      "holdsRuntime": false,
+      "entries": [
+        "image.json"
+      ],
+      "verdict": "rebirth",
+      "alternate": false
+    },
+    {
+      "name": "Receipt That Is No File Is Protected",
+      "anchor": "absent",
+      "receipt": "other",
+      "root": "directory",
+      "rootDevice": "same",
+      "placeholder": "original",
+      "holdsRuntime": false,
+      "entries": [
+        "image.json",
+        "m"
+      ],
+      "verdict": "refuse-protected",
+      "alternate": false
     }
   ]
 }

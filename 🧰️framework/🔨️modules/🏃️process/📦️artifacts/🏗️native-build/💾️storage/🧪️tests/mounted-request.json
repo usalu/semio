@@ -1,0 +1,10 @@
+[
+  {"field":"none","matches":true},
+  {"field":"version","matches":false},
+  {"field":"allocation","matches":false},
+  {"field":"parentIdentity","matches":false},
+  {"field":"directory","matches":false},
+  {"field":"filesystemBytes","matches":false},
+  {"field":"maximumPhysicalBytes","matches":false},
+  {"field":"policySha256","matches":false}
+]

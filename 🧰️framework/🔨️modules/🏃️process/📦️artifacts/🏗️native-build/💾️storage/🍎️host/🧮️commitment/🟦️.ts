@@ -7,7 +7,7 @@ import { withArtifactDescriptorV1 } from "../../../../../../📁️filesystem/�
 import { acquireQueuedResourceLease, captureResourceLeaseWriterProofV1, checkResourceLeaseControl, requireResourceLeaseWriterProofV1, resourceLeasePathV1, type ResourceLeaseControl } from "../../../../../🔒️leases/🟦️.ts";
 import { requireIssuedResourceControlRefinementV1, requireIssuedResourceControlV1 } from "../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import { appendHostCommitmentJournalV1, hostCommitmentLedgerResourceV1, readHostCommitmentJournalV1 } from "../../🍎️image/🧮️commitment/🌍️host-ledger/📤️publication.ts";
-import {requireHostCommitmentRoomV1,type HostCommitmentStateV1} from "../../🍎️image/🧮️commitment/🌍️host-ledger/🟦️.ts";
+import {hostCommitmentChargeBytesV1,requireHostCommitmentRoomV1,type HostCommitmentStateV1} from "../../🍎️image/🧮️commitment/🌍️host-ledger/🟦️.ts";
 import { nativeImageCommitmentReserveBytesV1 } from "../../🍎️image/🧮️commitment/🟦️.ts";
 import { syncNativeDirectoryMetadataV1 } from "../../🧾️metadata/🟦️.ts";
 import { readDarwinHostContainerIdentityV1 } from "../🪪️identity/🟦️.ts";
@@ -85,7 +85,7 @@ export async function withDarwinHostCommitmentV1<T>(input: Readonly<{ targetAnce
     const previous=retryDarwinHostCommitmentV1(current,digest,bytes);
     const measure=()=>{requireAbsent();return sampleCapacity(targetAncestor,containerUuid,minimumFreeBytes);};
     if(previous){
-     requireHostCommitmentRoomV1({...current,heldBytes:current.heldBytes-bytes},measure(),bytes);
+     requireHostCommitmentRoomV1({...current,heldBytes:current.heldBytes-hostCommitmentChargeBytesV1(bytes)},measure(),hostCommitmentChargeBytesV1(bytes));
      id=previous;
     }else{
      id=randomBytes(32).toString("hex");
@@ -154,8 +154,9 @@ export async function withRecoveredDarwinHostCommitmentV1<T>(input:Readonly<{tar
    let id="";
    try{
     checkAncestor();requireLive();if((await readDarwinHostContainerIdentityV1(targetAncestor,actual)).toLowerCase()!==containerUuid)throw Error("Original recovered APFS container changed");
-    const writer=captureResourceLeaseWriterProofV1(lease,directory,resource,actual),state=readHostCommitmentJournalV1({directory,containerUuid,writer,control:actual}),matches=state.rows.filter(row=>row.target===targetDigest(target)&&row.bytes===bytes&&row.backing===evidence.backing);
-    if(matches.length!==1)throw Error("Exact original bound host reservation required");id=matches[0]!.id;checkAncestor();requireLive();
+    const writer=captureResourceLeaseWriterProofV1(lease,directory,resource,actual),state=readHostCommitmentJournalV1({directory,containerUuid,writer,control:actual}),matches=state.rows.filter(row=>row.target===targetDigest(target)&&row.bytes===bytes&&(row.backing===evidence.backing||row.backing===null));
+    if(matches.length!==1)throw Error("Exact original bound host reservation required");id=matches[0]!.id;
+    if(matches[0]!.backing===null)appendHostCommitmentJournalV1({directory,containerUuid,writer,control:actual,event:{type:"bound",id,backing:evidence.backing}});checkAncestor();requireLive();
    }finally{lease.release();}
    const check=()=>{checkAncestor();requireLive();},proof=Object.freeze({}) as DarwinHostCommitmentV1,scope:CommitmentScope={target,bytes,control:actual,check,active:true,directory,containerUuid,id,bound:true,uncertain:false};
    commitments.set(proof,scope);

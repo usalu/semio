@@ -236,8 +236,19 @@ impl<P, Mutation: super::Mutation<P>> TransientStore<P, Mutation> {
     }
 
     pub fn advance_publish_one(&mut self, publication: &mut ArtifactEphemeralOneItemPublication<P, Mutation>, grant: ArtifactStoreOneItemGrant,receiving:&mut semio_framework_value::NativeDecodeControl<'_>) -> Result<ArtifactStoreOneItemAdvance, ValueError>
-    where
-        P: Send + Sync + 'static,
+    where P: Send + Sync + 'static {
+        self.advance_publish_one_inner(publication, grant, receiving, None)
+    }
+
+    /// 📌️ Commits a requested prepared-root read with the same publication, only into an empty operation-owned slot.
+    pub fn advance_publish_one_with_read(&mut self, publication: &mut ArtifactEphemeralOneItemPublication<P, Mutation>, grant: ArtifactStoreOneItemGrant, receiving: &mut semio_framework_value::NativeDecodeControl<'_>, read: &mut Option<ErasedSnapshotRead>) -> Result<ArtifactStoreOneItemAdvance, ValueError>
+    where P: Send + Sync + 'static {
+        if read.is_some() && !publication.published { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "transient publication read slot is occupied")); }
+        self.advance_publish_one_inner(publication, grant, receiving, Some(read))
+    }
+
+    fn advance_publish_one_inner(&mut self, publication: &mut ArtifactEphemeralOneItemPublication<P, Mutation>, grant: ArtifactStoreOneItemGrant,receiving:&mut semio_framework_value::NativeDecodeControl<'_>, mut read: Option<&mut Option<ErasedSnapshotRead>>) -> Result<ArtifactStoreOneItemAdvance, ValueError>
+    where P: Send + Sync + 'static
     {
         if publication.phase == ArtifactStoreOneItemPublicationPhase::Complete {
             return Ok(ArtifactStoreOneItemAdvance::Complete);
@@ -286,11 +297,18 @@ impl<P, Mutation: super::Mutation<P>> TransientStore<P, Mutation> {
                 Ok(ArtifactStoreOneItemAdvance::Progress(publication.progress()))
             }
             ArtifactStoreOneItemPublicationPhase::Publishing => {
-                let demand=publication.commit_demand();
+                let mut demand=publication.commit_demand();
+                if read.is_some() { demand.copy_bytes = demand.copy_bytes.checked_add(ArtifactEphemeralOneItemPrepared::<P>::read_reservation_demand().copy_bytes + size_of::<ErasedSnapshotRead>()).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "transient publication read demand overflow"))?; }
                 if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant.retained_grant(),demand){return Ok(blocked_here());}
                 receiving.admit_turn_capacity(grant.maximum_capacity_bytes)?;
                 receiving.charge(demand.capacity_bytes)?;
+                let reserved = if read.is_some() {
+                    let prepared = publication.preparation.as_ref().and_then(|owner| owner.prepared()).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "transient prepared root is absent"))?;
+                    let registry = self.reads.as_ref().ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "transient read registry is absent"))?;
+                    Some(prepared.reserve_read_original(registry, grant.retained_grant())?.ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "transient read reservation lost its funded grant"))?.0)
+                } else { None };
                 let prepared = publication.preparation.as_mut().and_then(|owner| owner.take_prepared()).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"transient publication lost its prepared root"))?;
+                if reserved.as_ref().is_some_and(|read| !std::ptr::eq(read.get(), prepared.next_root.as_ref())) { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "transient prepared root changed during read reservation")); }
                 let generation_before = self.generation;
                 let previous = self.current.replace(prepared.next_root).expect("live transient publication root remains");
                 *publication.displaced_root_retirement = Some(if let Some(factory) = publication.owned_retirement_factory.as_ref() {
@@ -303,6 +321,7 @@ impl<P, Mutation: super::Mutation<P>> TransientStore<P, Mutation> {
                 publication.expected_generation = self.generation;
                 *publication.receipt = Some(receipt);
                 publication.published = true;
+                if let Some(slot) = read.as_mut() { **slot = reserved.map(SnapshotRead::into_erased); }
                 publication.phase = ArtifactStoreOneItemPublicationPhase::AwaitingAck;
                 Ok(ArtifactStoreOneItemAdvance::Published(receipt,RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,..Default::default()}))
             }

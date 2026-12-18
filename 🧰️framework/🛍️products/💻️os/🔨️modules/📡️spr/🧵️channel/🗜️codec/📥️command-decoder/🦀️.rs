@@ -121,6 +121,22 @@ pub async fn decode_app_command(bytes: &[u8]) -> Result<AppCommand, protocol::Pr
         41 => AppCommand::ReadDocumentIdentity { seq: protocol::read_varint_u64(bytes, &mut pos)? },
         42 => AppCommand::ReadChildHeads { seq: protocol::read_varint_u64(bytes, &mut pos)? },
         43 => AppCommand::MergeDocumentArchive { seq: protocol::read_varint_u64(bytes, &mut pos)?, archive: read_document_archive(bytes, &mut pos).await? },
+        44 => {
+            let seq = protocol::read_varint_u64(bytes, &mut pos)?;
+            let words = [protocol::read_varint_u64(bytes, &mut pos)?, protocol::read_varint_u64(bytes, &mut pos)?, protocol::read_varint_u64(bytes, &mut pos)?, protocol::read_varint_u64(bytes, &mut pos)?];
+            AppCommand::BeginProjectionCapture { seq, receipt: crate::projection::projection_receipt_from_words(words), maximum_bytes: protocol::read_varint_u64(bytes, &mut pos)? }
+        }
+        45 => AppCommand::PollProjectionCapture { seq: protocol::read_varint_u64(bytes, &mut pos)?, operation: protocol::read_varint_u64(bytes, &mut pos)? },
+        46 => {
+            let seq = protocol::read_varint_u64(bytes, &mut pos)?;
+            let operation = protocol::read_varint_u64(bytes, &mut pos)?;
+            let offset = protocol::read_varint_u64(bytes, &mut pos)?;
+            let maximum = protocol::read_varint_u64(bytes, &mut pos)?;
+            let maximum_bytes = u32::try_from(maximum).ok().filter(|value| (1..=crate::projection::PROJECTION_CAPTURE_PAGE_MAXIMUM_BYTES).contains(value)).ok_or_else(|| malformed("channel projection capture page", pos as u64, "page size is outside its exact 1..=65536 bound"))?;
+            AppCommand::ReadProjectionCapturePage { seq, operation, offset, maximum_bytes }
+        }
+        47 => AppCommand::CancelProjectionCapture { seq: protocol::read_varint_u64(bytes, &mut pos)?, operation: protocol::read_varint_u64(bytes, &mut pos)? },
+        48 => AppCommand::AcknowledgeProjectionCapture { seq: protocol::read_varint_u64(bytes, &mut pos)?, operation: protocol::read_varint_u64(bytes, &mut pos)? },
         other => return Err(malformed("channel app-command tag", pos as u64, &format!("unknown tag {other:#x}"))),
     };
     Ok(command)

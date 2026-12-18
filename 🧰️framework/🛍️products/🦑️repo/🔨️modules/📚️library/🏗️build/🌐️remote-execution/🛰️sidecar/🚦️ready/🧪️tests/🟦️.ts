@@ -70,9 +70,9 @@ test("digests, back-off, jobs, tree size and the decision equal an independent i
  expect(ours.human).toEqual([true,false,false,false,true,true,false,false]);
  expect(new Set(ours.digests.map(row=>row.digest)).size).toBe(4);
   expect(ours.digests[0]!.stages[0]!.digest).toBe(ours.digests[1]!.stages[0]!.digest);
- expect(ours.digests[0]!.stages[2]!.digest).not.toBe(ours.digests[1]!.stages[2]!.digest);
- expect(ours.digests[0]!.stages[3]!.digest,"a lock file edit touches only the stage that reads it").toBe(ours.digests[1]!.stages[3]!.digest);
- expect(ours.digests[0]!.stages[4]!.digest).toBe(ours.digests[1]!.stages[4]!.digest);
+ const named=(index:number,name:string)=>ours.digests[index]!.stages.find(stage=>stage.name===name)!.digest;
+ expect(named(0,"dependencies")).not.toBe(named(1,"dependencies"));
+ for(const name of ["worker-status","tools","workspace"])expect(named(0,name),`a lock file edit touches only the stage that reads it: ${name}`).toBe(named(1,name));
  const python=spawnSync("python3",["-I",join(import.meta.dir,"🧫️fixtures","🐍️oracle.py"),fixtureFile,schemaFile,nativeSchemaFile],{encoding:"utf8"});
  expect(python.status).toBe(0);
  expect(JSON.parse(python.stdout)).toEqual(JSON.parse(JSON.stringify(ours)));
@@ -128,7 +128,7 @@ test("every refusal code has its text in English and German and the stage table 
  expect(Object.keys(schema.definitions.Texts.const.en).sort()).toEqual([...codes,"ready"].sort());
  expect(Object.keys(schema.definitions.Texts.const.de).sort()).toEqual([...codes,"ready"].sort());
  for(const code of codes){const refusal=readyRefusalV1(code,{stage:"tools",exit:7,available:100,needed:1536});expect(refusal.en).not.toBe(refusal.de);expect(refusal.en).not.toContain("{");expect(refusal.de).not.toContain("{");}
- expect(STAGES.map(stage=>stage.name)).toEqual(["native","repo-mcp","dependencies","tools","workspace"]);
+ expect(STAGES.map(stage=>stage.name)).toEqual(["native","repo-mcp","dependencies","worker-status","tools","workspace"]);
  expect(STAGES.find(stage=>stage.name==="tools")!.arguments).toEqual(["tools","setup","all"]);
 });
 
@@ -200,9 +200,9 @@ test("a machine that is not ready runs every stage in order, records each, write
 });
 
 test("a failed stage is recorded with both texts, waits for its back-off exactly, is retried, and a success clears the attempts",async()=>{
- const store=await settledTemp("store"),w=world({store,outcomes:[{},{},{},{exit:7,tail:["boom"]},{exit:7,tail:["boom again"]}],stopAfterSleeps:12});
+ const store=await settledTemp("store"),w=world({store,outcomes:[{},{},{},{},{exit:7,tail:["boom"]},{exit:7,tail:["boom again"]}],stopAfterSleeps:12});
  await runReadyV1(w.ports,w.controller.signal);
- expect(w.shared.calls.slice(0,7)).toEqual(["native","repo-mcp","dependencies","tools","tools","tools","workspace"]);
+ expect(w.shared.calls.slice(0,8)).toEqual(["native","repo-mcp","dependencies","worker-status","tools","tools","tools","workspace"]);
  expect(w.sleeps.slice(0,2)).toEqual([30000,60000]);
  const failed=w.updates.filter(update=>update.state==="backoff");
  expect(failed.length).toBeGreaterThan(1);
@@ -215,7 +215,7 @@ test("a failed stage is recorded with both texts, waits for its back-off exactly
 });
 
 test("a stage that ends with the retry exit of the repo command (75, run again) waits the first back-off every time instead of doubling it, and a real failure still doubles",async()=>{
- const w=world({outcomes:[{},{},{},{exit:75},{exit:75},{exit:75},{exit:7},{exit:7}],stopAfterSleeps:9});
+ const w=world({outcomes:[{},{},{},{},{exit:75},{exit:75},{exit:75},{exit:7},{exit:7}],stopAfterSleeps:9});
  await runReadyV1(w.ports,w.controller.signal);
  expect(w.sleeps.slice(0,3)).toEqual([30000,30000,30000]);expect(w.sleeps[3]!).toBeGreaterThan(60000);
 });
@@ -258,11 +258,14 @@ test("a replica that still has a backlog of fleet events holds every stage back,
 });
 
 test("the replica backlog counts only from a fresh attestation of a running replica and only from the declared size",()=>{
- const now=2_000_000,record=(patch:object)=>JSON.stringify({sync:true,wallMs:now-1000,queue:{incoming:P.replicaBacklogEvents},...patch});
+ const now=2_000_000,record=(patch:object)=>JSON.stringify({sync:true,wallMs:now-1000,queue:{incoming:P.replicaBacklogEvents+5,checkout:P.replicaBacklogEvents},...patch});
  expect(readyReplicaBacklogV1(record({}),now)).toBe(P.replicaBacklogEvents);
- expect(readyReplicaBacklogV1(record({queue:{incoming:1}}),now)).toBe(1);
- expect(readyReplicaBacklogV1(record({queue:{incoming:0}}),now)).toBeNull();
- expect(readyReplicaBacklogV1(record({sync:false}),now)).toBeNull();
+ expect(readyReplicaBacklogV1(record({queue:{incoming:9,checkout:1}}),now)).toBe(1);
+ expect(readyReplicaBacklogV1(record({queue:{incoming:0,checkout:0}}),now)).toBeNull();
+ expect(readyReplicaBacklogV1(record({queue:{incoming:196602,checkout:0}}),now)).toBeNull();
+ expect(readyReplicaBacklogV1(record({queue:{incoming:3}}),now)).toBeNull();
+ expect(readyReplicaBacklogV1(record({sync:false}),now)).toBe(P.replicaBacklogEvents);
+ expect(readyReplicaBacklogV1(record({sync:false,queue:undefined}),now)).toBeNull();
  expect(readyReplicaBacklogV1(record({wallMs:now-P.replicaAttestationFreshMilliseconds-1}),now)).toBeNull();
  expect(readyReplicaBacklogV1(record({queue:{}}),now)).toBeNull();
  expect(readyReplicaBacklogV1("{",now)).toBeNull();
@@ -282,7 +285,7 @@ test("a replica whose backlog and cursors did not move for the declared time is 
 });
 
 test("the replica watchdog restarts its clock on any movement of queue or cursors and on no backlog, and reports the stall once the declared time passed",()=>{
- const now=5_000_000,record=(incoming:number,segment:number,patch:object={})=>JSON.stringify({sync:true,wallMs:now,queue:{incoming},cursors:{"g1-server":{segment,bytes:0}},...patch});
+ const now=5_000_000,record=(incoming:number,segment:number,patch:object={})=>JSON.stringify({sync:true,wallMs:now,queue:{incoming:incoming+7,checkout:incoming},cursors:{"g1-server":{segment,bytes:0}},...patch});
  const first=readyReplicaStallV1(undefined,record(196602,486),now);
  expect(first.stalled).toBeNull();expect(first.next).toBeDefined();
  const later=now+P.replicaStallMilliseconds,still=readyReplicaStallV1(first.next,record(196602,486,{wallMs:later}),later);
@@ -294,7 +297,8 @@ test("the replica watchdog restarts its clock on any movement of queue or cursor
  const caught=readyReplicaStallV1(first.next,record(0,486,{wallMs:later}),later);
  expect(caught.stalled).toBeNull();expect(caught.next).toBeUndefined();
  expect(readyReplicaStallV1(first.next,undefined,later).next).toBeUndefined();
- expect(readyReplicaStallV1(first.next,record(196602,486,{sync:false,wallMs:later}),later).stalled).toBeNull();
+ expect(readyReplicaStallV1(first.next,record(196602,486,{sync:false,wallMs:later}),later).stalled).toEqual({events:196602,minutes:Math.floor(P.replicaStallMilliseconds/60000)});
+ expect(readyReplicaStallV1(first.next,JSON.stringify({sync:false,wallMs:later}),later).next).toBeUndefined();
 });
 
 test("a graph plan of this machine that is queued or still growing holds every stage back, and the stage runs once it has settled",async()=>{
@@ -697,9 +701,9 @@ test("the lease names its holder and is free at once when its pid belongs to ano
 });
 
 test("a stalled stage is stopped and started again after its first pause of 30 s: no failure, no attempt, the reason in English and German in status, log line and the next start",async()=>{
- const store=await settledTemp("store"),w=world({store,outcomes:[{},{},{},{exit:null,stalled:true,tail:["Reading the project graph slice (4313 s): verification 3575 of 3575."]},{}],stopAfterSleeps:6});
+ const store=await settledTemp("store"),w=world({store,outcomes:[{},{},{},{},{exit:null,stalled:true,tail:["Reading the project graph slice (4313 s): verification 3575 of 3575."]},{}],stopAfterSleeps:6});
  await runReadyV1(w.ports,w.controller.signal);
- expect(w.shared.calls.slice(0,6)).toEqual(["native","repo-mcp","dependencies","tools","tools","workspace"]);
+ expect(w.shared.calls.slice(0,7)).toEqual(["native","repo-mcp","dependencies","worker-status","tools","tools","workspace"]);
  expect(w.sleeps).toEqual([30000,P.idlePollMilliseconds,P.idlePollMilliseconds,P.idlePollMilliseconds,P.idlePollMilliseconds,P.idlePollMilliseconds]);
  expect(w.updates.some(update=>update.state==="backoff")).toBe(false);
  expect(w.shared.state.failure).toBeNull();expect(w.shared.state.attempts).toBe(0);
@@ -794,21 +798,21 @@ test("a stage that failed because the disk or the quota is full is a store-full 
  expect(readyStoreFullV1(["a",full,"repository:command failed with exit code 1"])).toEqual({errno:"EDQUOT",path:"/home/deck/.cache/semio/leases"});
  expect(readyStoreFullV1(["Internal error: unable to open database file"])).toBeNull();
  expect(readyStoreFullV1(["Internal error: No space left (ENOSPC) in C:\\Users\\x\\leases: the disk"])).toEqual({errno:"ENOSPC",path:"C:\\Users\\x\\leases"});
- const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{exit:1,tail:['[script] {"activity":{"resource":"dependencies:selected-plan:7"}}',full,"repository:command failed with exit code 1"]}],stopAfterSleeps:1});
+ const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{exit:1,tail:['[script] {"activity":{"resource":"dependencies:selected-plan:7"}}',full,"repository:command failed with exit code 1"]}],stopAfterSleeps:1});
  await runReadyV1(w.ports,w.controller.signal);
  const refused=w.updates.find(update=>update.state==="backoff")!;
  expect(refused.refusal!.code).toBe("store-full");expect(w.shared.state.failure!.code).toBe("store-full");
  expect(refused.refusal!.en).toContain("/home/deck/.cache/semio/leases");expect(refused.refusal!.en).toContain("EDQUOT");expect(refused.refusal!.en).toContain("tools");
  expect(refused.refusal!.de).toContain("/home/deck/.cache/semio/leases");expect(refused.refusal!.de).toContain("Stufe tools");expect(refused.refusal!.de).toContain("Quote");
- const plain=world({store:await settledTemp("store"),outcomes:[{},{},{},{exit:1,tail:["Internal error: unable to open database file"]}],stopAfterSleeps:1});
+ const plain=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{exit:1,tail:["Internal error: unable to open database file"]}],stopAfterSleeps:1});
  await runReadyV1(plain.ports,plain.controller.signal);
  expect(plain.updates.find(update=>update.state==="backoff")!.refusal!.code).toBe("stage-failed");
 });
 
 test("a stage stopped because it waited on a holder while its code changed starts again at once: no failure, no attempt, no back-off, its own refusal and reason in both languages",async()=>{
- const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{exit:null,stalled:true,codeChanged:"🧰️framework/🔨️modules/🏃️process/x.ts",tail:["Process 48352 (x show projects) holds the dependency store since 2026-11-14T16:34:21.027Z; waiting for it (700 s of at most 21600 s)"]},{}],stopAfterSleeps:6});
+ const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{exit:null,stalled:true,codeChanged:"🧰️framework/🔨️modules/🏃️process/x.ts",tail:["Process 48352 (x show projects) holds the dependency store since 2026-11-14T16:34:21.027Z; waiting for it (700 s of at most 21600 s)"]},{}],stopAfterSleeps:6});
  await runReadyV1(w.ports,w.controller.signal);
- expect(w.shared.calls.slice(0,6)).toEqual(["native","repo-mcp","dependencies","tools","tools","workspace"]);
+ expect(w.shared.calls.slice(0,7)).toEqual(["native","repo-mcp","dependencies","worker-status","tools","tools","workspace"]);
  expect(w.updates.some(update=>update.state==="backoff")).toBe(false);expect(w.shared.state.failure).toBeNull();expect(w.shared.state.attempts).toBe(0);
  const stopped=w.updates.find(update=>update.refusal?.code==="stage-code-changed")!;
  expect(stopped.refusal!.en).toContain("10 minutes");expect(stopped.refusal!.en).toContain("x.ts");expect(stopped.refusal!.de).toContain("10 Minuten");expect(stopped.refusal!.de).toContain("neuen Code");
@@ -852,7 +856,7 @@ test("the status file is still written when the rename over the old file is refu
 
 test("what a stage run reaped and what survived its stop is in ready.json in English and German until the next run, and the file still validates",async()=>{
  const store=await settledTemp("store"),containment={reaped:[{pid:91672,name:"bun.exe",kind:"registry" as const}],survivors:[{pid:610,startMs:1,name:"stubborn.exe"}]};
- const w=world({store,outcomes:[{},{},{},{exit:null,stalled:true,containment},{}],stopAfterSleeps:6});
+ const w=world({store,outcomes:[{},{},{},{},{exit:null,stalled:true,containment},{}],stopAfterSleeps:6});
  await runReadyV1(w.ports,w.controller.signal);
  const stalled=w.updates.find(update=>update.refusal?.code==="stage-stalled")!;
  expect(stalled.containment).toEqual(readyContainmentStatusV1({stage:"tools",...containment}));
@@ -966,9 +970,9 @@ test("a stop in a row is forgotten by a stage that ends: a stalled stage that th
 });
 
 test("a stage stopped because it had run long while its code changed starts again at once: no failure, no attempt, no back-off, its own refusal and reason in both languages",async()=>{
- const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{exit:null,stalled:true,codeChanged:"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts",codeStale:true,tail:["Reading the project graph slice (13930 s): taken 1657 of 4455."]},{}],stopAfterSleeps:6});
+ const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{exit:null,stalled:true,codeChanged:"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts",codeStale:true,tail:["Reading the project graph slice (13930 s): taken 1657 of 4455."]},{}],stopAfterSleeps:6});
  await runReadyV1(w.ports,w.controller.signal);
- expect(w.shared.calls.slice(0,6)).toEqual(["native","repo-mcp","dependencies","tools","tools","workspace"]);
+ expect(w.shared.calls.slice(0,7)).toEqual(["native","repo-mcp","dependencies","worker-status","tools","tools","workspace"]);
  expect(w.updates.some(update=>update.state==="backoff")).toBe(false);expect(w.shared.state.failure).toBeNull();expect(w.shared.state.attempts).toBe(0);
  const stopped=w.updates.find(update=>update.refusal?.code==="stage-code-stale")!;
  expect(stopped.refusal!.en).toContain("30 minutes");expect(stopped.refusal!.en).toContain("load/");expect(stopped.refusal!.de).toContain("30 Minuten");expect(stopped.refusal!.de).toContain("neuen Code");

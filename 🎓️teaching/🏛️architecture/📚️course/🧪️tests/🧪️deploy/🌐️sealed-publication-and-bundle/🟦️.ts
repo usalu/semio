@@ -16,13 +16,14 @@ import publicationSchema from "../../../🧫️fixtures/🌐️publication/🧬�
 import architectureCourse from "../../../🔣️.json" with { type: "json" };
 import bundleCases from "../../../🧫️fixtures/🚛️bundle/🔣️.json" with { type: "json" };
 import bundlePolicySchema from "../../../🧫️fixtures/🚛️bundle/🧬️schema/🔣️.json" with { type: "json" };
+import schema from "../../../🚀️deploy/🧬️schema/🔣️.json" with { type: "json" };
 import { saveStackBundleImages, verifyStackBundleArchive, stackBundleImages, stackBundlePlan } from "../../../🚀️deploy/🎁️stack-bundle/🟦️.ts";
 import readiness from "../../../🧫️fixtures/🚀️readiness/🔣️.json" with { type: "json" };
-import { COURSE_BUNDLE_DIRECTORY, COURSE_BUNDLE_IMAGE, COURSE_PAGES_DIRECTORY, COURSE_PROCTOR_ORIGIN, COURSE_SITE_BUDGET, COURSE_SITE_HEADERS, COURSE_SITE_ORIGIN, COURSE_STACK_CERTIFICATES, COURSE_STACK_FILES, courseSiteTopology, hostZone } from "../../../🚀️deploy/🟦️.ts";
+import { COURSE_BUNDLE_DIRECTORY, COURSE_BUNDLE_IMAGE, COURSE_CLOCK_SKEW_MS, COURSE_LEGAL_PAGES, COURSE_PROCTOR_TAG_REFERENCE, courseLegalProblems, requireProductionProctor, deploymentDrift, COURSE_PAGES_DIRECTORY, COURSE_PROCTOR_ORIGIN, COURSE_SITE_BUDGET, COURSE_SITE_HEADERS, COURSE_SITE_ORIGIN, COURSE_STACK_CERTIFICATES, COURSE_STACK_FILES, courseSiteTopology, hostZone } from "../../../🚀️deploy/🟦️.ts";
 import { siteArtifactProblems, siteDocumentProblems } from "../../../🚀️deploy/🌐️site/🟦️.ts";
 import { stackBundleEnvironment, stackBundleReadme } from "../../../🚀️deploy/🎁️stack-bundle/🟦️.ts";
 import { deployCheckSteps } from "../../../🚀️deploy/⚖️readiness/🟦️.ts";
-import { BOOT, PNG, STYLE, compose, digest, posterAsset, read, released, sealed, site, tree } from "../🧰️deploy-fixtures/🟦️.ts";
+import { BOOT, PNG, STYLE, compose, digest, drifted, repoRoot, posterAsset, read, released, sealed, site, tree } from "../🧰️deploy-fixtures/🟦️.ts";
 import type { Service } from "../🧰️deploy-fixtures/🟦️.ts";
 
 type BundleTarHeader={name:string;size?:number;type?:"file"|"directory";mode?:number;pax?:Record<string,string>};
@@ -116,29 +117,38 @@ export function registerSealedPublicationAndBundleTests(): void {
       const missing = html.replace("</head>", `<link rel="modulepreload" fetchpriority="low" crossorigin href="/assets/quiz-IjKl9012.js">\n  </head>`);
       expect(siteArtifactProblems(tree({ ...released(origin), "index.html": missing, "404.html": missing }), origin)).toEqual(["the document loads assets/quiz-IjKl9012.js, which the artifact lacks"]);
     }
-    expect(COURSE_SITE_BUDGET.scriptGzipBytes.rehearsal).toBeLessThanOrEqual(300_000);
-    expect(COURSE_SITE_BUDGET.scriptGzipBytes.publish).toBeLessThanOrEqual(300_000);
+    expect(COURSE_SITE_BUDGET.scriptGzipBytes.rehearsal).toBeLessThanOrEqual(200_000);
+    expect(COURSE_SITE_BUDGET.scriptGzipBytes.publish).toBeLessThanOrEqual(200_000);
+  });
+  it("lets no font stack walk down a chain of emoji faces", () => {
+    const css = released(COURSE_PROCTOR_ORIGIN)["assets/app-EfGh5678.css"] as string;
+    expect(siteArtifactProblems(tree({ ...released(COURSE_PROCTOR_ORIGIN), "assets/app-EfGh5678.css": `${css}\n:root{--font-sans:Anta,"Noto Emoji"}` }), COURSE_PROCTOR_ORIGIN)).toEqual([]);
+    const chained = `${css}\n:root{--font-mono:"Share Tech Mono","Noto Emoji","Noto Emoji 0","Noto Emoji 1"}`;
+    expect(siteArtifactProblems(tree({ ...released(COURSE_PROCTOR_ORIGIN), "assets/app-EfGh5678.css": chained }), COURSE_PROCTOR_ORIGIN)).toEqual(["assets/app-EfGh5678.css lists several emoji faces in --font-mono, so a glyph no face covers downloads them all"]);
   });
   it("bundles the proctor stack for a host without a registry: the tag pinned, the defaults of compose.yaml listed, every step told", () => {
     const defaults = Object.fromEntries([...read("compose.yaml").matchAll(/\$\{([A-Z_]+):-([^}]*)\}/gu)].map((substitution) => [substitution[1]!, substitution[2]!]));
-    expect(Object.keys(defaults).sort()).toEqual(["COURSE_HTTPS_PORT", "COURSE_HTTP_PORT", "PROCTOR_ALLOWED_ORIGINS", "PROCTOR_HOST", "PROCTOR_TAG"]);
+    expect(Object.keys(defaults).sort()).toEqual(["COURSE_HTTPS_PORT", "COURSE_HTTP_PORT", "PROCTOR_ALLOWED_ORIGINS", "PROCTOR_BACKUP_DIR", "PROCTOR_BACKUP_EVERY", "PROCTOR_BACKUP_KEEP", "PROCTOR_HOST"]);
     const settings = (tag: string): string[] => stackBundleEnvironment(tag).split("\n").filter((line) => line.includes("="));
-    expect(settings(defaults.PROCTOR_TAG!).map((line) => line.replace(/^# /u, "")).sort()).toEqual(Object.entries(defaults).map(([name, value]) => `${name}=${value}`).sort());
+    expect(settings("sha-0123456789ab").map((line) => line.replace(/^# /u, "")).sort()).toEqual([...Object.entries(defaults).map(([name, value]) => `${name}=${value}`), "PROCTOR_TAG=sha-0123456789ab"].sort());
     expect(settings("sha-0123456789ab").filter((line) => !line.startsWith("#"))).toEqual(["PROCTOR_TAG=sha-0123456789ab"]);
-    expect(stackBundleEnvironment("latest")).toBe(`# Overrides of compose.yaml; both services read this file as their environment.\nPROCTOR_TAG=latest\n# PROCTOR_HOST=${deployment.proctor.host}\n# PROCTOR_ALLOWED_ORIGINS=${COURSE_SITE_ORIGIN}\n# COURSE_HTTP_PORT=80\n# COURSE_HTTPS_PORT=443\n`);
+    expect(stackBundleEnvironment("sha-0123456789ab")).toBe(`# Overrides of compose.yaml; every service reads this file as its environment.\nPROCTOR_TAG=sha-0123456789ab\n# PROCTOR_HOST=${deployment.proctor.host}\n# PROCTOR_ALLOWED_ORIGINS=${COURSE_SITE_ORIGIN}\n# COURSE_HTTP_PORT=80\n# COURSE_HTTPS_PORT=443\n# PROCTOR_BACKUP_EVERY=6h\n# PROCTOR_BACKUP_KEEP=28\n# PROCTOR_BACKUP_DIR=proctor-backups\n`);
     const readme = stackBundleReadme("sha-0123456789ab", compose.services.caddy!.image, bundleCases.proxy.image);
     const policy = new Ajv({ strict: true }).compile(bundlePolicySchema);
     expect(policy({ proctor: bundleCases.proctor, proxy: bundleCases.proxy })).toBe(true);
     for (const row of bundleCases.cases) {
       const images = stackBundleImages(row.tag, read("compose.yaml"));
       expect(images).toEqual(row.images);
-      expect(images).toEqual(Object.values(compose.services).map(service => service.image.replace("${PROCTOR_TAG:-latest}", row.tag)));
+      expect(images).toEqual([...new Set(Object.values(compose.services).map(service => service.image.replace(COURSE_PROCTOR_TAG_REFERENCE, row.tag)))]);
       const plan = stackBundlePlan(row.tag, read("compose.yaml"));
       expect(plan.images).toEqual([...row.images, bundleCases.proxy.image]);
       expect(plan.caddy).toBe(bundleCases.proxy.image);
       const staged = parse(plan.compose) as { services: Record<string, Service> };
       expect(staged.services.caddy).toEqual({ ...compose.services.caddy, ...bundleCases.proxy });
       expect(staged.services.proctor).toEqual({ ...compose.services.proctor, ...bundleCases.proctor });
+      expect(staged.services.backup!.pull_policy).toBe("never");
+      expect(staged.services.backup!.image).toBe(compose.services.backup!.image);
+      expect(staged.services["volumes-owner"]).toEqual({ ...compose.services["volumes-owner"], ...bundleCases.proxy });
       expect(policy({ proctor: { pull_policy: staged.services.proctor!.pull_policy }, proxy: { image: staged.services.caddy!.image, pull_policy: staged.services.caddy!.pull_policy } })).toBe(true);
       for (const image of plan.images) expect(stackBundleReadme(row.tag, images[1], plan.caddy)).toContain(image);
     }
@@ -150,7 +160,7 @@ export function registerSealedPublicationAndBundleTests(): void {
       expect(guide).toContain(row.setting);
       expect(guide).not.toContain(`PROCTOR_TAG=${row.currentTag}`);
       const selected = /^PROCTOR_TAG=(.+)$/mu.exec(stackBundleEnvironment(row.tag))![1]!;
-      expect(parse(stackBundlePlan(row.tag, read("compose.yaml")).compose).services.proctor.image.replace("${PROCTOR_TAG:-latest}", selected)).toBe(row.image);
+      expect(parse(stackBundlePlan(row.tag, read("compose.yaml")).compose).services.proctor.image.replace(COURSE_PROCTOR_TAG_REFERENCE, selected)).toBe(row.image);
       const runbook = readFileSync(join(site, "README.md"), "utf8");
       expect(runbook).toContain("set `PROCTOR_TAG` in the retained `.env` to the exact value from the new bundle's `.env`");
       expect(runbook).toContain("Keep the other overrides and `certificates/`");
@@ -161,7 +171,7 @@ export function registerSealedPublicationAndBundleTests(): void {
     for (const row of bundleCases.registryUpdates) {
       const selected = { ...row.retained, PROCTOR_TAG: row.selectedTag };
       expect({ ...selected, PROCTOR_TAG: row.retained.PROCTOR_TAG }).toEqual(row.retained);
-      expect(compose.services.proctor!.image.replace("${PROCTOR_TAG:-latest}", selected.PROCTOR_TAG)).toBe(row.image);
+      expect(compose.services.proctor!.image.replace(COURSE_PROCTOR_TAG_REFERENCE, selected.PROCTOR_TAG)).toBe(row.image);
       const runbook = readFileSync(join(site, "README.md"), "utf8");
       const registry = runbook.slice(runbook.indexOf("### Update"), runbook.indexOf("The backup comes first:"));
       expect(registry).toContain("set `PROCTOR_TAG` in the retained `.env` to the intended release tag");
@@ -179,7 +189,7 @@ export function registerSealedPublicationAndBundleTests(): void {
     expect(readme.match(/^\d+\. /gmu)).toEqual(steps.map((step) => step.slice(0, 3)));
     const told = steps.map((step) => readme.indexOf(`\n${step}`));
     expect(told.every((at, index) => at > (told[index - 1] ?? 0)), JSON.stringify(told)).toBe(true);
-    for (const fact of [COURSE_SITE_ORIGIN, "linux/amd64", "Docker Engine 25 or newer", "compose plugin 2.24 or newer", `${deployment.proctor.image}:sha-0123456789ab`, "pins the image tag sha-0123456789ab", "80/tcp, 443/tcp and 443/udp", `${deployment.proctor.host} are open from the internet`, `${COURSE_STACK_CERTIFICATES}/<any name>.pem`, "full chain first", "key after it", "owned by root with mode 0600", "docker compose up --detach --force-recreate caddy", "docker compose exec -T proctor proctor backup - > proctor.sqlite", "docker compose down\n", "NEVER docker compose down --volumes", "docker compose logs --since 1h proctor caddy", ...COURSE_STACK_FILES, ".env", `${COURSE_STACK_CERTIFICATES}/`, COURSE_BUNDLE_IMAGE]) expect(readme, fact).toContain(fact);
+    for (const fact of [COURSE_SITE_ORIGIN, "linux/amd64", "Docker Engine 25 or newer", "compose plugin 2.24 or newer", `${deployment.proctor.image}:sha-0123456789ab`, "pins the image tag sha-0123456789ab", "80/tcp, 443/tcp and 443/udp", `${deployment.proctor.host} are open from the internet`, `${COURSE_STACK_CERTIFICATES}/<any name>.pem`, "full chain first", "key after it", "owned by 65532:65532 with mode 0600", "NTPSynchronized=yes", "proctor-backups", "userland-proxy", "docker compose up --detach --force-recreate caddy", "docker compose exec -T proctor proctor backup - > proctor.sqlite", "docker compose down\n", "NEVER docker compose down --volumes", "docker compose logs --since 1h proctor caddy", ...COURSE_STACK_FILES, ".env", `${COURSE_STACK_CERTIFICATES}/`, COURSE_BUNDLE_IMAGE]) expect(readme, fact).toContain(fact);
     const named = new Set(readme.match(new RegExp(`(?:[a-z0-9_-]+\\.)*(?:${[deployment.site.host, deployment.proctor.host].map(hostZone).join("|").replace(/\./gu, "\\.")})`, "gu")));
     expect([...named].sort()).toEqual([deployment.site.host, deployment.proctor.host].sort());
     expect(readme.split("\n").every((line) => line.length <= 120)).toBe(true);
@@ -207,12 +217,12 @@ export function registerSealedPublicationAndBundleTests(): void {
   });
   it("hardens every response and caches hashed assets, without two rules setting one header for a path", () => {
     const rules = COURSE_SITE_HEADERS.trimEnd().split("\n").filter((line) => !line.startsWith(" "));
-    expect(rules).toEqual(["/*", "/assets/*", "/", "/index.html", "/404.html"]);
+    expect(rules).toEqual(["/*", "/assets/*", "/", "/index.html", "/404.html", "/assignments/*", "/manifest.webmanifest", "/robots.txt", "/favicon.svg"]);
     expect(COURSE_SITE_HEADERS).toContain("/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n");
-    expect(COURSE_SITE_HEADERS.match(/Cache-Control: no-cache/gu)).toHaveLength(3);
+    expect(COURSE_SITE_HEADERS.match(/Cache-Control: no-cache/gu)).toHaveLength(7);
     const everywhere = COURSE_SITE_HEADERS.slice(0, COURSE_SITE_HEADERS.indexOf("/assets/*"));
     expect(everywhere).not.toContain("Cache-Control");
-    for (const header of ["X-Content-Type-Options: nosniff", "X-Frame-Options: SAMEORIGIN", "Content-Security-Policy: frame-ancestors 'self'", "Referrer-Policy: no-referrer"]) expect(everywhere).toContain(`  ${header}\n`);
+    for (const header of ["X-Content-Type-Options: nosniff", "X-Frame-Options: SAMEORIGIN", "Content-Security-Policy: frame-ancestors 'self'", "Referrer-Policy: no-referrer", "Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()", "Strict-Transport-Security: max-age=31536000"]) expect(everywhere).toContain(`  ${header}\n`);
   });
   it("exports the inspected immutable image identities with their offline tags even across a mutable-tag ABA", async () => {
     const fixture=bundleCases.imageExport,ajv=new Ajv({strict:true}),validate=ajv.compile(bundlePolicySchema.definitions.imageExportFixture),hash=(bytes:Uint8Array|string)=>Buffer.from(sha256(typeof bytes==="string"?Buffer.from(bytes):bytes)).toString("hex");
@@ -246,4 +256,38 @@ export function registerSealedPublicationAndBundleTests(): void {
     }
   });
 
+  it("refuses a release without imprint and privacy notice, and a rehearsal proctor, while the schema names both as required to publish", () => {
+    const set = { imprint: "https://example.org/imprint", privacy: "https://example.org/privacy" };
+    expect(COURSE_LEGAL_PAGES).toEqual(["imprint", "privacy"]);
+    expect(courseLegalProblems(set)).toEqual([]);
+    expect(courseLegalProblems({})).toHaveLength(2);
+    expect(courseLegalProblems({ imprint: set.imprint })).toEqual([expect.stringContaining("site.legal.privacy is not set")]);
+    expect(courseLegalProblems({ ...set, imprint: "http://example.org/imprint" })).toEqual([expect.stringContaining("site.legal.imprint")]);
+    expect(courseLegalProblems({ ...set, privacy: "" })).toEqual([expect.stringContaining("site.legal.privacy")]);
+    const required = new Ajv({ strict: true }).compile(schema.$defs.PublicLegal);
+    expect([required(set), required({ imprint: set.imprint }), required({})]).toEqual([true, false, false]);
+    expect((schema.properties.site.properties.legal as { required?: string[] }).required, "the build works without the legal pages").toBeUndefined();
+    expect(() => requireProductionProctor(COURSE_PROCTOR_ORIGIN)).not.toThrow();
+    for (const origin of ["https://staging.example", "https://localhost:18443", "http://" + deployment.proctor.host]) expect(() => requireProductionProctor(origin), origin).toThrow("never published");
+  });
+  it("seals the referrer policy into the document because GitHub Pages ignores _headers", () => {
+    expect(siteDocumentProblems(sealed(COURSE_PROCTOR_ORIGIN), COURSE_PROCTOR_ORIGIN)).toEqual([]);
+    expect(siteDocumentProblems(sealed(COURSE_PROCTOR_ORIGIN).replace(/\s*<meta name="referrer"[^>]*>/u, ""), COURSE_PROCTOR_ORIGIN)).toEqual([expect.stringContaining("referrer policy")]);
+    expect(siteDocumentProblems(sealed(COURSE_PROCTOR_ORIGIN).replace('content="no-referrer"', 'content="origin"'), COURSE_PROCTOR_ORIGIN)).toEqual([expect.stringContaining("referrer policy")]);
+    expect(readFileSync(join(site, "🏗️builder/🌐️vite/🟦️.ts"), "utf8")).toContain('<meta name="referrer" content="no-referrer" />');
+  });
+  it("requires the runbook and the host steps to name clock synchronisation and HSTS, and the stack check to bound the skew", () => {
+    const task = "🎓️teaching/🏛️architecture/📚️course/README.md";
+    expect(deploymentDrift(repoRoot, drifted(task, (text) => text.replaceAll("NTPSynchronized", "NTP"))).filter((problem) => problem.includes("NTPSynchronized"))).toHaveLength(1);
+    expect(deploymentDrift(repoRoot, drifted(task, (text) => text.replaceAll("Strict-Transport-Security", "HSTS"))).filter((problem) => problem.includes("Strict-Transport-Security"))).toHaveLength(1);
+    expect(stackBundleReadme("sha-0123456789ab", compose.services.caddy!.image, bundleCases.proxy.image)).toContain("timedatectl show -p NTPSynchronized");
+    expect(COURSE_CLOCK_SKEW_MS).toBeLessThanOrEqual(5_000);
+    expect(readFileSync(join(site, "🚀️deploy/🧱️docker-stack/🟦️.ts"), "utf8")).toContain("COURSE_CLOCK_SKEW_MS");
+  });
+  it("keeps Caddy unprivileged: a capability for it is drift, and so is a missing backup service or a defaulted tag", () => {
+    const compose = "🎓️teaching/🏛️architecture/📚️course/🚀️deploy/compose.yaml";
+    expect(deploymentDrift(repoRoot, drifted(compose, (text) => text.replace("    sysctls:", "    cap_add:\n      - NET_BIND_SERVICE\n    sysctls:")))).toEqual([expect.stringContaining("gives Caddy a capability")]);
+    expect(deploymentDrift(repoRoot, drifted(compose, (text) => text.replaceAll("backup-schedule", "backup")))).toEqual([expect.stringContaining('lacks "backup-schedule"')]);
+    expect(deploymentDrift(repoRoot, drifted(compose, (text) => text.replaceAll(COURSE_PROCTOR_TAG_REFERENCE, "${PROCTOR_TAG:-latest}"))).length).toBeGreaterThan(0);
+  });
 }

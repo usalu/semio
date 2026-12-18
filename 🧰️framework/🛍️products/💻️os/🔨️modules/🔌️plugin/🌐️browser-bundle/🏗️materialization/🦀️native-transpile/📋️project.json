@@ -17,6 +17,46 @@
       },
       "cache": false,
       "outputs": []
+    },
+    "release-tool": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        "cargoToolchain"
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/release-tool.json"
+      ],
+      "options": {
+        "cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile",
+        "command": "repo ./📜️script.ts build --host-platform={hostPlatform}",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "hostPlatformOutputsV1": {
+            "version": 1,
+            "outputs": {
+              "darwin": [
+                "{projectRoot}/.🧾️store/release-tool.json"
+              ],
+              "linux": [
+                "{projectRoot}/.🧾️store/release-tool.json"
+              ],
+              "win32": [
+                "{projectRoot}/.🧾️store/release-tool.json"
+              ]
+            }
+          }
+        }
+      }
     }
   },
   "namedInputs": {

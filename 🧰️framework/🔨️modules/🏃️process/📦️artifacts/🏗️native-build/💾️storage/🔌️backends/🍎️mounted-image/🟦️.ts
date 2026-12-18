@@ -1,6 +1,6 @@
 import {mountedImagePublicationOperationsV1} from "./📤️publication/🟦️.ts";
 import {openNativeImageStorageV1,withNativeImageStorageV1,retireNativeImageStorageV1,retireNativeImageStorageWithWriterV1} from "../../🍎️image/🟦️.ts";
-import {openPersistentNativeExistingImageV1,capturePersistentNativeImageCleanupV1,capturePersistentNativeProtectedMaintenanceV1,capturePersistentNativeProtectedParentV1,requirePersistentNativeImageCloseV1,retirePersistentNativeFundedChildV1,withPersistentNativeChildStorageV1,withPersistentNativeDisposableChildStorageV1,withPersistentNativeFundedChildStorageV1,withPersistentNativeImageCleanupReadV1,withPersistentNativeMaintenanceChildStorageV1} from "../../🧹️cleanup/🎛️command/🟦️.ts";
+import {openPersistentNativeExistingImageV1,capturePersistentNativeImageCleanupV1,capturePersistentNativeProtectedMaintenanceV1,capturePersistentNativeProtectedParentV1,requirePersistentNativeImageCloseV1,retirePersistentNativeFundedChildV1,withPersistentNativeRecoveredMountedChildV1,withPersistentNativeChildStorageV1,withPersistentNativeDisposableChildStorageV1,withPersistentNativeFundedChildStorageV1,withPersistentNativeImageCleanupReadV1,withPersistentNativeMaintenanceChildStorageV1} from "../../🧹️cleanup/🎛️command/🟦️.ts";
 import type {NativeImageStorageV1} from "../../🌐️platform/📋️contract/🟦️.ts";
 import {bindNativeStorageOperationsV1,type NativeStorageOperationsV1} from "../📋️contract/🟦️.ts";
 import "./📐️geometry/🟦️.ts";
@@ -21,6 +21,7 @@ export const mountedImageStorageOperationsV1:NativeStorageOperationsV1=Object.fr
  withDisposableChild:withPersistentNativeDisposableChildStorageV1,
  withFundedChild:withPersistentNativeFundedChildStorageV1,
  withFundedMountedChild:withPersistentNativeFundedChildStorageV1,
+ withRecoveredMountedChild:withPersistentNativeRecoveredMountedChildV1,
  retireFundedChild:retirePersistentNativeFundedChildV1,
  captureProtectedParent:capturePersistentNativeProtectedParentV1,
  captureProtectedMaintenance:capturePersistentNativeProtectedMaintenanceV1

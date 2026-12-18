@@ -4,22 +4,22 @@
     "g1-server": {
       "device": "shellyplugmg3-083af2d66674",
       "switch": 0,
-      "label": "ueli-mac-studio-m1-max-32gb-512gb-01"
+      "label": "semio-g1-server"
     },
     "g1-m05": {
       "device": "shellyplugmg3-083af2d66420",
       "switch": 0,
-      "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01"
+      "label": "semio-g1-m05"
     },
     "g1-m04": {
       "device": "shellyplugmg3-b81f3f53aa58",
       "switch": 0,
-      "label": "ueli-workstation-linux-steam-machine-16gb-512gb-01"
+      "label": "semio-g1-m04"
     },
     "g1-m01": {
       "device": "shellypstripg4-d885acf15258",
       "switch": 0,
-      "label": "ueli-workstation-mac-mini-m6-pro-16gb-256gb-01"
+      "label": "semio-g1-m01"
     },
     "g1-m18": {
       "device": "shellypstripg4-d885acec7c04",

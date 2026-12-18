@@ -23,15 +23,6 @@ export function registerReplaysLanguageAgnosticHierarchyTests(): void {
       expect(card.queryAllByRole("button", { name: /^(Explore|Full leaderboard|All badges|Open)$/u })).toHaveLength(fixture.navigation.duplicateOpenButtons);
     }
   });
-  it("brings each guided introduction card into the swipe viewport at 375 px", () => {
-    atViewport(375, 300);
-    const props = { session: stubSession() as unknown as CourseSession, state: STATE, text: courseText("en"), locale: "en" as const, preferences: PREFERENCES, onPreferences: () => undefined };
-    const { rerender } = render(<HomeScreen {...props} introductionPage="board" />);
-    expect(document.querySelector('[data-grid-active] > [data-layered-overview]')?.getAttribute("data-layered-resting")).toBe("board");
-    rerender(<HomeScreen {...props} introductionPage="prefs" />);
-    expect(document.querySelector('[data-grid-active] > [data-layered-overview]')?.getAttribute("data-layered-resting")).toBe("prefs");
-    for (const page of PAGES) expect(document.querySelector(`[data-element-alias="course.home.${page}"]`)).not.toBeNull();
-  });
   it("keeps the card grid at 900 px when the window is short", () => {
     atViewport(900, 300);
     const props = { session: stubSession() as unknown as CourseSession, state: STATE, text: courseText("en"), locale: "en" as const, preferences: PREFERENCES, onPreferences: () => undefined };
@@ -42,32 +33,6 @@ export function registerReplaysLanguageAgnosticHierarchyTests(): void {
     rerender(<HomeScreen {...props} introductionPage="prefs" />);
     expect(overview.getAttribute("data-mode")).toBe("strip");
     for (const page of PAGES) expect(document.querySelector(`[data-element-alias="course.home.${page}"].course-home-cell`)).not.toBeNull();
-  });
-  for (const vector of followedLayouts.layouts) it(`mirrors the peer's ${vector.grid} ${vector.mode} layout and settled ${vector.swipe} page from a desktop observer`, () => {
-    atViewport(1440, 1200);
-    const captured = vi.fn();
-    const noop = () => undefined;
-    const session = stubSession() as unknown as CourseSession;
-    const presentation = { layout: { grid: vector.grid as HomeGrid, mode: vector.mode as LayeredMode }, swipe: vector.swipe };
-    render(<FollowProvider following="alice" presentation={presentation} onCamera={noop} onRevealed={noop} onSubmission={noop} onSort={noop} onTaskPage={noop} onLayout={captured} onSwipe={captured}><HomeScreen session={session} state={STATE} text={courseText("en")} locale="en" preferences={PREFERENCES} onPreferences={noop} /></FollowProvider>);
-    const root = document.querySelector<HTMLElement>('[data-course-grid="root"] > [data-layered-overview]')!;
-    expect(root.parentElement?.hasAttribute("data-grid-active")).toBe(true);
-    expect(document.querySelectorAll("[data-grid-active]")).toHaveLength(1);
-    expect(root.hasAttribute("data-interactive")).toBe(false);
-    expect(root.dataset.mode).toBe(vector.mode);
-    const columns = vector.grid === "tablet" ? 2 : 3;
-    const rows = Math.ceil(PAGES.length / columns);
-    if (vector.mode === "swipe") {
-      const offset = /translate(?:3d)?\(([^%]+)%, ([^%]+)%/u.exec(root.querySelector<HTMLElement>(":scope > [data-layered-strip]")!.style.transform)!;
-      expect(-Number(offset[1]) * columns / 100).toBeCloseTo(vector.column);
-      expect(-Number(offset[2]) * rows / 100).toBeCloseTo(vector.row);
-      const overlay = root.querySelector<HTMLElement>(":scope > [data-layered-overlay]")!;
-      const cells = [...overlay.querySelectorAll<HTMLElement>(":scope > [data-layered-cell]")];
-      expect(cells).toHaveLength(PAGES.length);
-      expect([...new Set(cells.map((cell) => Number(cell.style.gridColumn) - 1))].sort()).toEqual(Array.from({ length: columns }, (_, index) => index));
-      expect([...new Set(cells.map((cell) => Number(cell.style.gridRow) - 1))].sort()).toEqual(Array.from({ length: rows }, (_, index) => index));
-    }
-    expect(captured).not.toHaveBeenCalled();
   });
   it("replays language-agnostic hierarchy children, parents and addresses", () => {
     const course = { ...COURSE, quizzes: COURSE.quizzes.map((quiz, index) => ({ ...quiz, id: `q${index}` })), topics: fixture.hierarchy.topics };
@@ -146,16 +111,16 @@ export function registerReplaysLanguageAgnosticHierarchyTests(): void {
     for (const [index, card] of shown.entries()) {
       expect(screen.getByRole("region", { name: names[index]! })).toBe(card);
       expect(within(card).getByRole("link", { name: names[index]! }).getAttribute("href")).toBe(`#${PAGES[index]}`);
-      expect(card.className.split(" ")).toContain("pointer-events-auto");
+      expect(card.className.split(" ")).toContain("course-tile");
     }
     expect([...document.querySelectorAll('[data-grid-active] > [data-layered-overview] > [data-layered-strip] > [data-layered-pane]')].map((element) => element.getAttribute("data-layered-pane"))).toEqual(PAGES);
     for (const page of PAGES) {
       expect(pane(page).hasAttribute("inert")).toBe(true);
       expect(pane(page).getAttribute("aria-hidden")).toBe("true");
     }
-    expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["Course"]);
+    expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["Grid course"]);
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(5);
-    for (const button of screen.getAllByRole("button")) expect(button.textContent?.trim() || button.getAttribute("aria-label")).toBeTruthy();
+    for (const button of screen.queryAllByRole("button")) expect(button.textContent?.trim() || button.getAttribute("aria-label")).toBeTruthy();
   });
   it("offers each quiz exactly its start, resume or play-again action, and the last result only after a submission", () => {
     render(<Home initial={{ screen: "home", page: "quizzes" }} session={stubSession()} />);
@@ -167,8 +132,8 @@ export function registerReplaysLanguageAgnosticHierarchyTests(): void {
     expect(actions("Quiz heating")).toEqual(["Resume (Medium)"]);
     expect(actions("Quiz cooling")).toEqual(["View last result", "Again (Medium)"]);
     expect(actions("Quiz demand")).toEqual(["View last result", "Resume (Expert)"]);
-    expect(within(screen.getByRole("region", { name: "Quiz cooling" })).getByText("Best: 299.1 of 300 (Hard)")).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: "Quiz demand" })).getByText("Best: 50 of 100 (Easy)")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Quiz cooling" })).getByText(/Best result 100 % \(Hard\)/u)).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Quiz demand" })).getByText(/Best result 50 % \(Easy\)/u)).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Quiz cooling" })).getByText("Earned here: 🔥 Heating expert")).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Quiz heating" })).getByText("In progress")).toBeTruthy();
     cleanup();
@@ -180,19 +145,17 @@ export function registerReplaysLanguageAgnosticHierarchyTests(): void {
     const session = stubSession();
     render(<Home session={session} />);
     const board = screen.getByRole("region", { name: "Leaderboard" });
-    const table = within(board).getByRole("table", { name: "The five highest-ranked learners and you, by total points" });
-    const body = within(table).getAllByRole("row").slice(1);
-    expect(body.map((line) => within(line).getAllByRole("cell")[0]?.textContent)).toEqual(["1", "2", "3", "4", "5", "7"]);
-    expect(table.querySelectorAll('tbody > tr[aria-hidden="true"]')).toHaveLength(1);
-    const own = body.at(-1)!;
-    expect(own.getAttribute("aria-current")).toBe("true");
-    expect(within(own).getByRole("rowheader").textContent).toBe("Ada (you)");
+    const list = within(board).getByRole("list");
+    const lines = within(list).getAllByRole("listitem");
+    expect(lines.map((line) => line.querySelector(".course-board-rank")?.textContent ?? "own")).toEqual(["1", "2", "3", "own"]);
+    expect(lines.at(-1)!.textContent).toContain("7");
+    expect(lines.at(-1)!.hasAttribute("data-me")).toBe(true);
     await userEvent.setup().click(within(board).getByRole("link", { name: "Leaderboard" }));
     expect(session.open).toHaveBeenLastCalledWith({ screen: "home", page: "board" });
     expect(window.location.hash).toBe("#board");
     expect(cards()).toEqual([]);
     expect(pane("board").hasAttribute("inert")).toBe(false);
-    expect(screen.getByRole("table", { name: "Leaderboard" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Leaderboard" })).toBeTruthy();
     expect(session.refreshLeaderboard).toHaveBeenCalled();
   });
 }

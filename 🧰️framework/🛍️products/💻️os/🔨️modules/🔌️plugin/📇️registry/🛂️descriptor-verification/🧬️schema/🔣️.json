@@ -19,19 +19,37 @@
       "description": "🏷️ The plugin name in every terminology and locale (the `🖱️ui/🌐️locale/🧬️schema/🏷️localized-label` shape): no default language, no cell blank.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["native", "reuse"],
+      "required": [
+        "native",
+        "reuse"
+      ],
       "properties": {
-        "native": { "$ref": "#/$defs/RegistryLocalizedLabelRow" },
-        "reuse": { "$ref": "#/$defs/RegistryLocalizedLabelRow" }
+        "native": {
+          "$ref": "#/$defs/RegistryLocalizedLabelRow"
+        },
+        "reuse": {
+          "$ref": "#/$defs/RegistryLocalizedLabelRow"
+        }
       }
     },
     "RegistryLocalizedLabelRow": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["en", "de"],
+      "required": [
+        "en",
+        "de"
+      ],
       "properties": {
-        "en": { "type": "string", "minLength": 1, "maxLength": 4096 },
-        "de": { "type": "string", "minLength": 1, "maxLength": 4096 }
+        "en": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
       }
     },
     "PackageDescriptorV1": {
@@ -333,6 +351,41 @@
           "type": "array",
           "items": {
             "type": "object"
+          }
+        },
+        "windowSelectionReceipts": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "version",
+              "appId",
+              "windowKindId",
+              "actionId"
+            ],
+            "properties": {
+              "version": {
+                "const": 1
+              },
+              "appId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "windowKindId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "actionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              }
+            }
           }
         }
       }

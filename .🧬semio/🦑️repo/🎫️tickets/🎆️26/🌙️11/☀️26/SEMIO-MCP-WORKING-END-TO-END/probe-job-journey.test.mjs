@@ -41,6 +41,7 @@ test("census publishes evidence only after every requested journey succeeds", ()
   const execute = census.indexOf("await runProbeJob(");
   const record = census.indexOf("if (catalogIds) writeFileSync(");
   const report = census.indexOf("console.info(JSON.stringify(");
-  assert(execute >= 0 && record > execute && report > record);
+  const describe = census.indexOf("await client.callTool({ name: \"capabilities_describe\"");
+  assert(execute >= 0 && describe > execute && record > describe && report > record);
   assert(census.includes("const folder = mkdtempSync("));
 });

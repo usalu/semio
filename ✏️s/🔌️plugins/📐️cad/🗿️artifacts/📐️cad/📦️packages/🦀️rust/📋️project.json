@@ -138,6 +138,13 @@
       "outputs": [
         "{projectRoot}/.🧾️store/build.json"
       ],
+      "metadata": {
+        "semio": {
+          "executionSource": {
+            "kind": "snapshot"
+          }
+        }
+      },
       "options": {
         "cwd": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📦️packages/🦀️rust",
         "command": "repo ./📜️script.ts build",
@@ -155,6 +162,13 @@
     "test": {
       "executor": "repo:script",
       "outputs": [],
+      "metadata": {
+        "semio": {
+          "executionSource": {
+            "kind": "snapshot"
+          }
+        }
+      },
       "options": {
         "cwd": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📦️packages/🦀️rust",
         "command": "repo ./📜️script.ts test",

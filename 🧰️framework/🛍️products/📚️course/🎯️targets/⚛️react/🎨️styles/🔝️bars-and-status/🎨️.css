@@ -1,0 +1,293 @@
+/* 🔝 The bars and what they show: the touch target size, the cells of the navbar and the footer (one hairline, sharp corners, no shadow), the brand cell, the connection chip with its popover. Colours are the framework's variables; the selected, pressed and expanded states are the border states of the shared-border compositor plus a 10 % tint. */
+
+/* 🎯️ Every control of the quiz is at least 24 px tall (WCAG 2.2 SC 2.5.8); touch spacing makes it taller. */
+.course-target {
+  min-height: max(1.5rem, min(var(--chip-row-height), calc(7 * var(--ui-spacing))));
+}
+
+/* 🧩️ A target that is a cell of a shared-border row takes the row's height: the row holds the minimum, so a cell never grows past its owner's line. */
+[data-shared-border-cells]:has(> .course-target) {
+  min-height: max(1.5rem, min(var(--chip-row-height), calc(7 * var(--ui-spacing))));
+}
+
+[data-shared-border-cells] > .course-target {
+  min-height: 0;
+}
+
+/* 👆️ A touch screen gets finger-sized controls whatever its width: a phone, a tablet in either orientation (a landscape tablet is wider than the system's tablet band and would otherwise stay desktop-sized) and every chip of a card, whose own minimum is the card's chip row. Running text keeps its links. */
+@media (pointer: coarse) {
+  .course-app :is(button, select, summary, [role="button"], [role="tab"], input:not([type="hidden"], [type="checkbox"], [type="radio"]), a[href]:not(p a, li a, .course-prose a):not(.sr-only)) {
+    min-block-size: var(--layout-touch-min, 2.75rem);
+  }
+
+  .course-app :is(button, [role="button"], [role="tab"]):not([data-course-grip]) {
+    min-inline-size: var(--layout-touch-min, 2.75rem);
+  }
+
+  .course-task .course-target {
+    min-block-size: var(--layout-touch-min, 2.75rem);
+  }
+
+  .course-task :is([data-course-grip], button.course-target) {
+    min-inline-size: var(--layout-touch-min, 2.75rem);
+  }
+
+  .course-task .course-value > [data-course-grip] {
+    min-inline-size: 1.75rem;
+  }
+}
+
+/* ▸ A disclosure whose summary is a flex row (display: flex removes the browser's marker) shows its own chevron: right while closed, down while open. */
+.course-app summary.course-target.flex::before {
+  content: "";
+  flex: none;
+  inline-size: 0.45em;
+  block-size: 0.45em;
+  margin-inline: 0.15em 0.6em;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.course-app details[open] > summary.course-target.flex::before {
+  transform: translateY(-0.15em) rotate(45deg);
+}
+
+/* ⌨️ A device without hover has no key to press: the hotkey badge of a control (Enter, Esc) is left out where a finger is the pointer. */
+@media (hover: none) and (pointer: coarse) {
+  .course-app [data-slot="control-hotkey"] {
+    display: none;
+  }
+}
+
+[data-ui-device="tablet"] .course-task .course-target {
+  min-block-size: var(--layout-touch-min);
+}
+
+[data-ui-device="tablet"] .course-task :is([data-course-grip], button.course-target) {
+  min-inline-size: var(--layout-touch-min);
+}
+
+/* 🎯️ The course's target size is the design system's touch minimum: 48 px for a finger, 36 px for a fine pointer; the bands follow it. */
+.course-app.course-app {
+  --layout-touch-min: var(--course-target-min);
+  --navbar-band-height: round(nearest, max(var(--navbar-height), var(--layout-touch-min)), var(--device-pixel));
+  --footer-band-height: round(nearest, max(var(--footer-height), var(--layout-touch-min)), var(--device-pixel));
+  font-size: var(--course-body-size, var(--text-base));
+}
+
+.course-app > header {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  padding-block-start: env(safe-area-inset-top);
+}
+
+.course-app > footer {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  padding-block-end: env(safe-area-inset-bottom);
+}
+
+/* 🐾️ While the pets stand on the footer line, every scroller keeps that strip clear beneath its content, so a pet never stands over text or a control. */
+.course-app.course-app[data-pets-lane] {
+  --course-clear-bottom: calc(var(--course-band-bottom) + 3.5rem);
+}
+
+/* 🔘️ A cell of a bar: an icon and its word on one line, filling the band's height; a quiet hover fill, the pressed, current and expanded states tinted (their border is the compositor's), a cell that leads nowhere in muted ink and never at reduced opacity. */
+.course-cell {
+  display: inline-flex;
+  box-sizing: border-box;
+  min-inline-size: var(--layout-touch-min);
+  min-block-size: var(--layout-touch-min);
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  gap: var(--ui-spacing);
+  margin: 0;
+  padding-inline: calc(var(--ui-spacing) * 3);
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.course-cell:hover {
+  background: var(--hover-interactive-fill);
+}
+
+.course-cell:is([aria-pressed="true"], [aria-current="page"], [aria-expanded="true"], [data-state="open"]) {
+  background: color-mix(in srgb, var(--active-base) 10%, var(--panel));
+}
+
+.course-cell[aria-disabled="true"] {
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+}
+
+.course-cell > svg {
+  flex: none;
+}
+
+.course-cell-word {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.course-cell-word[data-word="always"] {
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  overflow: visible;
+  clip-path: none;
+}
+
+@media (min-width: 768px) {
+  .course-cell-word[data-word="tablet"] {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .course-cell-word[data-word="laptop"] {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+
+@media (max-width: 599px) {
+  [data-course-nav="forward"] {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .course-footer [data-from="tablet"] {
+    display: none;
+  }
+}
+
+/* 🏷️ The brand cell, first of the navbar: the logo and the title, the short title (A&T) below 1200 px, the logo alone below 420 px and no brand cell below 360 px; the title gives way with an ellipsis, never over a neighbour. */
+.course-brand {
+  display: inline-flex;
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  align-items: center;
+  align-self: stretch;
+  gap: calc(var(--ui-spacing) * 2);
+  padding-inline: calc(var(--ui-spacing) * 3);
+  color: var(--foreground);
+  font-size: var(--text-base);
+  white-space: nowrap;
+}
+
+.course-brand-logo {
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.course-brand-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.course-brand-full {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.course-brand-title::after {
+  content: attr(data-short) / "";
+}
+
+@media (min-width: 1200px) {
+  .course-brand-full {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .course-brand-title::after {
+    content: none;
+  }
+}
+
+@media (max-width: 419px) {
+  .course-brand-title {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .course-brand {
+    display: none;
+  }
+}
+
+/* 🟢️ The connection chip: a cell holding the framework's `StatusChip` (a square dot and its words). The chip adds no box of its own inside the cell; its words truncate with an ellipsis and never wrap. */
+.course-status {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.course-status [data-slot="status-chip"] {
+  min-inline-size: 0;
+  gap: calc(var(--ui-spacing) * 2);
+  border: 0;
+  background: transparent !important;
+  backdrop-filter: none;
+  color: inherit;
+  font-size: var(--text-sm);
+}
+
+.course-status [data-slot="status-chip"] > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-status[data-tone="alert"] {
+  color: var(--destructive-foreground);
+}
+
+/* 📌️ The popover of a bar cell: the framework's menu frame holding cells in one column, at most 22 rem wide and never wider than the screen, its text wrapping instead of being cut. */
+.course-popover {
+  inline-size: min(22rem, 100dvw);
+  font-size: var(--text-sm);
+  white-space: normal;
+  hyphens: none;
+}
+
+.course-popover-title {
+  color: var(--muted-foreground);
+}
+
+.course-popover-action {
+  justify-content: flex-start;
+}
+
+/* ⏳️ The screen while the course has not arrived: its sentence, the way on and the note about this device, as cells of the waiting card. */
+.course-waiting-body {
+  max-inline-size: 28rem;
+}

@@ -1,7 +1,7 @@
 /** 🪛️ Shared doubles, motion preference, render targets and screen sessions of the pet-companion suites (the topics sit in the sibling folders `🐾️pet-companions`, `🎪️pets-on-stage` and `🎛️pet-allowances`). */
 import { act, screen } from "@testing-library/react";
 import { useEffect, useImperativeHandle, type ReactElement } from "react";
-import { afterEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import { type Menagerie, type Species, type Text } from "@semio-tech/pets";
 import { type PetLayerProps } from "@semio-tech/pets-react";
 import type { CourseView, RunView } from "@semio-tech/course";
@@ -145,6 +145,10 @@ export function Pets(props: { readonly source?: CoursePetsSource; readonly stage
 export function named(group: HTMLElement): string | undefined {
   return document.getElementById(group.getAttribute("aria-labelledby") ?? "")?.textContent ?? undefined;
 }
+
+beforeEach(() => {
+  vi.stubGlobal("PerformanceObserver", undefined);
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();

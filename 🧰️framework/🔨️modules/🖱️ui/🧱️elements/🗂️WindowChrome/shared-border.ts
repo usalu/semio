@@ -277,6 +277,8 @@ export class BorderCompositor {
     this.observer = typeof MutationObserver === "undefined" ? null : new MutationObserver(records => {
       const tracked = this.tracked;
       let changed = false, geometric = false, structural = false;
+      const styled = new Map<Element, string | null>();
+      for (const record of records) if (record.type === "attributes" && record.attributeName === "style" && isElement(record.target) && !styled.has(record.target)) styled.set(record.target, record.oldValue);
       for (const record of records) {
         const target = record.target;
         if (!isElement(target)) continue;
@@ -294,8 +296,11 @@ export class BorderCompositor {
           const name = record.attributeName!;
           if (tracked !== null && !tracked.has(target) && !MARKER_ATTRIBUTES.has(name) && !(name === "class" && target.matches(cellSelector))) continue;
           if (target.closest("[data-shared-border-overlay], [data-window-frame-border]")) continue;
+          if (name === "style" && target.closest("[data-shared-border-passive]")) continue;
+          const written = name === "style" ? target.getAttribute("style") : null;
+          if (name === "style" && (styled.get(target) ?? "") === (written ?? "")) continue;
           changed = true;
-          if (name === "style" && isPaintOnlyStyleChange(record.oldValue, target.getAttribute("style"))) continue;
+          if (name === "style" && isPaintOnlyStyleChange(styled.get(target) ?? null, written)) continue;
           if (GEOMETRIC_ATTRIBUTES.has(name)) { geometric = true; if (name !== "style") structural = true; }
         }
       }
@@ -373,6 +378,7 @@ export class BorderCompositor {
   /** 🧩️ Cell owners resolved since the last structure or geometry change: a hover, focus or press repaints without asking the DOM again which owner paints each cell (that read forces style and layout for every ancestor of every cell). */
   private ownerMemo = new Map<Element, HTMLElement | null>();
   private measured = new Map<Element, Measure>();
+  private borders = new Map<Element, Partial<Record<BorderSide, number>>>();
   private measure(element: Element): Measure {
     const known = this.measured.get(element);
     if (known) return known;
@@ -462,7 +468,7 @@ export class BorderCompositor {
     this.commits++;
     const fresh = this.geometryDirty;
     this.geometryDirty = false;
-    if (fresh) { this.measured.clear(); this.clips.clear(); }
+    if (fresh) { this.measured.clear(); this.clips.clear(); this.borders.clear(); }
     let sources: SharedOutlineSegment[] = [];
     const updates = new Map<Registration, readonly SharedBorderPaintSegment[]>();
     const frameSources = new Map<string, { element: HTMLElement; frame: Frame; width: number; height: number; sides: string | null }>();
@@ -597,7 +603,10 @@ export class BorderCompositor {
       sources.push(...sharedOutlineSegments(window.id, logical, paint, state, window, snap, box.id).map(edge => ({ ...edge, follows: true as const })));
     }
     const emphasis = new Set<string>();
-    const borderOf = (element: Element, side: BorderSide): number => parseFloat(element.ownerDocument.defaultView?.getComputedStyle(element).getPropertyValue(`border-${side}-width`) ?? "") || 0;
+    const borderOf = (element: Element, side: BorderSide): number => {
+      const known = this.borders.get(element) ?? this.borders.set(element, {}).get(element)!;
+      return known[side] ??= parseFloat(element.ownerDocument.defaultView?.getComputedStyle(element).getPropertyValue(`border-${side}-width`) ?? "") || 0;
+    };
     const flushRect = (box: Box, rect: { left: number; top: number; right: number; bottom: number }) => {
       const out = { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
       for (const side of allSides) for (let parent = box.parent; parent; parent = parent.parent) {

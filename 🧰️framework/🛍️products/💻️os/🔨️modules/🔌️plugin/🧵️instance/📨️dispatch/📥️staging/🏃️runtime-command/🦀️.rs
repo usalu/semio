@@ -28,7 +28,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             let(progress,work)=(cx.retained_progress(),cx.original_work_units_spent());
             if unit>0{semio_framework_job::StepContext::clear_silent_gate()}
             let ready=source.input_ready() || source.receipt.is_some() || source.metadata.is_some();
-            let reply=if ready||self.prepare_runtime_typed_command(source,||make.take().and_then(|make|make()),cx).await?{self.dispatch_typed_command_inner(source, tool_tag, metadata, identity, cx).await?}else{None};
+            let reply=if ready||self.prepare_runtime_typed_command(source,||make.take().and_then(|make|make()),cx).await?{self.dispatch_typed_command_inner(source, tool_tag, metadata, false, identity, cx).await?}else{None};
             if reply.is_some(){return Ok(reply)}
             if source.receipt.is_some()||cx.is_cancelled()||cx.should_yield()||(cx.retained_progress()==progress&&cx.original_work_units_spent()==work){break}
         }

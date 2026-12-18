@@ -46,6 +46,8 @@ mod unit_cache;
 mod temporary;
 #[path = "🛡️scheduler/🦀️.rs"]
 mod scheduler;
+#[path = "🛟️native-fallback/🦀️.rs"]
+mod native_fallback;
 
 fn nonce() -> String {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos());
@@ -384,27 +386,34 @@ pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, co
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct CompilerCustody<'a> { root: Option<&'a Path>, stop: &'a (dyn Fn() -> bool + Sync) }
+pub(super) struct CompilerCustody<'a> { root: Option<&'a Path>, native: bool, stop: &'a (dyn Fn() -> bool + Sync) }
 
 impl CompilerCustody<'_> {
     pub(super) fn cancelled(&self) -> bool { (self.stop)() }
 }
 
+/// 🔒 Runs `body` while the compiler partition is held; a Darwin host without the provisioned partition runs it on the native store instead, once, with the bilingual notice (see {@link native_fallback}); cancellation ends with status 130, every other refusal with 2.
 pub(super) fn with_compiler_custody(root: &Path, body: impl FnOnce(CompilerCustody<'_>) -> i32) -> i32 {
     let cancelled = crate::repo_cli::script_runtime::observe_cancellation();
     let stop = || cancelled.as_ref().is_some_and(|check| check());
     #[cfg(target_os = "macos")]
     {
         let budget = machine_state_placement::path(root, [".cache", "b"], &|key| std::env::var(key).ok());
-        match semio_framework_repo_cache_custody::with_mounted_compiler_partition(&budget, None, &stop, &|_| {}, |mount, _| {
-            Ok(body(CompilerCustody { root: Some(mount.root()), stop: &stop }))
-        }) {
-            Ok(code) => code,
-            Err(error) => { eprintln!("Compiler partition custody refused: {error:?}"); if stop() { 130 } else { 2 } }
+        let mut pending = Some(body);
+        let held = semio_framework_repo_cache_custody::with_mounted_compiler_partition(&budget, None, &stop, &|_| {}, |mount, _| {
+            Ok(pending.take().map_or(2, |body| body(CompilerCustody { root: Some(mount.root()), native: false, stop: &stop })))
+        });
+        match (held, pending.take()) {
+            (Ok(code), _) => code,
+            (Err(error), Some(body)) if !stop() && native_fallback::applies(true, &error.reason(), &|key| std::env::var(key).ok()) => {
+                eprintln!("{}", native_fallback::notice());
+                body(CompilerCustody { root: None, native: true, stop: &stop })
+            }
+            (Err(error), _) => { eprintln!("Compiler partition custody refused: {error:?}"); if stop() { 130 } else { 2 } }
         }
     }
     #[cfg(not(target_os = "macos"))]
-    { let _ = root; body(CompilerCustody { root: None, stop: &stop }) }
+    { let _ = root; body(CompilerCustody { root: None, native: false, stop: &stop }) }
 }
 
 struct HeldCompilerStore<'a>(&'a Path);
@@ -421,7 +430,11 @@ impl Launch {
     /// 🆕 Starts the ledger while the caller retains the original compiler partition.
     pub(super) fn begin(root: &Path, cargo: &[String], compile: bool, custody: CompilerCustody<'_>) -> Result<Self, String> {
         if custody.cancelled() { return Err("Compiler partition custody cancelled".to_owned()); }
-        match custody.root { Some(path) => Self::begin_at(root, cargo, compile, &HeldCompilerStore(path), true), None => Self::begin_at(root, cargo, compile, &store::System, cfg!(target_os = "macos")) }
+        match (custody.root, custody.native) {
+            (Some(path), _) => Self::begin_at(root, cargo, compile, &HeldCompilerStore(path), true),
+            (None, true) => Self::begin_in(root, cargo, compile, &store::System, false, CompilerPartition { path: machine_state_placement::path(root, [".cache", "b", "r"], &|key| std::env::var(key).ok()), dedicated: false }),
+            (None, false) => Self::begin_at(root, cargo, compile, &store::System, false),
+        }
     }
 
     /// 📍️ Names the original compiler store returned by this launch's admission.
@@ -430,7 +443,11 @@ impl Launch {
     /// 🔒️ {@link Launch::begin} against explicit host effects: the store gate runs first, so no ledger, profile record or lane is written below an unpublished compiler directory, whichever command (`cargo`, `test-rust`) starts the launch.
     /// @see ./🔌️store/🦀️.rs
     pub(super) fn begin_at(root: &Path, cargo: &[String], compile: bool, host: &dyn store::Host, darwin: bool) -> Result<Self, String> {
-        let partition = partition_of(root, &|key| std::env::var(key).ok())?;
+        Self::begin_in(root, cargo, compile, host, darwin, partition_of(root, &|key| std::env::var(key).ok())?)
+    }
+
+    /// 🔒️ {@link Launch::begin_at} on an explicit partition, which the native fallback places in the user cache.
+    fn begin_in(root: &Path, cargo: &[String], compile: bool, host: &dyn store::Host, darwin: bool, partition: CompilerPartition) -> Result<Self, String> {
         let store = store::require_at(&partition.path, host, darwin, partition.dedicated)?;
         let store = if darwin && partition.dedicated { store } else { canonical(&store) };
         let mut ledger = Ledger::begin(cargo);
@@ -565,6 +582,10 @@ mod machine_state_placement;
 struct CompilerPartition { path: PathBuf, dedicated: bool }
 
 fn partition_of(root: &Path, env: &dyn Fn(&str) -> Option<String>) -> Result<CompilerPartition, String> {
+    partition_for_platform(root, env, std::env::consts::OS)
+}
+
+fn partition_for_platform(root: &Path, env: &dyn Fn(&str) -> Option<String>, platform: &str) -> Result<CompilerPartition, String> {
     let rule: serde_json::Value = serde_json::from_str(include_str!("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🧬️placement.json")).map_err(|error| error.to_string())?;
     let variable = rule["environment"].as_str().ok_or("Rust placement environment required")?;
     let Some(value) = env(variable).filter(|value| !value.is_empty()) else {
@@ -572,10 +593,19 @@ fn partition_of(root: &Path, env: &dyn Fn(&str) -> Option<String>) -> Result<Com
     };
     let state = env(rule["stateEnvironment"].as_str().ok_or("Machine state environment required")?).filter(|value| !value.is_empty()).ok_or("Machine state required")?;
     let base = Path::new(&state);
-    let mut expected = base.to_path_buf();
-    for component in rule["components"].as_array().ok_or("Rust placement components required")? { expected.push(component.as_str().ok_or("Rust placement component required")?); }
     let clean = |path: &Path| path.is_absolute() && !path.components().any(|part| matches!(part, std::path::Component::CurDir | std::path::Component::ParentDir)) && path.components().collect::<PathBuf>().as_os_str() == path.as_os_str();
-    if !clean(base) || !clean(Path::new(&value)) || expected.to_str() != Some(value.as_str()) || value.encode_utf16().count() > 256 || value.chars().count() > 256 || value.chars().any(|ch| ch.is_control()) { return Err("Exact dedicated Rust partition placement inside machine state required".into()); }
+    let expected = if platform == "macos" {
+        let darwin = &rule["darwin"];
+        let home = env(darwin["homeEnvironment"].as_str().ok_or("Home environment required")?).ok_or("Home required")?;
+        if !clean(Path::new(&home)) || home.chars().any(|ch| ch.is_control()) { return Err("Canonical home required".into()); }
+        let hash = semio_framework_hash::sha256_hex(state.as_bytes());
+        Path::new(&home).join(darwin["directory"].as_str().ok_or("Short directory required")?).join(&hash[..darwin["hashCharacters"].as_u64().ok_or("Hash length required")? as usize]).join(darwin["mount"].as_str().ok_or("Mount required")?).join(darwin["partition"].as_str().ok_or("Partition required")?)
+    } else {
+        let mut path = base.to_path_buf();
+        for component in rule["components"].as_array().ok_or("Rust placement components required")? { path.push(component.as_str().ok_or("Rust placement component required")?); }
+        path
+    };
+    if !clean(base) || state.chars().any(|ch| ch.is_control()) || !clean(Path::new(&value)) || expected.to_str() != Some(value.as_str()) || value.encode_utf16().count() > 256 || value.chars().count() > 256 || value.chars().any(|ch| ch.is_control()) { return Err("Exact dedicated Rust partition placement inside machine state required".into()); }
     Ok(CompilerPartition { path: expected, dedicated: true })
 }
 
@@ -588,7 +618,17 @@ fn dedicated_rust_placement_uses_the_shared_corpus() {
         let suffix = row["path"].as_str().unwrap().strip_prefix("/state");
         let target = suffix.map(|suffix| format!("{}{}", state.display(), suffix.replace('/', std::path::MAIN_SEPARATOR_STR))).unwrap_or_else(|| root.join("foreign").to_string_lossy().into_owned());
         let env = |key: &str| match key { "SEMIO_MACHINE_STATE_DIRECTORY" => Some(state.to_string_lossy().into_owned()), "SEMIO_RUST_PARTITION_DIRECTORY" => Some(target.clone()), _ => None };
-        assert_eq!(partition_of(&root, &env).is_ok(), row["accepted"].as_bool().unwrap());
+        assert_eq!(partition_for_platform(&root, &env, "linux").is_ok(), row["accepted"].as_bool().unwrap());
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn darwin_rust_placement_uses_the_shared_corpus() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🧪️tests/🍎️short-placement.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let env = |key: &str| match key { "SEMIO_MACHINE_STATE_DIRECTORY" => row["state"].as_str().map(str::to_owned), "SEMIO_RUST_PARTITION_DIRECTORY" => row["path"].as_str().map(str::to_owned), "HOME" => row["home"].as_str().map(str::to_owned), _ => None };
+        assert_eq!(partition_for_platform(Path::new("/workspace"), &env, "macos").is_ok(), row["accepted"].as_bool().unwrap(), "{row}");
     }
 }
 

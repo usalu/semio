@@ -11,7 +11,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { learnerTag, type CourseView, type Identity, type LearnerView } from "@semio-tech/course";
-import { BadgesCard, BadgesPage, LearnerCard, LearnerPage, COURSE_LOCALES, formatScore, courseText, type CourseSession, type CourseState } from "@semio-tech/course-react";
+import { BadgesCard, BadgesPage, LearnerCard, LearnerPage, COURSE_LOCALES, identityDraft, initialsOf, formatScore, courseText, type CourseSession, type CourseState } from "@semio-tech/course-react";
 
 const LEARNER = "a".repeat(32);
 const text = (en: string, de: string) => ({ en, de });
@@ -58,7 +58,7 @@ describe("📇️ switching identity", () => {
     render(
       <div className="course-app">
         <main>
-          <LearnerCard session={session as unknown as CourseSession} state={state(ANONYMOUS)} text={courseText("en")} locale="en" revealed={false} onOpen={() => undefined} />
+          <LearnerPage session={session as unknown as CourseSession} state={state(ANONYMOUS)} text={courseText("en")} locale="en" view={{ opened: true, revealed: false }} busy={false} act={act} />
         </main>
       </div>,
     );
@@ -110,6 +110,64 @@ describe("📇️ switching identity", () => {
       expect(session.forgetLearner).toHaveBeenCalledTimes(1);
       unmount();
     }
+  });
+});
+
+describe("📇️ signing in and the profile", () => {
+  const signedOut = { ...state(ANONYMOUS), learner: undefined, learnerView: undefined };
+
+  it("offers the three identities as radio rows on the home tile and opens the dialog after the choice with the one chosen", async () => {
+    const session = stubSession();
+    const user = userEvent.setup();
+    render(<LearnerCard session={session as unknown as CourseSession} state={signedOut} text={courseText("en")} locale="en" revealed={false} onOpen={() => undefined} />);
+    const radios = screen.getAllByRole("radio") as HTMLInputElement[];
+    expect(radios.map((radio) => radio.value)).toEqual(["anonymous", "pseudonym", "name"]);
+    expect(radios.map((radio) => radio.checked)).toEqual([false, true, false]);
+    expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
+    await user.click(radios[2]!);
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(identityDraft.peek()).toBe("name");
+    expect(session.open).toHaveBeenCalledWith({ screen: "identity" });
+    identityDraft.clear();
+  });
+
+  it("shows a signed-out learner the page with one panel of choices and the notice, in both languages", () => {
+    for (const locale of COURSE_LOCALES) {
+      const text = courseText(locale);
+      const { unmount } = render(<LearnerPage session={stubSession() as unknown as CourseSession} state={signedOut} text={text} locale={locale} view={{ opened: true, revealed: false }} busy={false} act={act} />);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(text("course.identity.signIn"));
+      expect(screen.getAllByRole("radio")).toHaveLength(3);
+      expect(screen.getByText(text("course.identity.publicShown"))).toBeTruthy();
+      expect(screen.getByText(text("course.identity.publicKey"))).toBeTruthy();
+      unmount();
+    }
+  });
+
+  it("abbreviates a name to the letters of its first two words and shows the avatar, the kind and the best result of every quiz played", () => {
+    expect(initialsOf("Ada Lovelace")).toBe("AL");
+    expect(initialsOf("Ada")).toBe("A");
+    expect(initialsOf("Anonymous #a1b2")).toBe("A");
+    expect(initialsOf("émile zola jr")).toBe("ÉZ");
+    render(<LearnerPage session={stubSession() as unknown as CourseSession} state={state(NAMED)} text={courseText("en")} locale="en" view={{ opened: true, revealed: false }} busy={false} act={act} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Ada");
+    expect(document.querySelector('[data-slot="avatar"]')?.textContent).toBe("A");
+    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Your profile", "Your results", "Your badges"]);
+    expect(document.querySelector('[data-slot="profile-results"] li')?.textContent).toContain("Best result 100 % (Hard)");
+  });
+
+  it("asks before signing out, tells what that means and returns to the overview only on the explicit answer", async () => {
+    const session = stubSession();
+    const user = userEvent.setup();
+    render(<div className="course-app"><main><LearnerPage session={session as unknown as CourseSession} state={state(NAMED)} text={courseText("en")} locale="en" view={{ opened: true, revealed: false }} busy={false} act={act} /></main></div>);
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Sign out?" });
+    expect(session.forgetLearner).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Stay signed in" }));
+    expect(session.forgetLearner).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Sign out" }));
+    expect(session.forgetLearner).toHaveBeenCalledTimes(1);
+    expect(session.open).toHaveBeenCalledWith({ screen: "home" }, true);
   });
 });
 

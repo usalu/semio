@@ -20,7 +20,7 @@ The service declares no `privileged`, capability or device; the `docker-in-docke
 
 ## Dockerfile
 
-Ubuntu 24.04 devcontainer base with the build toolchain, the generated `en_US.UTF-8` locale (`LANG`/`LC_ALL`, the locale the Bazel adapter also sets on darwin), fonts (`fonts-noto-color-emoji`, CJK, mono), headless-browser libraries, `xvfb`, `ripgrep` and `sqlite3`, plus Node 24.15.0 from pinned, checksum-verified Linux x64/arm64 archives. The `repo` launcher provisions its separate pinned JavaScript runtime from the tool registry. The pinned build tools (Nx by default, Bazel on request) are provisioned by `repo tools setup all`, which `repo run workspace:setup` runs. The platform matrix (macOS, Linux, devcontainer, Windows), the Bazel host path rules and the recovery steps for the cache partitions are in the chapter "Build and run" of `🧰️framework/🛍️products/🦑️repo/README.md`.
+Ubuntu 24.04 devcontainer base with the build toolchain, the generated `en_US.UTF-8` locale (`LANG`/`LC_ALL`, the locale the Bazel adapter also sets on darwin), fonts (`fonts-noto-color-emoji`, CJK, mono), headless-browser libraries, `xvfb`, `ripgrep` and `sqlite3`, plus Node 24.22.3 from pinned, checksum-verified Linux x64/arm64 archives. The `repo` launcher provisions its separate pinned JavaScript runtime from the tool registry. The pinned build tools (Nx by default, Bazel on request) are provisioned by `repo tools setup all`, which `repo run workspace:setup` runs. The platform matrix (macOS, Linux, devcontainer, Windows), the Bazel host path rules and the recovery steps for the cache partitions are in the chapter "Build and run" of `🧰️framework/🛍️products/🦑️repo/README.md`.
 
 ## Lifecycle
 

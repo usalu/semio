@@ -1,0 +1,91 @@
+\title{Parametric Design of a Modular High-Rise}
+\author{dMA and NGS}
+\date{}
+\input{tower.tex}
+\SemioAssignmentSetup{course={Architecture \& Technology (A\&T)},number={Assignment 2},institution={Leibniz University Hannover (LUH)},institution-label={LUH},faculty={Faculty of Architecture and Landscape Sciences (Archland)},faculty-label={Archland},logo={logo-luh.png},cover-content={\resizebox{!}{10cm}{\HighriseTower}},cover-title={High-Rise},submission={12 February 2027, upload via Stud.IP}}
+\SemioAssignmentCoverFact{Module}{Compulsory module}
+\SemioAssignmentCoverFact{Programme}{5th semester BSc Architecture}
+\SemioAssignmentCoverFact{Semester}{Winter semester 2026/27}
+\SemioAssignmentCoverFact{Submission}{12 February 2027}
+\SemioAssignmentCoverPartner{dMA}{%
+  Institute of Art and Technology in Architecture (IKTA)\\Digital Methods in Architecture (dMA)\par%
+  \AddressPeople{Prof. Mirco Becker\\Research associate: Hendrik Wiese\\Tutors: Eva Maria Hellmann \& Philipp Gottfried}%
+}
+\SemioAssignmentCoverPartner{NGS}{%
+  Institute of Design and Construction (IEK)\\Sustainable Building Systems (NGS)\par%
+  \AddressPeople{Prof. Dr.-Ing. Philipp Geyer\\Research associate: Ueli Saluz\\Tutors: Timon Jörns \& Niloufar Ghandeharioun}%
+}
+\SemioHeaderSetup{left={Architecture and Technology},center={Assignment 2},right={Modular High-Rise}}
+\footerlogos{logo-luh.png}
+\begin{document}
+\makeassignmentcover
+\section{Brief}
+Design, individually, a module aggregation for a residential high-rise. It builds on the façade modules of Assignment~1: every person receives all module types of the group submission and uses them for an own, individual high-rise design. The modules may, and where needed should, be developed further. Helping each other within the group is explicitly welcome.
+
+For your high-rise aggregation you produce four variants: one base type (variant~0) and three variants that differ only in the parameters of the façade, not in aggregation or geometry. You then evaluate the energy performance of the lower segment for the base type and the variants and compare them.
+
+Presentation and submission are on 12 February 2027. Use the layout template provided on Stud.IP. The dMA part and the NGS part are supervised and graded separately.
+\begin{Table}[title=Workflow, break=false]
+\begin{SemioTable}{0.10,0.10,0.16,0.64}
+  \SemioTableHeaderRow{Part & Subject & Format & Content}
+  \SemioTableRow{A & dMA & individual & Aggregate a high-rise from all module types of the group, generate the base type and three façade variants, draw the sectional axonometry, elevations and mini axonometries.}
+  \SemioTableRow{B & NGS & individual & Calculate heating demand and cooling load of the lower segment for base type and variants, look for Pareto-optimal configurations and interpret the performance.}
+\end{SemioTable}
+\end{Table}
+\subsection{Definitions}
+\begin{Table}[title=Terms, break=false]
+\begin{SemioTable}{0.24,0.76}
+  \SemioTableHeaderRow{Term & Meaning}
+  \SemioTableRow{Aggregation & The arrangement of the module types of Assignment~1 on the grid to form a high-rise. The aggregation logic sets the rules for which module type is placed at which position, on which storey and with which orientation.}
+  \SemioTableRow{Base type (variant~0) & Your high-rise design with the default settings of the façade parameters. It is the reference for every comparison.}
+  \SemioTableRow{Variant & The same high-rise design with different façade parameters, e.g.\ window ratio, window format, balcony depth or shading elements. Aggregation and geometry of the high-rise, i.e.\ grid, number of storeys and arrangement of the modules, stay unchanged.}
+  \SemioTableRow{Lower segment & The lowest section of the high-rise with an unchanged aggregation. The energy evaluation refers to it.}
+  \SemioTableRow{Pareto-optimal & A configuration is Pareto-optimal if no other configuration is at least as good in both heating demand and cooling load and better in at least one of them. The term is explained in an upcoming class and in the lesson video on Pareto fronts.}
+\end{SemioTable}
+\end{Table}
+\subsection{Part A – dMA (Individual Work): High-Rise Design and Drawings}
+Model your high-rise design in Grasshopper as an aggregation of all module types of the group. The parametric model generates the base type and the three variants from the same parameters, so the variants differ only in the façade parameters. Produce the following drawings and place them in the layout template.
+\begin{itemize}
+  \item \textbf{Sectional axonometry of the base type:} one cut axonometry of your high-rise design that shows the module aggregation.
+  \item \textbf{Elevations:} one elevation each from north, east, south and west.
+  \item \textbf{Mini axonometry of the aggregation logic:} a reduced axonometry that explains your aggregation logic, or a data visualization of your choice. Use the display tool in the Grasshopper file on Stud.IP.
+  \item \textbf{Mini axonometries of base type and variants:} one mini axonometry each of the base type and of variants 1–3 from the same viewpoint. They represent the variants in the energy balance table of Part~B.
+\end{itemize}
+\textbf{Important:} Bake the Grasshopper geometry you want to show into Rhino and produce all model drawings based on the dMA Tripy display template.
+\subsection{Part B – NGS (Individual Work): Energy Evaluation}
+Evaluate and compare the energy performance of the parametrically generated variants. The basis is the lower segment of your high-rise in the base type and in variants 1–3. The boundary conditions (e.g.\ location, orientation, internal loads) are given in the calculation templates on Stud.IP. Place table, diagram and statements in the layout template.
+\paragraph{Energy balance table}
+Compare base type and variants in one table. Each column shows the mini axonometry from Part~A, the façade parameters changed against the base type and the calculated indicators. The following table shows the structure only; the layout template is binding.
+\begin{Table}[title=Structure of the Energy Balance Table, break=false]
+\begin{SemioTable}{0.32,0.17,0.17,0.17,0.17}
+  \SemioTableHeaderRow{Indicator & Variant~0 & Variant~1 & Variant~2 & Variant~3}
+  \SemioTableRow{Mini axonometry & … & … & … & …}
+  \SemioTableRow{Changed façade parameters & – & … & … & …}
+  \SemioTableRow{Heating demand [kWh/(m²·a)] & … & … & … & …}
+  \SemioTableRow{Cooling load [W/m²] & … & … & … & …}
+  \SemioTableRow{Pareto-optimal [yes | no] & … & … & … & …}
+\end{SemioTable}
+\end{Table}
+\paragraph{Performance: heating demand and cooling load}
+\begin{itemize}
+  \item Calculate the specific annual heating demand and the specific cooling load for every façade variant and check the results for plausibility.
+  \item Observe how different parameter configurations affect the results and look for Pareto-optimal configurations.
+  \item Complete the diagram of the layout template with the performance indicators of every façade configuration.
+  \item Interpret the performance with regard to the parameters and prepare two to four short statements comparing base type and variants for the presentation.
+\end{itemize}
+Save the completed calculation template of every variant as an Excel file for the submission.
+\subsection{Submission}
+Submission is on 12 February 2027 via Stud.IP as an individual submission. Upload all files in one ZIP file named \texttt{Nachname\_Zwischenkolloquium.zip}. The file names are fixed in German; replace \texttt{Nachname} with your surname. Please follow the naming exactly.
+\begin{Table}[title=Content of the Individual Submission]
+\begin{SemioTable}{0.40,0.10,0.50}
+  \SemioTableHeaderRow{Content & Format & File name}
+  \SemioTableRow{Completed layout template & PDF & \texttt{Nachname\_Hochhaus.pdf}}
+  \SemioTableRow{Sectional axonometry of the base type & PNG & \texttt{Nachname\_Hochhaus\_SchnittAxo.png}}
+  \SemioTableRow{Mini axonometry of the aggregation logic & PNG & \texttt{Nachname\_Hochhaus\_AxoAggregation.png}}
+  \SemioTableRow{Mini axonometries, variants 0–3 (4~images) & PNG & \texttt{Nachname\_Hochhaus\_Variante0.png} … \texttt{Nachname\_Hochhaus\_Variante3.png}}
+  \SemioTableRow{Elevations north, east, south and west (4~images) & PNG & \texttt{Nachname\_AnsichtNord.png}, \texttt{Nachname\_AnsichtOst.png}, \texttt{Nachname\_AnsichtSüd.png}, \texttt{Nachname\_AnsichtWest.png}}
+  \SemioTableRow{Calculation templates, variants 0–3 (4~files) & XLSX & \texttt{Nachname\_Hochhaus\_Variante0.xlsx} … \texttt{Nachname\_Hochhaus\_Variante3.xlsx}}
+  \SemioTableRow{Parametric model & GH & \texttt{Nachname\_ParamModell.gh}}
+\end{SemioTable}
+\end{Table}
+\end{document}

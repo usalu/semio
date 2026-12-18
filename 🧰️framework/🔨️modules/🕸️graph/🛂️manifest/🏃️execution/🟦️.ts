@@ -1,4 +1,5 @@
 import { runNativeCargoTestsV1, runNativeCargoLintV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import {closeDirectCargoV1} from "../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🧰️direct/🟦️.ts";
 import { runOwnedCommand } from "../../../🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { buildBudgetMs, cmdBudgetMs } from "../../../🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import { resolveTestLevel } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
@@ -107,7 +108,9 @@ export class OwnerGraphWireCheckScript extends BundleScript {
     const name=manifest.package?.name;
     if(typeof name!=="string" || !/^[a-z][a-z0-9-]+$/u.test(name)) throw new Error("Owned graph wire law requires an actual Cargo package identity");
     const packages=[name,...generatedMountPackages(resolve(this.root,"../.."),resolve(this.root,"../../🤖️generated"),runtimeParseTomlV1).filter(other=>other!==name)];
-    await runOwnedCommand("cargo",["test","--manifest-path",join(this.root,"Cargo.toml"),...packages.flatMap(owner=>["-p",owner]),"--lib","owner_wire_law","--","--nocapture"],this.root,"cargo:owner-wire",buildBudgetMs(),{env:process.env});
+    const closed=closeDirectCargoV1({root:this.repoRoot,cwd:this.root,args:["test","--manifest-path",join(this.root,"Cargo.toml"),...packages.flatMap(owner=>["-p",owner]),"--lib","owner_wire_law","--","--nocapture"],environment:process.env});
+    if(closed.notice!==undefined)console.error("[cargo:owner-wire] "+closed.notice);
+    await runOwnedCommand("cargo",[...closed.args],this.root,"cargo:owner-wire",buildBudgetMs(),{env:process.env,...closed.rewrite===undefined?{}:{rewrite:closed.rewrite}});
   }
 }
 

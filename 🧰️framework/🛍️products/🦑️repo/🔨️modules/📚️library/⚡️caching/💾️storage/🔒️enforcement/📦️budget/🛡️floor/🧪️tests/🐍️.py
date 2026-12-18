@@ -5,7 +5,7 @@ import sys
 
 def floor(row):
     percent = -(-row["volumeBytes"] * row["volumePercent"] // 100)
-    return max(row["minimumBytes"], percent)
+    return max(row["minimumBytes"], min(row["maximumBytes"], percent))
 
 
 def admission(row):

@@ -1,9 +1,9 @@
 /** 🖥️ Read-only software workspaces showing given data alongside the authoritative answer controls. */
 import { useId, type ReactElement } from "react";
+import { Scrollable, WindowChrome } from "@semio-tech/ui-react/chrome";
 import type { ExcelMockup, GrasshopperMockup, Mockup, MockupEndpoint, SheetItem, Text } from "@semio-tech/course";
 import type { CourseLocale } from "../🌐️i18n/🟦️.ts";
 
-import { sharedBorderlessBoxProps, useLevel, windowFrameChipLevel } from "@semio-tech/ui-react/chrome";
 /** 🌍️ Preview content always uses the learner's explicit language. */
 const localized = (value: Text, locale: CourseLocale): string => value[locale];
 
@@ -19,14 +19,13 @@ function Highlight({ shown, locale }: { readonly shown: boolean; readonly locale
 
 /** 📗️ Native table semantics preserve every cell, coordinate, selection and formula. */
 function Workbook({ value, locale }: { readonly value: ExcelMockup; readonly locale: CourseLocale }): ReactElement {
-  const level = windowFrameChipLevel(useLevel());
   const words = phrases[locale];
   const selected = value.selection;
   const address = `${value.columns[selected.column]}${selected.row + 1}`;
   const range = `${address}${selected.rowEnd !== undefined || selected.columnEnd !== undefined ? `:${value.columns[selected.columnEnd ?? selected.column]}${(selected.rowEnd ?? selected.row) + 1}` : ""}`;
   const target = (part: ExcelMockup["target"]): boolean => value.target === part;
   return <div className="course-workbook" data-highlight={target("workbook") || undefined}>
-    <div className="course-workbook-title ui-glass" data-glass-chip="" data-level={level}><b>Excel</b><span>{localized(value.workbook, locale)}<Highlight shown={target("workbook")} locale={locale} /></span></div>
+    <div className="course-workbook-title"><b>Excel</b><span>{localized(value.workbook, locale)}<Highlight shown={target("workbook")} locale={locale} /></span></div>
     <div className="course-formula-bar">
       <span className="course-name-box" data-highlight={target("name-box") || undefined}>{range}<Highlight shown={target("name-box")} locale={locale} /></span>
       <span aria-hidden="true">fx</span>
@@ -85,7 +84,7 @@ function NodeGraph({ value, locale }: { readonly value: GrasshopperMockup; reado
         </div> : node.widget?.kind === "panel" ? <ol className="course-panel-values" start={0}>{node.widget.lines.map((line, index) => <li key={index}>{localized(line, locale) || " "}</li>)}</ol> : node.widget?.kind === "plugin" ? <div className="course-plugin-label">◆ {localized(node.widget.label, locale)}</div> : null}
       </section>)}
     </div>
-    {value.wires.length === 0 ? null : <details className="course-graph-relations"><summary {...sharedBorderlessBoxProps}>{words.connections}</summary><ol>{value.wires.map((wire, index) => <li key={index} data-highlight={target.kind === "wire" && target.index === index || undefined}>{words.from} {name(wire.from, false)} → {words.to} {name(wire.to, true)}<Highlight shown={target.kind === "wire" && target.index === index} locale={locale} /></li>)}</ol></details>}
+    {value.wires.length === 0 ? null : <details className="course-graph-relations"><summary>{words.connections}</summary><ol>{value.wires.map((wire, index) => <li key={index} data-highlight={target.kind === "wire" && target.index === index || undefined}>{words.from} {name(wire.from, false)} → {words.to} {name(wire.to, true)}<Highlight shown={target.kind === "wire" && target.index === index} locale={locale} /></li>)}</ol></details>}
     {value.tree.length === 0 ? null : <section className="course-tree-panel" data-highlight={target.kind === "tree" || undefined} aria-label={words.tree}>
       <h5>{words.tree}<Highlight shown={target.kind === "tree"} locale={locale} /></h5>
       <ol>{value.tree.map((branch, branchIndex) => <li key={branch.path} data-highlight={target.kind === "branch" && target.index === branchIndex || undefined}>
@@ -96,13 +95,17 @@ function NodeGraph({ value, locale }: { readonly value: GrasshopperMockup; reado
   </div>;
 }
 
-/** 🪟️ A keyboard-scrollable, labelled preview, without controls that could alter an answer. */
+/** 🪟️ A keyboard-scrollable, labelled preview in one frame: the caption is the frame's title chip, the workspace fills the frame edge to edge inside a `Scrollable` (both axes), without controls that could alter an answer. */
 export function MockupView({ value, locale }: { readonly value: Mockup; readonly locale: CourseLocale }): ReactElement {
   const id = useId();
-  const level = windowFrameChipLevel(useLevel());
-  return <figure className="course-mockup" data-border-probe-art="" data-mockup={value.kind}>
-    <figcaption id={id} className="ui-glass" data-level={level} data-glass-chip="">{localized(value.caption, locale)}</figcaption>
-    <div className="course-mockup-scroll" role="region" aria-labelledby={id} tabIndex={0} {...sharedBorderlessBoxProps}>{value.kind === "excel" ? <Workbook value={value} locale={locale} /> : <NodeGraph value={value} locale={locale} />}</div>
+  return <figure className="course-mockup" aria-labelledby={id} data-border-probe-art="" data-mockup={value.kind}>
+    <WindowChrome
+      active={false}
+      stackSlot="course-mockup-frame"
+      stackClassName="course-mockup-frame"
+      titleChips={<span id={id} data-slot="course-mockup-caption" className="course-mockup-caption">{localized(value.caption, locale)}</span>}
+      body={<Scrollable orientation="both" role="region" aria-labelledby={id} tabIndex={0} className="course-mockup-scroll">{value.kind === "excel" ? <Workbook value={value} locale={locale} /> : <NodeGraph value={value} locale={locale} />}</Scrollable>}
+    />
   </figure>;
 }
 

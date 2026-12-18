@@ -1,0 +1,11 @@
+import { createRequire } from "node:module";
+import { join } from "node:path";
+const root = "/Users/ueli/Documents/semio";
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(root, ".🧬semio/🦑️repo/⚡️cache/tools/ms-playwright");
+const { chromium } = createRequire(root + "/node_modules/")("playwright-core");
+const b = await chromium.launch({ channel: "chromium" });
+const p = await (await b.newContext()).newPage();
+p.on("response", async r => { if (r.status() >= 500) console.log(r.status(), decodeURIComponent(r.url()).slice(-100), (await r.text().catch(()=>"")).slice(0, 900)); });
+await p.goto("http://127.0.0.1:6061/", { waitUntil: "domcontentloaded" });
+await p.waitForTimeout(10000);
+await b.close();

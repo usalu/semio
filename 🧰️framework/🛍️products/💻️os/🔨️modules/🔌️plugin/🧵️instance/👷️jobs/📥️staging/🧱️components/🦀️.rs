@@ -30,6 +30,18 @@ use semio_plugin_command::command_admission::{PendingLatestWinsCommand, ToolLate
 use semio_plugin_reactor_app::PluginApp;
 use semio_ui_contract::*;
 
+/// 📮️ The producer identity travels with the effect while the outbox owns it.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum HostEffectOwner { Independent, Mounted { origin:Option<semio_framework::kernel::MountedUiActionOrigin>, operation:u64, generation:u64, instance:u32 } }
+semio_framework_value::artifact_retire_leaf!(HostEffectOwner);
+/// 📨️ A queued effect and the operation that produced it.
+#[derive(Debug,semio_framework_value::RetireOwned)]
+#[value(crate="::semio_framework_value")]
+pub struct OwnedHostEffect { pub effect:Effect, pub owner:HostEffectOwner }
+impl OwnedHostEffect {
+ pub fn independent(effect:Effect)->Self{Self{effect,owner:HostEffectOwner::Independent}}
+}
+
 /// 🪂️ Pending reserved work: the reserved commits, render trees, configuration commands and their failure custody.
 pub struct PendingReserved<A: ArtifactApp> {
     /// 🧾 Last Emit op packs produced by `dispatch_emit` — consumed by `AppCommand::PureCommand`.
@@ -169,7 +181,7 @@ pub struct ToolOperations<A: ArtifactApp> {
     pub original_scrub_dispatch:ManuallyDrop<Option<Box<semio_plugin_scrub_host::OriginalScrubDispatch<semio_plugin_tool_machine::PressLeaf<A::Mutation,A::ConfigMutation>>>>>,
     pub original_press_settlement:ManuallyDrop<Option<Box<semio_plugin_tool_machine::OriginalPressSettlement<A>>>>,
     pub original_typing_settlement:ManuallyDrop<Option<Box<semio_plugin_typing_edit::OriginalTypingSettlement<A>>>>,
-    pub typed_effect_outbox: ArtifactFixedQueue<Effect>,
+    pub typed_effect_outbox: ArtifactFixedQueue<OwnedHostEffect>,
     pub typed_event_outbox: ArtifactFixedQueue<AppEvent>,
     pub typed_ui_outbox: ArtifactFixedQueue<UiDirtyScope>,
     pub operation_progress_retired: bool,

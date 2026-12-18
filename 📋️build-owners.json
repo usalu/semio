@@ -5928,12 +5928,6 @@
       "packages": []
     },
     {
-      "name": "@semio-tech/plugin-decl-reserved-work-rs",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏭️reserved/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏭️reserved/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
       "name": "@semio-tech/plugin-decl-staged-form-rs",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/staged-form/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/staged-form/📦️packages/🦀️rust/📋️project.json",
@@ -11514,45 +11508,9 @@
       "packages": []
     },
     {
-      "name": "semio-os-flow-host-authoring-plans",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/✏️host-authoring/🧭️domain-plans/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/✏️host-authoring/🧭️domain-plans/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "semio-os-flow-host-clusters",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🗜️clusters/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🗜️clusters/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "semio-os-flow-host-errors",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⚠️errors/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⚠️errors/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "semio-os-flow-host-evaluation-receiving",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
       "name": "semio-os-flow-host-invocation",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📤️publication/📡️invocation/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📤️publication/📡️invocation/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "semio-os-flow-host-ports",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🔌️ports/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🔌️ports/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "semio-os-flow-host-preview-receiving",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️preview/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️preview/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -11565,12 +11523,6 @@
       "name": "semio-os-flow-host-receiving",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️receiving/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️receiving/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "semio-os-flow-host-widget-size",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📐️widget-size/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📐️widget-size/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -14238,6 +14190,12 @@
       "packages": []
     },
     {
+      "name": "semio-plugin-decl-reserved-work",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏭️reserved/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏭️reserved/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-plugin-host-wake-driver",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📃️policy/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📃️policy/📦️packages/🦀️rust/Cargo.toml",
@@ -15934,12 +15892,6 @@
       "packages": []
     },
     {
-      "name": "semio-s-artifact-procedural-2d-store-preparation",
-      "root": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-s-artifact-procedural-3d-graph-ports",
       "root": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔌️graph-ports/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔌️graph-ports/📦️packages/🦀️rust/Cargo.toml",
@@ -16162,12 +16114,6 @@
       "packages": []
     },
     {
-      "name": "semio-s-artifact-raster-raster-editor-action-bridge",
-      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-s-artifact-raster-raster-editor-clipboard",
       "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📦️packages/🦀️rust/Cargo.toml",
@@ -16189,12 +16135,6 @@
       "name": "semio-s-artifact-raster-raster-editor-scene-tests",
       "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️scene/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️scene/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-s-artifact-raster-raster-editor-store-preparation",
-      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {

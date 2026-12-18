@@ -1,5 +1,5 @@
 {
- "version": 7,
+ "version": 8,
  "description": "Language-neutral vectors of the offload gate: whether a unit is offered to the fleet and whether it queues there (`queue`) or is declined at once when no machine has headroom. Local first, except for an expensive unit: signals are asked in order (mode, `expensive` unit (a linked component final or any unit whose predicted local cost reaches the declared thresholds), `fits` = a worker has room for it within `finalsWaitMilliseconds`, a free local slot taken at once `slot-now`, the round trip test `worth`, a local slot that frees within `unmeasuredWaitMilliseconds` for an unmeasured unit `slot-wait`, door, slot queue, host, broker); `asked` lists the ones a correct gate reads. `worth` is `worth` (recorded local cost not below the expected round trip overhead), `cheap` (below it) or `unmeasured` (no record).",
  "queueThresholdMilliseconds": 1500,
  "unmeasuredWaitMilliseconds": 15000,
@@ -900,6 +900,133 @@
     "fleet-idle"
    ],
    "fleet": "idle"
+  },
+  {
+   "mode": "distribute",
+   "slotWait": false,
+   "expensive": false,
+   "fits": false,
+   "door": false,
+   "slotQueueMilliseconds": 0,
+   "host": "admit",
+   "broker": "admit",
+   "slotNow": true,
+   "name": "a saturated machine hands a cheap unit to an idle worker of the fleet instead of compiling it in its own slot",
+   "worth": "cheap",
+   "saturated": true,
+   "fleetIdle": true,
+   "offload": true,
+   "queue": false,
+   "reason": "saturated",
+   "asked": [
+    "expensive",
+    "worth",
+    "saturated",
+    "fleet-idle"
+   ]
+  },
+  {
+   "mode": "distribute",
+   "slotWait": false,
+   "expensive": false,
+   "fits": false,
+   "door": false,
+   "slotQueueMilliseconds": 0,
+   "host": "admit",
+   "broker": "admit",
+   "slotNow": true,
+   "name": "a saturated machine hands an unmeasured unit to an idle worker of the fleet, it does not compile it here first",
+   "worth": "unmeasured",
+   "saturated": true,
+   "fleetIdle": true,
+   "offload": true,
+   "queue": false,
+   "reason": "saturated",
+   "asked": [
+    "expensive",
+    "worth",
+    "saturated",
+    "fleet-idle"
+   ]
+  },
+  {
+   "mode": "distribute",
+   "slotWait": false,
+   "expensive": false,
+   "fits": false,
+   "door": false,
+   "slotQueueMilliseconds": 0,
+   "host": "admit",
+   "broker": "admit",
+   "slotNow": true,
+   "name": "a saturated machine with no idle worker keeps the unit in its free slot",
+   "worth": "cheap",
+   "saturated": true,
+   "fleetIdle": false,
+   "offload": false,
+   "queue": false,
+   "reason": "local-slot",
+   "asked": [
+    "expensive",
+    "worth",
+    "saturated",
+    "fleet-idle",
+    "slot-now",
+    "host",
+    "broker"
+   ],
+   "fleet": "busy"
+  },
+  {
+   "mode": "distribute",
+   "slotWait": false,
+   "expensive": false,
+   "fits": false,
+   "door": false,
+   "slotQueueMilliseconds": 0,
+   "host": "admit",
+   "broker": "admit",
+   "slotNow": true,
+   "name": "a calm machine keeps a cheap unit in its free slot although the fleet is idle",
+   "worth": "cheap",
+   "saturated": false,
+   "fleetIdle": true,
+   "offload": false,
+   "queue": false,
+   "reason": "local-slot",
+   "asked": [
+    "expensive",
+    "worth",
+    "saturated",
+    "slot-now",
+    "host",
+    "broker",
+    "fleet-idle"
+   ],
+   "fleet": "idle"
+  },
+  {
+   "mode": "distribute",
+   "slotWait": false,
+   "expensive": false,
+   "fits": false,
+   "door": false,
+   "slotQueueMilliseconds": 0,
+   "host": "admit",
+   "broker": "admit",
+   "slotNow": true,
+   "name": "a saturated machine names a unit worth a round trip fleet-idle, not saturated",
+   "worth": "worth",
+   "saturated": true,
+   "fleetIdle": true,
+   "offload": true,
+   "queue": false,
+   "reason": "fleet-idle",
+   "asked": [
+    "expensive",
+    "worth",
+    "fleet-idle"
+   ]
   }
  ],
  "worthCases": [
@@ -1033,5 +1160,6 @@
    "overhead": 0
   }
  ],
- "fleetIdleOverheadPercent": 40
+ "fleetIdleOverheadPercent": 40,
+ "saturationLoadPerCore": 1
 }

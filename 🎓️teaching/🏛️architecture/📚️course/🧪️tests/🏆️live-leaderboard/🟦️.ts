@@ -5,7 +5,7 @@
  * same time, so everything here is asserted about the rows of this spec's own learners and about the order of whatever
  * the board holds.
  * @see ../../🎭️e2e/🚶️learner/🟦️.ts — the learner these specs drive */
-import { PAR, answerRun, card, enter, expect, goHome, handle, pane, playQuiz, primary, quizOf, shownResults, submitRun, test, type Device } from "../../🎭️e2e/🚶️learner/🟦️.ts";
+import { PAR, answerRun, card, titleLink, enter, expect, goHome, handle, pane, playQuiz, quizOf, shownResults, submitRun, test, type Device } from "../../🎭️e2e/🚶️learner/🟦️.ts";
 
 /** 📋️ One row of the leaderboard: rank, the cell naming the learner, total, and whether it is the own row. */
 interface BoardRow {
@@ -58,7 +58,7 @@ test("the leaderboard orders learners by total and updates on a watching device 
   const [watcherName, strongName, partialName] = [handle("Watcher"), handle("Strong"), handle("Partial")];
   const watcher = await device("en");
   await enter(watcher, { kind: "pseudonym", handle: watcherName });
-  await primary(card(watcher.page, "board")).click();
+  await titleLink(watcher.page, "board").click();
   const board = pane(watcher.page, "board");
   await expect(board).toHaveAttribute("data-opened", "");
   await watcher.page.evaluate(() => ((window as unknown as { neverReloaded: boolean }).neverReloaded = true));
@@ -89,7 +89,7 @@ test("the leaderboard orders learners by total and updates on a watching device 
   expect(strongRow.rank).toBeLessThan(partialRow.rank);
   expect(listed.filter((entry) => entry.own)).toEqual([]);
 
-  await primary(card(strong.page, "board")).click();
+  await titleLink(strong.page, "board").click();
   await expect(pane(strong.page, "board").locator('tbody tr[aria-current="true"]')).toContainText(strongName);
   expect((await rows(strong)).filter((entry) => entry.own).map((entry) => entry.total)).toEqual([PAR.medium]);
 

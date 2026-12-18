@@ -1,0 +1,5 @@
+# Published directory backing loader
+
+Browser session preparation previously failed because budget opening imported `requirePublishedNativeDirectoryBackingV1` while its fixed-storage owner did not export it in that captured source. On live inspection the export had already been restored: it derives the partition anchor and publication receipt via the canonical layout, and requires the backing anchor when a receipt exists. The fixed-state owner separately handles pending publication and swaps and validates the receipt and physical identity. No product file was changed during this investigation.
+
+The focused `published-backing.test.ts` passed through the 256 MiB repo Bun route: one test, 22 assertions. It exercises cold birth and missing published backing through the actual extracted owner functions. A live Bun import of the actual budget-opening module also passed, establishing that the named export resolves in current source. Neither result proves that an older sealed process has adopted the current source, or that a native build has completed.

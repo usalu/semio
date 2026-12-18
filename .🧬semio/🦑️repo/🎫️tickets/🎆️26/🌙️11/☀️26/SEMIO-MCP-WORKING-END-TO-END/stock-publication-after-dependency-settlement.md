@@ -95,3 +95,7 @@ At 20:52 that run emitted newly compiled artifacts for the framework return-budg
 At 20:57 a Note-only managed release model target was submitted with an explicit immutable snapshot and owner-only target admission. The installed command accepted that selection and requested 2,304 MB, so it remains queued without a model receipt. Its driver can prepare its genuine descriptor emitter against the same source cut if no matching emitter is already held.
 
 At 20:59 the native build released Cargo unit locks and automatically restarted after a Rust unit exceeded its admission wait. The timings attributed 64 actual unit compilations to the preceding period. The printed UI contract failure is a compiler scheduling exit, not a Rust type diagnostic. The native session remains active with completed units retained.
+
+At 21:10 the resumed compiler had reused 642 Cargo artifacts and compiled 106 new ones in this pass. It emitted the plugin ABI and guest-contract artifacts. The selected media/app crates, final link and serving receipt were still outstanding. The Note-only model had yet to receive its 2,304 MB grant. Both operations remain active.
+
+At 21:13 the compiler retained further artifacts after a store-space unit reached its parent-memory wait limit at 148 seconds. A separate plan digest recheck reported source-identity drift and restarted the admission. The bounded comparison anchored the diagnostic at the MCP manifest and did not identify a changed leaf. The new pass again acquired five of ten compiler cores and continued with the retained target.

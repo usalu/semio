@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Picker Ingress Custody Cases",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["name", "admitted", "issued", "live", "delivered", "expected"],
+    "properties": {
+      "name": {"type": "string", "minLength": 1},
+      "admitted": {"$ref": "#/definitions/identity"},
+      "issued": {"anyOf": [{"$ref": "#/definitions/identity"}, {"type": "null"}]},
+      "live": {"type": "boolean"},
+      "delivered": {"type": "boolean"},
+      "expected": {"type": "boolean"}
+    }
+  },
+  "definitions": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner", "generation", "instance", "seq"],
+      "properties": {
+        "owner": {"$ref": "#/definitions/u64"},
+        "generation": {"$ref": "#/definitions/u64"},
+        "instance": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+        "seq": {"$ref": "#/definitions/u64"}
+      }
+    },
+    "u64": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$"}
+  }
+}

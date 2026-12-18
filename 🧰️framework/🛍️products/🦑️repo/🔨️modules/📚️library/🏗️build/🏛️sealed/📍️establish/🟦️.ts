@@ -2,6 +2,7 @@ import{fileURLToPath}from"node:url";
 import{repositoryCommandKernelKeyV1}from"../../⌨️command/🧭️selection/🟦️.ts";
 import kernelSchema from"../../⌨️command/🧭️selection/🧬️schema/🔣️.json"with{type:"json"};
 import{readSealedPointerV1,sealedEntryOfV1,sealedPolicyV1,type SealedPolicyV1}from"../🟦️.ts";
+import{pinOwnerTokenV1,pinScopePolicyV1}from"../🪪️pin-scope/🟦️.ts";
 import{acquirePartitionGroupV1,adoptPartitionPinV1,partitionDigestVariableV1,partitionGroupDigestV1,partitionGroupV1,partitionRootVariableV1,readPartitionPinV1,repinPartitionGroupV1,type PartitionGroupV1}from"../🔀️partition/📌️retention/🟦️.ts";
 
 /** 🔖️ The variable that names the door a pin was taken from; a kernel refuses a pin whose door is another one. */
@@ -41,7 +42,7 @@ export function holdInheritedPartitionPinV1(root:string,environment:Readonly<Rec
 /** 🌳️ The environment the pinned command starts with: a lease replaces the inherited token and names the store `root` that holds it, and a pin this process established also names its group and door so the kernel authenticates it like one a front door handed down. */
 export function pinnedCommandEnvironmentV1(environment:Readonly<Record<string,string|undefined>>,resolution:Extract<PartitionPinResolutionV1,{route:PartitionPinRouteV1}>,root:string):Readonly<Record<string,string|undefined>>{
  if(resolution.lease===undefined)return environment;
- const lease={...environment,[pinVariableV1]:resolution.lease,[partitionRootVariableV1]:root};
+ const lease={...environment,[pinVariableV1]:resolution.lease,[partitionRootVariableV1]:root,[pinScopePolicyV1.owner]:pinOwnerTokenV1()};
  return resolution.route==="established"?{...lease,[partitionDigestVariableV1]:partitionGroupDigestV1(resolution.group),[doorDigestVariableV1]:resolution.group.door.digest}:lease;
 }
 

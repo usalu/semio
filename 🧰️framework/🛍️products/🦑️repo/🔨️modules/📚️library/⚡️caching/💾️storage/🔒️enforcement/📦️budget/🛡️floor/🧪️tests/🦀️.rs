@@ -6,9 +6,9 @@ fn cases() -> Value {
 }
 
 #[test]
-fn floor_is_the_larger_of_the_minimum_and_the_volume_share() {
+fn floor_is_the_volume_share_between_the_minimum_and_the_maximum() {
     for row in cases()["floor"].as_array().unwrap() {
-        let got = host_floor_bytes(row["volumeBytes"].as_u64().unwrap(), row["minimumBytes"].as_u64().unwrap(), row["volumePercent"].as_u64().unwrap());
+        let got = host_floor_bytes(row["volumeBytes"].as_u64().unwrap(), row["minimumBytes"].as_u64().unwrap(), row["volumePercent"].as_u64().unwrap(), row["maximumBytes"].as_u64().unwrap());
         assert_eq!(got, row["expected"].as_u64().unwrap(), "{row}");
     }
 }

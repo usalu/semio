@@ -18,7 +18,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { decodeCommandEnvelope, decodeQueryEnvelope, encodeCommandOutcome, encodeQueryResult, type CommandEnvelope, type CommandOutcome, type HttpResponse, type HttpTransport } from "@semio-tech/framework-server";
 import { handleActorId, normalizeHandle, type HandleView, type IdentifyLearnerCommand, type Query, type Rejection } from "@semio-tech/course";
-import { IdentityScreen, ProctorClient, ProctorThrottled, COURSE_LOCALES, CourseSession, failureProblem, handleFault, handleFaultMessage, localStore, memoryStorageOrigin, courseInstance, courseText, type HandleFault, type SessionFailure } from "@semio-tech/course-react";
+import { IdentityScreen, identityDraft, ProctorClient, ProctorThrottled, COURSE_LOCALES, CourseSession, failureProblem, handleFault, handleFaultMessage, localStore, memoryStorageOrigin, courseInstance, courseText, type HandleFault, type SessionFailure } from "@semio-tech/course-react";
 import step from "../../🧫️fixtures/🎭️identity-step/🔣️.json";
 
 type Locale = (typeof COURSE_LOCALES)[number];
@@ -103,24 +103,46 @@ describe("🎭️ explaining a refused pseudonym", () => {
 });
 
 describe("🎭️ the identity step", () => {
-  it("says before the choice that names are public, that there are no passwords, where anonymous progress lives and that it is for fun", () => {
+  it("says before the choice that names are public and that there are no passwords, and at the end where anonymous progress lives and that it is for fun", async () => {
     const told = {
-      en: [/shown publicly – on the leaderboard and to the others who are online/u, /There are no passwords: anyone who enters the same pseudonym or name continues as that learner/u, /stays on this device only: it is lost when you switch identity or clear this browser's data/u, /are for fun: the others can see what you answer, by design/u, /Recommended\./u],
-      de: [/wird öffentlich angezeigt – in der Rangliste und für die anderen, die online sind/u, /Es gibt keine Passwörter: Wer dasselbe Pseudonym oder denselben Namen eingibt, macht als diese Person weiter/u, /bleibt nur auf diesem Gerät: Er geht verloren, wenn du die Identität wechselst oder die Daten dieses Browsers löschst/u, /sind zum Spaß da: Die anderen können sehen, was du antwortest/u, /Empfohlen\./u],
+      en: { choose: [/shown publicly – on the leaderboard and to the others who are online/u, /There are no passwords: anyone who enters the same pseudonym or name continues as that learner/u, /Recommended/u], confirm: [/stays on this device only: it is lost when you switch identity or clear this browser's data/u, /are for fun: the others can see what you answer, by design/u] },
+      de: { choose: [/wird öffentlich angezeigt – in der Rangliste und für die anderen, die online sind/u, /Es gibt keine Passwörter: Wer dasselbe Pseudonym oder denselben Namen eingibt, macht als diese Person weiter/u, /Empfohlen/u], confirm: [/bleibt dein Fortschritt nur auf diesem Gerät: Er geht verloren, wenn du die Identität wechselst oder die Daten dieses Browsers löschst/u, /sind zum Spaß da: Die anderen können sehen, was du antwortest/u] },
     };
     for (const locale of COURSE_LOCALES) {
+      const text = courseText(locale);
       const { session } = scriptedProctor({ handle: (handle) => ({ display: handle }), register: () => undefined });
-      const { container, unmount } = render(<IdentityScreen session={session} text={courseText(locale)} />);
-      for (const sentence of told[locale]) expect(screen.getByRole("dialog").textContent).toMatch(sentence);
+      const user = userEvent.setup();
+      const { unmount } = render(<IdentityScreen session={session} text={text} />);
+      for (const sentence of told[locale].choose) expect(screen.getByRole("dialog").textContent).toMatch(sentence);
+      await user.click(screen.getAllByRole("radio")[0]!);
+      expect(screen.getByRole("dialog").textContent).toContain(text("course.identity.progress", { current: 1, total: 2 }));
+      await user.click(screen.getByRole("button", { name: text("course.identity.submit") }));
+      for (const sentence of told[locale].confirm) expect(screen.getByRole("dialog").textContent).toMatch(sentence);
+      expect(screen.getByRole("dialog").textContent).toContain(text("course.identity.appearAs", { name: text("course.leaderboard.anonymous") }));
       unmount();
     }
+  });
+
+  it("offers the three identities as radio cards, the pseudonym recommended, and a device that arrives with a choice opens after it", async () => {
+    const { session } = scriptedProctor({ handle: (handle) => ({ display: handle }), register: () => undefined });
+    const text = courseText("en");
+    const first = render(<IdentityScreen session={session} text={text} />);
+    expect(screen.getAllByRole("radio").map((radio) => (radio as HTMLInputElement).value)).toEqual(["anonymous", "pseudonym", "name"]);
+    expect(screen.getByRole("radiogroup").textContent).toContain(text("course.identity.recommended"));
+    first.unmount();
+    identityDraft.set("pseudonym");
+    render(<IdentityScreen session={session} text={text} />);
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Your pseudonym" })).toBeTruthy();
+    expect(screen.getByRole("dialog").textContent).toContain(text("course.identity.progress", { current: 2, total: 3 }));
   });
 
   it("refuses a pseudonym outside the policy on the device, says exactly why and keeps the learner in the field", async () => {
     const { session, calls } = scriptedProctor({ handle: (handle) => ({ display: handle }), register: () => undefined });
     const user = userEvent.setup();
     render(<IdentityScreen session={session} text={courseText("en")} />);
-    await user.click(screen.getByRole("radio", { name: "Pseudonym" }));
+    await user.click(screen.getByRole("radio", { name: /Pseudonym/u }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
     const field = screen.getByRole("textbox", { name: "Your pseudonym" });
     expect(field.getAttribute("maxlength")).toBeNull();
     expect(document.getElementById(field.getAttribute("aria-describedby")!.split(" ")[0]!)?.textContent).toBe("1 to 64 characters: Latin letters, digits, single spaces between words and ' . _ - (at least one letter or digit).");
@@ -136,6 +158,8 @@ describe("🎭️ the identity step", () => {
     await user.clear(field);
     await user.type(field, "  Ada   Lovelace ");
     await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByRole("dialog").textContent).toContain("You appear as Ada Lovelace");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
     await waitFor(() => expect(session.getSnapshot().state.learner?.identity).toEqual({ kind: "pseudonym", handle: "Ada Lovelace" }));
     expect(calls).toEqual(["handle:  Ada   Lovelace ", "register:  Ada   Lovelace "]);
   });
@@ -235,14 +259,17 @@ describe("🎭️ a sign-up the proctor refuses for now", () => {
 
   it("shows the refusal at the form as an alert, with nothing left running and the form ready for the next try", async () => {
     for (const locale of COURSE_LOCALES) {
+      const text = courseText(locale);
       const { session, calls } = scriptedProctor({ handle: (handle) => ({ display: handle }), register: () => { throw new ProctorThrottled(35_912, fixture.refusals.allowance); } });
       const user = userEvent.setup();
-      const { container, unmount } = render(<IdentityScreen session={session} text={courseText(locale)} />);
-      const submit = screen.getByRole("button", { name: courseText(locale)("course.identity.submit") });
+      const { unmount } = render(<IdentityScreen session={session} text={text} />);
+      await user.click(screen.getAllByRole("radio")[0]!);
+      await user.click(screen.getByRole("button", { name: text("course.identity.submit") }));
+      const submit = screen.getByRole("button", { name: text("course.identity.signIn") });
       await user.click(submit);
       const alert = await screen.findByRole("alert");
       expect(alert.textContent).toBe(fixture.refusals.vectors[0]![locale]);
-      expect(screen.queryByRole("status")).toBeNull();
+      expect(document.querySelector(".course-identity-working")).toBeNull();
       expect(screen.getByRole("dialog").querySelector("form")?.getAttribute("aria-busy")).toBe("false");
       expect((submit as HTMLButtonElement).disabled).toBe(false);
       expect(calls).toEqual(["register:anonymous"]);
@@ -250,14 +277,16 @@ describe("🎭️ a sign-up the proctor refuses for now", () => {
       await waitFor(() => expect(screen.getByRole("dialog").querySelector("form")?.getAttribute("aria-busy")).toBe("false"));
       expect(calls).toEqual(["register:anonymous"]);
       expect(screen.getByRole("alert").textContent).toMatch(locale === "en" ? /try again in about \d+ s/u : /in etwa \d+ s noch einmal/u);
-      await user.click(screen.getByRole("radio", { name: courseText(locale)("course.identity.pseudonym") }));
-      const field = screen.getByRole("textbox", { name: courseText(locale)("course.identity.handlePseudonym") });
+      await user.click(screen.getByRole("button", { name: text("course.nav.back") }));
+      await user.click(screen.getByRole("radio", { name: new RegExp(text("course.identity.pseudonym"), "u") }));
+      await user.click(screen.getByRole("button", { name: text("course.identity.submit") }));
+      const field = screen.getByRole("textbox", { name: text("course.identity.handlePseudonym") });
       await user.type(field, "Zoe");
-      await user.click(submit);
+      await user.click(screen.getByRole("button", { name: text("course.identity.submit") }));
+      await user.click(screen.getByRole("button", { name: text("course.identity.signIn") }));
       const refused = await screen.findByRole("alert");
       expect(calls).toEqual(["register:anonymous", "handle:Zoe"]);
-      expect(field.getAttribute("aria-invalid")).toBe("false");
-      expect(field.getAttribute("aria-describedby")?.split(" ")).not.toContain(refused.id);
+      expect(refused.textContent).toBe(fixture.refusals.vectors[0]![locale]);
       unmount();
     }
   });

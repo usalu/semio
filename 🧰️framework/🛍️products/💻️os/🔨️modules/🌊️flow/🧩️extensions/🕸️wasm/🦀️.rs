@@ -21,7 +21,7 @@ pub use evaluate_request_admission_and_drive::{
     EVALUATE_ENVELOPE_SCHEMA, EVALUATE_STEP_BUDGET, EVALUATE_STEP_WALL_MICROS,
 };
 use evaluate_request_admission_and_drive::{
-    evaluation_admit_original_request, evaluation_drive_original, COLD_EVALUATION_IDENTITY_POLICY,
+    evaluation_admit_original_request, evaluation_drive_original, EvaluationRound, COLD_EVALUATION_IDENTITY_POLICY,
 };
 
 #[path = "🧯️reply-failure-and-child-demands/🦀️.rs"]

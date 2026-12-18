@@ -103,15 +103,25 @@ impl<A: ArtifactApp> ToolOperations<A> {
     /// have one (ticket 26/09/02/PUZZLE-3D-END-TO-END wave B16).
     /// 🚫️async: E1 pure census over an already-owned fixed table — see R9.
     pub fn next_advanceable_typed_operation(&self) -> Option<(usize, u64)> {
+        self.next_advanceable_typed_operation_where(|_| true)
+    }
+
+    /// 🎯️ Like [`Self::next_advanceable_typed_operation`], but an operation that owes its witness an abandon or ack admission is selectable only on the Source that owns it, so a foreign Source never spends its one unit on a step it must refuse.
+    /// 🚫️async: E1 pure census over an already-owned fixed table — see R9.
+    pub fn next_advanceable_typed_operation_for_source(&self, cx: &semio_framework_job::StepContext<'_>) -> Option<(usize, u64)> {
+        self.next_advanceable_typed_operation_where(|operation| !(operation.page_publication.witness_abandon_requested || operation.witness_ack_needs_admission() || operation.selection_ack_needs_admission()) || operation.source_identity.matches(cx))
+    }
+
+    fn next_advanceable_typed_operation_where(&self, selectable: impl Fn(&MountedTypedCommandFullOperation<A>) -> bool) -> Option<(usize, u64)> {
         self.tool_operations.entries_from(self.typed_publication_cursor)
-            .find(|(_, (_, operation))| (!operation.original_read_parked()) && (operation.stage != MountedTypedCommandFullOperationStage::AwaitingAck || operation.page_publication.witness_abandon_requested || operation.witness_ack_needs_admission()) && (!operation.witness_ack_waits_for_release() || operation.page_publication.witness_abandon_requested) && !(operation.stage == MountedTypedCommandFullOperationStage::Retiring && operation.witness_abandon_ready() && !operation.witness_ack_needs_admission()))
+            .find(|(_, (_, operation))| (!operation.original_read_parked()) && (operation.stage != MountedTypedCommandFullOperationStage::AwaitingAck || operation.page_publication.witness_abandon_requested || operation.witness_ack_needs_admission() || operation.selection_ack_needs_admission()) && (!operation.witness_ack_waits_for_release() || operation.page_publication.witness_abandon_requested) && (!operation.selection_ack_waits_for_release() || operation.stage == MountedTypedCommandFullOperationStage::Retiring) && selectable(operation) && !(operation.stage == MountedTypedCommandFullOperationStage::Retiring && operation.witness_abandon_ready() && !operation.witness_ack_needs_admission()))
             .map(|(index, (id, _))| (index, *id))
     }
 
     /// 🧭️ Whether any mounted operation owes the guest a step: every operation except one that waits for the host's acknowledgement of its already presented result page, which no guest unit can move.
     /// 🚫️async: E1 pure census over an already-owned fixed table — see R9.
     pub fn has_runnable_tool_operation(&self) -> bool {
-        self.tool_operations.entries_from(0).any(|(_, (_, operation))| (!operation.original_read_parked()) && (operation.page_publication.witness_abandon_requested || operation.witness_ack_needs_admission() || operation.stage.owes_guest_step(operation.result_page_presented)) && (!operation.witness_ack_waits_for_release() || operation.page_publication.witness_abandon_requested) && !(operation.stage == MountedTypedCommandFullOperationStage::Retiring && operation.witness_abandon_ready() && !operation.witness_ack_needs_admission()))
+        self.tool_operations.entries_from(0).any(|(_, (_, operation))| (!operation.original_read_parked()) && (operation.page_publication.witness_abandon_requested || operation.witness_ack_needs_admission() || operation.selection_ack_needs_admission() || operation.stage.owes_guest_step(operation.result_page_presented)) && (!operation.witness_ack_waits_for_release() || operation.page_publication.witness_abandon_requested) && (!operation.selection_ack_waits_for_release() || operation.stage == MountedTypedCommandFullOperationStage::Retiring) && !(operation.stage == MountedTypedCommandFullOperationStage::Retiring && operation.witness_abandon_ready() && !operation.witness_ack_needs_admission()))
     }
 
     /// 🩺️ What the publication cursor is about to advance, as the four facts that decide whether the

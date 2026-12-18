@@ -45,8 +45,8 @@
     },
     "assignmentFiles": {
       "type": "array",
-      "minItems": 6,
-      "maxItems": 6,
+      "minItems": 10,
+      "maxItems": 10,
       "uniqueItems": true,
       "items": {
         "type": "string",

@@ -57,7 +57,7 @@ impl ArtifactCanonicalJsonTree for DrawingSourceTextSize {
     fn canonical_tree_key(&self, ordinal: usize) -> Result<ArtifactCanonicalJsonText<'_>, ValueError> { match &self.0 { SourceTextSize::Unitless(value) => value.canonical_tree_key(ordinal), SourceTextSize::Expression(value) => value.canonical_tree_key(ordinal) } }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::FromValue, semio_framework_value::ToValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::FromValue, semio_framework_value::ToValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(deny_unknown_fields)]
 pub struct DrawingSourceTextMetadata {

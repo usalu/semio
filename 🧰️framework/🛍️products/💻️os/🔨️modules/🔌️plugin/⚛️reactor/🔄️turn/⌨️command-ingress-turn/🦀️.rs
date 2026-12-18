@@ -10,6 +10,12 @@ use semio_framework::kernel::{CommandIngressStatus, CommandPageCursor, CommandPa
 /// 🍽️ The consecutive turns a retained generic command stays unapplied before the live cleanup repeats its step inside every turn: what the command waits for may only be freed by maintenance, and a maintenance step is a whole job session of about 46 turns.
 const COMMAND_MAINTENANCE_WAIT_TURNS:u32=8;
 const COMMAND_COMMIT_WITNESS_NEGOTIATED:bool=false;
+const COMMAND_WINDOW_SELECTION_NEGOTIATED:bool=false;
+const COMMAND_PICKER_CUSTODY_NEGOTIATED:bool=false;
+
+/// 🧮️ Each generic action demand is admitted only by its independent negotiated lane.
+fn generic_command_demands(kind:u8,metadata:u32,witness:bool,selection:bool,picker:bool)->Option<(bool,bool,bool)>{if kind==28||metadata&!7!=0||(metadata!=0&&kind!=1)||(metadata&1!=0&&!witness)||(metadata&2!=0&&!selection)||(metadata&4!=0&&!picker){None}else{Some((metadata&1!=0,metadata&2!=0,metadata&4!=0))}} 
+
 
 /// 🧾️ Validates generic command metadata without treating presence metadata as a witness.
 fn generic_command_commit_witness(kind:u8,metadata:u32,negotiated:bool)->Option<bool>{match (kind,metadata,negotiated){(28,_,_)=>None,(_,0,_)=>Some(false),(1,1,true)=>Some(true),_=>None}}
@@ -52,7 +58,7 @@ fn command_page_invalid<PA: PluginApp>(runtime: &PluginRuntime<PA>, cursor: &Com
         || (cursor.kind != 28
             && (page.is_empty()
                 || cursor.item_count != 0
-                || generic_command_commit_witness(cursor.kind,cursor.metadata,COMMAND_COMMIT_WITNESS_NEGOTIATED).is_none()
+                || generic_command_demands(cursor.kind,cursor.metadata,COMMAND_COMMIT_WITNESS_NEGOTIATED,COMMAND_WINDOW_SELECTION_NEGOTIATED,COMMAND_PICKER_CUSTODY_NEGOTIATED).is_none()
                 || (cursor.page_index == 0 && cursor.kind != page.as_slice()[0])
                 || (cursor.page_index.checked_add(1).is_some_and(|next| next < cursor.page_count) && page.len() != semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES)))
 }
@@ -110,6 +116,18 @@ fn step_until_slice(cx:&mut semio_framework_job::StepContext<'_>,mut step:impl F
         if step(cx)?{return Ok(true)}
         if cx.should_yield()||cx.retained_progress()==before{return Ok(false)}
     }
+}
+
+/// 🔒️ Recognizes only the borrowed, unspent revision precondition after its command source is retired.
+fn settled_document_revision_refusal(failure: &semio_framework_job::OriginalTurnFailure) -> bool {
+    failure.effects == Default::default()
+        && failure.receipt_refusal.is_none()
+        && failure.context_refusal.is_none()
+        && failure.work_refusal.is_none()
+        && failure.primary_value().is_some_and(|cause| {
+            cause.kind == semio_framework_value::ValueRefusalKind::InvalidValue
+                && matches!(&cause.message, std::borrow::Cow::Borrowed("staging.document-revision"))
+        })
 }
 
 fn presence_readmission_allowed(status:&CommandIngressStatus)->bool{matches!(status,CommandIngressStatus::Idle)}
@@ -192,9 +210,18 @@ impl CommandIngressTurn<'_> {
         self.status=match advance_command_cursor(cursor.clone()){Ok(terminal)=>CommandIngressStatus::CommandPending(terminal),Err(cursor)=>CommandIngressStatus::Fault{cursor,fault:b"plugin.command-page-index-exhausted".to_vec()}};
         if matches!(command.as_ref(), Some((_, semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::FailedDecoded { .. }))) {
             if !Self::drain_failed_command_sources(runtime,cursor.instance,cx)?{return Ok(())}
-            return retire_command_ingress(self.loan.state_slot().expect("failed command retains its original ingress lane"), cx);
+            let retired = retire_command_ingress(self.loan.state_slot().expect("failed command retains its original ingress lane"), cx);
+            if let Err(failure) = retired {
+                if self.loan.state().is_none() && settled_document_revision_refusal(&failure) {
+                    end_pending_command_turns();
+                    self.status = terminal_command_ingress(cursor, Some(b"staging.document-revision".to_vec()));
+                    return Ok(());
+                }
+                return Err(failure);
+            }
+            return Ok(());
         }
-        if output.is_none(){let state=exchange.as_mut().expect("retained Source exchange state precedes command execution");let mut ledger=CommandTurnLedger::new();loop{let before=(cx.fuel_remaining(),cx.retained_progress());semio_framework_job::StepContext::clear_silent_gate();match plugin_exchange_turn(runtime,cursor.instance,command,state,identity,cx).await{
+        if output.is_none(){let state=exchange.as_mut().expect("retained Source exchange state precedes command execution");if !state.admit_mounted_origin(&cursor,cx)?{return Ok(())}let mut ledger=CommandTurnLedger::new();loop{let before=(cx.fuel_remaining(),cx.retained_progress());semio_framework_job::StepContext::clear_silent_gate();match plugin_exchange_turn(runtime,cursor.instance,command,state,identity,cx).await{
             Ok(produced)=>{if state.applied{let mut produced=produced;if let Err(refusal)=collect_original_publication_receipts(&mut produced,cx){return Err(retain_refused_publication(cursor.instance,produced,refusal,cx))}*output=Some(produced);break}else{
                 let after=cx.retained_progress();let cost=[before.0.saturating_sub(cx.fuel_remaining()),after.copied_items.saturating_sub(before.1.copied_items)as u64,after.copied_bytes.saturating_sub(before.1.copied_bytes)as u64,after.retained_capacity_bytes.saturating_sub(before.1.retained_capacity_bytes)as u64,after.released_bytes.saturating_sub(before.1.released_bytes)as u64];
                 let paid=ledger.step(produced.frames.is_empty()&&produced.effects.is_empty()&&produced.events.is_empty(),cost);
@@ -307,7 +334,7 @@ impl CommandIngressTurn<'_> {
         self.status=CommandIngressStatus::PageAccepted(cursor.clone());
         if cursor.page_index.checked_add(1)!=Some(cursor.page_count){return Ok(())}
         let Some(CommandIngressOwner::GenericAssembly{pages,..})=self.loan.take_state()else{unreachable!()};
-        match semio_framework::kernel::PagedCommand::try_from_pages(pages){Ok(command)=>{let mut exchange=semio_plugin_runtime_ops::ops_ingress::OriginalCommandExchangeState::empty();exchange.commit_witness=generic_command_commit_witness(cursor.kind,cursor.metadata,COMMAND_COMMIT_WITNESS_NEGOTIATED).expect("validated generic metadata remains immutable across pages");self.loan.put_state(Some(CommandIngressOwner::Generic{cursor:cursor.clone(),command:Some((cursor.seq,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Encoded(command))),exchange:Some(exchange),exchange_close:None,output:None,output_close:None}))},Err((fault,pages))=>{self.loan.put_state(Some(CommandIngressOwner::GenericAssembly{cursor:cursor.clone(),pages}));self.status=CommandIngressStatus::Fault{cursor,fault:semio_framework_diagnostic::encode_fault_bytes(&fault)};return Ok(())}}
+        match semio_framework::kernel::PagedCommand::try_from_pages(pages){Ok(command)=>{let mut exchange=semio_plugin_runtime_ops::ops_ingress::OriginalCommandExchangeState::empty();let(witness,selection,picker)=generic_command_demands(cursor.kind,cursor.metadata,COMMAND_COMMIT_WITNESS_NEGOTIATED,COMMAND_WINDOW_SELECTION_NEGOTIATED,COMMAND_PICKER_CUSTODY_NEGOTIATED).expect("validated generic demand remains immutable across pages");exchange.commit_witness=witness;exchange.window_selection=selection;exchange.picker_custody=picker;self.loan.put_state(Some(CommandIngressOwner::Generic{cursor:cursor.clone(),command:Some((cursor.seq,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Encoded(command))),exchange:Some(exchange),exchange_close:None,output:None,output_close:None}))},Err((fault,pages))=>{self.loan.put_state(Some(CommandIngressOwner::GenericAssembly{cursor:cursor.clone(),pages}));self.status=CommandIngressStatus::Fault{cursor,fault:semio_framework_diagnostic::encode_fault_bytes(&fault)};return Ok(())}}
         self.exchange_generic(runtime,effects,identity,cx).await
     }
 
@@ -320,6 +347,34 @@ impl CommandIngressTurn<'_> {
 #[cfg(test)]
 mod maintenance_wait_tests {
     use super::*;
+
+    #[test]
+    fn only_a_borrowed_unspent_revision_conflict_is_a_scoped_ingress_refusal() {
+        use semio_framework_job::OriginalTurnFailure;
+        use semio_framework_value::{ValueError, ValueRefusalKind};
+
+        let conflict = || ValueError::literal(ValueRefusalKind::InvalidValue, "staging.document-revision");
+        let mut failure = OriginalTurnFailure::from(conflict());
+        assert!(settled_document_revision_refusal(&failure));
+        failure.context_refusal = Some(conflict());
+        assert!(!settled_document_revision_refusal(&failure));
+        let mut failure = OriginalTurnFailure::from(conflict());
+        failure.effects.copied_items = 1;
+        assert!(!settled_document_revision_refusal(&failure));
+        let foreign = ValueError::literal(ValueRefusalKind::InvalidValue, "staging.instance");
+        assert!(!settled_document_revision_refusal(&foreign.into()));
+    }
+
+    #[test]
+    fn generic_demands_are_independent_and_closed_without_negotiation() {
+        assert_eq!(generic_command_demands(1,0,false,false,false),Some((false,false,false)));
+        assert_eq!(generic_command_demands(1,7,true,true,true),Some((true,true,true)));
+        assert_eq!(generic_command_demands(1,2,true,false,true),None);
+        assert_eq!(generic_command_demands(1,4,true,true,false),None);
+        assert_eq!(generic_command_demands(1,8,true,true,true),None);
+        assert_eq!(generic_command_demands(4,2,true,true,true),None);
+        assert_eq!(generic_command_demands(28,0,true,true,true),None);
+    }
 
     #[test]
     fn generic_commit_witness_requires_the_exact_negotiated_kind_and_immutable_fragments() {

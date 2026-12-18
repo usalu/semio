@@ -195,7 +195,7 @@ test("sweep: a typecheck that did not run keeps the dirty files so the change is
  h.tick(60_000);h.set({typecheck:{code:2,stdout:"",stderr:"Unknown option --bogus"}});
  const refused=await brokenSweepOnceV1(request(h),{...h.base,...journalOf([])});
  expect(refused.board.rows.find(row=>row.crate==="ts:(typecheck)")!.firstError?.message).toContain("Unknown option");
- expect(Object.keys(refused.board.dirty)).toEqual([]);
+ expect(Object.keys(refused.board.dirty)).toEqual(["file:🧰️framework/api/🟦️.ts"]);
 }));
 
 test("sweep: with idle peers a machine checks only the units it owns, leaves the rest dirty, clears a unit that another machine checked later, and takes over after the takeover time",scratch(async directory=>{

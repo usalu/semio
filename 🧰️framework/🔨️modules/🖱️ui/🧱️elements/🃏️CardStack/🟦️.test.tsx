@@ -76,10 +76,27 @@ describe("CardGrid", () => {
   });
 
   it("places cells explicitly and flows the rest, with tracks as custom properties", () => {
-    const { container } = render(<CardGrid columns="1fr 2fr" rows="auto"><CardGridCell column={1} row={0}>x</CardGridCell><CardGridCell>y</CardGridCell></CardGrid>);
+    const { container } = render(<CardGrid columns="1fr 2fr" rows="min-content"><CardGridCell column={1} row={0}>x</CardGridCell><CardGridCell>y</CardGridCell></CardGrid>);
     const grid = container.querySelector("[data-card-grid]") as HTMLElement;
     expect(grid.style.getPropertyValue("--card-grid-columns")).toBe("1fr 2fr");
     const [first, second] = [...container.querySelectorAll<HTMLElement>("[data-card-grid-cell]")];
     expect([first!.getAttribute("style"), second!.getAttribute("style")]).toEqual(["grid-column: 2; grid-row: 1;", null]);
+  });
+
+  it('sizes rows to their content for rows="auto" and keeps a given track list as it is', () => {
+    const auto = render(<CardGrid rows="auto"><CardGridCell>x</CardGridCell></CardGrid>).container.querySelector("[data-card-grid]") as HTMLElement;
+    expect(auto.getAttribute("data-card-grid-rows")).toBe("auto");
+    expect(auto.style.getPropertyValue("--card-grid-rows")).toBe("");
+    const listed = render(<CardGrid rows="2rem 3rem"><CardGridCell>x</CardGridCell></CardGrid>).container.querySelector("[data-card-grid]") as HTMLElement;
+    expect(listed.hasAttribute("data-card-grid-rows")).toBe(false);
+    expect(listed.style.getPropertyValue("--card-grid-rows")).toBe("2rem 3rem");
+  });
+
+  it('keeps the last row from stretching for align="start" and changes nothing by default', () => {
+    const start = render(<CardGrid align="start"><CardGridCell>x</CardGridCell></CardGrid>).container.querySelector("[data-card-grid]") as HTMLElement;
+    expect(start.getAttribute("data-card-grid-align")).toBe("start");
+    const plain = render(<CardGrid><CardGridCell>x</CardGridCell></CardGrid>).container.querySelector("[data-card-grid]") as HTMLElement;
+    expect(plain.hasAttribute("data-card-grid-align")).toBe(false);
+    expect(plain.hasAttribute("data-card-grid-rows")).toBe(false);
   });
 });

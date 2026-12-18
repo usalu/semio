@@ -8,12 +8,13 @@ import cases from "./compiler-case.json" with {type:"json"};
 for(const row of cases)test(row.name,async()=>{
  const database=new Database(":memory:"),probes:string[]=[];
  try{
-  const {requireRepositoryCompilerCaseV1}=await loadProductFunctionsV1(new URL("../../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🔠️case.ts",import.meta.url),["requireRepositoryCompilerCaseV1"],{
+  const {requireRepositoryCompilerCaseV1,repositoryCompilerCaseUsableV1}=await loadProductFunctionsV1(new URL("../../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🔠️case.ts",import.meta.url),["requireRepositoryCompilerCaseV1","repositoryCompilerCaseUsableV1"],{
    checkResourceLeaseControl:()=>{},nativeStorageBackendOfDirectoryV1:()=>({id:row.backend}),substrate:{definitions:{Protocol:{const:{directoryBackend:"directory-partition",mountedBackend:"mounted-image"}}}},repositoryPartitionBaseDirectoryV1:(_:string,id:string)=>{expect(id).toBe("rust");return "/state/rust";},dirname,
    lstat:async(path:string)=>{if(path!==row.existing)throw Object.assign(Error("missing"),{code:"ENOENT"});return{isDirectory:()=>true,isSymbolicLink:()=>false};},
    realpath:async(path:string)=>path,probeNativeDirectoryCaseSensitivityV1:(path:string)=>{probes.push(path);return row.sensitive;},nativeDirectoryProtocolV1:()=>({refusals:{caseInsensitive:"Case-sensitive host filesystem required"}}),
   });
   const oracle=database.query("select case when ?1 <> 'darwin' or ?2 or ?3 = 'mounted-image' then 1 else 0 end accepted").get(row.platform,Number(row.sensitive),row.backend) as {accepted:number};
+  expect(await repositoryCompilerCaseUsableV1("/repo",{},row.platform),"usable").toBe(row.accepted);probes.length=0;
   let accepted=true;try{await requireRepositoryCompilerCaseV1("/repo",{},row.platform);}catch(error){accepted=false;expect(String(error)).toContain("Case-sensitive host filesystem required");}
   expect(accepted).toBe(Boolean(oracle.accepted));expect(accepted).toBe(row.accepted);expect(probes).toEqual(row.platform==="darwin"&&row.backend==="directory-partition"?[row.existing]:[]);
  }finally{database.close();}
@@ -24,4 +25,11 @@ test("preparation checks before capture and release checks after adoption",()=>{
  expect(body.indexOf("requireRepositoryCompilerCaseV1")).toBeLessThan(body.indexOf("withRepositoryCompilerRuntimeEntriesV1"));
  const release=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),build=release.slice(release.indexOf("export async function buildFrozenRepoReleaseV1"));
  expect(build.indexOf("requireRepositoryCompilerCaseV1")).toBeLessThan(build.indexOf("prepareFrozenRepoReleaseCutV1"));
+});
+
+test("the release decides the native fallback before any admitted work",()=>{
+ const release=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),body=release.slice(release.indexOf("async function produceReleaseWithFallbackV1"));
+ expect(body.indexOf("compilerPartitionUsableV1(options)")).toBeGreaterThan(-1);
+ expect(body.indexOf("compilerPartitionUsableV1(options)")).toBeLessThan(body.indexOf("try{"));
+ expect(body.slice(0,body.indexOf("try{"))).toContain("prepareFrozenRepoReleaseCutV1(options,prior,true),prior,true");
 });

@@ -229,7 +229,7 @@
       }
     },
     "PipelineJobV1": {
-      "description": "One job of a product's release pipeline declaration: a repository-relative working directory and its command, the completions it waits for, an optional profile lane, and the owner policies its environment carries (`process` for every script owner, `cargo` for a Cargo source owner, `wasm` for a wasm-bindgen module owner).",
+      "description": "One job of a product's release pipeline declaration: a repository-relative working directory and its command, the completions it waits for, an optional profile lane, and the owner policies its environment carries (`process` for every script owner, `cargo` for a Cargo source owner, `wasm` for a wasm-bindgen module owner), and optionally the graph task that realises it.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -295,6 +295,45 @@
         },
         "workerProtocol": {
           "$ref": "#/definitions/WorkerProtocol"
+        },
+        "task": {
+          "description": "The graph task that realises this job (`project:target`, the owner target of `root` and `command`): the orchestrator target depends on it, so the scheduler runs it once, on any worker, and the coordinator restores its outputs from the remote cache. A job that names its task is not run by the driver (`graphRealisedPipelineV1` removes it and every completion that names it); a job without one runs inside the driver as before.",
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[@A-Za-z0-9_./-]+:[A-Za-z0-9_.-]+$"
+        }
+      }
+    },
+    "PipelinePassV1": {
+      "description": "One Cargo pass of a product's release plan that a graph task realises: the Cargo workspace of the pass (repository-relative `Cargo.toml`), the components (plugin ids) it compiles in one Cargo invocation, and the graph task (`project:target`) that compiles, describes, transpiles and publishes exactly those components into the products store and records a receipt of what it published. The orchestrator target depends on the task, so the scheduler places it on any free worker and the coordinator restores its products from the remote cache; the driver does not compile the components of a pass that names its task (`graphRealisedComponentsV1`).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workspace",
+        "components",
+        "task"
+      ],
+      "properties": {
+        "workspace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 224,
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[^\\\\:]+$"
+        },
+        "components": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 512,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+          }
+        },
+        "task": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[@A-Za-z0-9_./-]+:[A-Za-z0-9_.-]+$"
         }
       }
     },
@@ -319,6 +358,13 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/PipelineJobV1"
+          }
+        },
+        "passes": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/definitions/PipelinePassV1"
           }
         },
         "primaryGroups": {"type":"array","maxItems":64,"items":{"type":"object","additionalProperties":false,"required":["workspace","mode","lean","members"],"properties":{"workspace":{"type":"string","minLength":1,"maxLength":224,"pattern":"^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[^\\\\:]+$"},"mode":{"enum":["prototype","release"]},"lean":{"type":"boolean"},"members":{"type":"array","minItems":1,"maxItems":512,"uniqueItems":true,"items":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"}}}}},

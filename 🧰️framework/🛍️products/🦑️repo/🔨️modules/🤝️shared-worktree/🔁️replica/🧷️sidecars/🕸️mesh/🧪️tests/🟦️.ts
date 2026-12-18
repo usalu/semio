@@ -6,7 +6,7 @@ import {chmodSync,copyFileSync,existsSync,lstatSync,mkdirSync,readdirSync,symlin
 import {networkInterfaces,tmpdir} from "node:os";
 import {basename,dirname,join,sep} from "node:path";
 import {meshEndOrphansV1,meshOrphanRowsV1,meshLostFactsV1,meshSyncOnV1,meshSyncOffV1,meshRebaselineV1,meshRebaselineMarkerV1,meshLogV1,meshMountsV1,meshPathFlagsV1,meshPathKindV1,meshPathOpenV1,meshStatusPartsV1,meshAdoptV1,meshGateVersionV1,meshGateVersionOfV1,meshCollectV1,meshReclaimV1,meshLedgerTreesV1,meshGateV1,meshDiskCensusV1,meshDiskStatusV1,meshAdoptNativeV1,meshBootStatusV1,meshGateStatusV1,meshAuthorizedKeysV1,meshBinaryV1,meshCallV1,meshDefaultRouteMacV1,meshEnsureKeysV1,meshFingerprintV1,meshGateVerdictV1,meshHardwareAddressV1,meshKnownHostsV1,meshMacVerdictV1,meshNoticeV1,meshPlatformV1,meshPolicyV1,meshProvisionV1,meshReadStoreV1,meshRevokeV1,meshRotationV1,meshRouteDeviceV1,meshSchemaV1,meshServeReportV1,meshCommandFailureV1,meshReplicaChangedV1} from "../🟨️.mjs";
-import {meshAdoptStdinV1,meshHealDependencyLinkV1,meshRemoveImageRemnantsV1,meshRemoveUnrecoverableImagesV1} from "../🟨️.mjs";
+import {meshAdoptStdinV1,meshHealDependencyLinkV1,meshReleaseImageV1,meshRemoveImageRemnantsV1,meshRemoveUnrecoverableImagesV1} from "../🟨️.mjs";
 import {gateClosureV1 as entryGateClosureV1} from "../../../🥾️entry/🟨️.mjs";
 import {gateClosureV1 as meshGateClosureV1,gateClosureRowsV1} from "../🧩️gate-closure/🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -195,6 +195,23 @@ test("a launchctl that the time bound killed names its signal and error, and a r
  expect(meshReplicaChangedV1(5,"macos",policy,()=>null,()=>{})).toBe(false);
 });
 
+
+test("restart-replica on Windows ends the logon task, ends the daemon tree that outlives it, runs the task again and only then reads the new pid; Linux ends the daemon and confirms the change",async()=>{
+ const mesh=await import("../🟨️.mjs"),pids:(number|null)[]=[7,7,7,11],commands:string[]=[];
+ const ports={run:(command:string,args:string[])=>{commands.push([command,...args].join(" "));return {status:0,stdout:"",stderr:""};},pidOf:()=>pids.length>1?pids.shift()!:pids[0]!,sleep:()=>{},kill:(pid:number,signal:string)=>{commands.push(`kill ${pid} ${signal}`);}};
+ expect(mesh.meshRestartReplicaV1("windows",ports)).toEqual({before:7,after:11});
+ expect(commands).toEqual(["schtasks /End /TN semio-fleet-replica","taskkill /PID 7 /T /F","schtasks /Run /TN semio-fleet-replica"]);
+ commands.length=0;pids.splice(0,pids.length,null,null,13);
+ expect(mesh.meshRestartReplicaV1("windows",ports)).toEqual({before:null,after:13});
+ expect(commands).toEqual(["schtasks /End /TN semio-fleet-replica","schtasks /Run /TN semio-fleet-replica"]);
+ commands.length=0;pids.splice(0,pids.length,5,5,8);
+ expect(mesh.meshRestartReplicaV1("linux",ports)).toEqual({before:5,after:8});
+ expect(commands).toEqual(["kill 5 SIGTERM"]);
+ commands.length=0;pids.splice(0,pids.length,null);
+ expect(()=>mesh.meshRestartReplicaV1("linux",ports)).toThrow("no replica daemon pid");
+ pids.splice(0,pids.length,6);
+ expect(()=>mesh.meshRestartReplicaV1("windows",{...ports,run:(command:string)=>command==="schtasks"?{status:1,stdout:"",stderr:"denied"}:{status:0,stdout:"",stderr:""}})).toThrow("denied");
+});
 
 test("the status of the gate carries the boot of the machine as structured fields only, with the step it is in, the gate of the native binary and the daemon child with its age",()=>{
  const entry=temporary(),before=process.env.SEMIO_FLEET_ENTRY_DIR,now=1_800_000_000_000;
@@ -443,6 +460,22 @@ test("collect removes the stale ledger trees of the worktree cache below the rec
  expect(lines.some((row:{state:string;name:string})=>row.state==="step"&&row.name==="worktree-cache")).toBe(true);
  const above=meshCollectV1(directory,"macos",environment,floor,Date.now(),{...ports,free:()=>meshReclaimV1(floor).trigger});
  expect(above.steps.find(step=>step.name==="worktree-cache")).toBeUndefined();
+});
+
+test("collect truncates a file that alone exceeds the budget of its ledger area, even when fresh, and keeps a file within it",()=>{
+ const GIB=2**30,floor=24*GIB,home=temporary(),entry=join(home,"entry"),worktree=join(home,"wt"),directory=join(home,"mesh"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
+ mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
+ const ledger=join(worktree,...meshPolicyV1.disk.cacheLedger);mkdirSync(join(ledger,".."),{recursive:true});
+ writeFileSync(ledger,JSON.stringify({roots:{native:{directory:".cache"}},areas:[{id:"todo-index",root:"native",kind:"tree",directory:"t",budget:{bytes:65_536},collect:{unusedAgeMs:DAY,quietMs:600_000,custody:"quiet"}}]}));
+ const folder=join(worktree,".cache","t");mkdirSync(folder,{recursive:true});
+ const big=join(folder,"history.journal"),small=join(folder,"tickets-x.json");writeFileSync(big,"m\tf\tx\n".repeat(50_000));writeFileSync(small,"{}");
+ const ports={free:()=>10*GIB,mounted:()=>false,open:()=>[],detach:()=>true};
+ const result=meshCollectV1(directory,"macos",environment,floor,Date.now(),ports);
+ expect(validate("CollectResult",result)).toBe(true);
+ expect(lstatSync(big).size).toBe(0);expect(readFileSync(small,"utf8")).toBe("{}");
+ expect(result.steps.find(step=>step.name==="worktree-cache")).toMatchObject({tier:6,files:1});
+ const lines=readFileSync(join(directory,"collect.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
+ expect(lines.filter((row:{state:string})=>row.state==="ledger-truncated").map((row:{path:string})=>row.path)).toEqual(["history.journal"]);
 });
 
 test("collect removes quiet unmounted retired birth partitions below the reclaim trigger and keeps young, mounted and foreign ones",()=>{
@@ -875,6 +908,20 @@ test("an image with a backing but no readable receipt is unrecoverable cache sta
  expect(meshRemoveUnrecoverableImagesV1(worktree,()=>false,now)).toEqual(["q"]);
  expect(meshRemoveUnrecoverableImagesV1(join(worktree,"absent"))).toEqual([]);
  expect(meshNoticeV1("mesh.image-unrecoverable-removed",{name:"o"}).de).toContain("o");
+});
+
+test("an unrecoverable image that is still mounted goes once nothing holds it and the volume lets go on a plain detach, a held one or one that refuses stays",()=>{
+ const worktree=join(temporary(),"wt"),images=join(worktree,...meshPolicyV1.disk.imagesDirectory),now=Date.now(),old=new Date(now-3_600_000);
+ for(const name of ["r","h","d","f"]){const base=join(images,name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x");writeFileSync(join(base,"image.json"),"{\"version\":1,\"format\":\"UDIF\"}");for(const entry of ["fixed.dmg","image.json"])utimesSync(join(base,entry),old,old);}
+ const detached:string[]=[],ports=(opens:Record<string,number[]>,refuse:string[])=>({mounted:(mount:string)=>!detached.includes(mount),nested:()=>[] as string[],open:(mount:string)=>opens[basename(dirname(mount))]??[],detach:(mount:string)=>{if(refuse.includes(basename(dirname(mount))))return false;detached.push(mount);return true;}});
+ const given=ports({h:[4242],d:[0]},["f"]);
+ expect(meshRemoveUnrecoverableImagesV1(worktree,given.mounted,now,meshPolicyV1.disk,(mount,image)=>meshReleaseImageV1(mount,image,given))).toEqual(["r"]);
+ expect(readdirSync(images).sort()).toEqual(["d","f","h"]);
+ expect(meshRemoveUnrecoverableImagesV1(worktree,given.mounted,now)).toEqual([]);
+ expect(meshReleaseImageV1(join(images,"h","m"),undefined,given)).toBe("process 4242");
+ expect(meshReleaseImageV1(join(images,"d","m"),undefined,given)).toBe("an unreadable holder");
+ expect(meshReleaseImageV1(join(images,"f","m"),undefined,given)).toBe("the mounted volume (detach refused)");
+ expect(meshReleaseImageV1(join(images,"r","m"),undefined,given)).toBeNull();
 });
 
 test("a retired build image leaves no half folder: only the remnant of a retired image is removed, so a reader finds the image as on a machine that never built it and the first opener births it again",()=>{

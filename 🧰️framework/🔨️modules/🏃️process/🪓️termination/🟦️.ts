@@ -107,7 +107,7 @@ function signalOwnedRowsV1(owned: OwnedProcessRow[], signal: "SIGINT" | "SIGTERM
     }
     for (const [group] of [...groups].sort((left, right) => right[1] - left[1])) {
       if (fresh.some((other) => other.group === group && !members.has(other.pid))) continue;
-      deliverGuardedSignalV1(0 - group, signal, "owned termination of a verified group");
+      deliverGuardedSignalV1(0 - group, signal, "owned termination of a verified group", Object.freeze({ report: () => undefined }));
     }
   }
   for (const row of [...verified].sort((left, right) => right.depth - left.depth)) {

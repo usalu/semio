@@ -1,5 +1,7 @@
 //! 🖼️ Original encoded sources and physical image children publish under independent grants.
-use super::{RasterImage,png_decoding::{PngDecodeInput,PngDecodeJob},jpeg_decoding::{JpegDecodeError,JpegDecodeInput,JpegDecodeJob}};
+use semio_framework_pixels_raster::{RasterImage,Orientation,encoded_orientation,apply_orientation};
+use semio_framework_pixels_png::png_decoding::{PngDecodeError,PngDecodeInput,PngDecodeJob};
+use semio_framework_pixels_jpeg::{JpegDecodeError,JpegDecodeInput,JpegDecodeJob};
 use semio_framework_io_binary_source::{BinarySourceInput,BinarySourceJob,BinarySourceProgress};
 use semio_framework_value::retained_clone::{RetainedCloneGrant,RetainedCloneProgress};
 use semio_framework_value::RetainedAllocationEffect;
@@ -40,7 +42,7 @@ impl ImageDecodeJob{
    "source-handoff"=>{record(effect,1)?;let Some((bytes,receipt))=self.source.take_result(grant).map_err(|_|ImageDecodeError::Invalid("Encoded image handoff refused"))?else{return Ok(Default::default());};self.bytes=bytes;self.phase="decoder";Ok(receipt)},
    "decoder"=>{record(effect,1)?;if self.jpeg_source{let input=JpegDecodeInput{data:std::mem::take(&mut self.bytes),max_pixels:self.max_pixels,max_bytes:self.max_bytes,max_segments:self.max_chunks,max_working_bytes:536870912};match JpegDecodeJob::new(input){Ok(job)=>self.jpeg=Some(job),Err((_,input))=>{self.bytes=input.data;return Err(ImageDecodeError::Invalid("JPEG input admission refused"));}}self.phase="jpeg";}else{let input=PngDecodeInput{data:std::mem::take(&mut self.bytes),max_pixels:self.max_pixels,max_bytes:self.max_bytes,max_chunks:self.max_chunks};match PngDecodeJob::new(input){Ok(job)=>self.png=Some(job),Err((_,input))=>{self.bytes=input.data;return Err(ImageDecodeError::Invalid("PNG input admission refused"));}}self.phase="png";}Ok(RetainedCloneProgress{copied_items:1,copied_bytes:grant.maximum_copy_bytes,..Default::default()})},
    "jpeg"=>{let(progress,receipt)=self.jpeg.as_mut().ok_or(ImageDecodeError::Invalid("JPEG decoder is absent"))?.advance(&mut effect.nested(grant)).map_err(|error|match error{JpegDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,JpegDecodeError::Cancelled=>ImageDecodeError::Cancelled,_=>ImageDecodeError::Invalid("JPEG reconstruction refused")})?;self.pixels=progress.pixels;self.total_pixels=progress.total_pixels;if progress.done{self.phase="image-handoff";}Ok(receipt)},
-   "png"=>{let(progress,receipt)=self.png.as_mut().ok_or(ImageDecodeError::Invalid("PNG decoder is absent"))?.advance(&mut effect.nested(grant)).map_err(|error|match error{super::png_decoding::PngDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,super::png_decoding::PngDecodeError::AllocationFailed=>ImageDecodeError::AllocationFailed,super::png_decoding::PngDecodeError::Cancelled=>ImageDecodeError::Cancelled,_=>ImageDecodeError::Invalid("PNG reconstruction refused")})?;self.pixels=progress.pixels;self.total_pixels=progress.total_pixels;if progress.done{self.phase="image-handoff";}Ok(receipt)},
+   "png"=>{let(progress,receipt)=self.png.as_mut().ok_or(ImageDecodeError::Invalid("PNG decoder is absent"))?.advance(&mut effect.nested(grant)).map_err(|error|match error{PngDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,PngDecodeError::AllocationFailed=>ImageDecodeError::AllocationFailed,PngDecodeError::Cancelled=>ImageDecodeError::Cancelled,_=>ImageDecodeError::Invalid("PNG reconstruction refused")})?;self.pixels=progress.pixels;self.total_pixels=progress.total_pixels;if progress.done{self.phase="image-handoff";}Ok(receipt)},
    "image-handoff"=>{let output=if self.jpeg_source{self.jpeg.as_mut().ok_or(ImageDecodeError::Invalid("JPEG decoder is absent"))?.take_result(&mut effect.nested(grant)).map_err(|error|match error{JpegDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,_=>ImageDecodeError::Invalid("JPEG image handoff refused")})?}else{record(effect,1)?;self.png.as_mut().ok_or(ImageDecodeError::Invalid("PNG decoder is absent"))?.take_result(grant).map_err(|_|ImageDecodeError::Invalid("PNG image handoff refused"))?};let Some((image,receipt))=output else{return Ok(Default::default());};self.output=image;self.phase="complete";Ok(receipt)},
    _=>{let allocating=self.source.next_capacity_byte_demand()!=0;if allocating&&effect.actual().is_some(){return Ok(Default::default());}record(effect,1)?;if allocating{*effect.actual()=Some(0);}let advanced=self.source.advance(source,grant);let actual=self.source.last_turn_progress();if allocating{*effect.actual()=Some(actual.retained_capacity_bytes);}let(progress,receipt)=advanced.map_err(|_|ImageDecodeError::Invalid("Encoded image source refused"))?;if !receipt.fits(grant){return Err(ImageDecodeError::AllocationFailed);}self.source_progress=progress;self.phase=if progress.done{"source-handoff"}else{progress.phase};Ok(receipt)},
   }
@@ -63,10 +65,10 @@ pub struct EncodedDecodeLimits{pub max_source_bytes:usize,pub max_pixels:usize}
 impl EncodedDecodeLimits{pub const MAXIMUM:Self=Self{max_source_bytes:67108864,max_pixels:16777216};}
 /// 📬️ A blocking decode result: the pixels exactly as stored and the EXIF orientation the encoded source declares.
 #[derive(Clone,Debug,PartialEq,Eq)]
-pub struct DecodedEncodedImage{pub image:RasterImage,pub orientation:crate::Orientation}
+pub struct DecodedEncodedImage{pub image:RasterImage,pub orientation:Orientation}
 impl DecodedEncodedImage{
  /// 🔄️ The display-upright pixels.
- pub fn upright(self)->RasterImage{if self.orientation==crate::Orientation::NoTransforms{self.image}else{crate::apply_orientation(&self.image,self.orientation)}}
+ pub fn upright(self)->RasterImage{if self.orientation==Orientation::NoTransforms{self.image}else{apply_orientation(&self.image,self.orientation)}}
 }
 /// 🧱️ Drives the owned PNG or JPEG job (chosen by signature, never by media type) to completion on the calling worker or startup
 /// lane under unbounded-for-this-call grants, polling `cancelled` between 4096-step turns, and returns the stored straight RGBA
@@ -77,7 +79,7 @@ pub fn decode_encoded_blocking(bytes:Vec<u8>,limits:EncodedDecodeLimits,cancelle
 const BLOCKING_TURN_WORK:u64=1<<32;
 /// 🪙️ [`decode_encoded_blocking`] on turns the caller's host opens: every decode and close turn runs inside one host-opened original effect.
 pub fn decode_encoded_with(bytes:Vec<u8>,limits:EncodedDecodeLimits,cancelled:&dyn Fn()->bool,turns:&mut impl EffectTurns)->Result<DecodedEncodedImage,ImageDecodeError>{
- let orientation=crate::encoded_orientation(&bytes);
+ let orientation=encoded_orientation(&bytes);
  let image=if bytes.starts_with(&[137,80,78,71,13,10,26,10]){
   let mut job=PngDecodeJob::new(PngDecodeInput{data:bytes,max_pixels:limits.max_pixels,max_bytes:limits.max_source_bytes,max_chunks:65536}).map_err(|_|ImageDecodeError::Invalid("PNG input admission refused"))?;
   let image=drive_png(&mut job,cancelled,turns);retire_funded(job,|grant|grant,turns)?;image?

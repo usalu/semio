@@ -1,8 +1,148 @@
 # PDF Artifact Editor Progress and Development Speed
 
-17 December 2026, 04:49 CET. The end-to-end goal is active.
+17 December 2026. The end-to-end goal is active.
 
 ## Current state and timing
+
+### 18 December, 00:33 CET acceptance inputs reverified
+
+All 151 positive issued file entries across the browser smoke, joined acceptance, connected activation, connected owner and retained execution probe manifests matched their bytes and SHA-256 values. The separate refusal manifest retains its intentional all-zero digest and the source still has the expected byte length. The two-page browser journey fixture matches its prior 963-byte digest, and the pinned Chromium and independent Python reader are present. These inputs are ready for a real browser run after the build serves.
+
+The active graph Wasm prerequisite reached 340 logged compilation steps with no observed compiler error. At the 00:30 cache sample it had 12 hits and 488 publications.
+
+### 18 December, 00:15 CET focused tests green and diagnostic memory released
+
+The managed focused suites now total 37 passing tests and 253 assertions across growth, placement, native Playground arguments, resident policy and fleet controls. The application build is independent of those test results. The active final browser graph prerequisite has logged 208 compilation steps without an observed compiler error.
+
+The diagnostic reader had grown to 1,612 MiB resident. I reset my reader, confirmed that process exited, and changed monitoring to consume only new log bytes. The next host sample showed 8,184 MiB available and 768 MiB effective headroom. It had shown 7,407 MiB available and 17 MiB effective headroom in the earlier sample. Other host activity varies between the samples.
+
+### 18 December, 00:11 CET focused regressions now green
+
+The mock host now declares the schema-required `attachedImages` field. The registered Bun rerun of growth, placement, and native request tests ended successfully with 25 passing tests and 137 assertions. The fleet controls test independently passed eight assertions. These checks cover source and runtime helpers. The native executable and browser acceptance still require their own actual gates.
+
+The resident-server fixtures were aligned with the current schema and measured service reservation policy. The registered test rerun passed all 11 tests and 108 assertions. Production reservation values were preserved. The official graph build continued during both focused reruns.
+
+### 18 December, 00:09 CET focused local regression results
+
+A managed local run of three regression files returned 14 passes and 11 failures. The new fixed-retained authorization case, all six TypeScript Rust-placement cases, and the native Playground argument case passed. The eleven failures were in the wider growth suite, whose mock host no longer satisfies the live closed Host schema. A targeted repair is adding the required `attachedImages` field to the mock before rerunning. The official graph compiler continued concurrently.
+
+### 18 December, 00:08 CET fleet parser regression passed
+
+The fleet controls fix passed its managed test with eight assertions and a SQLite JSON oracle. The live parser also accepted the reported request shape. The typed fleet service still loads its older sealed implementation. The supported live root route reached the build door, which refused an undeclared original Repo build selection. No regression ran remotely. The local browser graph build continued while this admission check ran.
+
+### 18 December, 00:04 CET fleet source repaired, sealed intake still old
+
+The fleet controls schema declares an object. The live parser was treating it as an array. The repair derives option membership from the authored object. A fresh request through the current fleet service still executed the earlier sealed parser and failed before remote admission. The local browser graph build remains active. I am verifying the live parser and checking the supported path to a fresh fleet implementation without interrupting the official build.
+
+### 18 December, 00:03 CET fleet probe and local graph build
+
+The full mesh probe recorded 9 responding peers, 9 failed peers, and 2 skipped entries. The typed test-file run reached local fleet intake, which failed on the remote-operation control schema before dispatch. The first progress message counted seven peers from a partial list. The local build continued. I assigned the intake mismatch for a narrow repair.
+
+The graph Wasm prerequisite has logged 147 compilation steps without an observed compiler error. The confirmed stage roster still places descriptor preparation and the grouped PDF and Stdio components after this graph package.
+
+### 23:56 CET final declared browser Wasm prerequisite
+
+The active framework graph Wasm build admitted 620 source units, 6,466 reads, and 3,594 files. It logged 98 compilation steps at the 23:55 sample. The exact React prototype policy declares surface, editor, and graph. The selected `stdio-pdf-1-7` route adds zero more browser engines.
+
+After graph publication, the prepared route validates or builds the descriptor emitter, runs plugin browser support, compiles the boot component group, publishes fonts and activation, and serves the editor. The formal browser journey and native and connected release gates then need actual observations. Final timing depends on cache reuse and linker admission for those remaining phases.
+
+### 23:47 CET both browser prerequisites published
+
+The editor Wasm Cargo phase finished in 21 minutes 17 seconds. Its final link obtained real grant growth from 1,792 MiB to 3,072 MiB and then 3,511 MiB. The managed package contains a 6,231,292-byte `framework_editor_bg.wasm` with SHA-256 `c27177fbd63df46504fd5d7d8e2deb425d122890975a209525772a49cebd5f3f`. Independent Node WebAssembly validation passed, as it did for the already published surface package.
+
+The browser's shared Wasm dependencies are now verified for the exact clean cut. The PDF actor component, actual editor UI journey, native installation, and connected peer proof remain pending.
+
+### 23:27 CET verified browser surface artifact
+
+The managed browser surface package contains its artifact receipt, JavaScript and type declarations, and a 10,882,599-byte `framework_surface_bg.wasm`. Independent Node WebAssembly validation passed. The file hashes to `218c5cbf9c8cd99e683ee5fb9396260791b3d8e4472154af88d60c6c82243ec8`. The current Cargo job is the editor Wasm prerequisite, identified by its wasm-pack and editor status lines. The PDF component graph is still pending.
+
+The native installer audit confirmed that its supported release target depends on its build and probes, publishes, and verifies the active generation. The separate installation-vector test covers fixture behavior. A fresh verified native installation remains required for the native acceptance gate.
+
+### 23:24 CET real native growth and surface link passed
+
+The patched run `20261217T220517027Z-55991-lndm0b` resolved the fixed-retained native grant through the real supplemental worker. The surface link grew from 1,792 MiB to 3,072 MiB after four seconds, then to 3,982 MiB after another second. Cargo reported the warmed prototype surface build complete in 32.31 seconds. The following wasm-bindgen unit obtained its separate 86 MiB increase immediately. The build is writing the owned browser surface artifact. The grouped PDF and Stdio build and browser/native/connected acceptance remain pending.
+
+### 23:05 CET native compiler-growth handoff repaired
+
+The active grant was a native fixed-retained grant. The TypeScript broker requested a TypeScript-managed rebuild receipt before submitting supplemental growth. The native grant holder cannot produce that receipt. The repair validates the live issued native plan, ancestor, and reservation, then delegates to the existing native worker that authenticates the parent and attests the booking. Dynamic parents still use the rebuild handshake.
+
+Run `20261217T220517027Z-55991-lndm0b` imported the repaired production module and executed all seven shared fixture rows against SQLite. It also checked the plan and ancestry rejection for each row, and selected the installed native growth worker. The exact product cut and compiler wire digest were reconfirmed. The old retry was stopped after three growth timeouts and a fourth wait. Its completed surface units remain in the cache. A real supplemental grant and completed surface link are still pending.
+
+### 22:59 CET final surface link capacity retries
+
+The active run reached `semio_framework_surface_component`. Its scheduler requested 1,280 MiB of growth to reach a total grant of 3,072 MiB. The first two 120-second windows expired, causing temporary admission exits rather than Rust errors. The managed runner released the Cargo locks, retained completed units, and started another retry. I verified the official process already holds the exact source cut and released my former 256 MiB independent hold.
+
+The live host ledger contained a parent upgrade record and a compiler unit-wait record. Its ordinary capacity queue did not yet show the supplemental request in the same sample. I am tracing the authenticated parent transition. The surface component has yet to link, and the descriptor and grouped components follow it.
+
+### 22:43 CET browser surface compilation continues
+
+The full compiler invocation identifies the active work as the browser surface Wasm prerequisite. Earlier progress messages called it the descriptor. The Wasm build had logged 226 compilation steps with no compiler error at the 22:42 sample. The grouped components still await the surface and descriptor.
+
+The source volume fell below 15 GiB of free space. I verified ownership of an abandoned, unpublished capture stage and removed that one directory. The free-space sample rose by 1,072 MiB while the active source and compiler volumes remained in use.
+
+### 22:29 CET actual browser surface Wasm compilation
+
+The official source admission completed 196 units, 1,958 reads, and 1,084 files. The browser surface Wasm compiler then started against the exact held cut. Its cache recorded 56 misses and 56 publications at that sample. The surface is a prerequisite for the later descriptor and grouped PDF and Stdio builds. A local host sample recorded load 10 on 10 cores while a 1,792 MiB grant was active. The fleet still reported zero completed offloaded work in the observed view.
+
+A read-only check confirmed native generation `9b591e1e9f6f…` remains installed. The newest observed release output has its own receipts, but precedes the shared Rust placement fix and has no verified eligibility as the current native candidate.
+
+### 22:22 CET official overlay verified and Cargo preparation active
+
+The supported launcher passed the live-to-cut wire check at digest `437500c3daf43a463e4dec841044c4bab76debae118a5d730fc32c6ad2e91b66`. Its source overlay copied and verified successfully. Cargo preparation then ran the Hub Stdio composition recipe and entered the framework workspace at the verified managed overlay. The pinned browser Wasm tools and targets are ready. The grouped compiler has yet to emit its unit graph and cache verdicts.
+
+The installed native frontend warned that it does not recognize one boot recovery target kind. The official build continued through the owned fallback. Actual native installation and connected release acceptance remain outstanding.
+
+### 22:08 CET supported retained-cut entrypoint
+
+The `352006327f34` preflight passed the exact PDF selector, startup imports, compiler protocol and both native request fixture cases. My first launch ran the main script from inside the held cut. The script derives its workspace from its own file location, so prepared child startup looked in bucket `7e1c`, the hash of the cut directory. The authentic cut lives in bucket `3f08`, the hash of the original checkout. The attempt ended before either component compiled.
+
+Run `20261217T210758986Z-40264-f64daz` uses the ordinary live workspace script and selects the same held product digest. It compares the live compiler wire protocol to the exact selected cut manifest before dispatch. The 1,792 MiB grant was admitted. No snapshot relocation, alias, or receipt adjustment was needed.
+
+### 22:05 CET clean cut build submitted
+
+The held cut `352006327f34a09e4da4b1d2cad8d54547efe95e1b0d9de7b531a57eb580b027` passed an independent physical ledger hash and link check. All four stale generated output links are absent. The only other source symlink is the contained `CLAUDE.md` link. The root, Hub and framework Cargo locks were checked, and the two native argument fixture cases are present. The capture took 311 seconds.
+
+I transferred custody to a 256 MiB hold and submitted `20261217T210508598Z-34726-a4e6km` at a 1,792 MiB starting grant, preserving the prior retry age. The admitted process runs the expanded exact-cut preflight before entering the official Playground. The fleet fallback remains local and browser/native/connected proofs are pending.
+
+### 21:58 CET generated output omission corrected
+
+The `0d8990008d27` cut contains the repaired Playground import and its new native argument fixture. Independent ledger verification found four dangling absolute TypeScript output links under the PDF and DIN 4108 packages. The live links point into the checkout cache. The production capture filter already owns those generated output names. I corrected the ticket capture helper to send its actual `omitGeneratedOutputs` option and added a boundary check on the captured link ledger before it writes a handoff marker.
+
+I retained the verified source with a 256 MiB hold, released the superseded reservations, and started `20261217T205843684Z-10130-8e39gb`. That run evaluates the expanded Playground preflight first and only then creates the replacement source cut.
+
+### 21:49 CET lazy Playground startup repaired
+
+The 1,792 MiB submission entered the Dev route and reused its own grant without charging the host twice. It then reached the lazily loaded Playground consumer, which statically imports a missing native argument projection. The same sealed generation exhausted six source-change retries, ending `20261217T204553475Z-58712-jloktx` with exit 75 before compilation.
+
+The projection and its request fields are restored at their canonical owner. The replacement capture `20261217T204829001Z-68518-3p53em` imports the live consumer before copying files. The exact-cut preflight now imports the same consumer, which also checks its transitive static imports. The native Draw and BIM fixture has been added and submitted to the test runner. An independent SQLite result already agrees with all eight Darwin placement fixture rows and the six authored reservation rows.
+
+### 21:44 CET admission adjustment
+
+Both 2,560 MiB submissions were canceled while queued. The broker reported a 2,335 MiB reachable limit during one observed interval. The current build is `20261217T204307090Z-47460-rurxcv` with a 2,048 MiB starting grant. The verified source is still held by a separate 256 MiB reservation. The native compiler retains its normal admission and growth policy.
+
+The fleet summary showed zero ready workers and one offline registered worker in this view. The critical path remains local. The current memory bottleneck is measured host pressure, including short-lived sync and ensure reservations of 3,503 MiB each when active.
+
+### 21:39 CET exact runtime preflight passed
+
+Cut `03ac03d36847c3728ba377e7a745ff80cd281b4abeeb68056207c808707cfbee` is sealed and held. Independent SHA-256 verification matched its physical ledger of 190,137 files and 322 links. The only link outside a node_modules namespace resolves inside the snapshot. All three staged Cargo locks were checked. The preflight verified nine root startup imports, resident policy, checkout custody, and the same physical warm Rust volume. It matched the selected scheduler's full wire digest `437500c3daf43a463e4dec841044c4bab76debae118a5d730fc32c6ad2e91b66`. The first probe had compared a cache partition against its mounted data child. The corrected probe separately resolved and verified both.
+
+I transferred custody to the verified preflight holder and released the two superseded holds. The official build is queued in run `20261217T203906660Z-30756-oq7x86` with a 2,560 MiB starting grant. No workspace compilation or browser result exists yet on this cut.
+
+### 21:25 CET checkpoint
+
+An explicit store choice needed by the custody verifier was also reaching the older capture helper. That helper treats the choice as another bucket identity. I canceled that staging attempt, isolated the two process environments, and added a comparison of the resolved store paths before copying any file. The corrected run `20261217T202356564Z-75820-8cwuh3` holds the verified capture implementation and confirms that the writer and consumer both resolve `/Users/ueli/.lv/o/3f08/c`.
+
+The warm-cache resolver uses the existing shared placement corpus. Its exact Library-state hash matches the mounted partition. The targeted TypeScript test has been submitted. Native compilation and execution of the shared fixture remain pending.
+
+### 21:18 CET source custody and Rust cache
+
+The dispatcher now uses the canonical resident reservation policy, and the table labels authored priors distinctly from observations. A first capture attempt then caught a separate TypeScript Rust placement contract mismatch. The same coherent product cut had lost automatic selection of the existing short checkout volume. The supported explicit land-cache binding recovered custody of the proven capture implementation and the new capture is admitted under `20261217T201742781Z-54098-tsobhl`.
+
+The warm Rust partition is on its original case-sensitive mounted volume with roughly 8 GiB free. A shared TypeScript and Rust policy change is restoring the schema-authored explicit, checkout-bound Darwin short path. This preserves the existing partition and its receipts while keeping the platform-default rule for other hosts. The exact runtime preflight checks actual launcher exports, checkout custody, Rust partition resolution and the selected scheduler manifest before starting the next official build.
+
+### 21:08 CET sealed launcher check
+
+The protocol-aligned run `20261217T200221018Z-80047-nk2e4c` ended before overlay or compiler startup. In the exact cut, the launcher asked for `residentGrantMegabytesV1`, while the capacity module exported `residentRootReservationV1`. Its table still used the older field shape. The fix is being made at the dispatcher and capacity policy boundary. A low-cost exact-cut preflight now checks actual import namespaces and exercises the PDF root and stdio service capacity policies before any heavy grant.
 
 ### 21:02 CET checkpoint
 
@@ -304,6 +444,10 @@ The two-worker retry reached the 603-unit descriptor link with a measured Cargo 
 
 The lane-retention audit traced the mislabeled sample to the compiler store passed into the host-floor sampler. The authenticated reservation already proves the compiler root and physical allowance, but it does not carry the mounted image’s verified backing path. The correction should pass that existing issued backing identity through lane acquisition, then apply the host free-space floor to the real backing volume and the separate compiler reserve to the Rust volume. File existence and device inequality alone cannot establish that the current mount belongs to the expected image. See [the backing audit](lane-eviction-backing-audit.md).
 
+### Validate the runtime before copying source
+
+Make this a source publication gate. Validate launcher module exports and versioned policy inputs together, then record the compiler wire digest in the same cut receipt. An invalid cut should fail at generation publication with an actionable diagnostic, before cloning a source tree or enqueueing a compiler. Exercise the actual command module, including the first lazy boundary. Classify import failures against a held immutable source generation as stable diagnostics so they exit directly with the missing export.
+
 ### Protect authored inputs and prioritize the requested component
 
 Publish a finite, versioned manifest of authored ticket inputs through Repo's existing authenticated source transport. Recover the exact content by digest after an interrupted replica sync. Keep generated logs, captures and browser outputs in the ignored output tree. Treat the replica and source cut as working copies until a read independently proves custody. Track missing input paths, recovery time and manifest mismatch before launch. The December 17 recovery restored 150 manifest rows, with all four formal paths still requiring their actual execution. [Input custody audit](ACCEPTANCE-INPUT-CUSTODY-AUDIT.md)
@@ -317,3 +461,7 @@ Give source capture, tooling publication and resident MCP services distinct meas
 The resident service audit found an authored 1,024 MiB initial stdio grant and existing owner-side shrink, grow, and service lifecycle APIs. The root currently sizes incoming service startup once. Reuse those APIs to downshift after the setup barrier, with a measured resident floor, a queue-aware return to active memory before execution, and neutral overlap, cancellation, and regrowth tests. Current live services belong to their own Repo session, so their reservations were left with their owner. [MCP reservation audit](MCP-RESERVATION-AUDIT.md)
 
 The standard source-capture owner needs a scoped handoff from the task that publishes the temporary dependency projection. It owns the descriptor-backed capsule identity and ordering. The closed record fields are readable for local diagnosis, while the production exclusion should use the publisher’s issued capability or a shared lifecycle fence. [Snapshot capsule ownership](snapshot-capsule-ownership-1217.md)
+
+## Independent Acceptance Checks — 18 December
+
+While Graph Wasm compiled, the default registered tool runner completed 52 standalone checks. The layout, cut and touch contracts passed 9 tests and 77 Bun assertions (`20261217T234619858Z-2017-dwjrln`). The Node acceptance matrix passed 14 tests (`20261217T234619846Z-2016-q9638a`). The browser and native proof contracts passed 23 tests and 260 Bun assertions (`20261217T234642474Z-3033-jhhb91`). The independent PyMuPDF and pypdf cross-reference oracle passed all 6 cases (`20261217T234649119Z-3329-0ti560`). These runs exercised the harness contracts and fixture readers. Actual joined acceptance still requires the retained browser instance, authentic native calls and connected peer evidence.

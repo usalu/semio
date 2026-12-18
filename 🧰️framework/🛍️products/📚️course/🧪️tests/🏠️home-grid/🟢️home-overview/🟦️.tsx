@@ -1,67 +1,53 @@
-/** 🟢️ The home overview tests of the 🏠️ home overview suite. */
-import { render } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
-import { FollowProvider, homeCells, homeLayout } from "@semio-tech/course-react";
+/** 🟢️ The home overview tests of the 🏠️ home overview suite: the tile grid, its CSS and the pager of an opened page. */
+import { expect, it } from "vitest";
+import { transform } from "lightningcss";
+import { homeLayout, pagerNeighbours } from "@semio-tech/course-react";
 import { quizStylesheet as stylesheet } from "@semio-tech/course-react/stylesheet";
-import { Home, PAGES, atViewport, cardHost, fixture, stubSession } from "../../🛠️home-grid-kit/🟦️.tsx";
-import { layerAt, layerRules, weights } from "../🟣️harness/🟦️.tsx";
+import pager from "../../../🧫️fixtures/🧭️pager/🔣️.json";
+
+interface Declared {
+  readonly query: string;
+  readonly selector: string;
+  readonly property: string;
+}
+
+/** 📚️ Every declaration of the selectors starting with `prefixes`, with the media or container query it sits in, read by `lightningcss` (the CSS engine Tailwind itself runs on). */
+function declarations(css: string, prefixes: readonly string[]): readonly Declared[] {
+  const found: Declared[] = [];
+  const collect = (rules: readonly never[], query: string): void => {
+    for (const rule of rules as readonly { readonly type: string; readonly value: { readonly selectors?: readonly { readonly type: string; readonly name?: string }[][]; readonly declarations?: { readonly declarations: readonly { readonly property: string }[] }; readonly rules?: never[]; readonly query?: unknown } }[]) {
+      if (rule.type === "media" || rule.type === "container") collect(rule.value.rules ?? [], JSON.stringify(rule.value.query));
+      if (rule.type !== "style") continue;
+      for (const selector of rule.value.selectors ?? []) {
+        const name = selector.map((part) => (part.type === "class" ? `.${part.name}` : "")).join("");
+        if (prefixes.some((prefix) => name.startsWith(prefix))) for (const declaration of rule.value.declarations?.declarations ?? []) found.push({ query, selector: name, property: declaration.property });
+      }
+    }
+  };
+  transform({ filename: "🎨️.css", code: new TextEncoder().encode(css), visitor: { StyleSheet(sheet) { collect(sheet.rules as never, ""); } } });
+  return found;
+}
 
 /** 🔵 Registers the home overview tests of the 🏠️ home overview suite. */
 export function registerHomeOverviewTests(): void {
-  it("does not announce the settled swipe page again when the overview rerenders", () => {
-    atViewport(375);
-    const session = stubSession();
-    const onSwipe = vi.fn();
-    const ignore = () => undefined;
-    const tree = () => (
-      <FollowProvider onCamera={ignore} onRevealed={ignore} onSubmission={ignore} onSort={ignore} onTaskPage={ignore} onSwipe={onSwipe}>
-        <Home session={session} />
-      </FollowProvider>
-    );
-    const { rerender } = render(tree());
-    expect(onSwipe.mock.calls).toEqual([[PAGES[0]]]);
-    rerender(tree());
-    expect(onSwipe.mock.calls).toEqual([[PAGES[0]]]);
+  it("lays the overview out as one strip of tiles at every width, never swiped", () => {
+    for (const narrow of [false, true]) for (const medium of [false, true]) expect(homeLayout({ narrow, medium }).mode).toBe("strip");
   });
-  it("offers a direct page picker in a short touch landscape viewport and mounts only the active grid", () => {
-    atViewport(812, 375, true);
-    render(<Home session={stubSession()} />);
-    const grids = document.querySelectorAll("[data-course-grid]");
-    expect(grids).toHaveLength(1);
-    expect(grids[0]?.querySelector("[data-layered-overview]")?.getAttribute("data-mode")).toBe("swipe");
-    const picker = document.querySelector("form.course-page-picker");
-    expect(picker?.getAttribute("data-shared-border-edges")).toBe("bottom");
-    expect(picker?.querySelectorAll(":scope > :is(select, button)[data-shared-border-cell]")).toHaveLength(2);
+  it("styles the overview as one gapless container grid of tiles whose cells share a hairline, without any dock", () => {
+    const rules = declarations(stylesheet, [".course-home-grid", ".course-tile", ".course-dock"]);
+    const of = (selector: string): readonly string[] => rules.filter((rule) => rule.selector === selector && rule.query === "").map((rule) => rule.property);
+    expect(of(".course-home-grid")).toEqual(expect.arrayContaining(["grid-template-rows", "grid-auto-rows", "grid-auto-flow"]));
+    expect(stylesheet).toMatch(/\[data-layered-overview\] \{\s*container: course-home \/ inline-size;/u);
+    expect(rules.filter((rule) => rule.selector === ".course-home-grid" && ["gap", "row-gap", "column-gap"].includes(rule.property))).toEqual([]);
+    expect(rules.filter((rule) => rule.selector === ".course-dock")).toEqual([]);
+    expect(rules.filter((rule) => ["border-radius", "box-shadow"].includes(rule.property))).toEqual([]);
+    expect(stylesheet).toMatch(/\.course-home-card \{[^}]*display: flex;[^}]*flex-direction: column;/u);
   });
-  for (const expected of fixture.layouts) {
-    it(`lays the cards over the ${expected.grid} grid at ${expected.width} px, ${expected.mode === "swipe" ? "swiped one page at a time" : "fixed over the pages"}`, () => {
-      const { mobileMaxPx, tabletMaxPx } = fixture.breakpoints;
-      expect(homeLayout({ narrow: expected.width <= mobileMaxPx, medium: expected.width > mobileMaxPx && expected.width <= tabletMaxPx })).toEqual({ grid: expected.grid, mode: expected.mode });
-      atViewport(expected.width);
-      render(<Home session={stubSession()} />);
-      expect(document.querySelector('[data-grid-active] > [data-layered-overview]')!.getAttribute("data-mode")).toBe(expected.mode);
-      const cells = homeCells(PAGES, expected.grid);
-      if (expected.mode === "swipe") {
-        expect(document.querySelector('[data-grid-active] > [data-layered-overview] > [data-layered-overlay].course-home-grid')).toBeNull();
-        expect(document.querySelectorAll('[data-grid-active] > [data-layered-overview] > [data-layered-overlay] .course-home-cell')).toHaveLength(0);
-        expect([...expected.columns, ...expected.rows].every((weight) => weight === 1)).toBe(true);
-        const overlay = document.querySelector<HTMLElement>("[data-layered-overlay]")!;
-        expect([overlay.style.gridTemplateColumns, overlay.style.gridTemplateRows]).toEqual([`repeat(${expected.columns.length}, minmax(0, 1fr))`, `repeat(${expected.rows.length}, minmax(0, 1fr))`]);
-        for (const page of PAGES) {
-          const cell = document.querySelector<HTMLElement>(`[data-layered-cell="${page}"]`)!;
-          expect([Number(cell.style.gridColumn) - 1, Number(cell.style.gridRow) - 1], page).toEqual([cells[page]!.column, cells[page]!.row]);
-          expect(cell.querySelector("[data-layered-card] .course-home-entry"), page).not.toBeNull();
-        }
-        return;
-      }
-      expect(layerAt(layerRules(stylesheet), expected.width)).toEqual({ columns: "var(--course-home-columns)", rows: "var(--course-home-rows)" });
-      const overlay = document.querySelector<HTMLElement>('[data-grid-active] > [data-layered-overview] > [data-layered-overlay].course-home-grid')!;
-      expect(weights(overlay.style.getPropertyValue("--course-home-columns"))).toEqual(expected.columns);
-      expect(weights(overlay.style.getPropertyValue("--course-home-rows"))).toEqual(expected.rows);
-      for (const page of PAGES) {
-        const cell = cardHost(page).querySelector<HTMLElement>(".course-home-cell")!;
-        expect([Number(cell.style.gridColumn) - 1, Number(cell.style.gridRow) - 1], page).toEqual([cells[page]!.column, cells[page]!.row]);
-      }
+  for (const vector of pager.neighbours) {
+    it(`finds the neighbours of ${vector.page} among ${vector.pages.length} pages with ${vector.closed.length} closed`, () => {
+      const found = pagerNeighbours(vector.pages, vector.page, (page) => !(vector.closed as readonly string[]).includes(page), (page) => page.toUpperCase());
+      expect([found.previous?.page ?? null, found.next?.page ?? null]).toEqual([vector.previous, vector.next]);
+      if (found.next !== undefined) expect(found.next.title).toBe(found.next.page.toUpperCase());
     });
   }
 }

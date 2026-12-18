@@ -1,0 +1,7 @@
+[
+  { "file": "🌐️i18n/⚙️configuration/🟦️.ts", "keep": ["ribbon", "common.close", "common.actions", "window"], "cut": ["settings", "plugins", "command", "shellCommand", "selection", "windowFault", "contextMenu"] },
+  { "file": "🌐️i18n/🧩️content-hosts/🟦️.ts", "keep": ["engagement", "windowSearch"], "cut": ["diagram", "host", "blockList", "tableStepper", "docs", "ring", "iconSelector", "stepper", "flowSpotlight", "nodeGraph"] },
+  { "file": "🌐️i18n/🤝️collaboration/🟦️.ts", "keep": ["timeTravel.accept", "timeTravel.discard", "timeTravel.exit"], "cut": ["sync", "ink", "surfaceContextMenu", "mutation", "conflict", "presence", "history", "referenceList", "colorInput", "nullableInput", "requiredInput"] },
+  { "file": "🌐️i18n/🧭️shell-chrome/🟦️.ts", "keep": ["nav", "search", "tree", "find", "fullscreen", "mobilePanel", "panelToggle"], "cut": ["palette", "rowControlFocus", "windowFocus", "panel", "display", "projection"] },
+  { "file": "🌐️i18n/🎓️guidance/🟦️.ts", "keep": ["introduction"], "cut": ["settings", "tooltip", "tutorial"] }
+]

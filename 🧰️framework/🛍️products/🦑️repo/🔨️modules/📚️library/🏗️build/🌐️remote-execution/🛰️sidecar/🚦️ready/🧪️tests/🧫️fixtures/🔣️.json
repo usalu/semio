@@ -848,6 +848,6 @@
    }
   }
  ],
-  "adoptedTransition": {"requested":"tools","physical":"workspace","indices":[5,4]},
+  "adoptedTransition": {"requested":"tools","physical":"workspace","indices":[6,5]},
   "platformInputs": {"systems":["darwin","linux","win32"],"changes":[["node-installation","win32"],["node-locator","win32"],["linux-asset","linux"],["common-pin","all"]]}
 }

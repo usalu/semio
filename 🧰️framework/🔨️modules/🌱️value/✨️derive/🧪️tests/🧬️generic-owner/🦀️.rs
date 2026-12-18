@@ -135,3 +135,12 @@ fn send_only_owners_holding_erased_retirement_derive_without_sync(){
  require_send::<ErasedHolder>();require_send::<ErasedOuter>();
  assert!(ErasedOuter{inner:Some(ErasedHolder{close:None}),label:String::new()}.inner.is_some());
 }
+
+#[derive(semio_framework_value_derive::RetireOwned)]
+#[retire_owned(always_ready)]
+enum MarkedRetirement{Empty,Value(String)}
+#[test]
+fn marked_retirement_preserves_field_readiness_and_drains(){
+ let empty=MarkedRetirement::Empty;assert!(empty.retirement_ready());drain(empty);
+ let value=String::from("owned field");let ready=value.retirement_ready();let marked=MarkedRetirement::Value(value);assert_eq!(marked.retirement_ready(),ready);drain(marked);
+}

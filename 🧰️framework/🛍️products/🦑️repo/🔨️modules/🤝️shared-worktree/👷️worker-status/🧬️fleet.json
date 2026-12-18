@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Declared fleet registry",
+  "description": "What every origin of the fleet must look like: its fleet name `semio-<origin>` (the one name of the machine, of its operating system, of its Shelly outlet and of its DHCP entry), the hardware description (an attribute, never a name), a reference to its outlet binding in `🔌️power/🔣️plugs.json` (never a copy) and its stable IPv4 address.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "machines"],
+  "properties": {
+    "version": { "const": 1 },
+    "machines": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "hardware", "plug", "ipv4"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^semio-[a-z0-9][a-z0-9-]{0,39}$" },
+          "hardware": { "type": ["string", "null"], "minLength": 1 },
+          "plug": { "type": ["string", "null"], "pattern": "^🔌️power/🔣️plugs\\.json#/plugs/[a-z0-9][a-z0-9-]{0,39}$" },
+          "ipv4": { "type": ["string", "null"], "pattern": "^[0-9]{1,3}(\\.[0-9]{1,3}){3}$" }
+        }
+      }
+    }
+  }
+}

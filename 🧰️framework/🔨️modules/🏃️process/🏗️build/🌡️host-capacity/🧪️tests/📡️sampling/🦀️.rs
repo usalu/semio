@@ -32,3 +32,17 @@ fn physical_sample_preserves_the_next_swap_baseline_and_stops_on_cancel() {
     assert_eq!(next.host["swapOutMegabytesPerSecond"].is_number(), counter.is_some() && next.swapped_out_megabytes.is_some());
     assert!(sample(policy, &record, None, None, &|| panic!("cancelled clock"), &query, &|| true).is_none());
 }
+
+#[test]
+fn every_physical_sample_satisfies_the_closed_host_schema() {
+    let policy = &(*SCHEMA)["definitions"]["SamplingPolicy"]["const"];
+    let query = |_: &str, _: &[&str]| None;
+    let observed = sample(policy, &Value::Null, Some(512), Some(1), &|| 1000, &query, &|| false).unwrap();
+    semio_framework_capacity_schema::Definition::Host.validator().validate_json(&observed.host.to_string()).expect("host sample shape");
+    assert!(observed.host["attachedImages"].is_null());
+    let counters = Counters { available: Some(MIB), images: Some(3), ..Default::default() };
+    let facts = Facts { physical: 16384 * MIB, cores: 4, load: None, counters, platform: "darwin" };
+    let reduced = reduce(policy, facts, MIB, &Value::Null, None, None, 1);
+    semio_framework_capacity_schema::Definition::Host.validator().validate_json(&reduced.to_string()).expect("host sample shape");
+    assert_eq!(reduced["attachedImages"], 3);
+}

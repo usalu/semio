@@ -159,6 +159,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
     const extraWindows = extraWindowInstances.flatMap((instance) => {
       const kind = session.app.windowKinds.find((entry) => entry.id === instance.windowKindId);
       if (!kind) return [];
+      const browserActorStore = browserActorUi === undefined ? undefined : browserActorUi.windows.get(instance.id) ?? builtNodeStoreFor(`browser-actor-pending:${instance.id}`, PENDING_WINDOW_UI_NODE);
       const utilities = resolveUtilityNodes(session.app, kind, activeUtilityByWindowId[instance.id], instance.id, appLabelsOverlay, uiTerminology, uiLocale, utilityGenerationFor(instance.id));
       const chrome = windowMeasuresChrome(windowMeasuresByWindowId[instance.id] ?? kind.options.measures, activeUtilityByWindowId[instance.id] ?? undefined, instance.id, ownedAction(instance.id));
       const resolvedEngagement = resolveWindowEngagement(kind, instance.id, windowEngagementsByWindowId);
@@ -198,7 +199,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
                   <ShellFaultBoundary boundaryId={`window-${instance.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
                     {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
                     <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
-                      <MediaTransportOwnerScope owner={primaryMediaOwner(instance.id)}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} localDocumentOwner={currentLocalDocumentOwner} store={windowUiByWindowId[instance.id]?.store ?? builtNodeStoreFor(`window-pending:${instance.id}`, PENDING_WINDOW_UI_NODE)} onAction={onActionStable} onIntent={onIntentStable} /></MediaTransportOwnerScope>
+                      <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(instance.id) : null}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} localDocumentOwner={currentLocalDocumentOwner} store={browserActorStore ?? windowUiByWindowId[instance.id]?.store ?? builtNodeStoreFor(`window-pending:${instance.id}`, PENDING_WINDOW_UI_NODE)} onAction={onActionStable} onIntent={browserActorStore === undefined ? onIntentStable : undefined} /></MediaTransportOwnerScope>
                     </TreeWindowContext.Provider>
                   </ShellFaultBoundary>
                 </WindowInstanceIdContext.Provider>

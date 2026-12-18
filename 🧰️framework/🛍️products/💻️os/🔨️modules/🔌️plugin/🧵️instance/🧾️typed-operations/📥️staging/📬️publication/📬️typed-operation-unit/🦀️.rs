@@ -51,7 +51,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             return Ok(());
         }
         let ladder=mounted.page_publication.phase_witness();
-        if mounted.advance_pending_result_page(cx)?{
+        if mounted.advance_pending_result_page(cx,None)?{
             if mounted.page_publication.phase_witness()!=ladder{mounted.publication_progress=mounted.publication_progress.saturating_add(1)}
             else{note_publication_wait(op,"the pending result page ladder moved nothing (fuel, retained items, copy bytes)",[cx.fuel_remaining(),cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64]);}
             return Ok(())
@@ -59,6 +59,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if let Some((lane,receipt))=mounted.pending_artifact_publication.as_ref().and_then(|owner|owner.accepted_receipt().map(|receipt|(owner.lane().0,receipt))){
             if lane==TypedOperationResultLane::WindowConfig{if mounted.pending_window_config_receipt.is_none(){let d=semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Option<store::os_store::presence::LaneItemReceipt>>(),depth:1,..Default::default()};cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,d,|_|{mounted.pending_window_config_receipt=Some(receipt);semio_framework_value::RetainedWorkOutcome{work:1,result:Ok(semio_framework_value::RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}})?;Ok(())})?;return Ok(())}return self.advance_mounted_window_config_refresh(mounted,retained,cx);}
             let revision=match mounted.pending_artifact_publication.as_ref(){Some(PendingArtifactStorePublication::Artifact(owner))=>{if owner.expected_generation!=receipt.generation_after{return Err(plugin_sdk_fault("accepted artifact receipt changed its retained generation").into())}Some(owner.expected_revision)},_=>None};
+            if lane==TypedOperationResultLane::WindowTransient && mounted.page_publication.selection_requested && !mounted.page_publication.selection_scheduled { if !mounted.reserve_window_selection_result(cx)? { note_publication_wait(op,"the accepted window selection page reservation is not funded",[cx.fuel_remaining(),cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64]); } return Ok(()) }
             if !mounted.reserve_store_result(lane,receipt,revision,cx)?{note_publication_wait(op,"the accepted store result page reservation is not funded (fuel, retained items, copy bytes)",[cx.fuel_remaining(),cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64]);}return Ok(())
         }
         if matches!(mounted.publication,Some(ArtifactToolCompletionValue::Genesis(_,Some(_)))) {
@@ -251,7 +252,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                             mounted.published_artifact = true;
                             if let Some(owner) = self.media.original_picker.as_mut().filter(|owner|
                                 owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx)) {
-                                owner.committed = Some(mounted.operation.operation);
+                                owner.mark_committed(mounted.operation.operation.0, u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().expect("revision lane width")));
                             }
                             self.as_dispatch().record_typed_operation_lane(mounted);
                             mounted.artifact_generation = receipt.generation_after;
@@ -363,7 +364,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     let refresh=match self.stores.window_transient_store.refresh_demands(authority,grant.maximum_copy_bytes){Ok(_)=>match granted_effect(cx,grant,|effect|self.stores.window_transient_store.refresh(authority,effect)){Ok(Some(step))=>step,Ok(None)=>Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Pending(Default::default())),Err(failure)=>{ephemeral.window_transient.push(mutation);return Err(failure.into());}},Err(error)=>Err(plugin_retirement_fault(error))};
                     match refresh{Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Ready(_))=>{},Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Pending(_))=>{ephemeral.window_transient.push(mutation);note_publication_wait(op,"the window transient authority refresh is pending (retained items, copy bytes, fuel)",[grant.maximum_items as u64,grant.maximum_copy_bytes as u64,cx.fuel_remaining()]);return Ok(());},Err(fault)=>{ephemeral.window_transient.push(mutation);return Err(fault.into());}}
                     match self.stores.window_transient_store.begin(mounted.operation.operation, authority, mutation) {
-                        Ok(publication) => {
+                        Ok(mut publication) => {
+                            assert!(publication.request_committed_read(), "new Window transient publication must admit its operation-owned read request");
                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::WindowTransient(publication));
                             return Ok(());
                         }
@@ -537,12 +539,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     if !emit.effects.is_empty(){
                         let typed_load=matches!(emit.effects.last(),Some(Effect::LoadDocument{..}));
                         let origin_bytes=if typed_load{token.operation.checked_ilog10().unwrap_or(0) as usize+token.generation.checked_ilog10().unwrap_or(0) as usize+2}else{0};
-                        let d=semio_framework_value::RetirementDemand{copy_bytes:2*std::mem::size_of_val(emit.effects.last().unwrap())+std::mem::size_of::<Option<PublicationPagePlan>>()+2*std::mem::size_of::<bool>()+origin_bytes,capacity_bytes:if typed_load{40}else{0},depth:1,..Default::default()};
+                        let d=semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Effect>()+std::mem::size_of::<semio_plugin_instance_jobs::jobs_components::OwnedHostEffect>()+std::mem::size_of::<Option<PublicationPagePlan>>()+2*std::mem::size_of::<bool>()+origin_bytes,capacity_bytes:if typed_load{40}else{0},depth:1,..Default::default()};
                         if !cx.retained_work_can_enter(d){note_publication_wait(op,"the effect outbox page is not funded (retained items, copy bytes, depth)",[cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64,d.copy_bytes as u64]);return Ok(())}
                         let effect=emit.effects.pop().unwrap();let effect=self.stores.stamp_load_document_identity(effect)?;
                         let effect=match effect{Effect::LoadDocument{pack,spr}=>Effect::LoadOperationDocument{pack,spr,origin:semio_framework::kernel::HostEffectOrigin{receiver:token.receiver,operation:token.operation.to_string(),generation:token.generation.to_string(),sequence:token.sequence,attempt:token.attempt}},other=>other};
                         let retained=match &effect{Effect::LoadOperationDocument{origin,..}=>origin.operation.capacity()+origin.generation.capacity(),_=>0};
-                        if let Err(effect)=self.tools.typed_effect_outbox.push(effect){emit.effects.push(match effect{Effect::LoadOperationDocument{pack,spr,..}=>Effect::LoadDocument{pack,spr},other=>other});return Err(plugin_sdk_fault("typed-operation effect receiver is saturated").into())}
+                        let owner=semio_plugin_instance_jobs::jobs_components::HostEffectOwner::Mounted{origin:mounted.mounted_origin,operation:token.operation,generation:token.generation,instance:token.receiver};
+                        if let Err(owned)=self.tools.typed_effect_outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect{effect,owner}){let effect=owned.effect;emit.effects.push(match effect{Effect::LoadOperationDocument{pack,spr,..}=>Effect::LoadDocument{pack,spr},other=>other});return Err(plugin_sdk_fault("typed-operation effect receiver is saturated").into())}
                         mounted.page_publication.effect_handed_off=true;mounted.progress_pending=true;
                         mounted.page_publication.plan=Some(PublicationPagePlan{token,intent:PublicationPageIntent::Accepted{lane:TypedOperationResultLane::Effect,count:self.tools.typed_effect_outbox.len()as u64}});
                         cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:retained,..Default::default()})?;cx.consume_fuel(1);return Ok(())
@@ -590,7 +593,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     let refresh=match self.stores.window_transient_store.refresh_demands(authority,grant.maximum_copy_bytes){Ok(_)=>match granted_effect(cx,grant,|effect|self.stores.window_transient_store.refresh(authority,effect)){Ok(Some(step))=>step,Ok(None)=>Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Pending(Default::default())),Err(failure)=>{ephemeral.window_transient.push(mutation);return Err(failure.into());}},Err(error)=>Err(plugin_retirement_fault(error))};
                     match refresh{Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Ready(_))=>{},Ok(semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Pending(_))=>{ephemeral.window_transient.push(mutation);note_publication_wait(op,"the window transient authority refresh is pending (retained items, copy bytes, fuel)",[grant.maximum_items as u64,grant.maximum_copy_bytes as u64,cx.fuel_remaining()]);return Ok(());},Err(fault)=>{ephemeral.window_transient.push(mutation);return Err(fault.into());}}
                     match self.stores.window_transient_store.begin(mounted.operation.operation, authority, mutation) {
-                        Ok(publication) => {
+                        Ok(mut publication) => {
+                            assert!(publication.request_committed_read(), "new Window transient publication must admit its operation-owned read request");
                             mounted.pending_artifact_publication = Some(PendingArtifactStorePublication::WindowTransient(publication));
                             return Ok(());
                         }

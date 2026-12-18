@@ -121,3 +121,37 @@ pub fn original_manifest_refusal_settles_as_a_typed_outcome_and_retires_the_sour
  assert!(owner.terminal_is_empty());
  drop(owner);let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
 }
+
+/// 🔏️ The native mounted manifest admits the same revision fields as the browser actor and neutral schema.
+#[test]
+fn original_manifest_action_revision_matches_the_browser_contract() {
+    use super::{expected_action_document_revision, verify_manifest_invocation_fields};
+
+    let rows: Value = serde_json::from_str(include_str!("../../../../../../../🏪️store/👷️worker/🧩️actor-wire-helpers/🧪️tests/🔣️revision.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let action = row["kind"] == "action";
+        let fields = row["fields"].as_object().unwrap();
+        let address = if action { serde_json::json!({"actionId":"select"}) } else { serde_json::json!({"commandId":"read"}) };
+        let mut invocation = serde_json::json!({"address":address,"arguments":{}});
+        invocation.as_object_mut().unwrap().extend(fields.clone());
+        let bytes = store::pack_rt::encode_wire_value(&DslValue::from(&invocation));
+        let value = store::pack_rt::decode_wire_value(&bytes).unwrap();
+        let admitted = verify_manifest_invocation_fields(&value, action).and_then(|()| {
+            if action { expected_action_document_revision(Some(&value)) } else { Ok(None) }
+        });
+        assert_eq!(admitted.is_ok(), row["admitted"].as_bool().unwrap(), "{row}");
+        if let Ok(Some(expected)) = admitted {
+            let meta = semio_plugin_decl_emission::ActionMeta {
+                expected_document_revision: Some(expected),
+                actor: "fixture".into(),
+                instance_id: 3,
+                view_state: None,
+            };
+            assert!(meta.admit_document_revision(&expected, Some(3)).is_ok());
+            let mut changed = expected;
+            changed[0] ^= 1;
+            assert_eq!(meta.admit_document_revision(&changed, Some(3)).unwrap_err().message, "staging.document-revision");
+            assert_eq!(meta.admit_document_revision(&expected, Some(4)).unwrap_err().message, "staging.instance");
+        }
+    }
+}

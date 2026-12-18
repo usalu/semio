@@ -14,7 +14,7 @@
         "y"
       ],
       "resident": true,
-      "serviceMegabytes": 320
+      "serviceMegabytes": 1024
     },
     {
       "name": "any MCP stdio profile",
@@ -25,7 +25,7 @@
         "repo"
       ],
       "resident": true,
-      "serviceMegabytes": 320
+      "serviceMegabytes": 1024
     },
     {
       "name": "the MCP inspector is no stdio server",
@@ -57,7 +57,7 @@
       ],
       "resident": true,
       "serviceMegabytes": null,
-      "rootPriorMegabytes": 1792
+      "rootPriorMegabytes": 1024
     },
     {
       "name": "dev storybook",

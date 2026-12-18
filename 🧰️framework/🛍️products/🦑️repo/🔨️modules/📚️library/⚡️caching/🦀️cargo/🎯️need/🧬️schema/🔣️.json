@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://repo.cargo/CargoNeedV1",
+  "title": "Which Cargo crates a command needs coherent / Welche Cargo-Crates ein Befehl kohärent braucht",
+  "description": "EN: A command requires coherence only of the Cargo closure it reads: none for a TypeScript-only command, the dependency closure of the crates it names or owns, the whole workspace only when it cannot say. A workspace member that is missing outside that closure is held back and reported, never a failure. DE: Ein Befehl verlangt Kohärenz nur für den Cargo-Abschluss, den er liest: keinen für einen reinen TypeScript-Befehl, den Abhängigkeitsabschluss der genannten oder eigenen Crates, den ganzen Workspace nur, wenn er es nicht sagen kann. Ein fehlendes Workspace-Mitglied außerhalb dieses Abschlusses wird zurückgehalten und gemeldet, nie ein Fehler.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "workspaceCommands": ["run-many", "affected"],
+        "selectionCommands": ["cargo"],
+        "ownerCommands": ["run"],
+        "registryFile": "📋️build-owners.json",
+        "manifest": "Cargo.toml",
+        "declaredRootKey": "root",
+        "maximumDeclaredRoots": 64,
+        "maximumDepth": 12,
+        "maximumRows": 20,
+        "shownCrates": 3,
+        "workspaceManifests": ["Cargo.toml", "🧰️framework/Cargo.toml"],
+        "texts": {
+          "held": {
+            "en": "{count} Cargo workspace member(s) outside the closure of this command are held back, not waited for: {crates}.",
+            "de": "{count} Cargo-Workspace-Mitglied(er) außerhalb des Abschlusses dieses Befehls werden zurückgehalten, nicht abgewartet: {crates}."
+          }
+        }
+      }
+    },
+    "Need": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "none" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "workspace" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "roots"], "properties": { "kind": { "const": "crates" }, "roots": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } } } }
+      ]
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "files", "operation", "need", "blocking", "held"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "files": { "type": "object", "additionalProperties": { "type": "string" } },
+        "operation": { "type": "array", "items": { "type": "string" } },
+        "need": { "$ref": "#/definitions/Need" },
+        "blocking": { "type": "array", "items": { "type": "string" } },
+        "held": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

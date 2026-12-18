@@ -22,11 +22,14 @@ pub mod clock;
 #[path = "🏃️running/🦀️.rs"]
 mod running;
 
+#[path = "🖥️hosts/🦀️.rs"]
+mod hosts;
+
 /// 🧭️ What `repo fleet status` was asked for.
 #[derive(Debug, PartialEq)]
 pub struct Selection { pub section: Option<String>, pub origin: Option<String>, pub detail: bool, pub json: bool, pub limit: usize }
 
-/// 🧭️ The closed arguments of `fleet status`; `None` for anything else, which the TypeScript command refuses in both languages.
+/// 🧭️ The closed arguments of `fleet status`; `None` for anything else, which the TypeScript command refuses in both languages, and for the delegated sections (`--section=hosts`), which the TypeScript command answers from the host records and the scheduler.
 pub fn route(argv: &[String], env: session_store::Environment<'_>, backends: &[serde_json::Value]) -> Option<Selection> {
     let mut input = argv.iter().map(String::as_str);
     let mut args: Vec<(&str, Option<&str>)> = Vec::new();
@@ -51,6 +54,7 @@ pub fn route(argv: &[String], env: session_store::Environment<'_>, backends: &[s
         || workers.is_some_and(|flag| !matches!(flag.as_str(), "" | "on" | "off"))
         || graph.is_some_and(|flag| !matches!(flag.as_str(), "fresh" | "current")) { return None; }
     let sections: Vec<&str> = policy()["summary"]["sections"].as_array()?.iter().filter_map(|name| name.as_str()).collect();
+    let delegated: Vec<&str> = policy()["summary"]["delegatedSections"].as_array()?.iter().filter_map(|name| name.as_str()).collect();
     let (mut seen, mut selection) = (BTreeSet::new(), Selection { section: None, origin: None, detail: false, json: false, limit: 20 });
     for (flag, value) in options {
         if !seen.insert(*flag) { return None; }
@@ -59,6 +63,7 @@ pub fn route(argv: &[String], env: session_store::Environment<'_>, backends: &[s
             ("--detail", None) => selection.detail = true,
             ("--origin", Some(name)) => selection.origin = Some(name.to_owned()),
             ("--section", Some(name)) if sections.contains(&name) => selection.section = Some(name.to_owned()),
+            ("--section", Some(name)) if delegated.contains(&name) => return None,
             ("--limit", Some(value)) => {
                 let number = value.parse::<u64>().ok().filter(|number| (1..=policy()["runs"]["maximumRows"].as_u64().unwrap_or_default()).contains(number))?;
                 selection.limit = number as usize;
@@ -120,6 +125,7 @@ pub fn run(selection: &Selection, root: &Path, language: &str, cancelled: Arc<At
         else {
             for text in format_summary(language, &summary, &around) { line(&text); }
             for text in running::lines(root, language, now) { line(&text); }
+            for text in hosts::lines(root, language, now, &|name| std::env::var(name).ok()) { line(&text); }
         }
         return emit(&out, "", 0);
     }

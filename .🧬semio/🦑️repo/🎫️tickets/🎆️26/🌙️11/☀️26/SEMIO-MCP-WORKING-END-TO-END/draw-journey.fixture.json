@@ -1,0 +1,13 @@
+{
+  "pluginId": "draw",
+  "appId": "s.draw.drawing@1/*#editor",
+  "kind": "s.draw.drawing@1/*#editor",
+  "command": "addLayer",
+  "input": { "kind": "shape:rect" },
+  "cases": [
+    { "name": "changed snapshot", "before": "before", "after": "after", "repeat": "after", "accepted": true },
+    { "name": "unchanged snapshot", "before": "before", "after": "before", "repeat": "before", "accepted": false },
+    { "name": "unstable snapshot", "before": "before", "after": "after", "repeat": "different", "accepted": false },
+    { "name": "empty snapshot", "before": "before", "after": "", "repeat": "", "accepted": false }
+  ]
+}

@@ -4,6 +4,7 @@ import {existsSync,mkdirSync,mkdtempSync,rmSync,statSync,writeFileSync} from "no
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {MACHINE_STATE_PROTOCOL_V1,machinePathV1,machineStateDirectoryV1,machineStateIdentityV1,machineStateUnindexedV1} from "../🟦️.ts";
+import {machinePathV1 as bootstrapMachinePathV1} from "../🟨️.mjs";
 import fixture from "./🧫️fixtures/spotlight.json" with {type:"json"};
 import identityRows from "./🧫️fixtures/identity.json" with {type:"json"};
 
@@ -57,7 +58,21 @@ test("authored machine state routing vectors", async()=>{
   const root=join(base,row.root),given=row.stateLength===undefined?(row.relative?row.state!:join(base,row.state!)):base+"é".repeat(row.stateLength-base.length);
   process.env[name]=given;
   const [authority,...tail]=row.expected.split("/");
-  expect(machinePathV1(root,...row.segments)).toBe(join(authority==="$state"?given:root,...tail));
+  const expected=join(authority==="$state"?given:root,...tail);
+  expect(machinePathV1(root,...row.segments)).toBe(expected);
+  expect(bootstrapMachinePathV1(root,...row.segments)).toBe(expected);
+ }
+});
+
+test("the bootstrap keeps the actual dependency generation on the live side of a source snapshot",()=>{
+ const base=process.platform==="win32"?"C:\\":"/";
+ const root=join(base,"snapshot"),live=join(base,"live");
+ delete process.env[name];
+ process.env[liveName]=live;
+ for(const [authority,segments] of [[live,[".cache","b","d","m","generation"]],[root,["package.json"]]] as const){
+  const expected=join(authority,...segments);
+  expect(machinePathV1(root,...segments)).toBe(expected);
+  expect(bootstrapMachinePathV1(root,...segments)).toBe(expected);
  }
 });
 

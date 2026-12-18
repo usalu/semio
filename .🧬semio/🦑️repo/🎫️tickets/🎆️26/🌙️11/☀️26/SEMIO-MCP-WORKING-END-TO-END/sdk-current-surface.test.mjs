@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Database } from "bun:sqlite";
 import expected from "./sdk-current-surface.json" with { type: "json" };
-import { verifySdkSurface } from "./sdk-current-surface.mjs";
+import probes from "./sdk-static-probes.json" with { type: "json" };
+import { probeSdkReadSurface, verifySdkSurface } from "./sdk-current-surface.mjs";
 
 test("the public surface must have the exact unique identifiers", () => {
   const cases = [
@@ -32,4 +33,36 @@ test("the public surface must have the exact unique identifiers", () => {
   } finally {
     db.close();
   }
+});
+
+test("the serving SDK probes every static resource and every localized prompt", async () => {
+  const unavailable = new Map(probes.resources.filter(row => row.unavailable).map(row => [row.uri, row.unavailable]));
+  const client = {
+    async readResource({uri}) {
+      if (unavailable.has(uri)) throw Object.assign(new Error(uri), {data: {gatewayCode: unavailable.get(uri)}});
+      return {contents: [{uri, text: "{}"}]};
+    },
+    async getPrompt({name, arguments: {locale}}) {
+      return {messages: [{role: "user", content: {type: "text", text: `${name} ${locale}`}}]};
+    },
+  };
+  const observed = await probeSdkReadSurface(client);
+  const db = new Database(":memory:");
+  try {
+    const resources = db.query(`
+      SELECT listed.value AS uri, COALESCE(json_extract(rule.value, '$.unavailable'), 'read') AS outcome
+      FROM json_each(?1) AS listed JOIN json_each(?2) AS rule
+      ON listed.value = json_extract(rule.value, '$.uri') ORDER BY listed.key
+    `).all(JSON.stringify(expected.resources), JSON.stringify(probes.resources));
+    assert.equal(resources.length, expected.resources.length);
+    assert.deepEqual(observed.resources, resources);
+    assert.deepEqual(observed.prompts, expected.prompts.map(name => ({name, locales: ["en", "de"]})));
+  } finally {
+    db.close();
+  }
+  await assert.rejects(probeSdkReadSurface({...client, readResource: async () => ({contents: []})}));
+  await assert.rejects(probeSdkReadSurface({...client, getPrompt: async () => ({messages: ["same copy"]})}));
+  await assert.rejects(probeSdkReadSurface({...client, readResource: async () => {
+    throw Object.assign(new Error("workspace gone"), {data: {gatewayCode: "NOT_FOUND"}});
+  }}), /workspace gone/);
 });

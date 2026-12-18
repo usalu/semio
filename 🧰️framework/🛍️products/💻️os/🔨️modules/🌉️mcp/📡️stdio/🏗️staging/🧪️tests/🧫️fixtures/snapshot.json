@@ -4,10 +4,13 @@
       "id": "capture",
       "sourceRoot": "/workspace",
       "snapshotRoot": "/snapshot/new",
+      "liveOrigin": true,
       "expected": [
         "child",
         "prepare",
         "capture",
+        "recheck",
+        "preparation-release",
         "cargo"
       ]
     },
@@ -15,10 +18,44 @@
       "id": "inherited",
       "sourceRoot": "/snapshot/held",
       "snapshotRoot": "/snapshot/held",
+      "issued": true,
+      "expected": [
+        "hold",
+        "cargo",
+        "release"
+      ]
+    },
+    {
+      "id": "inherited-missing-products",
+      "sourceRoot": "/snapshot/held",
+      "snapshotRoot": "/snapshot/held",
+      "issued": true,
+      "missing": true,
+      "expected": [
+        "hold",
+        "release"
+      ]
+    },
+    {
+      "id": "inherited-prototype",
+      "sourceRoot": "/snapshot/held",
+      "snapshotRoot": "/snapshot/held",
+      "issued": true,
+      "mode": "prototype",
+      "expected": [
+        "hold",
+        "cargo",
+        "release"
+      ]
+    },
+    {
+      "id": "issued-live-prototype",
+      "sourceRoot": "/workspace",
+      "snapshotRoot": "/workspace",
+      "issued": true,
+      "mode": "prototype",
       "expected": [
         "child",
-        "validate",
-        "hold",
         "cargo"
       ]
     }

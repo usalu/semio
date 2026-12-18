@@ -38,7 +38,7 @@ impl CommandBatchDriver {
 
     pub fn observe(&mut self, status: &CommandIngressStatus, maximum_release_bytes: usize) -> Result<CommandBatchProgress, semio_framework_diagnostic::Fault> {
         let (cursor, shape) = match status {
-            CommandIngressStatus::OriginalMediaAck(_) | CommandIngressStatus::NaturalSourceAck(_) => return Ok(CommandBatchProgress::Waiting),
+            CommandIngressStatus::MountedDownloadAck(_) | CommandIngressStatus::OriginalMediaAck(_) | CommandIngressStatus::NaturalSourceAck(_) => return Ok(CommandBatchProgress::Waiting),
             CommandIngressStatus::Idle => {
                 return Ok(if self.batch.commands.is_empty() {
                     CommandBatchProgress::Complete
@@ -121,7 +121,7 @@ impl CommandBatchDriver {
                 self.faulted = true;
                 Ok(CommandBatchProgress::Faulted)
             }
-            CommandIngressStatus::Idle | CommandIngressStatus::OriginalMediaAck(_) | CommandIngressStatus::NaturalSourceAck(_) => unreachable!(),
+            CommandIngressStatus::Idle | CommandIngressStatus::MountedDownloadAck(_) | CommandIngressStatus::OriginalMediaAck(_) | CommandIngressStatus::NaturalSourceAck(_) => unreachable!(),
         }
     }
 

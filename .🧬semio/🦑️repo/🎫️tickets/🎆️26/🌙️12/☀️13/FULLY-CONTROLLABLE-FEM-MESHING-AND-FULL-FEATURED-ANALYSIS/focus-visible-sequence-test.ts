@@ -1,0 +1,5 @@
+import { strict as assert } from "node:assert"; import { resolve } from "node:path";
+const root=resolve(import.meta.dir,"../../../../../../.."); const path=resolve(root,"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🖼️surface-refresh/🟦️.ts");
+const {uiRefreshSurfaceEvents}=await import(path);
+const request={viewState:{locale:"en",terminology:"reuse",windowInstances:[{id:"a",windowKindId:"model"}]},windows:[{key:"a",bodyKey:"scene"}],panels:[{key:"results",bodyKey:"results"}],tools:{}};
+const a=uiRefreshSurfaceEvents(7,request).filter(e=>e.kind==="surface-visible");const b=uiRefreshSurfaceEvents(7,request).filter(e=>e.kind==="surface-visible");assert(a.length>1);for(const event of [...a,...b])assert.equal(typeof event.payload.viewSequence,"bigint");assert(new Set([...a,...b].map(e=>e.payload.viewSequence)).size===a.length+b.length);assert(b[0].payload.viewSequence>a.at(-1).payload.viewSequence);console.log(`PASS ${a.length+b.length} actual visible events carry monotonic u64 sequences`);

@@ -23,12 +23,10 @@ pub(crate) struct ConnectionEntry {
     pub flags: BridgeFlags,
     pub last_shell_state: Option<ShellToGateway>,
     pub last_instances: Option<Vec<BridgeInstanceRef>>,
-    pub last_command_result: Option<(u64, bool, Option<String>)>,
-    /// 🗿️ The shell's most recent `AppFrames` reply, by correlation id — `(in_reply_to,
-    /// instance_id, frames)`. Read by `ShellArtifactChannel::exchange`, which only ever accepts the
-    /// entry whose `in_reply_to` equals the `seq` it minted, exactly as `ui_focus`/`ui_reveal`
-    /// already do with `last_command_result`.
-    pub last_app_frames: Option<(u64, String, Vec<Vec<u8>>)>,
+    /// 📥️ Shell command results awaited by correlation id; `None` until the matching reply lands, bounded by [`BRIDGE_PENDING_SHELL_RESULTS_MAX`].
+    pub(crate) pending_shell_results: std::collections::HashMap<u64, Option<(bool, Option<String>)>>,
+    /// 📬️ App frame replies awaited by correlation id, bounded by [`BRIDGE_PENDING_APP_FRAMES_MAX`].
+    pub(crate) pending_app_frames: std::collections::HashMap<u64, PendingAppFrames>,
     pub last_approval: Option<(String, ApprovalDecision, Option<String>)>,
     /// 💬️ Human turns this shell typed at the agent, oldest first, capped at
     /// [`BRIDGE_AGENT_INBOX_MAX_ITEMS`]. Read-once: `take_agent_messages` drains it, so the
@@ -36,6 +34,24 @@ pub(crate) struct ConnectionEntry {
     /// and never grows without bound if no agent is polling.
     pub(crate) agent_inbox: std::collections::VecDeque<AgentInboxMessage>,
 }
+
+/// 📬️ One registered application reply: the instance it was minted for and the frames once they arrived.
+pub(crate) struct PendingAppFrames {
+    pub instance_id: String,
+    pub frames: Option<Vec<Vec<u8>>>,
+}
+
+/// 📏️ Largest app reply one connection accepts: the total frame bytes, one instance id and one fault text.
+pub(crate) const BRIDGE_APP_FRAMES_MAX_BYTES: usize = 16_777_216;
+
+/// 📏️ Most frames one app reply may carry.
+pub(crate) const BRIDGE_APP_FRAMES_MAX_ITEMS: usize = 4096;
+
+/// 📏️ Most app replies one connection awaits at once.
+pub(crate) const BRIDGE_PENDING_APP_FRAMES_MAX: usize = 64;
+
+/// 📏️ Most shell command results one connection awaits at once.
+pub(crate) const BRIDGE_PENDING_SHELL_RESULTS_MAX: usize = 64;
 
 /// 💬️ One human turn waiting for the connected agent to read it.
 #[derive(Clone, Debug, PartialEq, Eq)]

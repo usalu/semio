@@ -1,0 +1,437 @@
+{
+ "version": 1,
+ "description": "Language-neutral vectors of the hysteresis of the reported headroom: one sequence of readings of the admission per case (`reading` is `admit` or the refusal reason) with the headroom the machine reports (`reported`: `admit` or the reason it reports). The numbers are the schema Policy `holdRefusalMilliseconds`, `holdAdmitMilliseconds`, `forgetAfterMilliseconds` and `momentaryReasons`.",
+ "cases": [
+  {
+   "name": "queue-order blip on an idle mini",
+   "description": "a local request waits 15 s, the machine keeps reporting headroom",
+   "steps": [
+    {
+     "atMs": 0,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 5000,
+     "reading": "queue-order",
+     "reported": "admit"
+    },
+    {
+     "atMs": 10000,
+     "reading": "queue-order",
+     "reported": "admit"
+    },
+    {
+     "atMs": 15000,
+     "reading": "queue-order",
+     "reported": "admit"
+    },
+    {
+     "atMs": 20000,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 25000,
+     "reading": "admit",
+     "reported": "admit"
+    }
+   ]
+  },
+  {
+   "name": "sustained queue-order latches after 20 s and recovers after 5 s",
+   "description": "refusal begins at 5 s, latches at 25 s; admission returns at 35 s and is reported at 40 s",
+   "steps": [
+    {
+     "atMs": 0,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 5000,
+     "reading": "queue-order",
+     "reported": "admit"
+    },
+    {
+     "atMs": 10000,
+     "reading": "queue-order",
+     "reported": "admit"
+    },
+    {
+     "atMs": 15000,
+     "reading": "queue-order",
+     "reported": "admit"
+    },
+    {
+     "atMs": 20000,
+     "reading": "queue-order",
+     "reported": "admit"
+    },
+    {
+     "atMs": 25000,
+     "reading": "queue-order",
+     "reported": "queue-order"
+    },
+    {
+     "atMs": 30000,
+     "reading": "queue-order",
+     "reported": "queue-order"
+    },
+    {
+     "atMs": 35000,
+     "reading": "admit",
+     "reported": "queue-order"
+    },
+    {
+     "atMs": 40000,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 45000,
+     "reading": "admit",
+     "reported": "admit"
+    }
+   ]
+  },
+  {
+   "name": "memory dip under the floor",
+   "description": "145 MB above the floor for 10 s",
+   "steps": [
+    {
+     "atMs": 0,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 5000,
+     "reading": "memory",
+     "reported": "admit"
+    },
+    {
+     "atMs": 10000,
+     "reading": "memory",
+     "reported": "admit"
+    },
+    {
+     "atMs": 15000,
+     "reading": "admit",
+     "reported": "admit"
+    }
+   ]
+  },
+  {
+   "name": "alternating blips never latch",
+   "description": "three seconds of refusal and two of admission: reported as admission",
+   "steps": [
+    {
+     "atMs": 0,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 5000,
+     "reading": "memory",
+     "reported": "admit"
+    },
+    {
+     "atMs": 10000,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 15000,
+     "reading": "memory",
+     "reported": "admit"
+    },
+    {
+     "atMs": 20000,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 25000,
+     "reading": "memory",
+     "reported": "admit"
+    },
+    {
+     "atMs": 30000,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 35000,
+     "reading": "memory",
+     "reported": "admit"
+    },
+    {
+     "atMs": 40000,
+     "reading": "memory",
+     "reported": "admit"
+    },
+    {
+     "atMs": 45000,
+     "reading": "admit",
+     "reported": "admit"
+    }
+   ]
+  },
+  {
+   "name": "critical pressure shows at once and is held 5 s after it ends",
+   "description": "pressure-critical is no momentary reason",
+   "steps": [
+    {
+     "atMs": 0,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 5000,
+     "reading": "pressure-critical",
+     "reported": "pressure-critical"
+    },
+    {
+     "atMs": 10000,
+     "reading": "admit",
+     "reported": "pressure-critical"
+    },
+    {
+     "atMs": 15000,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 20000,
+     "reading": "admit",
+     "reported": "admit"
+    }
+   ]
+  },
+  {
+   "name": "slots and disk show at once",
+   "description": "non-momentary reasons",
+   "steps": [
+    {
+     "atMs": 0,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 5000,
+     "reading": "slots",
+     "reported": "slots"
+    },
+    {
+     "atMs": 10000,
+     "reading": "admit",
+     "reported": "slots"
+    },
+    {
+     "atMs": 15000,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 20000,
+     "reading": "disk",
+     "reported": "disk"
+    },
+    {
+     "atMs": 25000,
+     "reading": "admit",
+     "reported": "disk"
+    },
+    {
+     "atMs": 30000,
+     "reading": "admit",
+     "reported": "admit"
+    }
+   ]
+  },
+  {
+   "name": "load spike shorter than the hold",
+   "description": "a load spike of 10 s",
+   "steps": [
+    {
+     "atMs": 0,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 5000,
+     "reading": "load",
+     "reported": "admit"
+    },
+    {
+     "atMs": 10000,
+     "reading": "load",
+     "reported": "admit"
+    },
+    {
+     "atMs": 15000,
+     "reading": "admit",
+     "reported": "admit"
+    }
+   ]
+  },
+  {
+   "name": "sustained load latches",
+   "description": "load at the ceiling for 30 s",
+   "steps": [
+    {
+     "atMs": 0,
+     "reading": "load",
+     "reported": "admit"
+    },
+    {
+     "atMs": 5000,
+     "reading": "load",
+     "reported": "admit"
+    },
+    {
+     "atMs": 10000,
+     "reading": "load",
+     "reported": "admit"
+    },
+    {
+     "atMs": 15000,
+     "reading": "load",
+     "reported": "admit"
+    },
+    {
+     "atMs": 20000,
+     "reading": "load",
+     "reported": "load"
+    },
+    {
+     "atMs": 25000,
+     "reading": "load",
+     "reported": "load"
+    },
+    {
+     "atMs": 30000,
+     "reading": "load",
+     "reported": "load"
+    }
+   ]
+  },
+  {
+   "name": "raised pressure is momentary",
+   "description": "pressure-warn for 15 s",
+   "steps": [
+    {
+     "atMs": 0,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 5000,
+     "reading": "pressure-warn",
+     "reported": "admit"
+    },
+    {
+     "atMs": 10000,
+     "reading": "pressure-warn",
+     "reported": "admit"
+    },
+    {
+     "atMs": 15000,
+     "reading": "pressure-warn",
+     "reported": "admit"
+    },
+    {
+     "atMs": 20000,
+     "reading": "admit",
+     "reported": "admit"
+    }
+   ]
+  },
+  {
+   "name": "a latched machine that refuses again keeps its refusal",
+   "description": "recovery interrupted before 5 s holds the refusal",
+   "steps": [
+    {
+     "atMs": 0,
+     "reading": "load",
+     "reported": "admit"
+    },
+    {
+     "atMs": 5000,
+     "reading": "load",
+     "reported": "admit"
+    },
+    {
+     "atMs": 10000,
+     "reading": "load",
+     "reported": "admit"
+    },
+    {
+     "atMs": 15000,
+     "reading": "load",
+     "reported": "admit"
+    },
+    {
+     "atMs": 20000,
+     "reading": "load",
+     "reported": "load"
+    },
+    {
+     "atMs": 25000,
+     "reading": "admit",
+     "reported": "load"
+    },
+    {
+     "atMs": 30000,
+     "reading": "load",
+     "reported": "load"
+    },
+    {
+     "atMs": 35000,
+     "reading": "admit",
+     "reported": "load"
+    },
+    {
+     "atMs": 40000,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 45000,
+     "reading": "admit",
+     "reported": "admit"
+    }
+   ]
+  },
+  {
+   "name": "a latch not read for a minute starts afresh",
+   "description": "the old refusal is forgotten after forgetAfterMilliseconds",
+   "steps": [
+    {
+     "atMs": 0,
+     "reading": "slots",
+     "reported": "slots"
+    },
+    {
+     "atMs": 5000,
+     "reading": "admit",
+     "reported": "slots"
+    },
+    {
+     "atMs": 10000,
+     "reading": "admit",
+     "reported": "admit"
+    },
+    {
+     "atMs": 100000,
+     "reading": "memory",
+     "reported": "admit"
+    },
+    {
+     "atMs": 105000,
+     "reading": "admit",
+     "reported": "admit"
+    }
+   ]
+  }
+ ]
+}

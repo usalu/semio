@@ -8,7 +8,7 @@ import { type InferencePortClosedV1, type InferencePortOpeningResultV1 } from ".
 import type { DirectoryCommandErrorCodeV1, DirectoryCommandOutcomeV1, DirectoryCommandReceiptV1 } from "../../📇️directory/🧬️schema/🎫️command/🟦️.ts";
 import type { DocumentExecutionTargetProgressV1, DocumentExecutionTargetStatusCodeV1 } from "../../📇️directory/🧬️schema/🎯️execution-target/🟦️.ts";
 import { type BrowserActorUiPatchOfferV1, type BrowserActorUiPatchResultV1 } from "../../🌐️browser-bundle/🩹️patch-handoff/🟦️.ts";
-import { type BrowserActorActionRequestV1, type BrowserActorActionResultV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🟦️.ts";
+import { type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorClaimedDownloadOfferV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🟦️.ts";
 import { type BrowserActorViewStateRequest } from "../../🌐️browser-bundle/🪟️view-context/🟦️.ts";
 import { type DirectoryEventPageAckV1 } from "../../📞️directory-client/🟦️.ts";
 import type { ArtifactActorConfig, ArtifactActorMsg, ArtifactEvent, BrowserActorUiMountedV1 } from "../🎭️artifact-actor/🟦️.ts";
@@ -185,7 +185,7 @@ export type ArtifactBootstrapWorkerEvent =
  * reconnect"). */
 export type BackboneWorkerResponse =
   | { readonly kind: "canvas-original-reply"; readonly documentId: string; readonly clientInstanceId: string; readonly operationId: string; readonly status: "opened" | "page" | "closed" | "failed" | "progress"; readonly hash?: string; readonly length?: number; readonly offset?: number; readonly bytes?: readonly number[]; readonly verified?: number; readonly total?: number }
-  | (BrowserActorActionResultV1 & { readonly clientInstanceId: string })
+  | ((BrowserActorActionResultV1 | BrowserActorClaimedDownloadOfferV1) & { readonly clientInstanceId: string })
   | { readonly kind: "event"; readonly documentId: string; readonly clientInstanceId: string; readonly event: ArtifactEvent; readonly scope?: DocumentScope; readonly verifiedSurfaceId?: string }
   | ArtifactBootstrapWorkerEvent
   | { readonly kind: "ready" }

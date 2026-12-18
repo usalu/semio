@@ -315,3 +315,24 @@ instrumentation and were left alone; the official build is queued to start as so
 - **The demonstration pointer of the introduction** moves over the label of "Weiter" while it shows the click; left as
   designed.
 - Nothing is committed (shared worktree; the archivist commits). The tree keeps moving: these results hold for the times named.
+
+### Thirteenth round (2026-12-18): the rehearsal on macOS against the current tree
+
+Run by `site-rehearsal.ts`, adapted for this host: the release site is built into the log directory (`🗑️generated/e2e/<shard>/site`, via `SITE_DIRECT_VITE_ARGS=--outDir`), so `dist/release` is never touched or restored; the proctor is the prebuilt `.cache/b/r/m/u/l/acd/n/debug/proctor` (`REHEARSAL_PROCTOR_BINARY` overrides it); `REHEARSAL_REUSE_BUILD=1` keeps a build, `REHEARSAL_HOLD=1` serves without specs (probes), `REHEARSAL_CONFIG` names another Playwright config, SIGINT/SIGTERM stop the specs and the proctor, and a proctor already answering on the port is refused (a killed run had left one behind and the next run talked to it: `POST /queries` 404). Logs: `🗑️generated/e2e/*.log`. The redesign of the course UI began during this round, so layout-dependent specs were not adapted further and chaos was not run.
+
+| Shard / specs | Result | Cause and change |
+|---|---|---|
+| shared: boot, phone, layout | green (1, phone, 3 layout) | none |
+| shared: desktop, pets (65 specs) | green after fixes, 3 workers (23 min on a host at load 50) | see below |
+| `board` and `badges` cards (quiz-runs perfect, live-leaderboard, pets "standing", and the reconnect and chaos drivers) | failed: no primary action any more | the cards open through their title link; new helper `titleLink` in `🎭️e2e/🚶️learner/🟦️.ts`, used in `🧪️tests/🎯️quiz-runs`, `🏆️live-leaderboard`, `🐕️pet-walk`, `🔁️reconnect-storm`, `🌪️chaos-crowd` |
+| all 13 pets specs and "pans under glass" (blur) | failed: no pets, `backdrop-filter: none` | device-power: the page load alone blocks the main thread for about 1.07 s on this Mac (bundle execution, 509 + 354 ms tasks), above `BLOCKED_LOW_MS` (1000), so every fresh device was "low" (pets held, blur dropped). The gate's devices now never report long tasks (`openDevice` init script in the learner helper): their verdict follows memory, cores and link, not the host's load. Open product question: 1000 ms is below a cold load on a fast desktop (fixture `🔋️device-power`: desktop 120 ms) |
+| layered-home (2), both-languages (2) | failed on the new `ai` topic | `ai` has no quizzes and no grid: layered-home takes the topic cards from `COURSE.topics`, both-languages opens grids only of topics with quizzes |
+| layered-home zoom | strict-mode violation: title link and primary button both carry `data-layered-zoom` | the spec uses `a[data-layered-zoom]` |
+| both-languages, page `prefs` | settings page has no navbar language switch | `choose` takes the switch of the page when the navbar has none |
+| exclusive: presence | 4 + card scroll green | card scroll: a 60 px window hid the introduction's skip button; the windows shrink after `enter` (`🧪️tests/👥️shared-presence`) |
+| exclusive: presence "cooperative mobile swipe" | **failing, layout-dependent**: a swipe from `energy` to `parametric` on the phone's topic grid never settles as seen by the spec; a plain touch swipe in a probe moves the strip | left for the redesign (tile list and pager dock replace the swipe grid) |
+| exclusive: shortage, away, faults | green (10 passed in all with presence) | none |
+| exclusive: reconnect (seed 123049259) | cycles 0-7 and 10-16 green, worst presence 12.5 s, worst calm 11.5 s (bound 40 s); **cycles 8 (long black hole) and 9 (freeze then kill): all 10 learners still showed the presence footer 40 s / 30 s after the proctor was frozen** | a single browser against a frozen proctor drops its footer after about 27 s (probe `probe/freeze-probe.mjs`, three runs), so the client's silence watchdog works; the storm's failure is not reproduced alone and a rerun of the seed was blocked by browser crashes of the host (`CVDisplayLinkCreateWithCGDisplay failed`). Open: rerun reconnect on the final build |
+| chaos | not run | held for the redesign |
+
+Open: reconnect cycles 8-9, the swipe spec, chaos. Nothing is committed.

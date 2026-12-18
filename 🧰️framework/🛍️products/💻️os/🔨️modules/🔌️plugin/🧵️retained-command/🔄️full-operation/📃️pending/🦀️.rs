@@ -32,7 +32,7 @@ use std::mem::size_of;
 pub enum PublicationPageIntent{
  LaneReceipt{lane:TypedOperationResultLane,generation_before:u64,generation_after:u64},
  Accepted{lane:TypedOperationResultLane,count:u64},
- Ui,Download,Raw{lane:TypedOperationResultLane,reason:PublicationRawReason},
+ Ui,Download,WindowSelection,Raw{lane:TypedOperationResultLane,reason:PublicationRawReason},
  WitnessFragment{index:u8,offset:usize,length:usize},
  WitnessTerminal{outcome:PublicationWitnessOutcome},
 }
@@ -46,7 +46,7 @@ impl PublicationWitnessOutcome{
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum PublicationRawReason{Complete,Cancelled,Fault,Empty,AdmissionCancelled}
 /// 🫳️ The parent borrows its unchanged retained producer only during one framing action.
-pub enum PublicationPageSource<'a>{None,Ui(&'a UiDirtyScope),Download{filename:&'a str,mime:&'a str,encoding:Option<&'a str>,bytes:u64},Raw{reason:PublicationRawReason,bytes:&'a[u8]},
+pub enum PublicationPageSource<'a>{None,Ui(&'a UiDirtyScope),WindowSelection(&'a super::result_page_wire::selection::WindowSelectionPageSource<'a>),Download{filename:&'a str,mime:&'a str,encoding:Option<&'a str>,bytes:u64},Raw{reason:PublicationRawReason,bytes:&'a[u8]},
  WitnessFragment{operation:u64,generation:u64,bytes:&'a WitnessBytes},
  WitnessTerminal{operation:u64,generation:u64,fragments:u16,total_bytes:usize,committed_count:u64,outcome:&'a str,coverage:&'a str,sha256:&'a str}}
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -64,11 +64,12 @@ fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated
 fn fits(d:RetirementDemand,g:RetainedCloneGrant)->bool{g.maximum_items>0&&g.maximum_copy_bytes>=d.copy_bytes&&g.maximum_capacity_bytes>=d.capacity_bytes&&g.maximum_release_bytes>=d.release_bytes&&g.maximum_depth>=d.depth}
 fn metadata()->usize{size_of::<usize>()+2*size_of::<bool>()}
 impl PublicationPageIntent{
- pub fn lane(self)->TypedOperationResultLane{match self{Self::LaneReceipt{lane,..}|Self::Accepted{lane,..}|Self::Raw{lane,..}=>lane,Self::Ui=>TypedOperationResultLane::Ui,Self::Download=>TypedOperationResultLane::Download,Self::WitnessFragment{..}|Self::WitnessTerminal{..}=>TypedOperationResultLane::CommitWitness}}
+ pub fn lane(self)->TypedOperationResultLane{match self{Self::LaneReceipt{lane,..}|Self::Accepted{lane,..}|Self::Raw{lane,..}=>lane,Self::Ui=>TypedOperationResultLane::Ui,Self::Download=>TypedOperationResultLane::Download,Self::WindowSelection=>TypedOperationResultLane::WindowSelection,Self::WitnessFragment{..}|Self::WitnessTerminal{..}=>TypedOperationResultLane::CommitWitness}}
  fn wire<'a>(self,source:&'a PublicationPageSource<'a>)->Result<PublicationWire<'a>,ValueError>{match(self,source){
   (Self::LaneReceipt{generation_before,generation_after,..},PublicationPageSource::None)=>Ok(PublicationWire::LaneReceipt{generation_before,generation_after}),
   (Self::Accepted{count,..},PublicationPageSource::None)=>Ok(PublicationWire::Accepted(count)),
   (Self::Ui,PublicationPageSource::Ui(scope))=>Ok(PublicationWire::Ui(scope)),
+  (Self::WindowSelection,PublicationPageSource::WindowSelection(page))=>Ok(PublicationWire::WindowSelection(page)),
   (Self::Download,PublicationPageSource::Download{filename,mime,encoding,bytes})=>Ok(PublicationWire::Download{filename,mime,encoding:*encoding,bytes:*bytes}),
   (Self::WitnessFragment{index,offset,length},PublicationPageSource::WitnessFragment{operation,generation,bytes})=>WitnessFragmentWire::new(*operation,*generation,index,bytes,offset,length).map(PublicationWire::WitnessFragment).ok_or_else(invalid),
   (Self::WitnessTerminal{outcome},PublicationPageSource::WitnessTerminal{operation,generation,fragments,total_bytes,committed_count,outcome:actual,coverage,sha256})if outcome.text()==*actual=>WitnessTerminalWire::new(*operation,*generation,*fragments,*total_bytes,*committed_count,actual,coverage,sha256).map(PublicationWire::WitnessTerminal).ok_or_else(invalid),

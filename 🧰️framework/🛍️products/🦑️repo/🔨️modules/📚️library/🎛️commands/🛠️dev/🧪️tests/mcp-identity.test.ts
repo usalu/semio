@@ -16,7 +16,7 @@ test("MCP fingerprinting leaves the stdio loop responsive and preserves the Carg
   }
   writeFileSync(join(root,"Cargo.toml"),'[workspace]\nmembers = ["crates/a","crates/b"]\n');
   const args=["cargo","--","build","-p","a"];
-  const expected=cargoFingerprintV1(root,root,args,{});
+  const expected=await cargoFingerprintV1(root,root,args,{});
   expect(expected).toMatch(/^[a-f0-9]{64}$/u);
   const controller=new AbortController();
   const work=cargoFingerprintInWorkerV1(root,root,args,{},controller.signal);

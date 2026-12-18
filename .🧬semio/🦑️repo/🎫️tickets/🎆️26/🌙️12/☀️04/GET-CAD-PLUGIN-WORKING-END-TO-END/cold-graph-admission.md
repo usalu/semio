@@ -1,0 +1,7 @@
+# Cold graph admission
+
+The graph slice pool applies its existing admission wait window to a cold request while another configured cut remains. Expiry enters the existing typed unfundable path with fitCut, allowing progressively smaller cuts without changing the 768 MiB one-owner floor. The deepest cold request remains in the fair queue until admitted or cancelled; duplicate minimum bookings at that level do not cause premature failure. Measured and carried request handling remains unchanged. A grant delivered after cancellation or expiry must release its owned reservation before retry; a release failure propagates.
+
+The neutral vector is 🧪️tests/🧷️grant-floor/cold-admission.json; the actual pool regression is in 🧪️tests/🧷️grant-floor/🟦️.ts. Exact production closures and cut-booking code executed in a Node VM with a bounded fake reservation: minima 2198, 1099, 768, 768 MiB, with the final request remaining queued until cancellation. An independent SQLite recursive query returned the same vector. A further exact-source VM check verified late release precedes a cut and release failure propagates. The production module parsed successfully.
+
+The Bun integration fixture has not been run: no competing managed launch was started during the active CAD run. Its focused invocation is repo test-file -- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧷️grant-floor/🟦️.ts. Runtime CAD acceptance remains separate.

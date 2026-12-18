@@ -1,5 +1,5 @@
 import {expect,test} from "bun:test";
-import {chmodSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {chmodSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {runFleetMeshCliV1} from "../⌨️command/🟦️.ts";
@@ -101,4 +101,24 @@ test.skipIf(process.platform==="win32")("the real launch script path is spawned 
   expect(await runFleetMeshCliV1(["call","g1-m08","ping","--json"],environment(directory),line=>lines.push(line),{platform:"linux"})).toBe(0);
   expect(JSON.parse(lines[0]!)).toEqual({ok:true,args:"call g1-m08 ping",target:"g1-m08"});
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("collect and adopt wait as long as the gate works on them, every other verb keeps the call timeout, and the gate budget fits the wait",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"mesh-timeout-")),waits:Record<string,number>={};
+ try{
+  fake(directory);
+  for(const verb of ["status","collect","adopt"]){
+   const run:MeshRunV1=async(_file,_args,_signal,milliseconds)=>{waits[verb]=milliseconds/1000;return {status:0,stdout:'{"ok":true}\n',stderr:""};};
+   await runFleetMeshCliV1(["call","g1-m08",verb,...verb==="adopt"?["0".repeat(64)]:[],"--json"],environment(directory),()=>{},{run,platform:"macos"});
+  }
+  expect(waits.status).toBe(120);
+  const gate=JSON.parse(readFileSync(join(import.meta.dir,"..","..","..","..","..","🤝️shared-worktree","🔁️replica","🧷️sidecars","🕸️mesh","🧬️schema","🔣️.json"),"utf8")).definitions.Policy.const.disk.collectMilliseconds;
+  expect(waits.collect*1000).toBeGreaterThan(gate);expect(waits.adopt).toBe(900);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("words after the separator are verb arguments, the way the MCP tool passes them",()=>{
+ expect(meshArgumentsV1(["call","g1-m04","adopt","--json","--",`${"a".repeat(64)}`])).toEqual({action:"call",json:true,origin:"g1-m04",verb:"adopt",args:["a".repeat(64)]});
+ expect(meshArgumentsV1(["call","g1-m04","rebaseline","--","--json"])).toMatchObject({json:false,args:["--json"]});
+ expect(()=>meshArgumentsV1(["call","g1-m04","adopt","--x"])).toThrow();
 });

@@ -1,0 +1,3 @@
+# Graph Custody Directory
+
+Installer source cut e5b25481d759 failed because GraphStoreBackend::Mounted called the absent GraphImageReadLeases::observe_mounted on macOS. The live canonical lease reader only opens DirectoryAttachment. Removed the platform-specific call and retained the Mounted variant as an explicit Unsupported result on every platform; Directory still retains its original leases, identity rechecks and journal validation. Nearby custody/store search found no remaining observe_mounted callers. The dormant mounted attachment module remains unexported by the active canonical store. No independent compiler build was started.

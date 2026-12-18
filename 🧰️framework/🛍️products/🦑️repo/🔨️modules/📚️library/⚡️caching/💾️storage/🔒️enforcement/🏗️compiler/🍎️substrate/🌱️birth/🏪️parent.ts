@@ -2,6 +2,7 @@ import {lstatSync,mkdirSync,realpathSync} from "node:fs";
 import {dirname} from "node:path";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../../../../🔨️modules/🏃️process/🧭️routing/🟦️.ts";
+import {nativePlatformExistingImageCustodyPublishedV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import {withDarwinHostCommitmentV1,withRecoveredDarwinHostCommitmentV1,type DarwinHostCommitmentV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🟦️.ts";
 import {repositoryCacheBudgetV1,requireRepositoryCachePartitionV1} from "../../../📦️budget/🟦️.ts";
 import {repositoryLeaseDirectoryV1} from "../../../📦️budget/📥️opening/🟦️.ts";
@@ -32,7 +33,7 @@ export function withDarwinCompilerParentSetupV1<T>(invocation:ScriptInvocation,c
  if(!floor)throw Error("Darwin compiler host floor could not be measured");
  const open=(commitment:DarwinHostCommitmentV1,actual:ResourceLeaseControl)=>
   withRepositoryHostFundedDarwinCompilerParentStoreV1(invocation,actual,commitment,body);
- if(lstatSync(declaration.directory,{throwIfNoEntry:false})!==undefined){
+ if(lstatSync(declaration.directory,{throwIfNoEntry:false})!==undefined&&nativePlatformExistingImageCustodyPublishedV1(repositoryLeaseDirectoryV1(workspace),declaration.directory)){
   return withRecoveredDarwinHostCommitmentV1({targetAncestor:fence,options:{directory:declaration.directory,leaseDirectory:repositoryLeaseDirectoryV1(workspace),filesystemBytes:declaration.filesystemBytes,maximumPhysicalBytes:declaration.capacityBytes,control}},open);
  }
  return withDarwinHostCommitmentV1({targetAncestor:fence,target:declaration.directory,bytes:declaration.capacityBytes,minimumFreeBytes:floor.floorBytes,control},open);

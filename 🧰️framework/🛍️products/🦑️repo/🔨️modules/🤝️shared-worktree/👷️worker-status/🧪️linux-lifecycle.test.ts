@@ -29,15 +29,15 @@ test("status reports an inaccessible user manager without changing linger", asyn
 test("Linux lifecycle installs, drains, starts, swaps units and restores failed installs", async () => {
   const root = mkdtempSync(join(tmpdir(), "worker-linux-")), old = process.env.XDG_RUNTIME_DIR, runtime = join(root, "run");
   mkdirSync(runtime); writeFileSync(join(runtime, "bus"), ""); process.env.XDG_RUNTIME_DIR = runtime;
-  let running = false, fail = false, outdated = false, holdDrain = false, startOlder = false;
+  let running = false, startedAtMs = 0, fail = false, outdated = false, holdDrain = false, startOlder = false;
   const ports: WorkerStatusPortsV1 = {uid: 123, user: "worker", home: root, directory: join(root, "status"),
     run: (_command, args) => {
       if (args.includes("stop")) {expect(holdDrain).toBe(false); running = false;}
-      if (args.includes("--now") && !running) {running = !fail; outdated = startOlder;}
-      if (args.includes("start")) running = true;
+      if (args.includes("--now") && !running) {running = !fail; outdated = startOlder; startedAtMs = Date.now();}
+      if (args.includes("start") && !running) {running = true; startedAtMs = Date.now();}
       return {status: 0, stdout: `LoadState=loaded\nMainPID=${running ? 42 : 0}\n`, stderr: ""};
     },
-    identity: async () => running ? {pid: 42, implementation: outdated ? "old-implementation" : workerStatusImplementationV1(), client: {state: "headless", pid: null, restarts: 0}, draining: false} : undefined,
+    identity: async () => running ? {pid: 42, startedAtMs, implementation: outdated ? "old-implementation" : workerStatusImplementationV1(), client: {state: "headless", pid: null, restarts: 0}, draining: false} : undefined,
     drain: async () => {const was = running; if (!holdDrain) running = false; return was;}, sleep: async () => {}};
   const target = join(root, ".config", "systemd", "user", "semio-fleet-worker-status.service");
   try {

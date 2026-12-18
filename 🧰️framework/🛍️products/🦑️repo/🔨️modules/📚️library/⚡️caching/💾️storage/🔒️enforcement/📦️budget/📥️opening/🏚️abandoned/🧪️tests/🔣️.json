@@ -1,0 +1,7 @@
+[
+ {"name":"an unpublished folder of this process goes at once","existedBefore":false,"receipt":false,"backing":true,"mounted":false,"expected":"remove"},
+ {"name":"a folder without backing of this process goes too","existedBefore":false,"receipt":false,"backing":false,"mounted":false,"expected":"remove"},
+ {"name":"a published image stays","existedBefore":false,"receipt":true,"backing":true,"mounted":false,"expected":"keep"},
+ {"name":"a folder of an earlier process stays for its owner or the collector","existedBefore":true,"receipt":false,"backing":true,"mounted":false,"expected":"keep"},
+ {"name":"a mounted volume stays","existedBefore":false,"receipt":false,"backing":true,"mounted":true,"expected":"keep"}
+]

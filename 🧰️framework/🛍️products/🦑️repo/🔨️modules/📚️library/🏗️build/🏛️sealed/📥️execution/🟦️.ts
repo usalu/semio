@@ -10,6 +10,7 @@ import{relative}from"node:path";
 import{fileURLToPath}from"node:url";
 import{readSealedLoaderV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,sealedEntryOfV1,sealedLanguagesV1,sealedPolicyV1,sealedTextV1}from"../🟦️.ts";
 import{partitionRootOfV1,readPartitionPinV1,releasePartitionPinV1}from"../🔀️partition/📌️retention/🟦️.ts";
+import{childPinEnvironmentV1,scopedPinEnvironmentV1}from"../🪪️pin-scope/🟦️.ts";
 import{holdInheritedPartitionPinV1,partitionPinPortsV1,pinnedCommandEnvironmentV1,resolvePartitionPinV1}from"../📍️establish/🟦️.ts";
 export{implementationProcessEnvironmentV1}from"../../📥️source/🔏️closure/🚪️command/🟦️.ts";
 import{implementationProcessEnvironmentV1}from"../../📥️source/🔏️closure/🚪️command/🟦️.ts";
@@ -18,6 +19,7 @@ import{implementationProcessEnvironmentV1}from"../../📥️source/🔏️closur
  * @see ../🚦️trampoline/🟦️.ts who promotes, ../📍️establish/🟦️.ts where the pin comes from, ../🟦️.ts the policy and the store */
 async function executeImplementationOnceV1(workspace:string,entry:string,args:readonly string[],original:ScriptInvocation,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<void>{
  requireIssuedScriptInvocationV1(original);requireIssuedResourceControlInvocationV1(control,original);
+ environment=scopedPinEnvironmentV1(environment);
  const store=partitionRootOfV1(workspace,environment),resolution=holdInheritedPartitionPinV1(store,environment,resolvePartitionPinV1(environment,partitionPinPortsV1(store)));
  if("refusal"in resolution)throw Error(sealedTextV1(sealedLanguagesV1(environment),resolution.refusal));
  try{await runPinnedImplementationV1(store,entry,args,original,control,pinnedCommandEnvironmentV1(environment,resolution,store),resolution.group);}finally{if(resolution.lease)releasePartitionPinV1(store,resolution.lease);}
@@ -32,7 +34,7 @@ async function runPinnedImplementationV1(workspace:string,entry:string,args:read
  const argv=[...prepareRepoCpuProfileArgumentsV1(environment),...capturedLoaderArgumentsV1(loader,[pointer.digest,...args],store.directory)];
  if(Buffer.byteLength(text)>closureSchema.definitions.Policy.const.maximumSnapshotBytes||!capturedCommandLineFitsV1(process.execPath,argv,sealedPolicyV1.maximumCommandLineCharacters))throw Error(sealedTextV1(languages,"commandPublicationBounded"));
  requireIssuedResourceControlInvocationV1(control,original);
- const childEnvironment=implementationProcessEnvironmentV1(args,scriptResourceProcessEnvironmentV1(control,environment),environment),caller=original.capabilities as {workspaceRoot?:unknown;codeRoot?:unknown};
+ const childEnvironment=implementationProcessEnvironmentV1(args,scriptResourceProcessEnvironmentV1(control,childPinEnvironmentV1(args,environment)),environment),caller=original.capabilities as {workspaceRoot?:unknown;codeRoot?:unknown};
  const held=typeof caller.codeRoot==="string"&&caller.codeRoot!==caller.workspaceRoot?await(await import("../../⌨️command/📥️entry/🤝️runtime-exec/🟦️.ts")).withHeldExecKernelV1(original,control,argv,childEnvironment,text):false;
  if(!held)await withIssuedResourceOperationV1(control,()=>runOwnedCommand(process.execPath,argv,process.cwd(),"repository:command",scriptInvocationBudget(original,0),{control,signal:control.signal,env:childEnvironment,auxiliaryInput:{version:1,text},outputStyle:"stream-without-prefixes",onProgress:line=>writeOwnedCommandOutputV1(process.stderr,line+"\n",control)}));
  requireIssuedResourceControlInvocationV1(control,original);

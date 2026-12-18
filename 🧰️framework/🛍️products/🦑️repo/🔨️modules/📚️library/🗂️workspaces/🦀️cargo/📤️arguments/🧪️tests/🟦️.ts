@@ -3,7 +3,7 @@ import Ajv from "ajv";
 import TOML, { type AnyJson, type JsonMap } from "@iarna/toml";
 const tomlTable=(value:AnyJson|undefined):JsonMap=>{if(typeof value==="object"&&value!==null&&!Array.isArray(value)&&!(value instanceof Date))return value;throw new Error("A TOML table was expected");};
 import glob from "fast-glob";
-import {mkdtempSync,mkdirSync,readFileSync,writeFileSync} from "node:fs";
+import {mkdtempSync,mkdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {captureOwnedProcess} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
@@ -37,4 +37,13 @@ test("actual asynchronous native argv discovery never reads testing collections 
  for(const [index,row]of law.owners.entries()){put(root,row.manifest,row.admitted?workspace(["pkg"]):"[forbidden invalid TOML []");if(row.admitted){const manifest=join(row.manifest,"../pkg/Cargo.toml").replaceAll("\\","/"),name="physical-owner-"+index;put(root,manifest,pkg(name));selections.push({name,manifest});}}
  const physical=await glob("**/Cargo.toml",{cwd:root,followSymbolicLinks:false});for(const row of [...law.members,...law.owners])expect(physical).toContain(row.manifest);
  for(const row of selections){const operation=owner();try{const argv=["check","-p",row.name];expect(await runCargoCliCommand(operation,()=>selectedCargoArguments(root,argv,{schemaVersion:1,manifest:"Cargo.toml"},operation.operation))).toEqual(["check","--manifest-path",join(root,row.manifest),...argv.slice(1)]);}finally{await operation.closeSystemOwners();}}
+},60000);
+
+test("a named package is selected past a broken and a missing member, and an unknown name still refuses through the discovery",async()=>{
+ const row=vectors.brokenBeside,root=mkdtempSync(join(artifact,"cb-"));put(root,"Cargo.toml",workspace(row.members));
+ for(const member of row.members)put(root,member+"/Cargo.toml",member===row.broken?"this is = not [toml\n":pkg(member.replace("/","-")));
+ rmSync(join(root,row.missing),{recursive:true,force:true});
+ const select=async(args:string[])=>{const operation=owner();try{return await runCargoCliCommand(operation,()=>selectedCargoArguments(root,args,{schemaVersion:1,manifest:"Cargo.toml"},operation.operation));}finally{await operation.closeSystemOwners();}};
+ expect(await select(["check","-p",row.package])).toEqual(["check","--manifest-path",join(root,row.manifest),"-p",row.package]);
+ await expect(select(["check","-p","nowhere"])).rejects.toThrow();
 },60000);

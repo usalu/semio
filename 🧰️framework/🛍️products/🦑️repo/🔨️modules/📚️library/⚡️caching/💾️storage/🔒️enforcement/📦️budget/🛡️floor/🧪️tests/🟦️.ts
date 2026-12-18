@@ -15,20 +15,21 @@ const oracle=JSON.parse(spawnSync("python3",["-I",fileURLToPath(new URL("./ðŸï
 
 test("the policy carries the host floor, the budget rule and the lane budget, and no elastic image-grow key of the floor module",()=>{
  expect(new Ajv({strict:true}).compile(budgetSchema)(policy)).toBe(true);
- expect(policy.hostFloor).toEqual({minimumBytes:16*GiB,volumePercent:10});
+ expect(policy.hostFloor).toEqual({minimumBytes:16*GiB,volumePercent:10,maximumBytes:32*GiB});
  expect(policy.budget).toEqual({meter:"native-directory",reliefAttempts:1});
  expect(policy.laneBudget.captureBytes).toBeLessThanOrEqual(policy.laneBudget.maximumBytes);
 });
 
-test("the host floor is the larger of 16 GiB and a tenth of the volume, as the independent oracle computes it for every row",()=>{
+test("the host floor is a tenth of the volume between 16 and 32 GiB, as the independent oracle computes it for every row",()=>{
  const validate=new Ajv({strict:true}).compile(floorSchema.$defs.floorCase);
  fixture.floor.forEach((row,index)=>{
   expect(validate(row),row.id).toBe(true);
-  expect(repositoryHostFloorBytesV1(row.volumeBytes,{minimumBytes:row.minimumBytes,volumePercent:row.volumePercent}),row.id).toBe(row.expected);
+  expect(repositoryHostFloorBytesV1(row.volumeBytes,{minimumBytes:row.minimumBytes,volumePercent:row.volumePercent,maximumBytes:row.maximumBytes}),row.id).toBe(row.expected);
   expect(oracle.floor[index],row.id).toBe(row.expected);
  });
  expect(repositoryHostFloorBytesV1(100*GiB)).toBe(16*GiB);
- expect(repositoryHostFloorBytesV1(926*GiB)).toBe(Math.ceil(926*GiB/10));
+ expect(repositoryHostFloorBytesV1(233*GiB)).toBe(Math.ceil(233*GiB/10));
+ expect(repositoryHostFloorBytesV1(926*GiB)).toBe(32*GiB);
 });
 
 test("a write is admitted only above the floor and within the budget, the floor judged first",()=>{

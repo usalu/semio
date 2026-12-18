@@ -2,8 +2,8 @@ import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/
 import {resolve} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {requireMaterializedPathV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {pinnedPartitionCapacityV1,readPartitionReceiptBytesV1} from "./📌️receipt/🟦️.ts";
-import {hostFreeForSizingV1,partitionNeedBytesV1,readImageReceiptBytesV1,requireImageFitsHostV1} from "./📐️elastic/🟦️.ts";
+import {readPartitionReceiptBytesV1} from "./📌️receipt/🟦️.ts";
+import {hostFreeForSizingV1,partitionNeedBytesV1,pinnedCapacityV1,readImageReceiptBytesV1,requireImageFitsHostV1} from "./📐️elastic/🟦️.ts";
 import {repositoryStrictStorageV1} from "../🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import policy from "./🔣️policy.json" with {type:"json"};
@@ -44,12 +44,18 @@ export class RepositoryCacheImageAbsentErrorV1 extends Error{readonly partition:
 export function repositoryPartitionBornV1(workspace:string,partition:RepositoryCachePartitionIdV1):boolean{
  return readPartitionReceiptBytesV1(repositoryPartitionBaseDirectoryV1(workspace,partition))!=="missing";
 }
-/** 🛑️ Refuses, before anything is created, a partition whose image is not born yet when the honest free bytes of the host volume cannot hold its declared need (an elastic image its floor, a fixed one its need with the ledger share); a born image is never refused here, so the commands that free space still open it.
+/** 🛑️ Refuses, before anything is created, a partition whose image is not born yet when the honest free bytes of the host volume cannot hold its declared need and the initial extent of its creation (an elastic image its floor, a fixed one its need with the ledger share); a born image is never refused here, so the commands that free space still open it. While the partition is unborn, every other unborn partition with a need is judged first-hand too, so a host that cannot give the compiler image never births its sibling images (`o`, `d`, `p`, ...) that an aborted command would leave without receipt.
  * @see ./📐️elastic/🟦️.ts */
 export function requireRepositoryPartitionFitsHostV1(workspace:string,partition:RepositoryCachePartitionIdV1):void{
- const directory=repositoryPartitionBaseDirectoryV1(workspace,partition);
- const required=partitionNeedBytesV1(policy as never,partition);if(!required)return;
- requireImageFitsHostV1(partition,readImageReceiptBytesV1(directory),required,hostFreeForSizingV1(directory)?.availableBytes);
+ const unborn=(id:RepositoryCachePartitionIdV1):boolean=>{
+  if(id==="darwinCompilerParent"&&process.platform!=="darwin")return false;
+  const directory=repositoryPartitionBaseDirectoryV1(workspace,id),receipt=readImageReceiptBytesV1(directory),required=partitionNeedBytesV1(policy as never,id);
+  if(receipt!=="missing")return false;
+  if(required)requireImageFitsHostV1(id,receipt,required,hostFreeForSizingV1(directory)?.availableBytes);
+  return true;
+ };
+ if(!unborn(partition))return;
+ for(const id of Object.keys(policy.partitions) as RepositoryCachePartitionIdV1[])if(id!==partition)unborn(id);
 }
 /** 🧱️ The stable base directory of a partition, the one authored paths name.
  * @see ./📂️paths/🟦️.ts */
@@ -73,7 +79,7 @@ export function repositoryCacheBudgetV1(workspace:string):RepositoryCacheBudgetV
  const root=requireMaterializedPathV1(resolve(workspace));let maximumBytes=policy.maximumBytes;const partitions:Record<string,unknown>={...policy.partitions};
  for(const[id,declared]of Object.entries(policy.partitions) as [keyof typeof policy.partitions,{directory:string;capacityBytes:number;maximumLogicalBytes:number}][]){
   if(id==="darwinCompilerParent"&&process.platform!=="darwin")continue;
-  const capacity=pinnedPartitionCapacityV1(repositoryPartitionBaseDirectoryV1(root,id),declared.capacityBytes);
+  const capacity=pinnedCapacityV1(repositoryPartitionBaseDirectoryV1(root,id),declared.capacityBytes,(declared as {hostSharePercent?:number}).hostSharePercent,partitionNeedBytesV1(policy as never,id));
   if(capacity!==declared.capacityBytes){
    const logical=Math.min(declared.maximumLogicalBytes+capacity-declared.capacityBytes,capacity-1048576),artifact=(declared as {maximumArtifactBytes?:number}).maximumArtifactBytes,candidate={...declared,capacityBytes:capacity,maximumLogicalBytes:logical,...artifact===undefined?{}:{maximumArtifactBytes:Math.min(artifact,capacity-1048576)}};
    try{readRepositoryCacheBudgetV1({...policy,maximumBytes:policy.maximumBytes+capacity-declared.capacityBytes,partitions:{...policy.partitions,[id]:candidate}});maximumBytes+=capacity-declared.capacityBytes;partitions[id]=candidate;}catch{}

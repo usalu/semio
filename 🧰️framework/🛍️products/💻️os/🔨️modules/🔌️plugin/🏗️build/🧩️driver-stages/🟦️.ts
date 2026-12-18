@@ -43,7 +43,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync } from
 import type { ReleaseJobPhasesV1 } from "../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/♻️phase-receipts/🕸️node-gate/🚀️release-jobs/🟦️.ts";
 import { basename, join,relative,resolve,sep } from "node:path";
 import { nativeBuildGenerationKindV1, nativeBuildPassInputRequestsV1, nativeBuildSchedulerInputRequestV1, requireNativeBuildSchedulerCompatibilityV1, runNativeBuildDriverV1, type LinkedComponentV1, type NativeBuildOutcomeV1, type NativeBuildDriverOptionsV1, type NativeBuildStageContextV1, type NativeBuildStageV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts";
-import{nativeReleaseWorkUnitsV1,type NativeBuildGenerationKindV1,type NativeBuildGenerationV1,type NativeBuildJobV1,type NativeBuildPipelineV1,type NativeBuildPlanV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/📋️contract/🟦️.ts";
+import{graphRealisedWorkV1,nativeReleaseWorkUnitsV1,type NativeBuildGenerationKindV1,type NativeBuildGenerationV1,type NativeBuildJobV1,type NativeBuildPipelineV1,type NativeBuildPlanV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/📋️contract/🟦️.ts";
 import { componentBrowserProductsRootV1,factoryBrowserLayoutV1,optimizeComponentCoresV1,publishComponentBrowserV1, transpileComponentModulesV1, type ComponentModuleWorkV1, type TranspiledComponentV1, type OptimizedComponentV1 } from "../../🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts";
 import { componentDeliverableV1, SHIPPED_COMPONENT_PROFILE, componentProfileV1, type ComponentReceiptV1 } from "../../🖨️describe/🏷️component-receipt/🟦️.ts";
 import { componentSourcesV1, type ComponentSourcesV1 } from "../../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
@@ -302,10 +302,12 @@ async function runRepositoryComponentDriverRootedV1(repoRoot: string, sourceRoot
  * jobs with their owner policies, and the generation `SEMIO_NATIVE_BUILD_GENERATION` selects.
  * @see ../../../../../../../📜️script.ts
  * @see ../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/📦️site/📜️script.ts */
-export async function buildReleasePipelineV1(repoRoot: string, pipeline: NativeBuildPipelineV1, options: Readonly<{ invocation:ScriptInvocation; components?: ReadonlySet<string>; facet:ComponentStageFacetV1; network: CargoDependencyNetworkV1; control: CompilerAdmissionControl }>): Promise<NativeBuildOutcomeV1> {
+export async function buildReleasePipelineV1(repoRoot: string, declared: NativeBuildPipelineV1, options: Readonly<{ invocation:ScriptInvocation; components?: ReadonlySet<string>; facet:ComponentStageFacetV1; network: CargoDependencyNetworkV1; control: CompilerAdmissionControl }>): Promise<NativeBuildOutcomeV1> {
   requireIssuedResourceControlInvocationV1(options.control,options.invocation);
+  const work=graphRealisedWorkV1(declared,options.components),pipeline=work.pipeline;
+  if(work.idle)throw Error("Release pipeline leaves no work for the driver: every job and component pass is a graph task");
   const authority=readNativeCallerAuthorityV1(options.invocation.capabilities),mode=authority.original.buildMode;if(!sameCallerCheckoutV1(authority.original,repoRoot))throw Error("Actual component driver workspace required");
-  const { plan, jobEnvironment } = nativeBuildPipelinePlanV1(repoRoot, pipeline, mode, options.components);
+  const { plan, jobEnvironment } = nativeBuildPipelinePlanV1(repoRoot, pipeline, mode, work.components);
   const ordered=nativeBuildIndependentJobPlanV1(plan,availableParallelism());
   const emitter=mode==="release"?planEmitterJobV1(repoRoot,plan):undefined;
   const products=repositoryCachePartitionRootDataV1(repoRoot,"products"),leaseDirectory=machinePathV1(repoRoot,".cache/b/l/m/data");
@@ -402,6 +404,15 @@ export async function buildComponentClosureV1(repoRoot: string, pluginIds: Reado
   const planned=componentClosureRunV1({repoRoot,authoritySourceRoot:authority.sourceRoot,mode,sourceRoot,...(options.snapshotSources===undefined?{}:{snapshotSources:options.snapshotSources}),retainedClaim:options.retainedClaim!==undefined,plan});
   const run=(control:CompilerAdmissionControl,minimumLaneFreeBytes=options.minimumLaneFreeBytes)=>runRepositoryComponentDriverV1(repoRoot,mode,plan, { invocation:options.invocation,sourceTargets:planned.sourceTargets,...(!cut&&sourceProof?{sourceProof}:{}),retainedClaim:options.retainedClaim,retainedEmitter:options.retainedEmitter,facet:options.facet,describeMode:planned.describeMode,network: options.network, control, environment, generation:options.generation??"warm",serialCompilerGrowth:options.serialCompilerGrowth,snapshotSources:planned.snapshotSources,preparedCut:options.preparedCut,...(options.freshLane===true?{freshLane: options.freshLane}:{}),...(minimumLaneFreeBytes===undefined?{}:{minimumLaneFreeBytes}),...(options.emitterHeld?{emitterHeld:true as const}:{}),...(options.emitterPin?{emitterPin:options.emitterPin}:{}),...(options.consume?{consume:options.consume,maximumObservationBytes:options.maximumObservationBytes,retainCompilationBytes:options.retainCompilationBytes}:{}), ...(options.log ? { log: options.log } : {}) });
  return retryComponentBuildStorageV1(run,{control:options.control,recoverBacking:async()=>false});
+}
+
+/** 🧩️ Builds exactly one release pass as a graph task: the components of one Cargo workspace through the one build driver, each streamed through describe, transpile, `wasm-opt`, probe and module publication into the products store, which records the receipt the task declares. The generation is the one `SEMIO_NATIVE_BUILD_GENERATION` selects, as for the release driver, so a cold pass is requested the same way; the descriptor emitter, native transpiler and browser support are the outputs of the job tasks the pass target depends on. A pass that links fewer components than it names fails, so a drifted declaration never publishes a partial pass.
+ * @see ../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧬️schema/🔣️.json
+ * @see ../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/📦️site/📦️release-jobs/🟦️.ts */
+export async function buildComponentPassV1(repoRoot:string,pass:Readonly<{workspace:string;components:readonly string[]}>,options:Parameters<typeof buildComponentClosureV1>[2]):Promise<NativeBuildOutcomeV1>{
+ const outcome=await buildComponentClosureV1(repoRoot,new Set(pass.components),{...options,generation:options.generation??nativeBuildGenerationKindV1(process.env)});
+ if(outcome.failed.length||outcome.staged.length!==pass.components.length)throw Error(`Release pass ${pass.workspace} linked ${outcome.staged.length} of ${pass.components.length} components${outcome.failed.length?`, failed ${outcome.failed.map(row=>row.package).join(", ")}`:""}`);
+ return outcome;
 }
 
 /** 🧭️ The components one playground variant loads: `boot` is the host closure a launch must serve before anything else (its app scope only), `full` is

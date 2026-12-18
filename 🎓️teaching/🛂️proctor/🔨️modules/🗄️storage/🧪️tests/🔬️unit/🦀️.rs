@@ -389,3 +389,58 @@ async fn only_what_is_made_again_commits_without_waiting_for_the_disk() {
     assert_eq!((projections.get("p", "k").await, projections.get("p", "l").await, projections.checkpoint("p").await), (Some(vec![1]), Some(vec![2]), 2), "a process that ends loses none of it");
     assert!(SqliteAuthorityStore::new(reopened).pending_outbox(8).await.unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn reads_of_a_served_file_do_not_wait_for_a_commit_holding_the_writer() {
+    let directory = scratch("readers");
+    let database = Database::open(&directory.0).expect("opened");
+    let mut projections = SqliteProjectionStore::new(database.clone());
+    projections.put("p", "k", vec![7]).await.unwrap();
+    let (held, release) = (std::sync::Arc::new(std::sync::Barrier::new(2)), std::sync::Arc::new(std::sync::Barrier::new(2)));
+    let writer = {
+        let (database, held, release) = (database.clone(), held.clone(), release.clone());
+        std::thread::spawn(move || {
+            database
+                .with(|_| {
+                    held.wait();
+                    release.wait();
+                    Ok(())
+                })
+                .unwrap();
+        })
+    };
+    held.wait();
+    let started = std::time::Instant::now();
+    assert_eq!(projections.get("p", "k").await, Some(vec![7]), "a read answers while the writer is held, as a commit waiting for the disk holds it");
+    assert_eq!(projections.checkpoint("p").await, 0);
+    assert!(started.elapsed() < BUSY_TIMEOUT, "the read did not wait for the writer");
+    release.wait();
+    writer.join().unwrap();
+    projections.put("p", "l", vec![8]).await.unwrap();
+    assert_eq!(projections.get("p", "l").await, Some(vec![8]), "a read sees what the writer committed last");
+    let readers = database.readers.as_ref().expect("a served file has readers");
+    assert!(readers.idle.lock().unwrap().len() <= READERS, "idle readers are bounded");
+    let memory = Database::memory().expect("memory");
+    assert!(memory.readers.is_none(), "an in-memory database is one connection");
+    let mut volatile = SqliteProjectionStore::new(memory);
+    volatile.put("p", "k", vec![1]).await.unwrap();
+    assert_eq!(volatile.get("p", "k").await, Some(vec![1]));
+}
+
+#[tokio::test]
+async fn many_reads_at_once_open_a_bounded_number_of_idle_connections() {
+    let directory = scratch("readers-many");
+    let database = Database::open(&directory.0).expect("opened");
+    let mut projections = SqliteProjectionStore::new(database.clone());
+    for key in 0..32 {
+        projections.put("p", &key.to_string(), vec![key as u8]).await.unwrap();
+    }
+    let reads: Vec<_> = (0..32).map(|key| {
+        let projections = projections.clone();
+        tokio::spawn(async move { projections.get("p", &key.to_string()).await })
+    }).collect();
+    for (key, read) in reads.into_iter().enumerate() {
+        assert_eq!(read.await.unwrap(), Some(vec![key as u8]));
+    }
+    assert!(database.readers.as_ref().unwrap().idle.lock().unwrap().len() <= READERS);
+}

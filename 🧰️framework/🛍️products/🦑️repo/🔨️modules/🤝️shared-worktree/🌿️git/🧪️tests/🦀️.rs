@@ -40,6 +40,7 @@ pub(crate) fn has_git() -> bool { runner::resolve_git().is_some() }
 fn the_pure_fixture_agrees_with_the_typescript_twin() {
     let fixture = json(include_str!("🧫️fixtures/🧭️pure.json"));
     for row in fixture["realm"].as_array().unwrap() { assert_eq!(index_realm(row["path"].as_str().unwrap()), row["expect"].as_bool().unwrap(), "{row}"); }
+    for row in fixture["checkout"].as_array().unwrap() { assert_eq!(checkout_path(row["path"].as_str().unwrap()), row["expect"].as_bool().unwrap(), "{row}"); }
     for row in fixture["branches"].as_array().unwrap() { assert_eq!(branch_ref(row["path"].as_str().unwrap()), row["expect"].as_bool().unwrap(), "{row}"); }
     for row in fixture["retries"].as_array().unwrap() { assert_eq!(stage_retry_delay(row["attempts"].as_u64().unwrap()), row["expect"].as_u64().unwrap(), "{row}"); }
     for row in fixture["candidates"].as_array().unwrap() {

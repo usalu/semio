@@ -1,6 +1,7 @@
 import {createInterface} from "node:readline/promises";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
+import {hostsRequestedV1} from "../🖥️hosts/🟦️.ts";
 import {collectFleetFactsV1,FLEET_READERS_V1,type FleetReadersV1} from "../📥️readers/🟦️.ts";
 import {filterFleetReportV1,fleetTextV1,formatFleetReportV1,formatFleetSummaryV1,renderFleetJsonV1,selectFleetSectionsV1,summarizeFleetReportV1,summarizeFleetV1,validateFleetReportV1,validateFleetSelectionV1,validateFleetSummaryV1,type FleetFactsV1,type FleetLanguageV1,type FleetSourceV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -27,7 +28,7 @@ export function fleetArgumentsV1(args:readonly string[]):FleetArgumentsV1{
   if(name==="--json")json=true;
   else if(name==="--detail")detail=true;
   else if(name==="--origin"){origin=value!;}
-  else if(name==="--section"){section=value!;const known=schema.definitions.Policy.const.summary.sections;if(!known.includes(section))throw Error(both("error.section",{section,list:known.join(", ")}));}
+  else if(name==="--section"){section=value!;const known=schema.definitions.Policy.const.summary.sections,delegated=schema.definitions.Policy.const.summary.delegatedSections;if(!known.includes(section)&&!delegated.includes(section as never))throw Error(both("error.section",{section,list:[...known,...delegated].join(", ")}));}
   else{const rows=Number(value),maximum=schema.definitions.Policy.const.runs.maximumRows;if(!Number.isSafeInteger(rows)||rows<1||rows>maximum)throw Error(both("error.limit",{maximum}));limit=rows;}
  }
  return Object.freeze({json,limit,detail,...origin===undefined?{}:{origin},...section===undefined?{}:{section}});
@@ -54,6 +55,7 @@ export async function runFleetCliV1(root:string,args:readonly string[],environme
   if(args[0]==="mesh"){const {runFleetMeshCliV1}=await import("../🕸️mesh/⌨️command/🟦️.ts");return runFleetMeshCliV1(args.slice(1),environment,write);}
   if(args[0]==="why-not-ready"){const {runFleetWhyNotReadyCliV1}=await import("../🩺️why-not-ready/⌨️command/🟦️.ts");return runFleetWhyNotReadyCliV1(root,args.slice(1),environment,write);}
   if(args[0]==="broken"){const {runBrokenCliV1}=await import("../../💥️broken/⌨️command/🟦️.ts");return runBrokenCliV1(root,args.slice(1),environment,write);}
+  if(hostsRequestedV1(args)){const {runFleetHostsCliV1}=await import("../🖥️hosts/⌨️command/🟦️.ts");return runFleetHostsCliV1(root,args,environment,write,{...ports.now===undefined?{}:{now:ports.now},...ports.refuse===undefined?{}:{refuse:ports.refuse}});}
   if(args[0]==="hostname"){
   const language:FleetLanguageV1=resolveLanguageV1(["en","de"] as const,args,environment).language,rest=args.slice(1).filter((argument,at,all)=>argument!=="--language"&&!argument.startsWith("--language=")&&all[at-1]!=="--language");
   if(rest.length!==1||rest[0]!=="apply")throw Error(both("error.syntax"));
@@ -90,6 +92,8 @@ export async function runFleetCliV1(root:string,args:readonly string[],environme
   if(parsed.json)write(renderFleetJsonV1(summary));
   else{
    for(const line of formatFleetSummaryV1(language,summary))write(line);
+   const {readHostsSummaryLineV1}=await import("../🖥️hosts/📇️summary/🟦️.ts"),machines=await readHostsSummaryLineV1(root,environment,language,now());
+   if(machines!==undefined)write(machines);
    const {readRemoteRunningV1,remoteRunningDirectoryV1,remoteRunningLineV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/📋️registry/🟦️.ts"),running=readRemoteRunningV1(remoteRunningDirectoryV1(root),{now:now()});
    if(running.length>0){write(language==="en"?"Remote operations running:":"Laufende entfernte Operationen:");for(const row of running)write("  "+remoteRunningLineV1(language,row,now()));}
   }

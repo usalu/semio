@@ -1,0 +1,4 @@
+[
+  { "outcome": "status", "code": -32603, "message": "semio-os-mcp is unavailable: staging exited with status 7" },
+  { "outcome": "exception", "code": -32603, "message": "semio-os-mcp is unavailable: staging exited with status 1" }
+]

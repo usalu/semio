@@ -2,10 +2,10 @@
  * @see ../🟨️.mjs */
 import{afterEach,expect,test}from"bun:test";
 import{spawnSync}from"node:child_process";
-import{existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
+import{existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
-import{dirname,join}from"node:path";
-import{buildOutputsCollectV1,buildOutputsDiscoverV1,buildOutputsGitIgnoredV1,buildOutputsGitTrackedV1,buildOutputsHoldersV1,buildOutputsListV1,buildOutputsPortsV1}from"../🟨️.mjs";
+import{dirname,join,sep}from"node:path";
+import{buildOutputsCollectV1,buildOutputsDiscoverV1,buildOutputsGitIgnoredV1,buildOutputsGitTrackedV1,buildOutputsHoldersV1,buildOutputsListV1,buildOutputsPortsV1,buildOutputsTryRemoveV1}from"../🟨️.mjs";
 import{meshCollectV1,meshDiskCensusV1,meshPolicyV1,meshSchemaV1}from"../../🟨️.mjs";
 import{compileJsonSchemaSubset}from"../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import{compileIgnoreV1,sharedV1}from"../../../../../🚧️boundary/🟦️.ts";
@@ -154,4 +154,26 @@ test("collect of the fleet gate frees build outputs after the cheaper tiers, onl
  const fresh=build(now);writeFileSync(join(grantedEntry,"entry.json"),JSON.stringify({version:1,worktree:fresh,bootVersion:30}));
  const cancelled=meshCollectV1(directory,"macos",{...environment,SEMIO_FLEET_ENTRY_DIR:grantedEntry},floor,now,{free:()=>10*GIB,cancelled:()=>true,outputs:fakePorts(fresh,{})});
  expect(cancelled.cancelled).toBe(true);expect(existsSync(join(fresh,"crate","📦️packages","🦀️rust","dist"))).toBe(true);
+});
+
+test("a machine that cannot list holders (Windows) tries the removal: every unheld part goes, every held part stays whole, and a fully held output stays",()=>{
+ const make=()=>{const root=temporary(),output=join(root,"🗑️generated");mkdirSync(join(output,"wasm"),{recursive:true});mkdirSync(join(output,"live"),{recursive:true});writeFileSync(join(output,"wasm","a.wasm"),"x".repeat(4096));writeFileSync(join(output,"live","held.exe"),"y".repeat(4096));writeFileSync(join(output,"live","b.pdb"),"z".repeat(4096));return {root,output};};
+ const holding=(held:string)=>(from:string,to:string)=>{if(existsSync(held)&&(held===from||held.startsWith(from+sep)))throw Object.assign(new Error("busy"),{code:"EBUSY"});renameSync(from,to);};
+ const {output}=make();
+ expect(buildOutputsTryRemoveV1(output,{move:holding(join(output,"live","held.exe"))})).toBeGreaterThan(0);
+ expect(existsSync(join(output,"wasm"))).toBe(false);expect(existsSync(join(output,"live","b.pdb"))).toBe(false);
+ expect(existsSync(join(output,"live","held.exe"))).toBe(true);expect(readFileSync(join(output,"live","held.exe"),"utf8")).toBe("y".repeat(4096));
+ const free=make();expect(buildOutputsTryRemoveV1(free.output)).toBe(0);expect(existsSync(free.output)).toBe(false);
+ const mixed=make();
+ const row={rel:"🗑️generated",kind:"directory" as const,path:mixed.output,local:true},old=new Date(Date.now()-48*HOUR);
+ for(const path of [join(mixed.output,"wasm","a.wasm"),join(mixed.output,"live","held.exe"),join(mixed.output,"live","b.pdb"),join(mixed.output,"wasm"),join(mixed.output,"live"),mixed.output])utimesSync(path,old,old);
+ const ports={ignored:()=>new Set<string>(),tracked:()=>new Set<string>(),open:()=>null,remove:()=>{throw new Error("a tree of unknown holders is never removed outright");},tryRemove:(path:string)=>buildOutputsTryRemoveV1(path,{move:holding(join(mixed.output,"live","held.exe"))})};
+ const result=buildOutputsCollectV1(mixed.root,policy,Date.now(),ports,{eligible:[row]});
+ expect(result.rows[0]!.state).toBe("removed");expect(result.rows[0]!.bytes).toBeGreaterThan(0);expect(result.bytes).toBe(result.rows[0]!.bytes);
+ expect(existsSync(join(mixed.output,"live","held.exe"))).toBe(true);expect(existsSync(join(mixed.output,"wasm"))).toBe(false);
+ const keptOnly=make();for(const path of [join(keptOnly.output,"wasm","a.wasm"),join(keptOnly.output,"wasm"),join(keptOnly.output,"live","held.exe"),join(keptOnly.output,"live","b.pdb"),join(keptOnly.output,"live"),keptOnly.output])utimesSync(path,old,old);
+ const blocked=buildOutputsCollectV1(keptOnly.root,policy,Date.now(),{...ports,tryRemove:path=>buildOutputsTryRemoveV1(path,{move:()=>{throw new Error("busy");}})},{eligible:[{...row,path:keptOnly.output}]});
+ expect(blocked.rows[0]).toMatchObject({state:"kept",reason:"in-use"});
+ const without=buildOutputsCollectV1(mixed.root,policy,Date.now(),{...ports,tryRemove:undefined},{eligible:[{...row,path:keptOnly.output}]});
+ expect(without.rows[0]).toMatchObject({state:"kept",reason:"holders-unknown"});
 });

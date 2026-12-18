@@ -75,22 +75,35 @@ const tomlDependencies=(text:string):readonly string[]=>{
  return [...names];
 };
 
-/** 🗺️ Indexes the crates of a checkout from their manifests: the directory of every `[package]`, and which crates each one depends on (all dependency tables, renamed ones by their package name); the workspace manifest and the excluded folders are skipped. */
-export function brokenIndexCratesV1(root:string,limits:BrokenPolicyV1=rules):BrokenIndexV1{
- const byDirectory=new Map<string,string>(),dependencies=new Map<string,readonly string[]>(),excluded=new Set(limits.excludedSegments);
+/** 🚶️ Walks the declared manifest roots once (excluded folders skipped) and hands every file to `visit` with its folder (relative to the root, `/` separated) and name; the one walk that the crate and the TypeScript index share, because the walk of a checkout of 150000 folders is the dearest part of a sweep.
+ * @see brokenIndexCratesV1 */
+export function brokenWalkManifestsV1(root:string,limits:BrokenPolicyV1,visit:(directory:string,name:string)=>void):void{
+ const excluded=new Set(limits.excludedSegments);
  const walk=(directory:string):void=>{
   let entries;try{entries=readdirSync(join(root,directory),{withFileTypes:true});}catch{return;}
   for(const entry of entries){
    if(excluded.has(entry.name))continue;
    if(entry.isDirectory())walk(directory===""?entry.name:directory+"/"+entry.name);
-   else if(entry.name==="Cargo.toml"){
-    let text:string;try{text=readFileSync(join(root,directory,entry.name),"utf8");}catch{continue;}
-    const name=tomlName(text);
-    if(name!==undefined){byDirectory.set(directory,name);dependencies.set(name,tomlDependencies(text));}
-   }
+   else visit(directory,entry.name);
   }
  };
  for(const name of limits.manifestRoots)walk(name);
+}
+
+/** 📇️ Adds the package of one `Cargo.toml` text (its name and the crates it depends on) at `directory` to the maps; a manifest without `[package]` (the workspace manifest) adds nothing. */
+export function brokenAddCrateV1(byDirectory:Map<string,string>,dependencies:Map<string,readonly string[]>,directory:string,text:string):void{
+ const name=tomlName(text);
+ if(name!==undefined){byDirectory.set(directory,name);dependencies.set(name,tomlDependencies(text));}
+}
+
+/** 🗺️ Indexes the crates of a checkout from their manifests: the directory of every `[package]`, and which crates each one depends on (all dependency tables, renamed ones by their package name); the workspace manifest and the excluded folders are skipped. */
+export function brokenIndexCratesV1(root:string,limits:BrokenPolicyV1=rules):BrokenIndexV1{
+ const byDirectory=new Map<string,string>(),dependencies=new Map<string,readonly string[]>();
+ brokenWalkManifestsV1(root,limits,(directory,name)=>{
+  if(name!=="Cargo.toml")return;
+  let text:string;try{text=readFileSync(join(root,directory,name),"utf8");}catch{return;}
+  brokenAddCrateV1(byDirectory,dependencies,directory,text);
+ });
  return {byDirectory,dependencies};
 }
 

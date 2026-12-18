@@ -134,6 +134,13 @@ impl semio_plugin::WindowTransientOwner for WriterMainWindowTransientOwner {
     type State = WriterMainWindowTransient;
     type Mutation = WriterMainWindowTransientMutation;
 
+    fn committed_text_selection(state:&Self::State)->Option<Option<semio_plugin::CommittedWindowTextSelection>> {
+        match &state.editor_selection {
+            None => Some(None),
+            Some(selection) => Some(Some(semio_plugin::CommittedWindowTextSelection { start: u64::try_from(selection.start).ok()?, end: u64::try_from(selection.end).ok()?, splice: selection.splice })),
+        }
+    }
+
     fn owners_birth_demands()->semio_framework_value::RetirementDemand{semio_plugin::owners_factory_birth_demands::<Self::State,Self::Mutation,store::ArtifactEphemeralTaskPreparationFactory<Self::State,Self::Mutation>>()}
     fn build_owners() -> semio_plugin::WindowTransientOwnerBundle<Self::State, Self::Mutation> {
         publication::owners()
@@ -144,6 +151,11 @@ impl semio_plugin::WindowTransientOwner for WriterMainWindowTransientOwner {
 
 pub fn current<'a, T>(view: &'a semio_plugin::TransientView<'_, T>) -> Option<&'a WriterMainWindowTransient> {
     view.window::<WriterMainWindowTransientOwner>()
+}
+
+/// 📍️ Borrows the selection from the exact accepted Writer window root, including an explicit cleared selection.
+pub fn committed_selection<'a>(read: &'a semio_plugin::WindowTransientCommittedRead<'_>) -> Option<&'a Option<WriterEditorSelection>> {
+    read.get::<WriterMainWindowTransientOwner>().map(|state| &state.editor_selection)
 }
 
 pub fn addressed(view: &semio_plugin::ViewModel, mutation: WriterMainWindowTransientMutation) -> Result<semio_plugin::WindowTransientMutation, semio_plugin::Fault> {

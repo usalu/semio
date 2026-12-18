@@ -1990,6 +1990,18 @@
       "en": "Cache partition {directory} was not in the current format; moved to {retained} and born anew (caches are rebuildable)",
       "de": "Cache-Partition {directory} hatte nicht das aktuelle Format; nach {retained} verschoben und neu angelegt (Caches sind wiederherstellbar)"
     },
+    "storage.published-fixed-backing-requires-its-original-backend": {
+      "en": "Native partition {directory} holds another backend's backing, a receipt that is no regular file, or a published receipt below a mount of another volume, so something may still own it and it is not reborn. Detach the mount or remove the foreign entry named by the partition listing (repo doctor --only=storage), then retry; a published receipt without any backing and without a mount is reborn automatically",
+      "de": "Native-Partition {directory} enthält die Sicherung eines anderen Backends, einen Beleg, der keine reguläre Datei ist, oder einen veröffentlichten Beleg unter einem Mount eines anderen Volumes, daher könnte sie noch jemandem gehören und wird nicht neu angelegt. Den Mount lösen oder den fremden Eintrag aus der Partitionsliste (repo doctor --only=storage) entfernen und erneut versuchen; ein veröffentlichter Beleg ohne jede Sicherung und ohne Mount wird automatisch neu angelegt"
+    },
+    "storage.torn-native-receiver-was-unowned-and-dropped-it-is-born-anew": {
+      "en": "Native image directory {directory} was torn (receipt and backing did not match) and nothing owned it; it was dropped and is born anew (caches are rebuildable)",
+      "de": "Native-Abbild-Verzeichnis {directory} war unvollständig (Beleg und Sicherung passten nicht zusammen) und gehörte niemandem; es wurde verworfen und wird neu angelegt (Caches sind wiederherstellbar)"
+    },
+    "storage.torn-native-receiver-was-unowned-and-retained-it-is-born-anew": {
+      "en": "Native image directory {directory} was torn (receipt and backing did not match) and nothing owned it; it was moved to {retained} and is born anew (caches are rebuildable)",
+      "de": "Native-Abbild-Verzeichnis {directory} war unvollständig (Beleg und Sicherung passten nicht zusammen) und gehörte niemandem; es wurde nach {retained} verschoben und wird neu angelegt (Caches sind wiederherstellbar)"
+    },
     "storage.stranded-native-root-entries-remain-after-quarantine": {
       "en": "Stranded Native root entries remain after quarantine: {root}",
       "de": "Verwaiste Native-Root-Einträge nach Quarantäne verblieben: {root}"

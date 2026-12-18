@@ -7,9 +7,13 @@ import { encodePackValue } from "@semio-tech/framework/packs";
 import { DOCUMENT_ACTOR_RECOVERY_FRESH_V1 } from "../../../🚑️actor-recovery/🟦️.ts";
 import { ReservationActionDispatch } from "../🟦️.ts";
 import { ReservationTurnEffects } from "../../📤️turn-effects/🟦️.ts";
+import { ClaimedDownloadRegistry } from "../../📤️turn-effects/download-claims.ts";
 import { ReservationUiPatches } from "../../🩹️ui-patch-reconciliation/🟦️.ts";
 import type { BrowserActorActionPublication } from "../../../🧩️actor-wire-helpers/🟦️.ts";
 import { ReservationPollLanes } from "../../🛤️poll-lanes/🟦️.ts";
+import { SignedOriginalMediaOwner } from "../../📥️original-media/🟦️.ts";
+import { SignedOriginalMediaTransfer } from "../../📥️original-media/crossing.ts";
+import { PickerActionRegistry } from "../../📥️original-media/action-owner.ts";
 import fixture from "./🔣️.json" with { type: "json" };
 import schema from "../../../../../🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json" with { type: "json" };
 import type { SignedOriginalMediaInput, SignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
@@ -31,7 +35,10 @@ test("signed mounted metadata accepts logical generation zero and canonical acti
 });
 
 test("the signed Store delivers claimed geometry while the operation is still pending", async () => {
-  const effects = new ReservationTurnEffects({ session: { localEffectTail: Promise.resolve(), localEffectFailure: null } } as never);
+  const child = {} as never;
+  const makeEffects = () => new ReservationTurnEffects({ session: { child, claimedDownloads: new ClaimedDownloadRegistry(), localEffectTail: Promise.resolve(), localEffectFailure: null } } as never);
+  const effects = makeEffects();
+  const source = { child, assertCurrent: () => {} };
   const marker = new TextEncoder().encode("semio.typed-operation-page.v1\0");
   const metadata = new TextEncoder().encode(JSON.stringify(["geometry.ifc", "application/ifc", "semio-claimed-handle-v1", 2048]));
   const payload = new Uint8Array(marker.byteLength + 30 + metadata.byteLength);
@@ -43,19 +50,19 @@ test("the signed Store delivers claimed geometry while the operation is still pe
   payload.set(marker);
   payload.set(metadata, marker.byteLength + 30);
   const value = { status: { tag: "more-work" }, effects: [{ tag: "send-message", val: { target: { tag: "shell", val: 0 }, payload } }] };
-  const commandPublication = (): BrowserActorActionPublication => ({ kind: "app-command", sequence: 1, frames: 1, commit: null, refusals: [], hostEffects: [], historyPatches: [] });
+  const commandPublication = (): BrowserActorActionPublication => ({ kind: "app-command", sequence: 1, frames: 1, started: { operationId: "91", generation: "4" }, commit: null, refusals: [], hostEffects: [], historyPatches: [] });
   const publication = commandPublication();
-  const routed = await effects.routeTurnEffects(value, publication);
+  const routed = await effects.routeTurnEffects(value, publication, undefined, source);
   expect(routed.acknowledgements).toHaveLength(1);
   expect(decodeBrowserActorHostEffectsV1(routed.hostEffects)).toEqual([{ downloadMediaExport: { filename: "geometry.ifc", mimeType: "application/ifc", data: "91", encoding: "semio-claimed-handle-v1:4:2048" } }]);
   expect(publication.commit).toBeNull();
-  const duplicate = await effects.routeTurnEffects(value, publication);
+  const duplicate = await effects.routeTurnEffects(value, publication, undefined, source);
   expect(duplicate.hostEffects).toEqual([]);
   expect(duplicate.acknowledgements).toEqual(routed.acknowledgements);
 
   const ingress: unknown[] = [];
   const patches = new ReservationUiPatches({
-    session: { lifetime: {} }, effects,
+    session: { lifetime: {} }, effects: makeEffects(),
     lanes: {
       driveSpawnedJobs: async (_child: unknown, jobs: unknown[]) => { expect(jobs).toEqual([]); return []; },
       invokePoll: async (_child: unknown, events: unknown[]) => { ingress.push(...events); return { status: { tag: "more-work" } }; },
@@ -64,7 +71,7 @@ test("the signed Store delivers claimed geometry while the operation is still pe
   } as never);
   patches.captureUiPatch = () => null;
   const pendingCommand = commandPublication();
-  expect(await patches.driveTurnResult(value, {} as never, () => {}, pendingCommand)).toBe(0);
+  expect(await patches.driveTurnResult(value, child, () => {}, pendingCommand)).toBe(0);
   expect(ingress).toEqual(routed.acknowledgements);
   expect(pendingCommand.hostEffects).toEqual(routed.hostEffects);
   expect(pendingCommand.commit).toBeNull();
@@ -89,6 +96,9 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
   });
   const staged: Array<{ cursor: Record<string, unknown>; bytes: Uint8Array }> = [];
   let pagePending = false;
+  let commandPending = false;
+  let commandIssued = false;
+  const custodyPhases: string[] = [];
   let completionPending = false;
   let guestCommitted = false;
   let completionTurns = 0;
@@ -99,14 +109,19 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
   const child = {
     async invoke(path: string[], args: unknown[]) {
       if (path[1] === "stageCommandPage") {
+        if (!commandIssued) { commandIssued = true; commandPending = true; return undefined; }
         staged.push({ cursor: args[0] as Record<string, unknown>, bytes: args[1] as Uint8Array });
         pagePending = true;
         return undefined;
       }
       expect(path).toEqual(["reactor", "poll"]);
       const [event] = args[0] as Array<{ tag: string; val: { control: { tag: string }; seq: bigint; owner: bigint; extent: number } }>;
-      if (event?.tag === "ui-intent") return ingress();
+      if (commandPending) { commandPending = false; return { status: { tag: "idle" }, commandIngress: { kind: 4 } }; }
       if (event?.tag === "original-media-control") {
+        if (event.val.control.tag === "custody-page" || event.val.control.tag === "custody-ack") {
+          const phase = event.val.control.tag; custodyPhases.push(phase);
+          return ingress({ loan: issued.loan, kind: issued.kind, phase, result: "accepted", pageIndex: null, owner: 0n, seq: 1n, extent: 0, commit: null, ...(phase === "custody-page" ? { custody: { activationGeneration: BigInt(owner.activationGeneration), actionSequence: 1n } } : {}) });
+        }
         expect([event.val.owner, event.val.seq, event.val.extent]).toEqual([0n, 1n, 3]);
         if (event.val.control.tag === "begin") return acknowledged("begin", "accepted");
         expect(event.val.control.tag).toBe("complete");
@@ -132,14 +147,19 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
     pollTail: Promise.resolve(), turnTail: Promise.resolve(), documentBinding: {}, documentBindingGeneration: 1n,
     documentBackboneReady: true, coldApplied: {}, coldTransfer: null,
     artifact: { docAbort, artifactBootstrap: null, artifactRebootstrapRequired: null, requiredTailFrontier: null, actorRecovery: DOCUMENT_ACTOR_RECOVERY_FRESH_V1 },
-    lease: { fields: () => ({ scope: owner.scope, surface: { surfaceId: owner.verifiedSurfaceId, windowKindId: "terrain" } }) },
+    lease: { fields: () => ({ scope: owner.scope, surface: { surfaceId: owner.verifiedSurfaceId, windowKindId: "terrain", appId: "terrain-app" }, package: { pluginId: "terrain-plugin" } }), browserActorPickerCustodyNegotiated: (candidate: object, app: string, window: string, action: string) => candidate === child && app === "terrain-app" && window === "terrain" && action === "issueHourlySource" },
+    windowKeys: new Set(["terrain"]),
     renderedSurfaceRevisions: new Map([["terrain", owner.surfaceRevision]]), generation: BigInt(owner.activationGeneration), lastActionSequence: 0,
   };
+  const pickerActions = new PickerActionRegistry(() => ({ child: session.child, activationGeneration: session.generation, closed: session.closed }), (candidate, action) => session.lease.browserActorPickerCustodyNegotiated(candidate, action.appId, action.windowKindId, action.actionId));
+  const originalMedia = new SignedOriginalMediaOwner(owner.scope.documentId, () => ({ child: session.child, bindingGeneration: session.documentBindingGeneration, closed: session.closed }));
+  Object.assign(session, { pickerActions, originalMedia, originalMediaTransfer: new SignedOriginalMediaTransfer(originalMedia) });
   const hub = {
     session, backbone: { assertDocumentOwnerCurrent() {} }, retirement: { close() { ++retirement; docAbort.abort(); } },
     surfaces: { async refreshDocumentSurfaces() {} },
     patches: {
-      async driveTurnResult(_: unknown, __: unknown, ___: unknown, publication: { frames: number; hostEffects: Array<readonly number[]> }) {
+      async driveTurnResult(value: unknown, __: unknown, ___: unknown, publication: { frames: number; hostEffects: Array<readonly number[]> }, _reply?: unknown, observe?: (value: unknown) => void) {
+        if (observe) { observe(value); return 0; }
         publication.frames = 1;
         publication.hostEffects.push(hostEffect);
         return 0;
@@ -169,14 +189,20 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
       mailbox.close(error.message);
     });
   });
-  const media = (frame: SignedOriginalMediaInput["frame"], loan = issued) => mailbox.crossOriginalMedia(owner, { kind: "original-media", issued: loan, frame });
+  let sequence = 1;
+  const media = async (frame: SignedOriginalMediaInput["frame"], loan = issued) => {
+    const request = { ...owner, kind: "browser-actor-action" as const, actionSequence: ++sequence, payload: { kind: "original-media" as const, issued: loan, frame } };
+    expect(requestValidator(request)).toBe(true);
+    const result = await dispatcher.dispatchAction(request);
+    expect(resultValidator(result)).toBe(true);
+    if (result.reason) throw new Error(result.reason);
+    return result;
+  };
   const begin = { phase: "begin", extent: 3, name: "hourly.json", mediaType: "application/json" } as const;
 
-  const start = await mailbox.dispatchIntent(owner, "terrain", {
-    surface: "terrain", revision: owner.surfaceRevision, node: 1, nodeKey: "submit",
-    trigger: "activate", action: { scope: "norm", name: "issueHourlySource", version: 1 }, args: null, input: null, seq: 1n,
-  });
+  const start = await mailbox.dispatchCommand(owner, { address: { pluginId: "terrain-plugin", appId: "terrain-app", modeId: "edit", windowKindId: "terrain", windowInstanceId: "terrain", actionId: "issueHourlySource" }, arguments: {} } as never, { activeModeId: "edit", activeWindowKindId: "terrain", windowId: "terrain" } as never);
   expect(start).toMatchObject({ outcome: "guest-applied" });
+  expect(custodyPhases).toEqual(["custody-page", "custody-ack"]);
   expect(start.hostEffects).toEqual([hostEffect]);
   expect(start.commit).toBeNull();
 

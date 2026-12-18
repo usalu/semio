@@ -1,0 +1,8 @@
+[
+ {"name": "a start without any stored group is not served", "stored": [], "request": {"door": "door", "kernels": ["one", "two"]}, "served": false},
+ {"name": "the stored group of exactly these entries serves", "stored": [{"door": "door", "kernels": ["one", "two"]}], "request": {"door": "door", "kernels": ["two", "one"]}, "served": true},
+ {"name": "a stored group that covers more kernels serves a start that needs fewer", "stored": [{"door": "door", "kernels": ["one", "two"]}], "request": {"door": "door", "kernels": ["one"]}, "served": true},
+ {"name": "a stored subset lacks a kernel and does not serve", "stored": [{"door": "door", "kernels": ["one"]}], "request": {"door": "door", "kernels": ["one", "two"]}, "served": false},
+ {"name": "a group of another door does not serve", "stored": [{"door": "other", "kernels": ["one", "two"]}], "request": {"door": "door", "kernels": ["one", "two"]}, "served": false},
+ {"name": "a stored group whose snapshot is gone does not serve", "stored": [{"door": "door", "kernels": ["one", "two"], "damage": "one"}], "request": {"door": "door", "kernels": ["one", "two"]}, "served": false}
+]

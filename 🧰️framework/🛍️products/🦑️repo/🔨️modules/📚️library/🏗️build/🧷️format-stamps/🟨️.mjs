@@ -2,7 +2,7 @@ import {noticeLanguagesV1} from "../../../../../../📦️packages/🟦️typesc
 import schemaContract from"./🧬️schema/🔣️.json"with{type:"json"};
 import dependencyAdmission from"../📥️source/🔏️closure/🔁️dependencies/🧬️schema/🔣️.json"with{type:"json"};
 import{createHash}from"node:crypto";
-import{closeSync,constants,existsSync,fstatSync,lstatSync,openSync,readlinkSync,readSync,writeSync}from"node:fs";
+import{closeSync,constants,existsSync,fstatSync,lstatSync,openSync,readlinkSync,readSync,renameSync,symlinkSync,unlinkSync,writeSync}from"node:fs";
 import{dirname,isAbsolute,join,resolve}from"node:path";
 import{fileURLToPath}from"node:url";
 import{abortLeaseRootV1,registerLeaseImplementationProviderV1,registerLeaseYieldHandlerV1}from"../../../../../../🔨️modules/🏃️process/🔒️leases/📈️standing/🟦️.ts";
@@ -130,6 +130,32 @@ export class DanglingDependencyStoreErrorV1 extends Error{
   this.name="DanglingDependencyStoreErrorV1";this.code=protocol.danglingStore.code;this.package=facts.package;this.link=facts.link;this.target=facts.target;
  }
 }
+const generationOf=(target,rule)=>{const parts=resolve(target).split(/[\\/]+/u),index=parts.lastIndexOf(rule.generationDirectory);return index>0&&parts.length-index-1>=rule.minimumDepth;};
+/** 🩹️ Heals a dangling dependency store link without a person: removes exactly the link `facts` names when it is a symbolic link whose target is a path below a generation directory of a dependency store (`j/<id>/...`) that stays missing for the declared settle time, so the dependency stage publishes it again from the attached store; it never touches a store, a target or any other link. The link is first renamed aside (atomic), re-read there and only then removed: a link a peer published in the meantime is put back when its place is still free (the peer's newer link wins otherwise), so a concurrent publisher is never overridden. `foreign` = not a link into store generations (left untouched), `healthy` = the target exists again or the link changed, `failed` = the file system refused.
+ * @see ./🧪️tests/🩹️heal/🟦️.ts */
+export function healDanglingDependencyStoreV1(facts,{languages=formatStampLanguagesV1(),lstat=lstatSync,exists=existsSync,readlink=readlinkSync,rename=renameSync,unlink=unlinkSync,symlink=symlinkSync,sleepSync=pause,token=()=>process.pid+"-"+Date.now().toString(36)}={}){
+ const rule=protocol.danglingStore.heal,done=(status,key)=>({status,message:key?languages.map(language=>formatStampTextV1(language,key,facts)).join("\n"):""});
+ const verdict=()=>{
+  const entry=entryOf(lstat,facts.link);
+  if(!entry?.isSymbolicLink())return undefined;
+  let raw;try{raw=readlink(facts.link);}catch{return undefined;}
+  const target=resolve(dirname(facts.link),raw);
+  if(target!==resolve(facts.target))return undefined;
+  return exists(facts.link)?undefined:raw;
+ };
+ if(!isAbsolute(facts.link)||!generationOf(facts.target,rule))return done("foreign");
+ const raw=verdict();if(raw===undefined)return done("healthy");
+ sleepSync(rule.settleMilliseconds);
+ if(verdict()!==raw)return done("healthy");
+ const aside=facts.link+rule.quarantineInfix+token();
+ try{
+  rename(facts.link,aside);
+  const entry=entryOf(lstat,aside);let held;try{held=entry?.isSymbolicLink()?readlink(aside):undefined;}catch{}
+  if(held!==raw||exists(aside)){try{symlink(held??raw,facts.link,"junction");}catch{}try{unlink(aside);}catch{}return done("healthy");}
+  unlink(aside);
+  return done("removed","danglingheal");
+ }catch{try{if(entryOf(lstat,aside)&&!entryOf(lstat,facts.link))rename(aside,facts.link);}catch{}return done("failed");}
+}
 /** 🔎️ Finds a stale-implementation, half-edited-module or escaped concurrent-edit failure in an error, its causes and aggregated errors, also when only the exit code of a captured child crossed the process boundary. */
 export function staleImplementationOfV1(error,environment=process.env){
  const readmission=dependencyAdmission.$defs.Readmission.const.exitCode;
@@ -157,7 +183,7 @@ export function renderEditRestartV1(languages,edit,values,diagnostic){return lan
 /** 🚪️ Ends a captured command process with the declared exit code when its failure is a stale implementation, a half-edited module or a concurrent edit that escaped every layer (that one first waits the declared pause, so the restart finds the edit settled); any other failure is left to the caller. */
 export function exitIfStaleImplementationV1(error,{write=text=>{try{writeSync(2,text);}catch{}},exit=code=>process.exit(code),sleepSync=pause,environment=process.env}={}){
  const stale=staleImplementationOfV1(error);
- if(!stale){const dangling=danglingDependencyStoreOfV1(error);if(dangling){write(new DanglingDependencyStoreErrorV1(dangling,formatStampLanguagesV1(environment)).message+"\n");exit(protocol.danglingStore.exitCode);}return;}
+ if(!stale){const dangling=danglingDependencyStoreOfV1(error);if(dangling){const healed=healDanglingDependencyStoreV1(dangling,{languages:formatStampLanguagesV1(environment),sleepSync});if(healed.status==="removed"){write(healed.message+"\n");exit(protocol.exitCode);return;}write(new DanglingDependencyStoreErrorV1(dangling,formatStampLanguagesV1(environment)).message+"\n");exit(protocol.danglingStore.exitCode);}return;}
  if(stale.origin==="edit"){
   const attempt=Number.parseInt(environment[protocol.reexecutionEnvironment]??"0",10)||0;
   if(attempt>=protocol.maximumReexecutions){if(stale.message)write(stale.message+"\n");}

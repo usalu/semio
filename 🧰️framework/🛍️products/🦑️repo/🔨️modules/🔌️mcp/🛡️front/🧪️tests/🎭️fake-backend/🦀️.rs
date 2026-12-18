@@ -17,6 +17,7 @@ fn main() {
     let mut out = stdout.lock();
     for line in std::io::stdin().lock().lines().map_while(Result::ok) {
         let message = classify(&line);
+        if message.kind == Kind::Notification && message.method.as_deref() == Some("notifications/example") && std::env::var_os("FAKE_REPORT_NOTIFICATIONS").is_some() { let _ = writeln!(out, "{{\"jsonrpc\":\"2.0\",\"method\":\"notifications/fake/seen\"}}"); let _ = out.flush(); }
         if message.kind != Kind::Request { continue; }
         let id = message.id.unwrap_or("null");
         let method = message.method.clone().unwrap_or_default();

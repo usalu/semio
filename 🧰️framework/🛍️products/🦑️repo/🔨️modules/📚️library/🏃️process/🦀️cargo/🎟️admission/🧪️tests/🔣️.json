@@ -1,4 +1,16 @@
 {
   "version": 1,
-  "receiverCallbacks": 3
+  "receiverCallbacks": 3,
+  "profileOwners": [
+    {
+      "manifest": "crate/Cargo.toml",
+      "owner": "Cargo.toml",
+      "repository": true
+    },
+    {
+      "manifest": "isolated/Cargo.toml",
+      "owner": "isolated/Cargo.toml",
+      "repository": false
+    }
+  ]
 }

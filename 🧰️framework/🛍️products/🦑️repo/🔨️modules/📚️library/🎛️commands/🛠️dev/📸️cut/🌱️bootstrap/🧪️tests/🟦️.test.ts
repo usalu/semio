@@ -31,3 +31,14 @@ test("pre-receive async scope issues a distinct root while the parent remains li
   requireIssuedScriptInvocationV1(parent);
  });}finally{root.emitDestroy();}
 });
+
+test("physical bound clone matches its held digest",async()=>{
+ const {mkdtempSync,mkdirSync,rmSync,writeFileSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join,dirname}=await import("node:path"),{createHash}=await import("node:crypto"),{captureCheckoutSnapshotV1}=await import("../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts"),{verifyHeldRuntimeCloneV1}=await import("../🟦️.ts"),rows=(await import("./physical.json")).default;
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"held-proof-")),live=join(root,"live"),other=join(root,"other"),db=new Database(":memory:");
+ try{mkdirSync(live);mkdirSync(other);writeFileSync(join(live,"source"),"one");writeFileSync(join(other,"source"),"two");const opts={state:join(root,"state"),environment:{SEMIO_LAND_CACHE:join(root,"base")},entries:["source"],readOnly:false};const own=await captureCheckoutSnapshotV1({...opts,workspace:live}),foreign=await captureCheckoutSnapshotV1({...opts,workspace:other});for(const row of rows){const presented=row.name==="foreign-presented"?foreign.root:own.root,digest=row.name==="wrong-digest"?"0".repeat(64):own.digest,oracle=db.query("select ?1 = ?2 as valid").get(row.name,"exact") as {valid:number};expect(Boolean(oracle.valid)).toBe(row.valid);const receipt=join(dirname(presented),"binding.json"),bindingDigest=createHash("sha256").update("[]").digest("hex");writeFileSync(receipt,"[]");const result=verifyHeldRuntimeCloneV1(live,presented,digest,new AbortController().signal,bindingDigest);if(row.valid){await expect(result).resolves.toBeUndefined();await expect(verifyHeldRuntimeCloneV1(live,presented,digest,new AbortController().signal,"0".repeat(64))).rejects.toThrow("Authenticated binding receipt required");}else await expect(result).rejects.toThrow();}}finally{db.close();rmSync(root,{recursive:true,force:true});}
+});
+
+test("bound launch cannot borrow another invocation or invented scope",async()=>{
+ const {withHeldRuntimeBoundCloneV1}=await import("../🟦️.ts"),envelope=createScriptProcessEnvelope({version:1,owner:"test-runtime-foreign",maximumElapsedMilliseconds:0},{owner:"test-runtime-foreign"},Date.now());
+ await withScriptProcessEnvelope(envelope,async invocation=>{await expect(withHeldRuntimeBoundCloneV1(invocation,{} as never,process.cwd(),process.cwd(),["repo","exec","--","test"])).rejects.toThrow("Live held runtime bootstrap required");});
+});

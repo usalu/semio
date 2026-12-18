@@ -1,8 +1,8 @@
 {
   "schema": "semio.course.shell-tests/v1",
   "locales": [
-    { "locale": "en", "home": "Course", "quizzes": "Quizzes" },
-    { "locale": "de", "home": "Kurs", "quizzes": "Quizze" }
+    { "locale": "en", "home": "Test Course", "quizzes": "Quizzes" },
+    { "locale": "de", "home": "Testkurs", "quizzes": "Quizze" }
   ],
   "screens": [
     { "screen": "home", "module": "HomeScreen" },

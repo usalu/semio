@@ -1,0 +1,9 @@
+# Stdio Job Projection Recovery
+
+The managed PDF playground used held product cut `08d92292bacd5c6548e532fb28d6c7e68e39b86371123bb817c0f65a7821da14`. Its independent Stdio pass planned 1,397 reachable units. After logging 610 successful compiler units and one reuse, it reported `E0432` in `semio_plugin_decl_projection` at line 7. The declaration's ownership crate already reexports `ArtifactReservedJob` and the projection already declares that dependency. The projection now imports the trait from the declared owner, matching the compiler's suggested import. The adjacent declaration audit found no other stale imports of that symbol.
+
+The existing language-agnostic ownership fixture passed one test and four assertions using Ajv and SQLite in run `20261218T045414350Z-23561-3fvlhd`. A standalone Rust verification still has a 560-unit transitive closure for the exact planned WASI configuration. The corrected managed build must exercise it.
+
+The failed run continued to 647 compiled units and one reuse with zero staged modules. A separate 256 MiB admission authenticated and held the original cut. The failed immutable run was then cancelled with exit 130. The corrected source capture was admitted at 1,536 MiB under `20261218T045520816Z-31787-nrnpcp`, with strict settlement of the root, Hub, and framework Cargo owners. Browser acceptance awaits the corrected component and three PDF factory outputs.
+
+The prepared renderer reader indexes published packages by exact source cut. The retained descriptor pin additionally checks that the original compiler working directory and manifest belong to the same held cut. The old publications are valid for their producer. Reuse across changed cuts needs its own path that authenticates both owners and rechecks every consumed source and compiler input. Individual Rust units can still use their content keys when retained in the funded CAS.

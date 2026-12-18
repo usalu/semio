@@ -36,6 +36,24 @@ describe("wrapped shared-border rows", () => {
     await waitFor(() => expect(cells.map(cell => [cell.hasAttribute("data-wrap-end"), cell.hasAttribute("data-wrap-last")])).toEqual([[false, false], [true, false], [false, false], [true, false], [true, true]]));
   });
 
+  it("reads the lines of every wrapped row before it writes a tag to any of them", async () => {
+    const log: string[] = [];
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+      log.push("read");
+      return this.previousElementSibling ? 28 : 0;
+    });
+    const toggle = vi.spyOn(HTMLElement.prototype, "toggleAttribute").mockImplementation(function (this: HTMLElement, name: string, force?: boolean) {
+      log.push("write");
+      if (force) this.setAttribute(name, "");
+      else this.removeAttribute(name);
+      return force === true;
+    });
+    const { container } = render(<div className="semio-scope">{[0, 1, 2].map(row => <SharedBorderRow key={row} wrap>{["a", "b"].map(key => <SharedBorderRowCell key={key}>{key}</SharedBorderRowCell>)}</SharedBorderRow>)}</div>);
+    await waitFor(() => expect(container.querySelectorAll("[data-wrap-last]").length).toBe(3));
+    expect(toggle).toHaveBeenCalled();
+    expect(log.lastIndexOf("read")).toBeLessThan(log.indexOf("write"));
+  });
+
   it("retags the cells when one is added and removes every tag when wrapping is switched off", async () => {
     lineTops([0, 0, 28]);
     const rows = (wrap: boolean, count: number) => <div className="semio-scope"><SharedBorderRow wrap={wrap}>{Array.from({ length: count }, (_, index) => <SharedBorderRowCell key={index}>{index}</SharedBorderRowCell>)}</SharedBorderRow></div>;

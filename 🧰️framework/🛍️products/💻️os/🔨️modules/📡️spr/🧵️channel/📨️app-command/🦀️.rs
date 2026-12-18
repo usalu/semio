@@ -254,5 +254,33 @@ pub enum AppCommand {
         seq: u64,
         archive: DocumentArchivePack,
     },
+    /// 📸️ Admits one exact app-owned head projection capture bound to `receipt`, bounded by `maximum_bytes`.
+    BeginProjectionCapture {
+        seq: u64,
+        receipt: [u8; 32],
+        maximum_bytes: u64,
+    },
+    /// 📊️ Reads one retained projection capture without transferring or releasing its owner.
+    PollProjectionCapture {
+        seq: u64,
+        operation: u64,
+    },
+    /// 📄️ Reads one bounded page of a ready projection capture; `maximum_bytes` is at most 65536.
+    ReadProjectionCapturePage {
+        seq: u64,
+        operation: u64,
+        offset: u64,
+        maximum_bytes: u32,
+    },
+    /// 🛑️ Marks one retained projection capture cancelled; maintenance owns cleanup.
+    CancelProjectionCapture {
+        seq: u64,
+        operation: u64,
+    },
+    /// 📨️ Releases one terminal projection capture after its exact result was observed.
+    AcknowledgeProjectionCapture {
+        seq: u64,
+        operation: u64,
+    },
 }
 //#endregion 🔖️AppCommand

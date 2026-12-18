@@ -5,7 +5,7 @@
  * partial credit, strictly between nothing and everything, and no badge.
  * @see ../../🎭️e2e/🚶️learner/🟦️.ts — the learner these specs drive
  * @see ../../🔣️.json — the course and its badges */
-import { COURSE, PAR, authorPreview, openGrid, openQuizGrid, QUIZZES, answerRun, badgesFor, card, enter, expect, expectFeedback, expectNothingRevealed, goHome, handle, layoutQuiet, pane, playQuiz, primary, quizOf, screen, shownBest, shownItems, startClock, openTaskById, expectSaved, submitRun, test } from "../../🎭️e2e/🚶️learner/🟦️.ts";
+import { COURSE, PAR, authorPreview, openGrid, openQuizGrid, QUIZZES, answerRun, badgesFor, card, titleLink, enter, expect, expectFeedback, expectNothingRevealed, goHome, handle, layoutQuiet, pane, playQuiz, primary, quizOf, screen, shownBest, shownItems, startClock, openTaskById, expectSaved, submitRun, test } from "../../🎭️e2e/🚶️learner/🟦️.ts";
 
 test("every quiz is playable to a perfect score, and the perfect runs earn every badge of the course", async ({ device }) => {
   test.setTimeout(20 * 60_000); const learner = await device("en");
@@ -37,7 +37,7 @@ test("every quiz is playable to a perfect score, and the perfect runs earn every
   await openQuizGrid(learner, "heating");
   await expect(card(learner.page, quizOf("heating").id)).toContainText(COURSE.badges.find((badge) => badge.id === "heating-expert")!.label.en);
   await openGrid(learner);
-  await primary(card(learner.page, "badges")).click();
+  await titleLink(learner.page, "badges").click();
   const badges = pane(learner.page, "badges");
   await expect(badges).toHaveAttribute("data-opened", "");
   expect(await badges.locator("li[data-earned] h3").allInnerTexts()).toEqual(COURSE.badges.map((badge) => badge.label.en));

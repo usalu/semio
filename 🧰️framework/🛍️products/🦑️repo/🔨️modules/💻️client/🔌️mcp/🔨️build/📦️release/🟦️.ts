@@ -13,11 +13,13 @@ import {machOSignatureDefectV1} from "../../../../../../../🔨️modules/🏃�
 import {stageVerifiedArtifactsV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/📤️publication/🟦️.ts";
 import {requireIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,ExistingResourceLeaseAbsentErrorV1,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {withRepositoryCargoArtifactPlanV1} from "../../../../📚️library/⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts";
+import {repositoryCargoSnapshotEnvironmentV1,withRepositoryCargoArtifactPlanV1} from "../../../../📚️library/⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts";
 import {runRepositoryRetainedCargoCheckV1} from "../../../../📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🟦️.ts";
 import {repositoryCargoNetworkV1} from "../../../../📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
 import {withExistingRepositoryLeaseNamespaceV1,withExistingRepositoryStrictCommandLeasesV1} from "../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import {repositoryLeaseDirectoryV1} from "../../../../📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+import {repositoryCompilerCaseUsableV1} from "../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🔠️case.ts";
+import {nativeDirectoryProtocolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {preflightExistingRepositoryCompilerV1} from "../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📥️preflight.ts";
 import {projectRepoUiRustInputsV1,publishRepoUiRustInputsV1} from "../🎚️ui-inputs/🟦️.ts";
 import {nativeRepoExecutableEvidenceV1,verifyNativeReleaseReceiptV1,type NativeReleaseExecutableV1,type NativeReleaseReceiptV1} from "../../📥️installation/✅️verification/🟨️.mjs";
@@ -208,18 +210,30 @@ export async function buildFrozenRepoReleaseV1(options:FrozenReleaseOptions):Pro
    });
    return;
   }
-  if([GREEN_GENERATION_POLICY_V1.sourceGreen,GREEN_GENERATION_POLICY_V1.sourceHeal].includes(process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]??"")){
-   const {adoptGreenRepoReleaseV1}=await import("../🟢️green/🟦️.ts");
-   if((await adoptGreenRepoReleaseV1({binary,publication:{owner,leaseDirectory:repositoryLeaseDirectoryV1(workspace),control},context:fleetFetchContextV1(process.env,workspace),home:homedir(),check:()=>checkResourceLeaseControl(control),stale:process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]===GREEN_GENERATION_POLICY_V1.sourceHeal})).state!=="build")return;
+  const source=process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]??"";
+  if([GREEN_GENERATION_POLICY_V1.sourceGreen,GREEN_GENERATION_POLICY_V1.sourceHeal,GREEN_GENERATION_POLICY_V1.sourceAdopt].includes(source)){
+   const {adoptGreenRepoReleaseV1,requireGreenAdoptionV1}=await import("../🟢️green/🟦️.ts");
+   const adoption=await adoptGreenRepoReleaseV1({binary,publication:{owner,leaseDirectory:repositoryLeaseDirectoryV1(workspace),control},context:fleetFetchContextV1(process.env,workspace),home:homedir(),check:()=>checkResourceLeaseControl(control),stale:source===GREEN_GENERATION_POLICY_V1.sourceHeal});
+   if(requireGreenAdoptionV1(source,adoption))return;
   }
   await produceReleaseWithFallbackV1(options,prior);
  });
+}
+
+/** 🧭️ Whether the release can be built through the compiler partition: false only when this Darwin host refuses its case capability (no funded lane adopted) and the native fallback is not switched off. The decision is made before any admitted work, because a refusal raised inside the admitted scope closes the process admission and the fallback would be refused with it. */
+async function compilerPartitionUsableV1(options:FrozenReleaseOptions):Promise<boolean>{
+ const refusal=Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);
+ if(!nativeFallbackDecisionV1(process.platform,refusal,process.env))return true;
+ const {repositoryFundedDarwinCompilerPlacementV1,repositoryFundedDarwinCompilerPresentV1}=await import("../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/⚓️active.ts");
+ if(repositoryFundedDarwinCompilerPresentV1(repositoryFundedDarwinCompilerPlacementV1(options.workspace)))return true;
+ return repositoryCompilerCaseUsableV1(options.workspace,options.control);
 }
 
 /** 🛟️ Produces the release through the compiler partition; when it refuses on Darwin for case capability or for absent compiler custody (declared refusals, not switched off) the same frozen source is built by a native cargo build and continues through the same receipt, signing and publication.
  * @see ./🛟️native-fallback/🧬️schema/🔣️.json */
 async function produceReleaseWithFallbackV1(options:FrozenReleaseOptions,prior:PriorRelease|undefined):Promise<void>{
  let cut:SourceCut|undefined;
+ if(!await compilerPartitionUsableV1(options)){await produceFrozenRepoReleaseV1(options,await prepareFrozenRepoReleaseCutV1(options,prior,true),prior,true);return;}
  try{
   cut=await prepareFrozenRepoReleaseCutV1(options,prior);
   await produceFrozenRepoReleaseV1(options,cut,prior);
@@ -263,13 +277,13 @@ async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:Sourc
   await mkdir(cut.state,{recursive:true});
   const retained=await mkdtemp(join(cut.state,"rp-"));
   try{
-   const {toolchainIdentity}=await nativeFallbackBuildV1({root:cut.root,manifest:sourceManifest,digest:cut.digest,names:[name,dispatcherName],destination:retained,invocation,control,say:line=>console.log(line)});
+   const {toolchainIdentity}=await nativeFallbackBuildV1({root:cut.root,manifest:sourceManifest,digest:cut.digest,names:[name,dispatcherName],destination:retained,invocation,control,workspace,frame:await repositoryCargoSnapshotEnvironmentV1(cut.root,cut.origin).catch(()=>({})),say:line=>console.log(line)});
    const paths=new Map([[name,join(retained,name)],[dispatcherName,join(retained,dispatcherName)]]);
-   const [binary,dispatcher]=observeFrozenRepoExecutablesV1(paths,process.platform,()=>checkResourceLeaseControl(control));
+   const [builtBinary,builtDispatcher]=observeFrozenRepoExecutablesV1(paths,process.platform,()=>checkResourceLeaseControl(control));
    await requireExecutableCaptureV1(paths);
    const rows=await readCheckoutSnapshotRowsV1(cut.root),[lock,configuration,toolchain]=inputs.map(path=>{const row=rows.get(path);if(row===undefined)throw Error("Frozen release compiler input missing: "+path);return row;}) as [string,string,string];
    const recipe=sha256(JSON.stringify(nativeFallbackArgumentsV1(tail)));
-   const facts:ReleaseFacts={version:1,source:cut.digest,lock,configuration,toolchain,toolchainIdentity,recipe,plan:sha256(JSON.stringify([cut.digest,toolchainIdentity,recipe])),observation:sha256(binary.sha256+":"+dispatcher.sha256),binary,dispatcher};
+   const facts:ReleaseFacts={version:1,source:cut.digest,lock,configuration,toolchain,toolchainIdentity,recipe,plan:sha256(JSON.stringify([cut.digest,toolchainIdentity,recipe])),observation:sha256(builtBinary.sha256+":"+builtDispatcher.sha256),binary:builtBinary,dispatcher:builtDispatcher};
    await stageFrozenRepoReleaseV1({cut,facts,source:join(retained,name),dispatcherSource:join(retained,dispatcherName),destination:dirname(binary),owner,leaseDirectory,control,...prior?{verification:{invocation,prior}}:{}});
   }finally{await rm(retained,{recursive:true,force:true});}
  };

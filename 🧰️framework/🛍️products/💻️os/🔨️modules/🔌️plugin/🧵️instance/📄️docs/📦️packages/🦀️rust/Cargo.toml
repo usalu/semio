@@ -30,6 +30,7 @@ semio-plugin-operation = { path = "../../../../♻️cancellation/📦️package
 semio-plugin-decl-views = { path = "../../../../📜️declaration/👁️view/📦️packages/🦀️rust" }
 semio-plugin-instance-natural-publication = { path = "../../../🎟️natural-publication/📦️packages/🦀️rust" }
 semio-plugin-decl-media = { path = "../../../../📜️declaration/🎞️media/📦️packages/🦀️rust" }
+semio-plugin-decl-media-export-retirement = { path = "../../../../📜️declaration/🧩️app/🛬️lifted/🎬️media-export/♻️retirement/📦️packages/🦀️rust" }
 semio-plugin-decl-emission = { path = "../../../../📜️declaration/📨️emission/📦️packages/🦀️rust" }
 semio-plugin-decl-app = { path = "../../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
 semio-plugin-child = { path = "../../../../🪆️child/📦️packages/🦀️rust" }

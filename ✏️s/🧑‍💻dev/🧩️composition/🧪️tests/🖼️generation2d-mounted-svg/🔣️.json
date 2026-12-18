@@ -1,0 +1,22 @@
+{
+  "steps": [
+    {
+      "action": "initial",
+      "width": 30
+    },
+    {
+      "action": "apply",
+      "width": 31
+    },
+    {
+      "action": "undo",
+      "width": 30
+    },
+    {
+      "action": "redo",
+      "width": 31
+    }
+  ],
+  "height": 10,
+  "margin": 16
+}

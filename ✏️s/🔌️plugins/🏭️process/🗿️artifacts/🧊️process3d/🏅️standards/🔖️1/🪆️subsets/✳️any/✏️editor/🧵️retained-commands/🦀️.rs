@@ -44,16 +44,10 @@ pub(crate) const PROCESS3D_BOUNDED_TOOL_IDS: &[&str] = &[
 pub(crate) const PROCESS3D_MODEL_IMPORT_TOOL_IDS: &[&str] = &["importModelFile"];
 pub(crate) const PROCESS3D_RESUMABLE_TOOL_IDS: &[&str] = &["engagementInput", "toggleSun", "setSunAzimuth", "setSunElevation", "setSunIntensity", "setContributions"];
 const PROCESS3D_RETAINED_PAYLOAD_SCHEMA: &str = "process.3d.tool-command.v1";
-pub(super) const PROCESS3D_RETAINED_RAW_BYTES: usize = 8_192;
 /// 📎️ Allows a picker file name and retained action framing in addition to the data URL.
 const PROCESS3D_MODEL_IMPORT_RAW_BYTES: usize = semio_s_artifact_process_process3d_io::PROCESS3D_MODEL_DATA_URL_BYTES + 1_024;
 pub(crate) const PROCESS3D_RETAINED_WORK_ITEMS: usize = 64;
 pub(crate) const PROCESS3D_SCAN_BYTES: usize = 256;
-/// 📏️ Everything the retained config holds APART from the contributions pack — engagement text and
-/// the sun colour. Unchanged; the contributions lane is priced separately below.
-const PROCESS3D_CONFIG_FILTER_STORE_BYTES: usize = 16_384;
-
-pub(super) const PROCESS3D_CONFIG_STORE_MAXIMUM_BYTES: usize = PROCESS3D_CONFIG_FILTER_STORE_BYTES + PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES;
 /// 📏️ What op-encoding one config mutation adds around its string field: the `OpBinary` format
 /// byte, the variant-ordinal varint and the record body's field framing/length prefix.
 const PROCESS3D_CONFIG_MUTATION_ENVELOPE_BYTES: usize = 64;

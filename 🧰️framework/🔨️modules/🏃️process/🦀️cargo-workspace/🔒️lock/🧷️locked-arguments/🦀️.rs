@@ -60,8 +60,8 @@ fn registry_entries(text: &str) -> Vec<Vec<String>> {
 /// 🔄 The arguments of the minimal offline refresh before the manifest path.
 pub fn refresh_arguments() -> Vec<String> { policy()["pathOnly"]["refreshArguments"].as_array().map(|rows| rows.iter().filter_map(Value::as_str).map(str::to_owned).collect()).unwrap_or_default() }
 
-/// 🧭 Whether a refreshed lock differs from the lock before it in workspace path crates only: the sorted registry and git entries are identical.
-pub fn path_only(before: &str, after: &str) -> bool { registry_entries(before) == registry_entries(after) }
+/// 🧭 Whether a refreshed lock only keeps or prunes registry and git entries: every entry after the refresh was already pinned before it, so a pinned yanked version survives and nothing is added or changed.
+pub fn path_only(before: &str, after: &str) -> bool { let pinned = registry_entries(before); registry_entries(after).iter().all(|row| pinned.contains(row)) }
 
 #[cfg(test)]
 mod tests {

@@ -11,6 +11,7 @@ export function createBrowserActorAppCommandRequestV1(owner: BrowserActorActionO
       seq: owner.actionSequence,
       command: Array.from(encodePackValue(invocation as PackValue)),
       view_state: Array.from(encodePackValue(viewContextWireValue(viewState))),
+      commit_witness: false,
     },
   });
   return parseBrowserActorActionRequestV1({

@@ -1,0 +1,9 @@
+# Held Runtime Model Transport
+
+The held repo exec path issues a fresh build Original after admission, creates a bound short clone, checks its inode around child launch, and exchanges a bounded nonce and actual child PID on a resident channel. The child checks the parent PID and nonce, receives a Script process envelope, checks the exact parent selection, holds the runtime snapshot and verifies the bound clone and workspace dependencies. Root script dispatch then calls runBuildCliV1 for repo exec. Parent closure aborts the child signal.
+
+The envelope is serialized in the child environment: receiveScriptProcessInvocation checks it is the actual process value and only received once, but that check does not authenticate the issuer on its own. The channel binds the immediate parent to the child, and the receiving model command must independently verify its checkout and derive its own Original; inherited arguments or capability fields are not proof of product authority.
+
+A concrete first admissible change is to extract the identical strict clone verification and dependency binding checks from withHeldBoundRuntimeExecV1 and withHeldBoundRuntimePlaygroundV1 into one private helper in bootstrap/🟦️.ts. Keep both existing callers responsible for their distinct parent selection, argv and snapshot holds. Extend bootstrap/🧪️tests with a real bounded clone fixture exercising accepted proof, changed source, extra file, wrong dependency binding and cancellation through both existing consumers. Only after that regression passes should a third, predeclared model selection be added to the frame dispatch, with a fresh child Original and an independently rederived checkout/catalog. This is a substantial change because tests need real managed snapshot and bound dependency fixtures; the current tests check selectors, frame schema and token refusal, not successful clone verification.
+
+No production refactor was made and no native build was started.

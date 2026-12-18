@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Machine identity record",
+  "description": "What one machine reports about itself, written by its worker status service to `<store>/v1/origins/<origin>/identity.json` at start and every ten minutes: operating system names, interfaces, hardware, operating system version and the RustDesk ID. Machine-local reads only, never a secret (no RustDesk password, no enc_id).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "origin", "name", "platform", "names", "interfaces", "hardware", "os", "rustdeskId", "atMs"],
+  "properties": {
+    "version": { "const": 1 },
+    "origin": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+    "name": { "type": "string", "pattern": "^semio-[a-z0-9][a-z0-9-]{0,39}$", "description": "The fleet name `semio-<origin>`." },
+    "platform": { "enum": ["macos", "windows", "linux"] },
+    "names": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["computer", "local", "host"],
+      "description": "macOS: ComputerName, LocalHostName, HostName. Linux: pretty host name, /etc/hostname, kernel host name. Windows: COMPUTERNAME, CIM Name, CIM DNSHostName. A name that is not set is null.",
+      "properties": {
+        "computer": { "type": ["string", "null"] },
+        "local": { "type": ["string", "null"] },
+        "host": { "type": ["string", "null"] }
+      }
+    },
+    "interfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "mac", "ipv4", "ipv6"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "mac": { "type": ["string", "null"], "pattern": "^([0-9a-f]{2}:){5}[0-9a-f]{2}$" },
+          "ipv4": { "type": "array", "items": { "type": "string" } },
+          "ipv6": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "chip", "memoryBytes", "diskBytes", "serial"],
+      "properties": {
+        "model": { "type": ["string", "null"] },
+        "chip": { "type": ["string", "null"] },
+        "memoryBytes": { "type": ["integer", "null"], "minimum": 0 },
+        "diskBytes": { "type": ["integer", "null"], "minimum": 0 },
+        "serial": { "type": ["string", "null"] }
+      }
+    },
+    "os": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "version": { "type": ["string", "null"] }
+      }
+    },
+    "rustdeskId": { "type": ["string", "null"], "pattern": "^[0-9]{6,12}$" },
+    "atMs": { "type": "integer", "minimum": 1 }
+  }
+}

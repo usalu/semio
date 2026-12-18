@@ -145,7 +145,7 @@ def test_scope(root,cwd,op):
             m="/".join(ps[:at]) if at>0 else "/".join(ps[:-1])
             if m!="":dirs.add(m)
     key=lambda s:s.encode("utf8")
-    return {"version":1,"proof":"named-tests" if exact else "named-tests-widened","lanes":{"typescript":{"files":sorted(used,key=key),"directories":sorted(dirs,key=key)}}}
+    return {"version":1,"proof":"named-tests" if exact else "named-tests-widened","lanes":{"typescript":{"files":sorted(used,key=key),"directories":sorted(dirs,key=key)},"rust":{"files":[],"directories":[],"above":False}}}
 def load(root,rel):
     p=os.path.join(root,rel,"Cargo.toml") if rel!="." else os.path.join(root,"Cargo.toml")
     return toml(open(p,encoding="utf8").read()) if os.path.isfile(p) else None
@@ -248,7 +248,7 @@ for case in fx["resolutions"]:
         for name,text in case["files"].items():
             target=os.path.join(root,name);os.makedirs(os.path.dirname(target),exist_ok=True);open(target,"w",encoding="utf8").write(text)
         cwd=os.path.join(root,case["cwd"]);op=case["operation"]
-        got=test_scope(root,cwd,op) if op[0]=="test-file" else cargo_scope(root,cwd,op) if op[0]=="cargo" else None
+        got=test_scope(root,cwd,op) if op[0]=="test-file" else cargo_scope(root,cwd,op) if op[0]=="cargo" else {"version":1,"proof":"typescript-only","lanes":{"rust":{"files":[],"directories":[],"above":False}}} if op[0]=="typecheck" else None
         if got!=case["scope"]:bad.append(("resolution",case["id"],got))
     finally:shutil.rmtree(root,ignore_errors=True)
 for row in bad:print("MISMATCH",row)

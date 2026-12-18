@@ -1,0 +1,14 @@
+import { createRequire } from "node:module";
+const require = createRequire(process.argv[2]);
+const { chromium } = require("@playwright/test");
+const b = await chromium.launch();
+const c = await b.newContext({ viewport: { width: 1440, height: 900 } });
+await c.addInitScript(() => { window.__lt = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__lt.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: "longtask", buffered: true }); });
+const p = await c.newPage();
+await p.goto("http://127.0.0.1:6063/");
+const mark = async (s) => console.log(s, await p.evaluate(() => ({ power: document.documentElement.dataset.devicePower, now: Math.round(performance.now()), blocked: window.__lt.reduce((a, [s, d]) => a + (s < 8000 ? Math.max(0, d - 50) : 0), 0), lt: window.__lt })));
+await p.waitForTimeout(3000); await mark("idle3s");
+await p.locator('[data-slot="introduction-close"]').click(); await mark("closed");
+await p.locator('[data-layered-card="learner"] [data-overview-card-action="primary"]').click(); await mark("signin");
+await p.waitForTimeout(6000); await mark("end");
+await b.close();

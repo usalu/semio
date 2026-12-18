@@ -1,0 +1,5 @@
+[
+  {"id":"exact","foreign":false,"changed":false,"expected":true},
+  {"id":"foreign request","foreign":true,"changed":false,"expected":false},
+  {"id":"changed observation","foreign":false,"changed":true,"expected":false}
+]

@@ -1,0 +1,34 @@
+{
+  "host-name-mismatch": {
+    "en": "The operating system calls this machine {observed}; its fleet name is {expected}.",
+    "de": "Das Betriebssystem nennt diese Maschine {observed}; ihr Fleet-Name ist {expected}."
+  },
+  "outlet-name-mismatch": {
+    "en": "The Shelly outlet is named {observed}; the fleet name is {expected}.",
+    "de": "Die Shelly-Steckdose heißt {observed}; der Fleet-Name ist {expected}."
+  },
+  "ip-mismatch": {
+    "en": "The observed addresses ({observed}) do not include the declared address {expected}; reserve it for the MAC in the router or correct `🔣️fleet.json`.",
+    "de": "Die beobachteten Adressen ({observed}) enthalten nicht die deklarierte Adresse {expected}; im Router für die MAC reservieren oder `🔣️fleet.json` korrigieren."
+  },
+  "duplicate-host-name": {
+    "en": "The operating system name {observed} is also used by {others}.",
+    "de": "Der Betriebssystemname {observed} wird auch von {others} verwendet."
+  },
+  "rustdesk-missing": {
+    "en": "RustDesk is not installed or reports no ID.",
+    "de": "RustDesk ist nicht installiert oder meldet keine ID."
+  },
+  "identity-missing": {
+    "en": "This machine has published no identity yet.",
+    "de": "Diese Maschine hat noch keine Identität veröffentlicht."
+  },
+  "identity-stale": {
+    "en": "The published identity is {age} old.",
+    "de": "Die veröffentlichte Identität ist {age} alt."
+  },
+  "outlet-unverified": {
+    "en": "The outlet binding is uncertain (correlation or calibration only) and its name is {observed}, not {expected}; verify the cabling before renaming it.",
+    "de": "Die Steckdosenzuordnung ist unsicher (nur Korrelation oder Kalibrierung) und ihr Name ist {observed}, nicht {expected}; vor dem Umbenennen die Verkabelung prüfen."
+  }
+}

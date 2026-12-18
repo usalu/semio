@@ -1,129 +1,323 @@
-/* 🏠 Card titles, the touch target size, the navbar title, the home card layer, the first-visit screen and the basics of the adaptive layouts. */
+/* 🏠 The overview and its pages in the semio idiom: tiles are `OverviewCard`s that touch in one grid, a page is one frame with a scrolling body, titles are title chips, actions are chips of one footer row. Only values and data-attribute variants live here: frames, hairlines, chips, hover and focus are the design system's. No radius, shadow, gap or margin between bordered siblings. */
 
-/* 🏷️ The title of a card is read in full: it wraps inside its chip instead of ending in an ellipsis when the card is
-   narrower than its title — a narrow window, a strongly zoomed page, large text. */
-.course-app [data-slot="course-card-title-chip"] {
-  height: auto;
-  max-height: none;
-  white-space: normal;
+.course-pad-cell {
+  display: block;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: var(--course-pad, calc(var(--ui-spacing) * 3));
 }
 
-.course-app [data-slot="course-card-title-chip"] > :is(h1, h2, h3) {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  line-height: 1.25;
-}
-
-/* 🎯️ Every control of the quiz is at least 24 px tall (WCAG 2.2 SC 2.5.8); touch spacing makes it taller. */
-.course-target {
-  min-height: max(1.5rem, min(var(--chip-row-height), calc(7 * var(--ui-spacing))));
-}
-
-/* 🧩️ A target that is a cell of a shared-border row takes the row's height: the row holds the minimum, so a cell never grows past its owner's line. */
-[data-shared-border-cells]:has(> .course-target) {
-  min-height: max(1.5rem, min(var(--chip-row-height), calc(7 * var(--ui-spacing))));
-}
-
-[data-shared-border-cells] > .course-target {
-  min-height: 0;
-}
-
-/* 🏷️ What the quizzes are about, in the middle of the navbar: the logo and the title on one line, as wide as the band
-   the navbar leaves between its ways and its right side. Where the band is narrower, the title gives way first — it
-   ends in an ellipsis, and leaves the line once fewer than three of its letters would show — and then the logo, which
-   is never cut: whatever does not fit beside the zero-wide strut that holds the line wraps below it and is clipped, so
-   nothing ever lies over a control of the navbar. The line is as tall as the logo. */
-.course-brand {
+.course-section {
   display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-content: flex-start;
+  flex-direction: column;
+}
+
+/* 🏷️ The page title: the heading of the title chip, set in the chip's prominent size by the chrome. */
+.course-page-title {
+  display: flex;
   align-items: center;
-  height: var(--size-workbench);
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
+  min-inline-size: 0;
+  margin: 0;
+  font-weight: 400;
+  line-height: 1.15;
+  text-wrap: balance;
+  hyphens: manual;
+  overflow-wrap: break-word;
+  outline: none;
 }
 
-.course-brand::before {
-  content: "";
-  width: 0;
-  height: 100%;
+.course-page-chip .course-glyph,
+.course-tile [data-slot="course-card-title-chip"] .course-glyph {
+  font-size: 1em;
+  line-height: 1;
 }
 
-.course-brand-logo {
+.course-page-chip {
+  display: inline-flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  align-items: center;
+  gap: var(--spacing-single);
+}
+
+/* 🏷️ The title outside a page frame: the chip row in the flow of its screen, the caption after it on the same line. */
+.course-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.course-page-header > .course-page-chip {
+  position: relative;
+  z-index: 30;
+  box-sizing: border-box;
+  min-block-size: var(--chip-row-height, 2rem);
+  padding-inline: var(--course-pad, calc(var(--ui-spacing) * 3));
+  font-size: var(--chip-prominent-size, var(--course-title-size, 1.5rem));
+}
+
+.course-page-header > .course-page-chip :is(h1, h2) {
+  font-size: inherit;
+}
+
+.course-page-lead {
+  display: flex;
+  min-inline-size: 0;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.course-page-caption {
+  max-inline-size: var(--course-measure-text, 72ch);
+  margin: 0;
+  padding: var(--course-pad, calc(var(--ui-spacing) * 3));
+  color: var(--muted-foreground);
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+
+.course-page-column > .course-page-lead {
   flex: none;
 }
 
-.course-brand-title {
-  flex: 1 1 0;
-  min-width: 3em;
+.course-page-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
 }
 
-/* 🏠️ The overview's cards over the glass, tiled edge to edge on the design system's card grid (`data-card-grid`): the card
-   layer takes its track lists from home (`--course-home-columns`, `--course-home-rows`), has no gaps and no cell padding, and
-   each card fills its cell, so neighbours share one border line and the first row starts on the navbar's bottom line; the layer scrolls without a scrollbar gutter (`ui-scrollbar-hidden`), so the last column ends on the right edge; the
-   text spacing lies inside the cards. Extra rows scroll inside the card layer. Where the learner swipes through the grid
-   instead (below 768 px) the overview places every card on its page itself. DOM order is reading order at every width. */
+/* 🧱️ The column of a page: abutting cards and blocks, the base surface where nothing fills it. */
+.course-page-column {
+  container: course-page / inline-size;
+  align-content: start;
+}
+
+.course-container {
+  box-sizing: border-box;
+  inline-size: 100%;
+}
+
+.course-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.course-stack > * {
+  min-inline-size: 0;
+}
+
+.course-measure {
+  max-inline-size: var(--course-measure-text, 72ch);
+}
+
+/* 🃏️ The tile: its title is a section title (`--course-section-size`) in a prominent chip row; its summary and preview are the cells of the card's single column. */
+.course-tile {
+  --chip-prominent-size: var(--course-section-size, clamp(1rem, 0.9rem + 0.4vw, 1.125rem));
+  position: relative;
+}
+
+.course-tile[data-href] {
+  cursor: pointer;
+}
+
+.course-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.course-card-link:focus-visible {
+  outline: none;
+}
+
+.course-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-single);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.course-tile-summary {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-base);
+  line-height: 1.4;
+}
+
+.course-tile-lead {
+  position: relative;
+  display: block;
+  min-inline-size: 0;
+}
+
+.course-tile-lead > .course-poster {
+  inline-size: 100%;
+  max-block-size: 14rem;
+}
+
+/* 🎬️ The action of a card: a chip cell of the footer row; the one primary action of a view has the accent background. */
+.course-action {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.course-action-label {
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+.course-action[data-variant="primary"] {
+  background: var(--active-base);
+  color: var(--course-on-accent, #001117);
+}
+
+.course-action:disabled,
+.course-action[aria-disabled="true"] {
+  cursor: not-allowed;
+  color: var(--muted-foreground);
+}
+
+/* 🧭️ The neighbours of a page: the footer chips of its frame. */
+.course-page-next-link {
+  max-inline-size: 100%;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.course-page-next-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .course-action,
+  .course-page-next-link {
+    min-block-size: var(--course-touch, 3rem);
+  }
+}
+
+/* 🏠️ The overview: the card layer is one grid of tiles that touch, in 1 column on a phone, 2 on a tablet, 3 from laptops, 4 and 5 on large screens (by the layer's own width in rem, so larger text gets the layout of the narrower room); a tile is as tall as its content, the rest of the layer is the base surface. */
+[data-layered-overview] {
+  container: course-home / inline-size;
+}
+
 .course-home-grid {
-  overflow-x: hidden;
-  overflow-y: auto;
+  grid-template-columns: repeat(var(--course-tile-cols, 1), minmax(0, 1fr));
+  grid-template-rows: max-content;
+  grid-auto-rows: minmax(max-content, 1fr);
+  grid-auto-flow: row dense;
+  align-content: start;
+  align-items: stretch;
   pointer-events: auto;
-  grid-template-columns: var(--course-home-columns);
-  grid-template-rows: var(--course-home-rows);
+}
+
+@container course-home (min-width: 40rem) {
+  .course-home-grid {
+    --course-tile-cols: 2;
+  }
+}
+
+@container course-home (min-width: 64rem) {
+  .course-home-grid {
+    --course-tile-cols: 3;
+  }
+}
+
+@container course-home (min-width: 88rem) {
+  .course-home-grid {
+    --course-tile-cols: 4;
+  }
+}
+
+@container course-home (min-width: 112rem) {
+  .course-home-grid {
+    --course-tile-cols: 5;
+  }
+}
+
+.course-home-header {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+
+.course-grid-label {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--course-pad, calc(var(--ui-spacing) * 3));
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
 }
 
 .course-home-cell {
   min-inline-size: 0;
-  min-block-size: 0;
-  overflow: clip;
-  overflow-clip-margin: var(--stroke-hairline);
-}
-
-/* 🃏️ The card itself takes the whole cell — the overview hosts each card in a `display: contents` element, which has no
-   box to size, and a card whose content measures its own room (a size container) cannot be sized by that content: left to
-   its content it collapses to its title. */
-.course-home-cell > .course-home-card {
-  display: flex;
-  flex-direction: column;
-}
-
-.course-home-cell [data-overview-card] {
-  inline-size: 100%;
-  flex: 1 1 auto;
-  min-block-size: 0;
-}
-
-/* 👆️ A card the learner swipes to (phones, short windows, large text) fills the room its page leaves it — the whole width
-   between the swipe hints and, at least, the whole height from the navbar to the footer — so its edges are the page's; its
-   width never follows its content, which its card lays out for the width it gets. */
-.course-home-entry {
-  display: flex;
-  inline-size: 100%;
-  min-block-size: 100%;
-}
-
-.course-home-entry > .course-home-card {
-  display: flex;
-  flex-direction: column;
-}
-
-.course-home-entry [data-overview-card] {
-  inline-size: 100%;
-  flex: 1 1 auto;
 }
 
 .course-home-card {
   position: relative;
-  inline-size: 100%;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.course-home-card > .course-tile,
+.course-home-card > .contents > .course-tile {
+  flex: 1 1 auto;
+}
+
+@container course-home (min-width: 64rem) {
+  .course-home-cell[data-span="wide"] {
+    grid-column: span 2;
+  }
+}
+
+@container course-home (min-width: 40rem) {
+  .course-home-cell[data-span="last"]:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container course-home (min-width: 64rem) {
+  .course-home-cell[data-span="last"]:last-child:nth-child(even) {
+    grid-column: auto;
+  }
+}
+
+@container course-home (min-width: 88rem) {
+  .course-home-cell[data-span="last"]:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container course-home (min-width: 112rem) {
+  .course-home-cell[data-span="last"]:last-child {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 767px) {
+  .course-preview-wide {
+    display: none;
+  }
+}
+
+/* 🫥️ The veil behind the tiles is the base surface: nothing of the pages behind shows through. */
+.course-app [data-layered-veil] {
+  background: var(--background);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .course-card-presence {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-single);
-  margin: var(--spacing-single) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   pointer-events: none;
@@ -137,20 +331,15 @@
   gap: var(--spacing-single);
   padding: 0 var(--spacing-single);
   color: var(--foreground);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
-/* 🖼️ A first-visit screen with the preferences beside it from 1024 px. */
 .course-page {
   display: flex;
   flex-direction: column;
 }
 
-/* 📐️ Adaptive layouts. Every part is laid out by hand for the room it actually has — the width of its own card, task
-   or list, never of the window, because the same card stands in a phone's column, a pane of the overview, a dialog and
-   a desktop page — measured in rem, so larger text gets the layout of the narrower room it leaves. A control that fits
-   beside what it belongs to stands on the same line, left and right; only where the room ends do they stack. A touch
-   device gets targets a finger hits. DOM order is reading order in every layout. */
+/* 📐️ Adaptive layouts: every part is laid out for the room it has (its own card, task or list), in rem so larger text gets the layout of the narrower room; touch devices get targets a finger hits. DOM order is reading order. */
 .course-app [data-slot="course-card-content"] {
   container: course-card / inline-size;
 }
@@ -163,64 +352,227 @@
   container: course-rows / inline-size;
 }
 
-/* 📖️ Running text keeps a line length that reads, however wide its card is. */
 .course-prose {
   max-inline-size: 80ch;
 }
 
-@media (pointer: coarse) {
-  .course-task .course-target {
-    min-block-size: 2.5rem;
-  }
-
-  .course-task :is([data-course-grip], button.course-target) {
-    min-inline-size: 2.5rem;
-  }
-
-  .course-task .course-value > [data-course-grip] {
-    min-inline-size: 1.75rem;
-  }
-}
-
-[data-ui-device="tablet"] .course-task .course-target {
-  min-block-size: var(--layout-touch-min);
-}
-
-[data-ui-device="tablet"] .course-task :is([data-course-grip], button.course-target) {
-  min-inline-size: var(--layout-touch-min);
-}
-
-.course-page-picker {
+/* 🪧️ The rows of a tile's preview: one cell per item (glyph, name, caption, progress), each a link to its page when it has one. */
+.course-preview-list {
   display: flex;
-  flex: none;
-  color: var(--foreground);
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.course-page-picker > :is(select, button) {
-  min-block-size: max(44px, 2.75rem);
-  padding-inline: var(--spacing-double);
-  font-size: 1rem;
+.course-preview-row {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
 }
 
-.course-page-picker > select {
-  background: transparent;
-  flex: 1;
+.course-preview-row > .course-preview-link,
+.course-preview-link {
+  display: flex;
+  box-sizing: border-box;
+  min-block-size: var(--course-touch, 2rem);
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding: var(--spacing-single) var(--course-pad, calc(var(--ui-spacing) * 3));
+  color: inherit;
+  text-decoration: none;
+}
+
+a.course-preview-link:hover {
+  background: var(--hover-interactive-fill, transparent);
+}
+
+.course-preview-link[data-locked],
+.course-preview-row[data-locked] {
+  color: var(--muted-foreground);
+}
+
+.course-preview-line {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-double, 0.5rem);
   min-inline-size: 0;
 }
 
-.course-page-picker > button {
-  background: var(--active-base);
-  color: var(--active-foreground);
-  cursor: pointer;
+.course-preview-line > .course-glyph {
+  flex: none;
+  inline-size: 1.5rem;
+  font-size: 1.25rem;
+  line-height: 1;
+  text-align: center;
 }
 
-@media (pointer: coarse) {
-  .course-app [data-slot="navbar"] {
-    min-block-size: 44px;
+.course-preview-name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font-size: var(--text-base);
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+.course-preview-caption {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.course-preview-more {
+  display: flex;
+  box-sizing: border-box;
+  min-block-size: var(--course-touch, 2rem);
+  align-items: center;
+  gap: var(--spacing-single);
+  padding-inline: var(--course-pad, calc(var(--ui-spacing) * 3));
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+a.course-preview-more:hover {
+  background: var(--hover-interactive-fill, transparent);
+}
+
+.course-preview-emoji {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.course-preview-emoji > .course-glyph {
+  inline-size: 2rem;
+  text-align: center;
+}
+
+.course-poster {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  color: var(--muted-foreground);
+}
+
+.course-poster[data-strip] {
+  max-block-size: 10rem;
+}
+
+.course-poster > img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* ▶️ The play mark of a poster: a triangle, no circle. */
+.course-poster-play {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  color: var(--foreground);
+}
+
+.course-clip-player {
+  display: flex;
+  flex-direction: column;
+  max-inline-size: 56rem;
+}
+
+.course-locked-notice {
+  max-inline-size: var(--course-measure-text, 72ch);
+}
+
+/* 🔢️ The facts of a quiz: cells of one row, label over value. */
+.course-facts-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.course-facts-row > * {
+  flex: 1 1 8rem;
+}
+
+.course-viewer {
+  display: block;
+  inline-size: 100%;
+  block-size: 75vh;
+  min-block-size: 24rem;
+  border: 0;
+}
+
+/* 📖️ A quiz page: facts as one row of cells, then the challenge and the tasks side by side from 64rem, the crowd across both. */
+.course-quiz-facts {
+  align-items: stretch;
+}
+
+.course-quiz-grid {
+  --course-quiz-columns: minmax(0, 1fr);
+}
+
+@container course-page (min-width: 64rem) {
+  .course-quiz-grid {
+    --course-quiz-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
 
-  .course-app [data-course-nav] {
-    min-inline-size: 44px;
-    min-block-size: 44px;
+  .course-quiz-wide {
+    grid-column: 1 / -1;
   }
+}
+
+.course-fact-list,
+.course-quiz-task-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.course-fact-item,
+.course-quiz-task-item {
+  display: block;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: var(--spacing-single) var(--course-pad, calc(var(--ui-spacing) * 3));
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.course-quiz-task-item {
+  min-block-size: var(--course-touch, 2rem);
+  color: var(--foreground);
+  font-size: var(--text-base);
+}
+
+.course-quiz-task-line {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-double, 0.5rem);
+  min-inline-size: 0;
+}
+
+.course-quiz-task-number {
+  flex: none;
+  min-inline-size: 1.25rem;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono, monospace);
+}
+
+.course-quiz-task-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+  hyphens: manual;
 }

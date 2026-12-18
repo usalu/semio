@@ -1,0 +1,94 @@
+{
+  "nowMs": 1797515400000,
+  "cases": [
+    {
+      "name": "macos",
+      "origin": "g1-server",
+      "platform": "macos",
+      "environment": {},
+      "hostName": "unused",
+      "cpuModel": "unused",
+      "memoryBytes": 34359738368,
+      "commands": {
+        "scutil --get ComputerName": "Ueli’s Mac Studio\n",
+        "scutil --get LocalHostName": "semio-g1-server\n",
+        "scutil --get HostName": null,
+        "sw_vers -productVersion": "27.3\n",
+        "system_profiler SPHardwareDataType -json": "{\"SPHardwareDataType\":[{\"chip_type\":\"Apple M1 Max\",\"machine_model\":\"Mac13,1\",\"machine_name\":\"Mac Studio\",\"physical_memory\":\"32 GB\",\"serial_number\":\"WVQQ7QGFN7\"}]}",
+        "networksetup -listallhardwareports": "Hardware Port: Wi-Fi\nDevice: en0\nEthernet Address: 9C:76:0E:37:7F:B1\n\nVLAN Configurations\n===================\n",
+        "/Applications/RustDesk.app/Contents/MacOS/RustDesk --get-id": "56602207\n"
+      },
+      "files": {},
+      "interfaces": {
+        "lo0": [{"address": "127.0.0.1", "family": "IPv4", "internal": true, "mac": "00:00:00:00:00:00"}],
+        "en0": [
+          {"address": "192.168.178.70", "family": "IPv4", "internal": false, "mac": "02:00:00:00:00:00"},
+          {"address": "fe80::1%en0", "family": "IPv6", "internal": false, "mac": "02:00:00:00:00:00"},
+          {"address": "fd00::70", "family": "IPv6", "internal": false, "mac": "02:00:00:00:00:00"}
+        ],
+        "awdl0": [{"address": "fe80::2%awdl0", "family": "IPv6", "internal": false, "mac": "4a:2a:6d:24:26:32"}]
+      },
+      "expected": {
+        "names": {"computer": "Ueli’s Mac Studio", "local": "semio-g1-server", "host": null},
+        "interfaces": [{"name": "en0", "mac": "9c:76:0e:37:7f:b1", "ipv4": ["192.168.178.70"], "ipv6": ["fd00::70"]}],
+        "hardware": {"model": "Mac Studio (Mac13,1)", "chip": "Apple M1 Max", "memoryBytes": 34359738368, "serial": "WVQQ7QGFN7"},
+        "os": {"name": "macOS", "version": "27.3"},
+        "rustdeskId": "56602207"
+      }
+    },
+    {
+      "name": "linux",
+      "origin": "g1-m04",
+      "platform": "linux",
+      "environment": {},
+      "hostName": "steamdeck",
+      "cpuModel": "AMD Custom APU 0932",
+      "memoryBytes": 16777216000,
+      "commands": {
+        "hostnamectl --pretty": "\n",
+        "rustdesk --get-id": "123456789\n"
+      },
+      "files": {
+        "/etc/hostname": "semio-g1-m04\n",
+        "/sys/class/dmi/id/sys_vendor": "Valve\n",
+        "/sys/class/dmi/id/product_name": "Jupiter\n",
+        "/etc/os-release": "NAME=\"SteamOS\"\nVERSION_ID=\"3.6\"\n"
+      },
+      "interfaces": {
+        "enp1s0": [{"address": "192.168.178.76", "family": "IPv4", "internal": false, "mac": "90:30:D6:35:89:40"}]
+      },
+      "expected": {
+        "names": {"computer": null, "local": "semio-g1-m04", "host": "steamdeck"},
+        "interfaces": [{"name": "enp1s0", "mac": "90:30:d6:35:89:40", "ipv4": ["192.168.178.76"], "ipv6": []}],
+        "hardware": {"model": "Valve Jupiter", "chip": "AMD Custom APU 0932", "memoryBytes": 16777216000, "serial": null},
+        "os": {"name": "SteamOS", "version": "3.6"},
+        "rustdeskId": "123456789"
+      }
+    },
+    {
+      "name": "windows-without-rustdesk",
+      "origin": "g1-m05",
+      "platform": "windows",
+      "environment": {"COMPUTERNAME": "DESKTOP-6NSLEUO", "ProgramFiles": "C:\\Program Files", "SystemDrive": "C:"},
+      "hostName": "unused",
+      "cpuModel": "unused",
+      "memoryBytes": 68719476736,
+      "commands": {
+        "powershell": "{\"name\":\"DESKTOP-6NSLEUO\",\"dns\":\"DESKTOP-6NSLEUO\",\"vendor\":\"ASUS\",\"model\":\"System Product Name\",\"serial\":\"S123\",\"cpu\":\"AMD Ryzen 7 5800X 8-Core Processor\",\"os\":\"Microsoft Windows 11 Pro\",\"version\":\"10.0.26100\"}",
+        "C:\\Program Files\\RustDesk\\rustdesk.exe --get-id": null
+      },
+      "files": {},
+      "interfaces": {
+        "Ethernet": [{"address": "192.168.178.65", "family": "IPv4", "internal": false, "mac": "3c:9c:0f:81:4c:aa"}],
+        "Loopback": [{"address": "169.254.1.2", "family": "IPv4", "internal": false, "mac": "00:00:00:00:00:00"}]
+      },
+      "expected": {
+        "names": {"computer": "DESKTOP-6NSLEUO", "local": "DESKTOP-6NSLEUO", "host": "DESKTOP-6NSLEUO"},
+        "interfaces": [{"name": "Ethernet", "mac": "3c:9c:0f:81:4c:aa", "ipv4": ["192.168.178.65"], "ipv6": []}],
+        "hardware": {"model": "ASUS System Product Name", "chip": "AMD Ryzen 7 5800X 8-Core Processor", "memoryBytes": 68719476736, "serial": "S123"},
+        "os": {"name": "Microsoft Windows 11 Pro", "version": "10.0.26100"},
+        "rustdeskId": null
+      }
+    }
+  ]
+}

@@ -35,7 +35,7 @@ def classify(text):
     if re.search(r"\b(anchor|certificate)\b",line): return "certificate"
     return "cdhash" if re.fullmatch(r'designated => (cdhash H"[0-9a-f]+"(?: or )?)+',line) else "unknown"
 
-def subject(host): return "semio code signing "+(re.sub(r"[^A-Za-z0-9.-]","-",host)[:60] or "machine")
+def subject(host): return "semio code signing "+(re.sub(r"[^A-Za-z0-9.-]","-",host)[:64-len("semio code signing ")] or "machine")
 
 def configuration(name):
     return "\n".join(["[req]","distinguished_name=dn","x509_extensions=ext","prompt=no","[dn]","CN="+name,"[ext]"]+EXTENSIONS)+"\n"

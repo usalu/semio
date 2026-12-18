@@ -14,6 +14,16 @@ export function componentInvocationArgumentsV1(args: readonly string[]): Readonl
  return {manifest,...(publishedEmitter===undefined?{}:{publishedEmitter}),freshLane,facet};
 }
 
+/** 🧩️ Reads the workspace manifest and the plugin ids of one release pass: `pass --workspace <Cargo.toml> --component <id> [--component <id>…]`, every id once. */
+export function componentPassInvocationArgumentsV1(args: readonly string[]): Readonly<{workspace:string;components:readonly string[]}> {
+ const usage="pass --workspace <Cargo.toml> --component <plugin-id> [--component <plugin-id>…]",id=/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/u;
+ const workspace=args[1];if(args[0]!=="--workspace"||!workspace||workspace.startsWith("--"))throw Error(usage);
+ const components:string[]=[];
+ for(let index=2;index<args.length;index+=2){const value=args[index+1];if(args[index]!=="--component"||value===undefined||!id.test(value)||components.includes(value))throw Error(usage);components.push(value);}
+ if(!components.length)throw Error(usage);
+ return Object.freeze({workspace,components:Object.freeze(components)});
+}
+
 /** 🪜️ Copies the closed component delivery facet into the exact finite stage dependency graph. */
 export function componentStagePlanV1(value:unknown,deployable:boolean):readonly Readonly<{name:string;after:readonly string[]}>[]{
  if(validateJsonSchemaSubset(schema,value).length||typeof deployable!=="boolean")throw Error("Closed model/browser stage facet required");

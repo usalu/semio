@@ -50,6 +50,18 @@
       "en": "Broken crates sweep: {count} crates still being edited, checked after {seconds} s of quiet.",
       "de": "Prüflauf kaputter Crates: {count} Crates werden noch bearbeitet, Prüfung nach {seconds} s Ruhe."
     },
+    "sweep.phases": {
+      "en": "Broken crates sweep phases: index {index} s, snapshot {snapshot} s, Rust {rust} s, TypeScript {typescript} s, publish {publish} s.",
+      "de": "Prüflauf kaputter Crates, Phasen: Index {index} s, Momentaufnahme {snapshot} s, Rust {rust} s, TypeScript {typescript} s, Veröffentlichen {publish} s."
+    },
+    "sweep.fault": {
+      "en": "Broken crates sweep: the {what} run gave no verdict for any unit ({reason}); the units stay as they were and are retried in {seconds} s.",
+      "de": "Prüflauf kaputter Crates: der Lauf {what} lieferte für keine Einheit ein Urteil ({reason}); die Einheiten bleiben unverändert und werden in {seconds} s erneut geprüft."
+    },
+    "sweep.retry": {
+      "en": "Broken crates sweep: publishing the board failed ({reason}); attempt {attempt}, trying again in {seconds} s so the result of a long check is not lost.",
+      "de": "Prüflauf kaputter Crates: die Tafel konnte nicht veröffentlicht werden ({reason}); Versuch {attempt}, erneuter Versuch in {seconds} s, damit das Ergebnis einer langen Prüfung nicht verloren geht."
+    },
     "sweep.failed": {
       "en": "Broken crates sweep failed: {reason}",
       "de": "Prüflauf kaputter Crates fehlgeschlagen: {reason}"

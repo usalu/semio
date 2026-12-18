@@ -1,7 +1,7 @@
 import {existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync} from "node:fs";
 import {dirname, join} from "node:path";
 import {meshUserBusEnvironmentV1} from "../../🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs";
-import {workerStatusImplementationV1, workerStatusServiceV1} from "../🟨️status.mjs";
+import {settleWorkerStatusV1, workerStatusFreshV1, workerStatusImplementationV1, workerStatusServiceV1} from "../🟨️status.mjs";
 import type {WorkerStatusIdentityV1, WorkerStatusPortsV1, WorkerStatusResultV1} from "../🍎️macos/🟦️.ts";
 import {FLEET_WORKER_HOME_PLACEHOLDER_V1, FLEET_WORKER_USER_PLACEHOLDER_V1, workerPartsV1, worktreePathV1, type FleetTopologyV1} from "../../🗺️topology/🟦️.ts";
 export type {WorkerStatusIdentityV1, WorkerStatusPortsV1, WorkerStatusResultV1} from "../🍎️macos/🟦️.ts";
@@ -31,24 +31,16 @@ const result = (ports: WorkerStatusPortsV1, env: NodeJS.ProcessEnv | undefined, 
   return {action, label, loaded: /^LoadState=loaded$/mu.test(out?.stdout ?? ""), jobPid: pid || null, identity: identity ?? null, client: null, previous: existsSync(paths(ports).previous), notice: text};
 };
 const unavailable = (ports: WorkerStatusPortsV1) => result(ports, undefined, "failed", undefined, notice("The systemd user manager is unavailable; enable linger and start the user manager", "Der systemd-Benutzerdienst ist nicht verfügbar; Linger und den Benutzerdienst aktivieren"));
-const settled = (identity: WorkerStatusIdentityV1 | undefined, implementation?: string): identity is WorkerStatusIdentityV1 => identity !== undefined && !identity.draining && (implementation === undefined || identity.implementation === implementation);
-const settle = async (ports: WorkerStatusPortsV1, gone = false, implementation?: string): Promise<WorkerStatusIdentityV1 | undefined> => {
-  for (let i = 0; i < 60; i++) {
-    const identity = await ports.identity();
-    if (gone ? !identity : settled(identity, implementation)) return identity;
-    await ports.sleep(250);
-  }
-  return await ports.identity();
-};
-const boot = async (ports: WorkerStatusPortsV1, env: NodeJS.ProcessEnv, implementation: string | undefined) => {
+const boot = async (ports: WorkerStatusPortsV1, env: NodeJS.ProcessEnv) => {
+  const sinceMs = Date.now();
   if (run(ports, env, ["daemon-reload"]).status !== 0) return undefined;
   if (run(ports, env, ["enable", "--now", label]).status !== 0) return undefined;
-  const identity = await settle(ports, false, implementation);
+  const identity = await settleWorkerStatusV1(ports, {sinceMs});
   const job = run(ports, env, ["show", label, "--property=MainPID"]);
-  return settled(identity, implementation) && job.status === 0 && new RegExp(`^MainPID=${identity.pid}$`, "mu").test(job.stdout) ? identity : undefined;
+  return identity !== undefined && workerStatusFreshV1(identity, sinceMs) && job.status === 0 && new RegExp(`^MainPID=${identity.pid}$`, "mu").test(job.stdout) ? identity : undefined;
 };
 const stop = async (ports: WorkerStatusPortsV1, env: NodeJS.ProcessEnv): Promise<boolean> => {
-  if (await ports.drain() && await settle(ports, true)) return false;
+  if (await ports.drain() && await settleWorkerStatusV1(ports, {gone: true})) return false;
   return run(ports, env, ["stop", label]).status === 0;
 };
 const place = (path: string, value: string) => {mkdirSync(dirname(path), {recursive: true}); const next = `${path}.${process.pid}.${Math.random().toString(36).slice(2)}.next`; writeFileSync(next, value, {mode: 0o644, flag: "wx"}); renameSync(next, path);};
@@ -65,18 +57,17 @@ export async function installWorkerStatusV1(ports: WorkerStatusPortsV1, unit: st
   }
   const sameUnit = current === unit;
   if ((!sameUnit && current !== undefined || running !== undefined) && !await stop(ports, env)) return result(ports, env, "failed", await ports.identity(), notice("Could not stop the service", "Der Dienst konnte nicht beendet werden"));
-  if (sameUnit) {const identity = await boot(ports, env, workerStatusImplementationV1()); return result(ports, env, identity ? "started" : "failed", identity, identity ? notice("The service started", "Der Dienst wurde gestartet") : notice("The service did not answer", "Der Dienst antwortete nicht"));}
+  if (sameUnit) {const identity = await boot(ports, env); return result(ports, env, identity ? "started" : "failed", identity, identity ? notice("The service started", "Der Dienst wurde gestartet") : notice("The service did not answer", "Der Dienst antwortete nicht"));}
   const previous = read(at.previous);
   if (current !== undefined) place(at.previous, current);
   place(at.target, unit);
-  const identity = await boot(ports, env, workerStatusImplementationV1());
+  const identity = await boot(ports, env);
   if (identity) return result(ports, env, "installed", identity, notice("The worker status service is running", "Der Worker-Status-Dienst läuft"));
   await stop(ports, env);
   if (previous === undefined) rmSync(at.previous, {force: true}); else place(at.previous, previous);
   if (current === undefined) {run(ports, env, ["disable", label]); rmSync(at.target, {force: true}); run(ports, env, ["daemon-reload"]); return result(ports, env, "failed", undefined, notice("The service failed and its unit was removed", "Der Dienst ist fehlgeschlagen und seine Unit wurde entfernt"));}
   place(at.target, current); run(ports, env, ["daemon-reload"]); run(ports, env, ["start", label]);
-  let restored = await ports.identity();
-  for (let i = 0; i < 60 && !restored; i++) {await ports.sleep(250); restored = await ports.identity();}
+  const restored = await settleWorkerStatusV1(ports);
   return result(ports, env, restored ? "restored" : "failed", restored, restored ? notice("The previous service was restored after startup failed", "Der vorherige Dienst wurde nach dem fehlgeschlagenen Start wiederhergestellt") : notice("The previous unit was restored but its service did not answer", "Die vorherige Unit wurde wiederhergestellt, aber ihr Dienst antwortete nicht"));
 }
 
@@ -84,7 +75,7 @@ export async function installWorkerStatusV1(ports: WorkerStatusPortsV1, unit: st
 export async function startWorkerStatusV1(ports: WorkerStatusPortsV1): Promise<WorkerStatusResultV1> {
   const env = await bus(ports); if (!env) return unavailable(ports);
   if (!existsSync(paths(ports).target)) return result(ports, env, "refused", undefined, notice("Install the service first", "Zuerst den Dienst installieren"));
-  const identity = await boot(ports, env, workerStatusImplementationV1());
+  const identity = await boot(ports, env);
   return result(ports, env, identity ? "started" : "failed", identity, identity ? notice("The service started", "Der Dienst wurde gestartet") : notice("The service did not answer", "Der Dienst antwortete nicht"));
 }
 /** 🩺 Reports the service identity and systemd state. */
@@ -95,7 +86,7 @@ export async function workerStatusStateV1(ports: WorkerStatusPortsV1): Promise<W
 /** 🚰 Drains the service without restarting it. */
 export async function drainWorkerStatusV1(ports: WorkerStatusPortsV1): Promise<WorkerStatusResultV1> {
   const env = await bus(ports); if (!env) return unavailable(ports);
-  const asked = await ports.drain(), identity = asked ? await settle(ports, true) : await ports.identity();
+  const asked = await ports.drain(), identity = asked ? await settleWorkerStatusV1(ports, {gone: true}) : await ports.identity();
   return result(ports, env, identity ? "failed" : "drained", identity, identity ? notice("The service still answers", "Der Dienst antwortet noch") : notice("The service drained", "Der Dienst wurde geleert"));
 }
 /** ⏹ Stops the service until the next start. */
@@ -111,7 +102,7 @@ export async function rollbackWorkerStatusV1(ports: WorkerStatusPortsV1): Promis
   if (!await stop(ports, env)) return result(ports, env, "failed", await ports.identity(), notice("Could not stop the service", "Der Dienst konnte nicht beendet werden"));
   place(at.target, previous);
   if (current === undefined) rmSync(at.previous, {force: true}); else place(at.previous, current);
-  const identity = await boot(ports, env, undefined);
+  const identity = await boot(ports, env);
   if (!identity) {await stop(ports, env); if (current === undefined) rmSync(at.target, {force: true}); else place(at.target, current); place(at.previous, previous); run(ports, env, ["daemon-reload"]); if (current !== undefined) run(ports, env, ["start", label]);}
   return result(ports, env, identity ? "rolled-back" : "failed", identity, identity ? notice("The previous service is running", "Der vorherige Dienst läuft") : notice("The previous service did not answer", "Der vorherige Dienst antwortete nicht"));
 }

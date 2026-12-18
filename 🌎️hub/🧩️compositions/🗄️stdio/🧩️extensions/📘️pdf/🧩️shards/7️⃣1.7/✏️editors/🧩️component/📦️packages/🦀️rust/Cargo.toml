@@ -16,6 +16,7 @@ package = "semio:stdio-pdf"
 # one of its apps opens, so a page compiles the code of the apps it serves and no other.
 [package.metadata.semio]
 role = "hub"
+component-kind = "plugin"
 
 [lib]
 crate-type = ["cdylib"]

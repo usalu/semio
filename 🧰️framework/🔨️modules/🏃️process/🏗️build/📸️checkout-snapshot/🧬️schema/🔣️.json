@@ -122,6 +122,15 @@
         "selection": { "$ref": "#/definitions/Selection" }
       }
     },
+    "BindingProjection": {
+      "type": "array", "maxItems": 8192,
+      "items": {
+        "oneOf": [
+          {"type": "object", "additionalProperties": false, "required": ["kind", "path"], "properties": {"kind": {"enum": ["directory", "removed"]}, "path": {"type": "string", "minLength": 1, "maxLength": 256}}},
+          {"type": "object", "additionalProperties": false, "required": ["kind", "path", "target"], "properties": {"kind": {"const": "link"}, "path": {"type": "string", "minLength": 1, "maxLength": 256}, "target": {"type": "string", "minLength": 1, "maxLength": 4096}}}
+        ]
+      }
+    },
     "VerificationPolicy": {
       "const": { "maximumBatchFiles": 4096, "maximumPendingBatches": 2, "maximumLocalBatchFiles": 4 }
     },
@@ -134,13 +143,15 @@
         "maximumRowsBytes": 268435456
       }
     },
+    "GeneratedDependencyCache": { "const": ".vite" },
     "Selection": {
       "type": "object",
       "additionalProperties": false,
       "required": ["entries", "omitGeneratedOutputs"],
       "properties": {
         "entries": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
-        "omitGeneratedOutputs": { "type": "boolean" }
+        "omitGeneratedOutputs": { "type": "boolean" },
+        "portableDependencyBindings": { "const": true }
       }
     },
     "Protocol": {

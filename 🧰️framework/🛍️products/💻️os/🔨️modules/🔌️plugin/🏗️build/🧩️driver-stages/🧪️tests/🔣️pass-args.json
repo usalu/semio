@@ -1,0 +1,110 @@
+[
+  {
+    "args": [
+      "--workspace",
+      "hub/Cargo.toml",
+      "--component",
+      "animate"
+    ],
+    "expected": {
+      "workspace": "hub/Cargo.toml",
+      "components": [
+        "animate"
+      ]
+    }
+  },
+  {
+    "args": [
+      "--workspace",
+      "hub/Cargo.toml",
+      "--component",
+      "animate",
+      "--component",
+      "bim",
+      "--component",
+      "flow-extension-bim"
+    ],
+    "expected": {
+      "workspace": "hub/Cargo.toml",
+      "components": [
+        "animate",
+        "bim",
+        "flow-extension-bim"
+      ]
+    }
+  },
+  {
+    "args": [
+      "--workspace",
+      "hub/Cargo.toml"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "--component",
+      "animate"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "--workspace",
+      "--component",
+      "animate"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "--workspace",
+      "hub/Cargo.toml",
+      "--component",
+      "animate",
+      "--component",
+      "animate"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "--workspace",
+      "hub/Cargo.toml",
+      "--component"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "--workspace",
+      "hub/Cargo.toml",
+      "--component",
+      "-bad"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "--workspace",
+      "hub/Cargo.toml",
+      "--component",
+      "a b"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "--workspace",
+      "hub/Cargo.toml",
+      "--facet",
+      "model",
+      "--component",
+      "animate"
+    ],
+    "expected": null
+  },
+  {
+    "args": [],
+    "expected": null
+  }
+]

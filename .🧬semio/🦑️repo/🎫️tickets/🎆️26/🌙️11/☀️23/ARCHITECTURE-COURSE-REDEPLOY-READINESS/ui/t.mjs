@@ -1,0 +1,11 @@
+import { chromium, open, VIEWPORTS, out } from "./lib.mjs";
+import { join } from "node:path";
+const browser = await chromium.launch({ channel: process.env.CH || undefined });
+const { page } = await open(browser, VIEWPORTS[2]);
+await page.goto("http://127.0.0.1:6061/");
+await page.waitForTimeout(6000);
+console.log(await page.evaluate(() => document.body.innerText.slice(0, 400)));
+const t = Date.now();
+await page.screenshot({ path: join(out, "t.png"), timeout: 60000 }).catch(e => console.log("shot fail"));
+console.log(Date.now() - t);
+await browser.close();

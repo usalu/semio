@@ -48,13 +48,63 @@ export function applyRovingTabindexV1(root: Element, active: HTMLElement | null)
   }
 }
 
-/** ⌨️ Handles one keydown on a tree root; only keys that land on the row itself count, so controls inside a row keep their own keys. Returns whether it handled the key. */
-export function handleTreeKeyDownV1(root: Element, event: Pick<KeyboardEvent, "key" | "target" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "preventDefault">): boolean {
+/** 🪟️ Asks the host to mount a window row that is not in the DOM yet: the owning window element and the 1-based logical position. Returns whether the request was accepted. */
+export type TreeWindowSeekV1 = (owner: HTMLElement, position: number) => boolean;
+
+type WindowRequestV1 = Readonly<{ owner: HTMLElement; position: number }>;
+
+const WINDOW_SELECTOR = "[data-tree-window-path]";
+
+function windowNumber(element: Element, name: string): number {
+  return Number(element.getAttribute(name) ?? "");
+}
+
+function windowRowRequest(root: Element, rows: readonly HTMLElement[], current: number, key: string): WindowRequestV1 | undefined {
+  const ascending = root.getAttribute("data-tree-direction") !== "up";
+  const edge = (index: number): { owner: HTMLElement; offset: number; length: number; total: number; position: number } | undefined => {
+    const candidate = rows[index];
+    const owner = candidate?.hasAttribute("data-tree-window-row") ? candidate.closest<HTMLElement>(WINDOW_SELECTOR) : null;
+    if (!candidate || !owner) return undefined;
+    const position = windowNumber(candidate, "aria-posinset");
+    const total = windowNumber(candidate, "aria-setsize");
+    return Number.isInteger(position) && Number.isInteger(total) ? { owner, offset: windowNumber(owner, "data-tree-window-offset"), length: windowNumber(owner, "data-tree-window-length"), total, position } : undefined;
+  };
+  const step = (delta: number): WindowRequestV1 | undefined => {
+    const own = edge(current);
+    const neighbour = rows[current + delta];
+    if (!own || (neighbour && own.owner.contains(neighbour))) return undefined;
+    const position = own.position + (ascending ? delta : -delta);
+    return position >= 1 && position <= own.total ? { owner: own.owner, position } : undefined;
+  };
+  switch (key) {
+    case "ArrowDown": return step(1);
+    case "ArrowUp": return step(-1);
+    case "Home": {
+      const first = edge(0);
+      return first && (ascending ? first.offset > 0 : first.offset + first.length < first.total) ? { owner: first.owner, position: ascending ? 1 : first.total } : undefined;
+    }
+    case "End": {
+      const last = edge(rows.length - 1);
+      return last && (ascending ? last.offset + last.length < last.total : last.offset > 0) ? { owner: last.owner, position: ascending ? last.total : 1 } : undefined;
+    }
+    default: return undefined;
+  }
+}
+
+/** ⌨️ Handles one keydown on a tree root; only keys that land on the row itself count, so controls inside a row keep their own keys. A key that would leave a virtual window for a row that is not mounted is handed to `seek` instead of moving focus. Returns whether it handled the key. */
+export function handleTreeKeyDownV1(root: Element, event: Pick<KeyboardEvent, "key" | "target" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "preventDefault">, seek?: TreeWindowSeekV1): boolean {
   const target = event.target;
   if (!(target instanceof HTMLElement) || target.getAttribute("role") !== "treeitem" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
+  const nearest = target.closest('[role="tree"]');
+  if (nearest !== null && nearest !== root) return false;
   const elements = visibleTreeRowsV1(root);
   const current = elements.indexOf(target);
   const intent = treeNavigateV1(event.key, elements.map(rowOf), current);
+  const request = seek === undefined || current < 0 ? undefined : windowRowRequest(root, elements, current, event.key);
+  if (request !== undefined && seek!(request.owner, request.position)) {
+    event.preventDefault();
+    return true;
+  }
   if (intent === null) return false;
   event.preventDefault();
   const element = elements[intent.index]!;

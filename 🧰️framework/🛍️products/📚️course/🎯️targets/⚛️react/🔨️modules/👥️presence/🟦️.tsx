@@ -22,7 +22,7 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { type Anchor, type CourseView, type Cursor, type Place, type PresenceState } from "@semio-tech/course";
-import { Icon, SharedBorderRow, SharedBorderRowCell, presenceColor, presencePaint, sharedBorderlessBoxProps, useLevel, windowFrameChipLevel } from "@semio-tech/ui-react/chrome";
+import { Icon, Scrollable, SharedBorderRow, SharedBorderRowCell, presenceColor, presencePaint, sharedBorderlessBoxProps, useLevel, windowFrameChipLevel } from "@semio-tech/ui-react/chrome";
 import { type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { CardIcon, cn } from "../🪟️chrome/🟦️.tsx";
 import { CoursePresence } from "./🧭️rooms/🟦️.ts";
@@ -407,10 +407,10 @@ export function PresenceFooter(props: { readonly course?: CourseView; readonly t
   if (roster === undefined && props.following === undefined) return null;
   const { text, locale, course } = props;
   return (
-    <SharedBorderRow as="section" framed={false} data-presence-footer="" data-following={props.following} aria-label={text("course.presence.whoIsWhere")} className="max-w-full flex-wrap text-xs">
+    <SharedBorderRow as="section" framed={false} data-presence-footer="" data-following={props.following} aria-label={text("course.presence.whoIsWhere")} className="min-w-0 text-xs">
       <PresenceStatus text={text} cell />
       {props.waiting ? <SharedBorderRowCell role="status">{text("course.presence.followWaiting", { name: props.followingName ?? props.following ?? "" })}</SharedBorderRowCell> : null}
-      <SharedBorderRow as="ul" framed={false} role="list" className="relative m-0 max-h-[25vh] min-w-0 list-none flex-wrap overflow-auto p-0">
+      <SharedBorderRowCell className="min-w-0 p-0"><Scrollable orientation="horizontal"><SharedBorderRow as="ul" framed={false} role="list" className="relative m-0 list-none p-0">
         {(roster?.learners ?? []).map((learner) => {
           const own = learner.tag === me;
           const label = `${learner.display}${own ? ` (${text("course.presence.you")})` : ""}`;
@@ -419,13 +419,13 @@ export function PresenceFooter(props: { readonly course?: CourseView; readonly t
             <SharedBorderRowCell as="li" key={learner.tag} className="gap-single"><OnlineMark colour={colours.get(learner.tag) ?? 0} text={text} /><span>{label}</span><span className="sr-only"> · {where}</span></SharedBorderRowCell>
           ) : (
             <SharedBorderRowCell as="li" key={learner.tag} className="p-0">
-              <button type="button" data-follow-user={learner.tag} aria-label={text("course.presence.follow", { name: learner.display })} aria-pressed={props.following === learner.tag} disabled={learner.view === undefined} title={where} onClick={() => props.onFollow(learner.tag)} className="course-target inline-flex h-full w-full cursor-pointer items-center gap-single border-0 px-single py-1 text-foreground hover:bg-hover-interactive-fill disabled:cursor-default disabled:opacity-60">
+              <button type="button" data-follow-user={learner.tag} aria-label={text("course.presence.follow", { name: learner.display })} aria-pressed={props.following === learner.tag} disabled={learner.view === undefined} title={where} onClick={() => props.onFollow(learner.tag)} className="course-target inline-flex h-full w-full cursor-pointer items-center gap-single border-0 px-single py-1 text-foreground hover:bg-hover-interactive-fill disabled:cursor-default disabled:text-muted-foreground">
                 <OnlineMark colour={colours.get(learner.tag) ?? 0} text={text} /><span>{label}</span>
               </button>
             </SharedBorderRowCell>
           );
         })}
-      </SharedBorderRow>
+      </SharedBorderRow></Scrollable></SharedBorderRowCell>
       {props.following === undefined ? null : <SharedBorderRowCell className="p-0"><button type="button" data-follow-stop="" onClick={props.onStop} className="course-target h-full w-full cursor-pointer border-0 px-single py-1 text-foreground hover:bg-hover-interactive-fill"><span className="inline-flex items-center gap-single"><CardIcon icon="x" />{text("course.presence.stopFollowing")}</span></button></SharedBorderRowCell>}
       <span role="status" className="sr-only">{props.following === undefined ? "" : text("course.presence.following", { name: roster?.learners.find((learner) => learner.tag === props.following)?.display ?? props.followingName ?? props.following })}</span>
     </SharedBorderRow>
@@ -439,25 +439,27 @@ export function PresenceList(props: { readonly course: CourseView; readonly text
   const { roster, me, colours } = usePresenceView();
   if (roster === undefined) return null;
   return (
-    <details data-presence-list="" className={cn("relative min-h-0 overflow-auto text-xs", props.className)}>
+    <details data-presence-list="" className={cn("relative min-h-0 text-xs", props.className)}>
       <summary {...sharedBorderlessBoxProps} className="course-target cursor-pointer text-foreground">
         {text("course.presence.online", { count: roster.online })} · {text("course.presence.whoIsWhere")}
       </summary>
-      <ul role="list" className="m-0 mt-single flex list-none flex-col gap-single p-0 text-muted-foreground">
-        {roster.learners.map((learner) => (
-          <li key={learner.tag} className="flex min-w-0 flex-wrap items-center gap-x-single">
-            <OnlineMark colour={colours.get(learner.tag) ?? 0} text={text} />
-            <span className="course-name text-foreground">
-              {learner.display}
-              {learner.tag === me ? ` (${text("course.presence.you")})` : ""}
-            </span>
-            <span>
-              – {placeText(learner.place, course, text, locale)}
-              {learner.active ? "" : ` (${text("course.presence.away")})`}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <Scrollable className="max-h-[40vh]">
+        <SharedBorderRow as="ul" role="list" orientation="vertical" className="m-0 list-none p-0 text-muted-foreground">
+          {roster.learners.map((learner) => (
+            <SharedBorderRowCell as="li" key={learner.tag} className="flex-wrap gap-x-single">
+              <OnlineMark colour={colours.get(learner.tag) ?? 0} text={text} />
+              <span className="course-name text-foreground">
+                {learner.display}
+                {learner.tag === me ? ` (${text("course.presence.you")})` : ""}
+              </span>
+              <span>
+                – {placeText(learner.place, course, text, locale)}
+                {learner.active ? "" : ` (${text("course.presence.away")})`}
+              </span>
+            </SharedBorderRowCell>
+          ))}
+        </SharedBorderRow>
+      </Scrollable>
     </details>
   );
 }

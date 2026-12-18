@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "action",
+    "fields": {},
+    "admitted": true
+  },
+  {
+    "kind": "action",
+    "fields": {
+      "expectedDocumentRevision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "admitted": true
+  },
+  {
+    "kind": "action",
+    "fields": {
+      "expectedDocumentRevision": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+    },
+    "admitted": false
+  },
+  {
+    "kind": "action",
+    "fields": {
+      "expectedDocumentRevision": "123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "admitted": false
+  },
+  {
+    "kind": "action",
+    "fields": {
+      "expectedDocumentRevision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n"
+    },
+    "admitted": false
+  },
+  {
+    "kind": "action",
+    "fields": {
+      "expectedDocumentRevision": null
+    },
+    "admitted": false
+  },
+  {
+    "kind": "action",
+    "fields": {
+      "expectedDocumentRevision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "unknown": true
+    },
+    "admitted": false
+  },
+  {
+    "kind": "command",
+    "fields": {},
+    "admitted": true
+  },
+  {
+    "kind": "command",
+    "fields": {
+      "expectedDocumentRevision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "admitted": false
+  }
+]

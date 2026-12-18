@@ -1,37 +1,37 @@
-/* 🖥 Bounded, keyboard-scrollable reference workspaces using the learner's palette. */
-.course-mockup { grid-column: 1 / -1; min-width: 0; max-width: 100%; margin: 0.5rem 0 0; font-size: 0.75rem; font-weight: normal; border: var(--stroke-hairline) solid var(--border-normal-color); }
-.course-chip > .course-mockup, .course-sort > .course-mockup, .course-slot > .course-mockup { margin: 0; border-inline: 0; border-block-end: 0; }
-.course-mockup figcaption { inline-size: fit-content; margin: 0; padding: 0.4rem 0.65rem; border-inline-end: var(--stroke-hairline) solid var(--border-normal-color); border-block-end: var(--stroke-hairline) solid var(--border-normal-color); font-weight: 600; }
-.course-mockup-scroll { max-width: 100%; overflow: auto; contain: layout paint; overscroll-behavior-inline: contain; }
-.course-mockup [data-highlight] { outline: 3px double currentColor; outline-offset: -3px; background: var(--active-base); }
+/* 🖥 Read-only workspaces of other software inside one frame: the caption is the frame's title chip, the scroller is a `Scrollable`; every box is straight (no radius, no shadow), hairlines are single, ink is the learner's. */
+.course-mockup { grid-column: 1 / -1; min-width: 0; max-width: 100%; margin: 0; font-size: var(--text-sm); font-weight: 400; color: var(--foreground); }
+.course-mockup-frame { max-block-size: 32rem; }
+.course-mockup-caption { display: inline-flex; min-inline-size: 0; align-items: center; padding-inline: var(--spacing-single); font-size: var(--text-xs); }
+.course-mockup-scroll { max-width: 100%; }
+.course-mockup [data-highlight] { outline: 2px solid var(--foreground); outline-offset: -2px; background: color-mix(in srgb, var(--active-base) 10%, transparent); }
 .course-workbook { min-width: 24rem; }
-.course-workbook-title { display: flex; inline-size: fit-content; gap: var(--spacing-double); padding: 0.4rem 0.65rem; border-inline-end: var(--stroke-hairline) solid var(--border-normal-color); border-block-end: var(--stroke-hairline) solid var(--border-normal-color); }
-.course-formula-bar { display: grid; grid-template-columns: 5rem 2rem 1fr; border-block-end: var(--stroke-hairline) solid var(--border-normal-color); }
+.course-workbook-title { display: flex; inline-size: fit-content; gap: var(--spacing-double); padding: 0.4rem 0.65rem; border-inline-end: 1px solid var(--border-normal-color); border-block-end: 1px solid var(--border-normal-color); }
+.course-formula-bar { display: grid; grid-template-columns: 5rem 2rem 1fr; border-block-end: 1px solid var(--border-normal-color); }
 .course-formula-bar > * { display: grid; align-items: center; min-height: 1.7rem; padding: 0.2rem 0.4rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-.course-formula-bar > * + * { border-inline-start: var(--stroke-hairline) solid var(--border-normal-color); }
+.course-formula-bar > * + * { border-inline-start: 1px solid var(--border-normal-color); }
 .course-workbook table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.course-workbook th, .course-workbook td { border-block-end: var(--stroke-hairline) solid var(--border-normal-color); padding: 0.35rem 0.55rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-.course-workbook tr > * + * { border-inline-start: var(--stroke-hairline) solid var(--border-normal-color); }
-.course-workbook th { font-weight: 600; text-align: center; }
+.course-workbook th, .course-workbook td { border-block-end: 1px solid var(--border-normal-color); padding: 0.35rem 0.55rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.course-workbook tr > * + * { border-inline-start: 1px solid var(--border-normal-color); }
+.course-workbook th { font-weight: 400; text-align: center; }
 .course-workbook th:first-child { width: 2.5rem; }
 .course-workbook td[data-selected] { outline: 2px solid currentColor; outline-offset: -2px; }
 .course-workbook-sheets { display: flex; }
-.course-workbook-sheets > span { padding: 0.25rem 0.7rem; border-inline-end: var(--stroke-hairline) solid var(--border-normal-color); }
-.course-workbook-sheets [data-active] { font-weight: 700; background: var(--active-base); color: var(--active-foreground); }
+.course-workbook-sheets > span { padding: 0.25rem 0.7rem; border-inline-end: 1px solid var(--border-normal-color); }
+.course-workbook-sheets [data-active] { border-block-end: 3px solid var(--active-base); background: color-mix(in srgb, var(--active-base) 10%, transparent); }
 .course-grasshopper { min-width: 22rem; }
-.course-graph { position: relative; background-image: radial-gradient(var(--border-normal-color) 1px, transparent 1px); background-size: 12px 12px; }
+.course-graph { position: relative; background-image: linear-gradient(var(--border-normal-color) 1px, transparent 1px), linear-gradient(90deg, var(--border-normal-color) 1px, transparent 1px); background-size: 12px 12px; }
 .course-graph > svg { position: absolute; inset: 0; overflow: visible; }
 .course-graph path { stroke: currentColor; stroke-width: 2px; fill: none; }
 .course-graph path[data-highlight] { stroke-width: 6px; stroke-dasharray: 8 3; outline: none; }
-.course-graph-node { position: absolute; top: 40px; width: 180px; min-height: 70px; border: 1px solid currentColor; border-radius: 0.35rem; background: var(--surface-bg, var(--base)); }
-.course-graph-node h5, .course-tree-panel h5 { margin: 0; padding: 0.3rem 0.5rem; font: inherit; font-weight: 700; border-bottom: 1px solid var(--border-normal-color); }
+.course-graph-node { position: absolute; top: 40px; width: 180px; min-height: 70px; border: 1px solid currentColor; background: var(--background); }
+.course-graph-node h5, .course-tree-panel h5 { margin: 0; padding: 0.3rem 0.5rem; font: inherit; border-bottom: 1px solid var(--border-normal-color); }
 .course-graph-ports { display: grid; grid-template-columns: 1fr 1fr; }
 .course-graph-ports ul { list-style: none; margin: 0; padding: 0.2rem 0; }
 .course-graph-ports li { height: 24px; padding: 0 0.3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .course-graph-ports ul:last-child { text-align: right; }
 .course-graph-relations { padding: 0.35rem 0.6rem; border-top: 1px solid var(--border-normal-color); }
 .course-graph-relations summary { cursor: pointer; }
-.course-tree-panel { margin: 0.5rem; border: 1px solid currentColor; max-width: 26rem; }
+.course-tree-panel { margin: 0; border: 1px solid currentColor; max-width: 26rem; }
 .course-tree-panel > ol { list-style: none; margin: 0; padding: 0.35rem 0.6rem; }
 .course-tree-panel > ol > li { padding: 0.2rem 0.3rem; }
 .course-tree-panel li > code { display: inline-block; padding: 0.15rem 0.3rem; }
@@ -40,17 +40,16 @@
   .course-mockup [data-highlight] { outline-color: Highlight; }
   .course-workbook td[data-selected] { outline-color: Highlight; }
 }
-
 .course-graph-node h5 { height: 26px; box-sizing: border-box; line-height: 20px; padding: 3px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .course-graph-ports ul { padding-block: 2px; }
 .course-graph-ports li { box-sizing: border-box; line-height: 24px; }
-.course-graph-node[data-widget="parameter"] { border-radius: 2rem; min-height: 3.8rem; }
+.course-graph-node[data-widget="parameter"] { min-height: 3.8rem; border-width: 2px; }
 .course-graph-node[data-widget="parameter"] h5 { text-align: center; }
-.course-graph-node[data-widget="panel"] { background: color-mix(in srgb, var(--color-warning) 22%, var(--surface-bg, var(--base))); border-radius: 0; }
+.course-graph-node[data-widget="panel"] { background: color-mix(in srgb, var(--active-base) 10%, var(--background)); }
 .course-graph-node[data-widget="plugin"] { border-width: 2px; border-style: double; }
-.course-plugin-label { padding: 0.3rem 0.5rem; font-weight: 700; border-top: 1px solid currentColor; }
+.course-plugin-label { padding: 0.3rem 0.5rem; border-top: 1px solid currentColor; }
 .course-panel-values { margin: 0; padding: 0.3rem 0.5rem 0.3rem 2rem; font-family: monospace; white-space: pre-wrap; }
 .course-slider-preview { padding: 0.4rem 0.6rem; }
-.course-slider-track { position: relative; height: 0.5rem; margin: 0.35rem; border: 1px solid currentColor; border-radius: 1rem; background: var(--active-base); }
-.course-slider-thumb { position: absolute; top: -0.3rem; width: 0.5rem; height: 1rem; transform: translateX(-50%); border: 1px solid currentColor; background: var(--surface-bg, var(--base)); }
+.course-slider-track { position: relative; height: 0.5rem; margin: 0.35rem; border: 1px solid currentColor; background: color-mix(in srgb, var(--active-base) 10%, transparent); }
+.course-slider-thumb { position: absolute; top: -0.3rem; width: 0.5rem; height: 1rem; transform: translateX(-50%); border: 1px solid currentColor; background: var(--background); }
 .course-slider-values { display: flex; justify-content: space-between; gap: 0.2rem; font-variant-numeric: tabular-nums; }

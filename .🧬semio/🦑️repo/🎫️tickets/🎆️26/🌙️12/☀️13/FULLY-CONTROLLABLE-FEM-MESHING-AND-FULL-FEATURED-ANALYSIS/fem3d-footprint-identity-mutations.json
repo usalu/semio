@@ -1,0 +1,6 @@
+[
+  {"id":"preserve cyclic reorder", "from":"birth", "to":"reordered", "action":"reorder", "expectedVertex":true, "expectedEdge":true},
+  {"id":"same-count same-coordinate replacement invalidates old target", "from":"birth", "to":"replacement", "action":"replace", "expectedVertex":false, "expectedEdge":false},
+  {"id":"inverse restores original target and directed edge", "from":"replacement", "to":"restored", "action":"inverse", "expectedVertex":true, "expectedEdge":true},
+  {"id":"reversing reorder preserves target", "from":"reordered", "to":"restored", "action":"inverse", "expectedVertex":true, "expectedEdge":true}
+]

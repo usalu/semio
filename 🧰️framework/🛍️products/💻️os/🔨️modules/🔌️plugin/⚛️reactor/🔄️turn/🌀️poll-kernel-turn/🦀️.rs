@@ -44,8 +44,8 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
     if folder_archive && prior_port_retired {
         semio_plugin_runtime_ops::ops_raw_media::drive_folder_archive(runtime, events, &mut effects, budget.max_effects as usize, cx)?;
     }
-    let selected_event = if prior_port_retired && !folder_archive { select_turn_event(runtime, state, events, cx)? } else { None };
-    dispatch_turn_event(runtime, state, selected_event, &mut dirty, &mut effects, identity, cx).await?;
+    let selected_event = if prior_port_retired && !folder_archive { select_turn_event(runtime, events, cx)? } else { None };
+    dispatch_turn_event(runtime, selected_event, &mut dirty, &mut effects, identity, cx).await?;
     if control_response::ENABLED {
         control_response::dispatch_pending(runtime, state, cx).await?;
         state.advance_control_event(cx)?;
@@ -73,7 +73,7 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
         _ => close_instances.first().copied(),
     };
     let pending_media_control = matches!(events.as_ref(), Some(Event::OriginalMediaControl(_)))
-        || matches!(events.as_ref(), Some(Event::NaturalSourcePrepare(_) | Event::NaturalSourceControl(_) | Event::FolderArchiveLoad(_)));
+        || matches!(events.as_ref(), Some(Event::MountedDownloadControl(_) | Event::WindowSelectionControl(_) | Event::NaturalSourcePrepare(_) | Event::NaturalSourceControl(_) | Event::FolderArchiveLoad(_)));
     let natural_format_runnable = command_page.is_none() && !pending_media_control
         && semio_plugin_runtime_ops::ops_raw_media::drive_natural_source_format(runtime, &close_instances, cx).await?;
     let media_format_runnable = command_page.is_none() && !pending_media_control
@@ -86,7 +86,7 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
         }
         None => drive_command_ingress(runtime, state, command_page, close_instances, &mut effects, identity, cx).await?,
     };
-    advance_original_receiving(runtime, &mut dirty, &mut effects, budget.max_effects as usize, identity, cx).await?;
+    advance_original_receiving(runtime, &mut dirty, &mut effects, identity, cx).await?;
     step_pending_patch_close(cx)?;
 
     let atomic_document_work = if prior_port_retired {

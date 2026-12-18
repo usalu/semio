@@ -14,8 +14,8 @@ export type ManifestCrateV1=Readonly<{directory:string;name:string;digest:string
 export type ManifestClosureV1=Readonly<{version:1;scope:"workspace"|"package";tests:boolean;crates:readonly ManifestCrateV1[];inputs:readonly Readonly<{path:string;digest:string|null}>[];unsupported:readonly string[]}>;
 /** 🧠️ Recalls and remembers one closure by key; a recall answers only while every recorded input still answers the same. */
 export interface ManifestClosureMemoV1{recall(key:string):ManifestClosureV1|undefined;remember(key:string,closure:ManifestClosureV1):void}
-/** 🎛️ Selects test dependencies of the roots, the root scope and an optional memo. */
-export type ManifestClosureOptionsV1=Readonly<{tests?:boolean;scope?:"workspace"|"package";memo?:ManifestClosureMemoV1}>;
+/** 🎛️ Selects test dependencies (`true`: those of the roots; `"all"`: those of every crate of the closure, which is what Cargo loads for the members of a workspace), the root scope and an optional memo. */
+export type ManifestClosureOptionsV1=Readonly<{tests?:boolean|"all";scope?:"workspace"|"package";memo?:ManifestClosureMemoV1}>;
 
 const sha256=(value:string|Uint8Array)=>createHash("sha256").update(value).digest("hex");
 const posix=(path:string)=>path.split(sep).join("/");
@@ -95,14 +95,14 @@ function dependenciesV1(directory:string,table:Table,workspace:WorkspaceV1|null,
 
 /** 🔑️ Keys one request by roots, scope and test choice; the answer is proven by the recorded inputs. */
 export function manifestClosureKeyV1(workspaceRoot:string,roots:readonly string[],options:ManifestClosureOptionsV1={}):string{
- return sha256(JSON.stringify([1,resolve(workspaceRoot),[...roots].sort(),options.scope??"package",options.tests===true]));
+ return sha256(JSON.stringify([1,resolve(workspaceRoot),[...roots].sort(),options.scope??"package",options.tests??false]));
 }
 
 /** 🧮️ A path dependency below its workspace root is a member of that workspace, as Cargo makes it. Derives the local Cargo crates of `roots` (repository-relative directories) from manifests alone: path dependencies, build dependencies, target tables and `workspace = true` inheritance, test dependencies only of selected roots, and with scope `workspace` also every member of the roots' workspaces and the test dependencies of every local crate, which is what `cargo metadata` lists. A `[patch]` or `[replace]` table is reported in `unsupported` because only a resolver can say which patch applies.
  * @see https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-path-dependencies
  * @see ./🧬️schema/🔣️.json */
 export function manifestClosureV1(workspaceRoot:string,roots:readonly string[],options:ManifestClosureOptionsV1={}):ManifestClosureV1{
- const base=resolve(workspaceRoot),scope=options.scope??"package",tests=options.tests===true,key=options.memo?manifestClosureKeyV1(base,roots,options):undefined,recalled=key===undefined?undefined:options.memo!.recall(key);
+ const base=resolve(workspaceRoot),scope=options.scope??"package",tests=options.tests===true||options.tests==="all",every=options.tests==="all",key=options.memo?manifestClosureKeyV1(base,roots,options):undefined,recalled=key===undefined?undefined:options.memo!.recall(key);
  if(recalled)return recalled;
  const inputs=new Map<string,string|null>(),workspaces=new Map<string,WorkspaceV1|null>(),crates=new Map<string,ManifestCrateV1>(),unsupported=new Set<string>(),selected=new Set(roots.map(root=>resolve(base,root)));
  const done=new Map<string,boolean>(),edges=new Map<string,string[]>(),owners=new Map<string,string|undefined>(),listed=new Set<string>(),all=scope==="workspace",visit=(directory:string,testsOf:boolean):void=>{
@@ -116,7 +116,7 @@ export function manifestClosureV1(workspaceRoot:string,roots:readonly string[],o
   if(row.table.package)crates.set(directory,Object.freeze({directory:posix(local)||".",name:String(row.table.package.name),digest:row.digest,member:false}));
   else if(!row.table.workspace)throw Error(fill(policy.texts.missing,{path:posix(join(directory,policy.manifest))}));
   const children=dependenciesV1(directory,row.table,workspace,testsOf);edges.set(directory,children);
-  for(const child of children)visit(child,scope==="workspace");
+  for(const child of children)visit(child,scope==="workspace"||every);
   if(scope==="workspace"&&workspace&&selected.has(directory))for(const entry of workspace.members)visit(entry,true);
  };
  for(const directory of selected)visit(directory,tests||all);

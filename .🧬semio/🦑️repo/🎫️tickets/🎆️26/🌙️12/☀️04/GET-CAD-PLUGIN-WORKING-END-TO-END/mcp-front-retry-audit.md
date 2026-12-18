@@ -1,0 +1,9 @@
+# MCP Front Retry Audit
+
+The dependency-free native front owns one client session and resolves a backend for every life. Its default retry was 250 ms exponentially capped at 5 s; tick retried even when no requests were queued while the session stayed open. Every successful initialize immediately reset failure history. A changed watched current.json or dispatch-native.json retired an idle ready backend and spawned the next one immediately. Independent fronts therefore retried their own potentially expensive bootstrap on the same short cadence, and rapid ready/fail or watched-generation churn erased backoff.
+
+The front now uses a per-session instability streak and a 5–60 s bounded exponential delay. An established backend must remain ready for the existing handshake bound (90 s by default) before that streak and failure count reset. Watch-driven replacement is scheduled through the same delay while the old healthy backend continues serving; it waits for in-flight calls to drain before replacement. Queued request, progress, typed failure and EOF paths remain in their existing owner. Independent fronts still have independent schedules; machine-wide admission remains responsible for resource budgeting.
+
+The existing retirement routine reaps the direct child asynchronously and does not prove all descendants have closed before a replacement starts. This separate custody limitation is not solved by pacing, and a complete repair needs the existing cross-platform owned-tree lifecycle rather than guessing by PID or releasing a lease early.
+
+Neutral retry vectors were independently checked with SQLite; a persistent Bun SQLite oracle test is included. Rust unit tests cover delay and stable-ready boundaries; session tests cover paced failure, progress and recovery, plus notification delivery while a watched replacement waits. No Rust build or managed test was run.

@@ -14,8 +14,8 @@
   "properties": {
     "hostFloor": {
       "type": "object", "additionalProperties": false,
-      "required": ["minimumBytes", "volumePercent"],
-      "properties": {"minimumBytes": {"type": "integer", "minimum": 1}, "volumePercent": {"type": "integer", "minimum": 1, "maximum": 50}}
+      "required": ["minimumBytes", "volumePercent", "maximumBytes"],
+      "properties": {"minimumBytes": {"type": "integer", "minimum": 1}, "volumePercent": {"type": "integer", "minimum": 1, "maximum": 50}, "maximumBytes": {"type": "integer", "minimum": 1}}
     },
     "budget": {
       "type": "object", "additionalProperties": false,

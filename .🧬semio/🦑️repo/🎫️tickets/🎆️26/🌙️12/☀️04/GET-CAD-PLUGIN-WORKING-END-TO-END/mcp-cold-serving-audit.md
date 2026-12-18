@@ -1,0 +1,17 @@
+# Cold MCP Serving Capacity
+
+The root service does not mark its grant serving until an actual child reports protocol readiness and all counted preparation has finished. The TypeScript warm gateway can synthesize an initialize response while cold, but that is not an authenticated native readiness witness.
+
+The native prelude producer in repo-cli/🏃️script-runtime/🦀️.rs only supplies its native reply on Unix when an explicit nonempty SEMIO_OS_MCP_BIN is present, no custom mode or catalog is selected, the executable override is verified, and all embedded materials match. It transfers the captured request and native reply through an owned socket. The ordinary cold default has no such reply, and Windows has no prelude. The gateway furthermore uses the native reply only when the server is already usable or staged. This does not provide readiness evidence for the ordinary cold sessions.
+
+The stage callback in commands/dev/🟦️.ts does more than independently admitted work: imports, scheduler dispatch and source-identity setup happen outside the actual withMcpBuildCapacityV1 bodies, while identity and artifact preparation acquire separate grants. A whole-stage await cannot be treated as independently booked. Safe cold reduction requires both a cross-platform, source-bound native warm readiness witness and an explicit activity handoff around separately admitted stage phases, with cancellation and reacquisition tests. No thresholds, process state or runtime source were changed; no replica or MCP service was restarted.
+
+## Owned warm gateway response
+
+Service-capacity readiness can instead be defined as the gateway successfully sending its own warm protocol response, without declaring the actual product ready. The current legacy initialize path builds and writes such a response; modern server/discover is queued for the actual server and has no cold warm reply. An implementation needs a fenced notification after the write succeeds and separate ownership from native child readiness, so a failed/closed session cannot grant idle credit.
+
+The controller must suspend just the preparation activity across a phase whose scheduler and build work have an explicit independent grant, and reacquire it before the next local publication read, model environment construction, or start. The present stage port exposes no such handoff, and its own imports and identity/scheduling work straddle grant boundaries. A correct change therefore spans gateway notification, nested activity ownership, the stage API and its caller, and cancellation/overlap fixtures. No partial discount was enabled during the concurrent CAD run.
+
+## Scheduler ownership boundary
+
+The preparation flight invokes runScheduledInvocationV1 for source identity and native preparation. That owner opens the scheduler store, estimates work, creates and follows task logs, and performs onWatchPoll file reads while followers wait. Only the leader's work callback enters withMcpBuildCapacityV1; followers do not hold that separate grant. Suspending the outer preparation across the scheduler would discount those local reads and writes, while suspending only within the leader would leave all follower roots fully booked. A safe implementation must expose actual parked waits and reacquire around scheduler setup, polling, task-log replay, follower resubmission and completion, and must preserve cancellation and independent leader admission. This is a scheduler-level ownership change as well as an MCP change, so no partial transition was enabled.

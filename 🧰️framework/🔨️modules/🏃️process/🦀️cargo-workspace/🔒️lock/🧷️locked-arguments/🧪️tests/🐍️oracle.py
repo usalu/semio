@@ -48,7 +48,8 @@ def registry_entries(text):
 
 
 def path_only(before, after):
-    return registry_entries(before) == registry_entries(after)
+    pinned = set(registry_entries(before))
+    return all(row in pinned for row in registry_entries(after))
 
 
 def path_only_answers():

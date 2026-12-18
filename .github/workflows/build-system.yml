@@ -97,7 +97,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  NODE_VERSION: 24.15.0
+  NODE_VERSION: 24.22.3
   BUILD_TOOL: ${{ inputs.tool || 'bazel' }}
   TARGETS: ${{ inputs.targets || 'build,test' }}
   PROOF_TARGET: "@teaching/architecture-course:test"

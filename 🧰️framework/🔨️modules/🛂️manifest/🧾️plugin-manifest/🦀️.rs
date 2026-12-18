@@ -608,6 +608,12 @@ pub struct ComponentDeclaration {
     pub apps: Vec<String>,
 }
 
+/// 📃️ One component-authored selection receipt channel, scoped to a declared app, window and action.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MountedActionReceiptCapability { pub version:u32, pub app_id:String, pub window_kind_id:String, pub action_id:String }
+
 /// 🔨️ The static, build-time-emitted description of a plugin or extension package —
 /// `📓️design-abi.md` §3's `describe()` output (`🛂️.descriptor.semio`/`🔣️.json`).
 /// Nothing constructs or reads one yet in this packet: additive contract only (packet
@@ -631,6 +637,12 @@ pub struct PackageDescriptor {
     pub extension_points: Vec<ExtensionPointDeclaration>,
     pub execution: ExecutionMode,
     pub execution_protocol: ExecutionProtocol,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub window_selection_receipts: Vec<MountedActionReceiptCapability>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub picker_custody_receipts: Vec<MountedActionReceiptCapability>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[value(default, skip_serializing_if = "Vec::is_empty")]
     pub components: Vec<ComponentDeclaration>,

@@ -6294,9 +6294,13 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-media-export-retirement",
+ "semio-plugin-decl-original-read",
  "semio-plugin-decl-registry",
  "semio-plugin-decl-surface",
  "semio-plugin-decl-tool-contract",
+ "semio-plugin-decl-tool-records",
+ "semio-plugin-decl-viewer-actions",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
  "semio-plugin-extension",
@@ -6321,6 +6325,7 @@ dependencies = [
  "semio-plugin-job",
  "semio-plugin-mounted-owner",
  "semio-plugin-operation",
+ "semio-plugin-original-job-ownership",
  "semio-plugin-ownership",
  "semio-plugin-peer",
  "semio-plugin-plugin-program",
@@ -6724,6 +6729,19 @@ dependencies = [
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
  "serde_json",
+]
+
+[[package]]
+name = "semio-plugin-decl-media-export-retirement"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin-decl-app",
+ "semio-plugin-decl-media",
+ "semio-plugin-decl-views",
+ "semio-plugin-ownership",
+ "semio-plugin-store-lifecycle",
 ]
 
 [[package]]
@@ -7332,6 +7350,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-media-export-retirement",
  "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
@@ -7995,6 +8014,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-job",
  "semio-framework-job-payload",
+ "semio-framework-replication",
  "semio-framework-tool-typing-edit",
  "semio-framework-value",
  "semio-os-kernel",
@@ -8549,6 +8569,7 @@ dependencies = [
  "semio-plugin-plugin-program",
  "semio-plugin-reactor-app",
  "semio-plugin-reactor-lifecycle",
+ "semio-plugin-retained-command-operation",
  "semio-plugin-runtime-instances",
  "semio-plugin-runtime-ops",
  "semio-plugin-window-config",

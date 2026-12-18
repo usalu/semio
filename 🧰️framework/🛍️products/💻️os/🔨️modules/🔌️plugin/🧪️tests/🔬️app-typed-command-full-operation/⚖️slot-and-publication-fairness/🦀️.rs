@@ -55,7 +55,7 @@ pub(super) async fn retained_latest_wins_slot_and_publication_fairness<A: Artifa
             app.tools.tool_operations.insert_admitted(
                 id,
                 Box::new(MountedTypedCommandFullOperation::<A> { reserved_construction: Default::default(), publication_failure: Default::default(),
-                    source_identity: semio_framework_job::OriginalSourceBinding::borrow(cx),
+                    mounted_origin:None,source_identity: semio_framework_job::OriginalSourceBinding::borrow(cx),
                     original_emission_caller: None,
                     original_emission_decoder: None,
                     original_emission_body: None,
@@ -147,7 +147,7 @@ pub(super) async fn retained_latest_wins_slot_and_publication_fairness<A: Artifa
             app.tools.tool_operations.insert_admitted(
                 id,
                 Box::new(MountedTypedCommandFullOperation::<A> { reserved_construction: Default::default(),
-                    source_identity: semio_framework_job::OriginalSourceBinding::borrow(cx),
+                    mounted_origin:None,source_identity: semio_framework_job::OriginalSourceBinding::borrow(cx),
                     original_emission_caller: None,
                     original_emission_decoder: None,
                     original_emission_body: None,
@@ -250,7 +250,7 @@ pub(super) async fn retained_latest_wins_slot_and_publication_fairness<A: Artifa
         let revision = [0; 32];
         let operation = semio_framework_job::Operation::new(semio_framework_job::OperationId(id), semio_framework_job::RevisionId(0), semio_framework_job::Generation(page.token.generation), 17);
         MountedTypedCommandFullOperation::<A> { reserved_construction: Default::default(),
-                    source_identity: semio_framework_job::OriginalSourceBinding::borrow(cx),
+                    mounted_origin:None,source_identity: semio_framework_job::OriginalSourceBinding::borrow(cx),
                     original_emission_caller: None,
                     original_emission_decoder: None,
                     original_emission_body: None,

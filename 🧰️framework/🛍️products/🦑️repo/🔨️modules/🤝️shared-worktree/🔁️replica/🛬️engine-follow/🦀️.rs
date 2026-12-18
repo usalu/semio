@@ -359,7 +359,8 @@ pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, byt
     { let worktree = replica.settings().worktree.clone(); partial::sweep(replica.apply_state_mut(), &worktree); }
     let staged = replica.settings().worktree.join(".cache").join("f").join("tmp").join(token(replica, path));
     let blob = blob_path(&replica.settings().store, sha256)?;
-    if fs::metadata(&blob).is_err_and(|error| error.kind() == io::ErrorKind::NotFound) { fault(replica, "blob-missing", path, hlc, sha256); let now = wall(replica.settings()); replica.miss(path, hlc, sha256, now); return Ok(Step::Skipped); }
+    let prestaged = replica.prestaged().get(path).is_some_and(|(sha, file, length)| sha == sha256 && *length == bytes && fs::metadata(file).is_ok_and(|meta| meta.len() == bytes));
+    if !prestaged && fs::metadata(&blob).is_err_and(|error| error.kind() == io::ErrorKind::NotFound) { fault(replica, "blob-missing", path, hlc, sha256); let now = wall(replica.settings()); replica.miss(path, hlc, sha256, now); return Ok(Step::Skipped); }
     let staged = if bytes > replica.apply_state().limits.chunk_bytes {
         let worktree = replica.settings().worktree.clone();
         match partial::advance(replica.apply_state_mut(), &worktree, &blob, sha256, bytes, budget.stop, budget.room)? {
@@ -411,7 +412,6 @@ pub fn stage_ahead(replica: &mut impl Follower, queue: &std::collections::VecDeq
         if bytes == 0 || bytes > STAGE_FILE_BYTES || total + bytes > limit { continue; }
         if fs::symlink_metadata(absolute(&replica.settings().worktree, path)).is_ok_and(|meta| meta.len() == bytes) || !(budget.room)(bytes) { continue; }
         let Ok(blob) = blob_path(&replica.settings().store, &sha256) else { continue };
-        if !blob.is_file() { continue; }
         replica.apply_state_mut().staged_serial += 1;
         items.push((path.clone(), blob, directory.join(format!("{}-s{:x}", std::process::id(), replica.apply_state_mut().staged_serial)), sha256, bytes));
         total += bytes;
@@ -561,6 +561,15 @@ fn apply_key_ref<'a>(path: &'a str, hlc: &'a str) -> (u8, std::cmp::Reverse<&'a 
     (if path.starts_with(".git/objects/pack/") { 0 } else { 1 + apply_class(path) }, std::cmp::Reverse(stamp), path)
 }
 
+/// 🧭️ The lane of a pack that is still missing here: behind the working tree and the refs and ahead of every loose object, so the pack that witnesses the loose objects of its repository is applied (and absorbs them in bulk) before any of them is copied one by one. Declared in `🧪️tests/🧫️fixtures/🕰️waiting-pack.json`.
+const WAITING_PACK_LANE: u8 = 4;
+
+/// 🧭️ The lane of the loose objects of `.git/objects/` (apply class 3, key 4 in `apply_key`) when a missing pack ranks before them.
+const LOOSE_LANE: u8 = 5;
+
+/// 🧭️ The first element of `apply_key` for a loose object.
+const LOOSE_LANE_CLASS: u8 = 4;
+
 /// 🕰️ Whether a pack file is still missing here (absent or of another length): such a pack ranks after every other path, so source files and refs come first and one giant file never blocks the rest.
 fn waiting_pack(replica: &impl Follower, path: &str, entry: &Entry) -> bool {
     path.starts_with(PACK_DIRECTORY) && matches!(&entry.operation, Operation::Put { bytes, .. } if !fs::symlink_metadata(absolute(&replica.settings().worktree, path)).is_ok_and(|meta| meta.len() == *bytes))
@@ -568,14 +577,14 @@ fn waiting_pack(replica: &impl Follower, path: &str, entry: &Entry) -> bool {
 
 /// 🎯️ The first `limit` queued paths behind `cursor` in apply order (class, newest first, path), taken with a bounded heap: one pass over the queue, `limit` entries alive, no clone of the queue.
 pub fn select_behind(replica: &impl Follower, cursor: Option<&(String, String)>, limit: usize) -> Vec<String> {
-    let owned = cursor.map(|(hlc, last)| { let mut key = apply_key(last, hlc); if replica.manifest().get(last).is_some_and(|entry| waiting_pack(replica, last, entry)) { key.0 = 4; } key });
+    let owned = cursor.map(|(hlc, last)| { let mut key = apply_key(last, hlc); if replica.manifest().get(last).is_some_and(|entry| waiting_pack(replica, last, entry)) { key.0 = WAITING_PACK_LANE; } else if key.0 == LOOSE_LANE_CLASS { key.0 = LOOSE_LANE; } key });
     let after = owned.as_ref().map(|row| (row.0, std::cmp::Reverse(row.1 .0.as_str()), row.2.as_str()));
     let mut heap: std::collections::BinaryHeap<(u8, std::cmp::Reverse<&str>, &str)> = std::collections::BinaryHeap::new();
     for path in replica.queue() {
         let Some(entry) = replica.manifest().get(path) else { continue };
         if replica.dropped().get(path) == Some(&entry.hlc) { continue; }
         let mut key = apply_key_ref(path, &entry.hlc);
-        if key.0 == 0 && waiting_pack(replica, path, entry) { key.0 = 4; }
+        if key.0 == 0 && waiting_pack(replica, path, entry) { key.0 = WAITING_PACK_LANE; } else if key.0 == LOOSE_LANE_CLASS { key.0 = LOOSE_LANE; }
         if after.as_ref().is_some_and(|after| key <= *after) { continue; }
         if heap.len() < limit { heap.push(key); } else if heap.peek().is_some_and(|worst| key < *worst) { heap.pop(); heap.push(key); }
     }

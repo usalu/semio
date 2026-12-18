@@ -20,7 +20,10 @@ impl OriginalCommandDecode{
    34=>AppCommand::PollDocumentArchiveLoad{seq,operation:self.numbers[0].unwrap()},35=>AppCommand::CancelDocumentArchiveLoad{seq,operation:self.numbers[0].unwrap()},36=>AppCommand::AcknowledgeDocumentArchiveLoad{seq,operation:self.numbers[0].unwrap()},
    37=>AppCommand::SubmitMediaExport{seq,port:self.texts[0].take().unwrap(),expected_parent_document_id:self.texts[1].take().unwrap(),expected_base_revision:self.numbers[0].unwrap(),checkpoint_id:self.texts[2].take()},
    38..=40=>{let handle=MediaExportHandleWire{app_instance_id:self.numbers[0].unwrap()as u32,parent_document_id:self.texts[0].take().unwrap(),operation_id:self.numbers[1].unwrap(),base_revision:self.numbers[2].unwrap(),generation:self.numbers[3].unwrap()};match self.tag.unwrap(){38=>AppCommand::PollMediaExport{seq,handle},39=>AppCommand::CancelMediaExport{seq,handle},_=>AppCommand::TakeMediaExportChunk{seq,handle}}},
-   41=>AppCommand::ReadDocumentIdentity{seq},42=>AppCommand::ReadChildHeads{seq},_=>unreachable!("original field plan admitted its exact command kind")
+   41=>AppCommand::ReadDocumentIdentity{seq},42=>AppCommand::ReadChildHeads{seq},
+   44=>AppCommand::BeginProjectionCapture{seq,receipt:crate::projection::projection_receipt_from_words([self.numbers[0].unwrap(),self.numbers[1].unwrap(),self.numbers[2].unwrap(),self.numbers[3].unwrap()]),maximum_bytes:self.numbers[4].unwrap()},
+   45=>AppCommand::PollProjectionCapture{seq,operation:self.numbers[0].unwrap()},46=>AppCommand::ReadProjectionCapturePage{seq,operation:self.numbers[0].unwrap(),offset:self.numbers[1].unwrap(),maximum_bytes:self.numbers[2].unwrap()as u32},
+   47=>AppCommand::CancelProjectionCapture{seq,operation:self.numbers[0].unwrap()},48=>AppCommand::AcknowledgeProjectionCapture{seq,operation:self.numbers[0].unwrap()},_=>unreachable!("original field plan admitted its exact command kind")
   }
  }
 }

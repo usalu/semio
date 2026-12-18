@@ -78,7 +78,7 @@ describe("📢️ live regions", () => {
         expect([shown.message, shown.tone], `step ${index}`).toEqual([step.shown[locale], step.tone]);
         const indicator = container.querySelector<HTMLElement>("[data-tone]")!;
         expect(indicator.getAttribute("data-tone"), `step ${index}`).toBe(step.tone);
-        expect(indicator.textContent, `step ${index}`).toContain(step.shown[locale]);
+        expect(indicator.getAttribute("aria-label"), `step ${index}`).toContain(step.shown[locale]);
         expect(spoken(indicator), `step ${index}`).toBe(false);
         const live = [...container.querySelectorAll("*")].filter((element) => liveness(element) !== "off");
         expect(live, `step ${index}`).toHaveLength(1);

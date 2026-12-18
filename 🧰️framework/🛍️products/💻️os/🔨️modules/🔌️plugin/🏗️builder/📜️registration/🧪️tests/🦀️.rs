@@ -48,3 +48,11 @@ fn component_registrations_follow_the_language_neutral_package_component_cases()
         }
     }
 }
+
+#[test]
+fn mounted_receipt_capabilities_keep_distinct_kinds_and_refuse_invalid_authorship() {
+ let cap=semio_framework::MountedActionReceiptCapability{version:1,app_id:"editor".into(),window_kind_id:"main".into(),action_id:"textSelect".into()};
+ let mut owner=PluginDescriptorRegistration::default();owner.window_selection_receipt(cap.clone());owner.picker_custody_receipt(cap.clone());let parts=owner.into_parts(&["editor".into()]).unwrap();assert_eq!(parts.window_selection_receipts,vec![cap.clone()]);assert_eq!(parts.picker_custody_receipts,vec![cap.clone()]);
+ let mut foreign=PluginDescriptorRegistration::default();foreign.window_selection_receipt(cap.clone());assert!(foreign.into_parts(&["other".into()]).is_err());
+ let mut duplicate=PluginDescriptorRegistration::default();duplicate.window_selection_receipt(cap.clone());duplicate.window_selection_receipt(cap);assert!(duplicate.into_parts(&["editor".into()]).is_err());
+}

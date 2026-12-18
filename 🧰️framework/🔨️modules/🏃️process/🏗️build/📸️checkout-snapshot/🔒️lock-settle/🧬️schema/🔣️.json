@@ -28,7 +28,15 @@
           "en": "Cargo lockfile of {root} cannot be settled offline and stays as captured: {detail}",
           "de": "Die Cargo-Sperrdatei von {root} lässt sich offline nicht abgleichen und bleibt wie erfasst: {detail}"
         },
-        "refused": {
+        "tolerated": {
+   "en": "Cargo lockfile of {root} is current for every member that loads; {detail} cannot be loaded and the lockfile stays as captured.",
+   "de": "Die Cargo-Sperrdatei von {root} passt zu jedem ladbaren Mitglied; {detail} lässt sich nicht laden und die Sperrdatei bleibt wie erfasst."
+  },
+  "faulty": {
+   "en": "members that cannot be loaded ({detail}) keep Cargo from refreshing the lockfile",
+   "de": "Mitglieder, die sich nicht laden lassen ({detail}), verhindern den Abgleich der Sperrdatei"
+  },
+  "refused": {
           "en": "Snapshot capture refused: the Cargo lockfile of {root} cannot be settled offline: {detail}",
           "de": "Snapshot-Erfassung abgelehnt: Die Cargo-Sperrdatei von {root} lässt sich offline nicht abgleichen: {detail}"
         }

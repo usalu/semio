@@ -1,0 +1,205 @@
+{
+  "name": "one-triangle-multiturn",
+  "mesh": {
+    "positions": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    "indices": [
+      0,
+      1,
+      2
+    ]
+  },
+  "bounds": {
+    "min": [
+      0,
+      0,
+      0
+    ],
+    "max": [
+      1,
+      1,
+      0
+    ]
+  },
+  "triangleCount": 1,
+  "cases": [
+    {
+      "format": "stl",
+      "mime": "model/stl",
+      "sample": "solid fixture\n  facet normal 0 0 1\n    outer loop\n      vertex 0 0 0\n      vertex 1 0 0\n      vertex 0 1 0\n    endloop\n  endfacet\nendsolid fixture\n"
+    },
+    {
+      "format": "obj",
+      "mime": "model/obj",
+      "sample": "v 0 0 0\nv 1 0 0\nv 0 1 0\no fixture\nf 1 2 3\n"
+    }
+  ],
+  "turns": [
+    {
+      "name": "no-item",
+      "grant": "zero-items",
+      "expect": {
+        "progress": false,
+        "mutation": false,
+        "published": false
+      }
+    },
+    {
+      "name": "one-less-copy",
+      "grant": "copy-one-less",
+      "expect": {
+        "progress": false,
+        "mutation": false,
+        "published": false
+      }
+    },
+    {
+      "name": "funded-prefix",
+      "grant": "exact",
+      "expect": {
+        "progress": true,
+        "mutation": true,
+        "published": false
+      }
+    },
+    {
+      "name": "cancel",
+      "grant": "exact",
+      "expect": {
+        "progress": true,
+        "mutation": true,
+        "published": false
+      }
+    },
+    {
+      "name": "close",
+      "grant": "exact-until-empty",
+      "expect": {
+        "progress": true,
+        "mutation": true,
+        "published": false
+      }
+    }
+  ],
+  "success": {
+    "multipleTurns": true,
+    "allInputsRetired": true,
+    "sourceRevisionStable": true
+  },
+  "stream": {
+    "solidName": "müsh",
+    "repeatFacets": 2,
+    "cancellationCuts": [
+      0,
+      1,
+      3
+    ],
+    "maximumPageBytes": 16,
+    "sample": "solid müsh\n  facet normal 0 0 1\n    outer loop\n      vertex 0 0 0\n      vertex 1 0 0\n      vertex 0 1 0\n    endloop\n  endfacet\n  facet normal 0 0 1\n    outer loop\n      vertex 0 0 0\n      vertex 1 0 0\n      vertex 0 1 0\n    endloop\n  endfacet\nendsolid müsh\n"
+  },
+  "facetCases": [
+    {
+      "name": "face-cross",
+      "vertices": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "normals": null,
+      "expected": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "averaged-normal",
+      "vertices": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "normals": [
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          3
+        ]
+      ],
+      "expected": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "degenerate",
+      "vertices": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ]
+      ],
+      "normals": null,
+      "expected": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

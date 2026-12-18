@@ -134,6 +134,8 @@ fn wit_events_payload_bytes(events: &[semio_plugin_abi::wasip2::exports::semio::
             }) + open.config.len() + open.quotas.len() + open.assets.iter().map(|(name, pack)| name.len() + pack.len()).sum::<usize>(),
             wit::Event::QuotaChanged(changed) => changed.quotas.len(),
             wit::Event::NaturalSourcePrepare(event) => declaration_bytes(&event.declaration),
+            wit::Event::MountedDownloadControl(event) => event.operation_id.len()+event.generation.len()+event.offset.len()+event.action.len(),
+            wit::Event::WindowSelectionControl(event) => event.phase.len(),
             wit::Event::FolderArchiveLoad(event) => event.request.len(),
             wit::Event::NaturalSourceControl(event) => event.loan.operation_id.len() + event.loan.generation.len() + declaration_bytes(&event.loan.declaration),
             wit::Event::OriginalMediaControl(event) => event.loan.operation_id.len() + event.loan.generation.len() +
@@ -215,22 +217,28 @@ fn idle_command_cursor_to_wit() -> semio_plugin_abi::wasip2::exports::semio::fra
 /// 🔢️ Kernel command ingress → scalar WIT record, avoiding nested variant discriminants in async results.
 fn kernel_command_ingress_to_wit(status: semio_framework::kernel::CommandIngressStatus) -> semio_plugin_abi::wasip2::exports::semio::framework::reactor::CommandIngressStatus {
     use semio_plugin_abi::wasip2::exports::semio::framework::reactor as wit;
+    if let semio_framework::kernel::CommandIngressStatus::WindowSelectionAck(ack) = &status {
+        return wit::CommandIngressStatus {kind:0,cursor:idle_command_cursor_to_wit(),fault:Vec::new(),natural_source_ack:None,original_media_ack:None,mounted_download_ack:None,window_selection_ack:Some(wit::WindowSelectionAck{instance:ack.instance,activation_generation:ack.activation_generation,action_sequence:ack.action_sequence,operation:ack.operation,operation_generation:ack.operation_generation,page_generation:ack.page_generation,sequence:ack.sequence,attempt:ack.attempt,request_id:ack.request_id,phase:ack.phase.clone(),result:ack.result})};
+    }
+    if let semio_framework::kernel::CommandIngressStatus::MountedDownloadAck(ack) = &status {
+        return wit::CommandIngressStatus { kind:0, cursor:idle_command_cursor_to_wit(), fault:Vec::new(), natural_source_ack:None, original_media_ack:None, window_selection_ack:None, mounted_download_ack:Some(wit::MountedDownloadAck { instance:ack.instance, activation_generation:ack.activation_generation, operation_id:ack.operation_id.clone(), generation:ack.generation.clone(), offset:ack.offset.clone(), action:ack.action.clone(), length:ack.length, chunk:ack.chunk.as_ref().map(|chunk|wit::MountedDownloadChunk{offset:chunk.offset.clone(),bytes:chunk.bytes.clone(),output_closed:chunk.output_closed}), acknowledged:ack.acknowledged, source_closed:ack.source_closed }) };
+    }
     if let semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(ack) = &status {
         return wit::CommandIngressStatus {
-            kind: 0, cursor: idle_command_cursor_to_wit(), fault: Vec::new(), natural_source_ack: None,
+            kind: 0, cursor: idle_command_cursor_to_wit(), fault: Vec::new(), natural_source_ack: None, window_selection_ack:None, mounted_download_ack:None,
             original_media_ack: Some(wit::OriginalMediaAck {
                 loan: wit_events::OriginalMediaLoan {
         operation_id: ack.loan.operation_id.clone(), generation: ack.loan.generation.clone(),
         instance_id: ack.loan.instance_id, document_id: ack.loan.document_id.clone(), base_revision: ack.loan.base_revision.clone(),
     }, owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent,
-                phase: match ack.phase { semio_framework::kernel::OriginalMediaWirePhase::Begin => wit::OriginalMediaPhase::Begin, semio_framework::kernel::OriginalMediaWirePhase::Page => wit::OriginalMediaPhase::Page, semio_framework::kernel::OriginalMediaWirePhase::Complete => wit::OriginalMediaPhase::Complete, semio_framework::kernel::OriginalMediaWirePhase::Cancel => wit::OriginalMediaPhase::Cancel }, result: match ack.result { semio_framework::kernel::OriginalMediaWireResult::Retry => wit::OriginalMediaResult::Retry, semio_framework::kernel::OriginalMediaWireResult::Pending => wit::OriginalMediaResult::Pending, semio_framework::kernel::OriginalMediaWireResult::Accepted => wit::OriginalMediaResult::Accepted, semio_framework::kernel::OriginalMediaWireResult::Stale => wit::OriginalMediaResult::Stale, semio_framework::kernel::OriginalMediaWireResult::Refused => wit::OriginalMediaResult::Refused }, page_index: ack.page_index, commit: ack.commit.as_ref().map(|commit| wit::OriginalMediaCommit { operation: commit.operation, revision: commit.revision }),
+                phase: match ack.phase { semio_framework::kernel::OriginalMediaWirePhase::Begin => wit::OriginalMediaPhase::Begin, semio_framework::kernel::OriginalMediaWirePhase::Page => wit::OriginalMediaPhase::Page, semio_framework::kernel::OriginalMediaWirePhase::Complete => wit::OriginalMediaPhase::Complete, semio_framework::kernel::OriginalMediaWirePhase::Cancel => wit::OriginalMediaPhase::Cancel, semio_framework::kernel::OriginalMediaWirePhase::CustodyPage => wit::OriginalMediaPhase::CustodyPage, semio_framework::kernel::OriginalMediaWirePhase::CustodyAck => wit::OriginalMediaPhase::CustodyAck }, result: match ack.result { semio_framework::kernel::OriginalMediaWireResult::Retry => wit::OriginalMediaResult::Retry, semio_framework::kernel::OriginalMediaWireResult::Pending => wit::OriginalMediaResult::Pending, semio_framework::kernel::OriginalMediaWireResult::Accepted => wit::OriginalMediaResult::Accepted, semio_framework::kernel::OriginalMediaWireResult::Stale => wit::OriginalMediaResult::Stale, semio_framework::kernel::OriginalMediaWireResult::Refused => wit::OriginalMediaResult::Refused }, page_index: ack.page_index, commit: ack.commit.as_ref().map(|commit| wit::OriginalMediaCommit { operation: commit.operation, revision: commit.revision }), custody:ack.custody.map(|origin|wit_events::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}),
             }),
         };
     }
     let (kind, cursor, fault) = match status {
-        semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(_) => unreachable!(),
+        semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(_) | semio_framework::kernel::CommandIngressStatus::MountedDownloadAck(_) | semio_framework::kernel::CommandIngressStatus::WindowSelectionAck(_) => unreachable!(),
         semio_framework::kernel::CommandIngressStatus::NaturalSourceAck(ack) => return wit::CommandIngressStatus {
-            kind: 0, cursor: idle_command_cursor_to_wit(), fault: Vec::new(), original_media_ack: None,
+            kind: 0, cursor: idle_command_cursor_to_wit(), fault: Vec::new(), original_media_ack: None, window_selection_ack:None, mounted_download_ack:None,
             natural_source_ack: Some(wit::NaturalSourceAck { loan: ack.loan.map(|loan| wit_events::NaturalSourceLoan { operation_id: loan.operation_id, generation: loan.generation, instance_id: loan.instance_id, declaration: wit_events::NaturalSourceDeclaration { format_kind: loan.declaration.format_kind, extension: loan.declaration.extension, media_type: loan.declaration.media_type, binary: loan.declaration.binary }, extent: loan.extent }), owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent, phase: match ack.phase { semio_framework::kernel::NaturalSourceWirePhase::Prepare => wit::NaturalSourcePhase::Prepare, semio_framework::kernel::NaturalSourceWirePhase::Begin => wit::NaturalSourcePhase::Begin, semio_framework::kernel::NaturalSourceWirePhase::Page => wit::NaturalSourcePhase::Page, semio_framework::kernel::NaturalSourceWirePhase::Complete => wit::NaturalSourcePhase::Complete, semio_framework::kernel::NaturalSourceWirePhase::Cancel => wit::NaturalSourcePhase::Cancel }, page_index: ack.page_index, result: match ack.result { semio_framework::kernel::NaturalSourceWireResult::Retry => wit::NaturalSourceResult::Retry, semio_framework::kernel::NaturalSourceWireResult::Pending => wit::NaturalSourceResult::Pending, semio_framework::kernel::NaturalSourceWireResult::Accepted => wit::NaturalSourceResult::Accepted, semio_framework::kernel::NaturalSourceWireResult::Stale => wit::NaturalSourceResult::Stale, semio_framework::kernel::NaturalSourceWireResult::Refused => wit::NaturalSourceResult::Refused } }),
         },
         semio_framework::kernel::CommandIngressStatus::Idle => (0, idle_command_cursor_to_wit(), Vec::new()),
@@ -240,7 +248,7 @@ fn kernel_command_ingress_to_wit(status: semio_framework::kernel::CommandIngress
         semio_framework::kernel::CommandIngressStatus::CommandComplete(cursor) => (4, kernel_command_cursor_to_wit(&cursor), Vec::new()),
         semio_framework::kernel::CommandIngressStatus::Fault { cursor, fault } => (5, kernel_command_cursor_to_wit(&cursor), fault),
     };
-    wit::CommandIngressStatus { kind, cursor, fault, original_media_ack: None, natural_source_ack: None }
+    wit::CommandIngressStatus { kind, cursor, fault, original_media_ack: None, natural_source_ack: None, window_selection_ack:None, mounted_download_ack:None }
 }
 
 fn wit_cold_sha256(bytes: Vec<u8>, field: &'static str) -> Result<[u8; 32], semio_framework::Fault> {
@@ -373,7 +381,7 @@ fn wit_event_to_kernel(event: semio_plugin_abi::wasip2::exports::semio::framewor
         W::SuspendRequest(_) => Event::SuspendRequest,
         W::CapabilityChanged(payload) => Event::CapabilityChanged { change: wit_capability_change_to_kernel(payload.change) },
         W::QuotaChanged(payload) => Event::QuotaChanged { quotas: decode_wire_quotas(&payload.quotas) },
-        W::UiIntent(payload) => Event::UiIntent { instance: semio_framework::kernel::PluginInstanceId(payload.instance.to_string()), intent: payload.intent },
+        W::UiIntent(payload) => Event::UiIntent { instance: semio_framework::kernel::PluginInstanceId(payload.instance.to_string()), intent: payload.intent, origin: payload.origin.map(|origin|semio_framework::kernel::MountedUiActionOrigin{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}) },
         W::StagedFormRequested(payload) => Event::StagedFormRequested { instance: payload.instance, surface: payload.surface, body_key: payload.body_key, request: payload.request },
         W::SurfaceVisible(payload) => Event::SurfaceVisible { surface: format!("{}:{}", payload.surface.instance, payload.surface.surface), body_key: payload.body_key, view_state: payload.view_state },
         W::StagedFormRequested(payload) => Event::StagedFormRequested { instance: payload.instance, surface: payload.surface, body_key: payload.body_key, request: payload.request },
@@ -397,8 +405,12 @@ fn wit_event_to_kernel(event: semio_plugin_abi::wasip2::exports::semio::framewor
                 wit_events::OriginalMediaControl::Begin(begin) => semio_framework::kernel::OriginalMediaWireControl::Begin { name: begin.name, media_type: begin.media_type },
                 wit_events::OriginalMediaControl::Complete => semio_framework::kernel::OriginalMediaWireControl::Complete,
                 wit_events::OriginalMediaControl::Cancel => semio_framework::kernel::OriginalMediaWireControl::Cancel,
+                wit_events::OriginalMediaControl::CustodyPage => semio_framework::kernel::OriginalMediaWireControl::CustodyPage,
+                wit_events::OriginalMediaControl::CustodyAck(origin) => semio_framework::kernel::OriginalMediaWireControl::CustodyAck(semio_framework::kernel::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}),
             },
         }),
+        W::WindowSelectionControl(event) => Event::WindowSelectionControl(semio_framework::kernel::WindowSelectionControlEvent{instance:event.instance,activation_generation:event.activation_generation,action_sequence:event.action_sequence,operation:event.operation,operation_generation:event.operation_generation,page_generation:event.page_generation,sequence:event.sequence,attempt:event.attempt,request_id:event.request_id,phase:event.phase}),
+        W::MountedDownloadControl(event) => Event::MountedDownloadControl(semio_framework::kernel::MountedDownloadControlEvent { instance:event.instance, activation_generation:event.activation_generation, operation_id:event.operation_id, generation:event.generation, offset:event.offset, action:event.action, length:event.length }),
         W::FolderArchiveLoad(event) => Event::FolderArchiveLoad(semio_framework::kernel::FolderArchiveLoadEvent { instance: event.instance, request: event.request }),
         W::NaturalSourcePrepare(event) => Event::NaturalSourcePrepare(semio_framework::kernel::NaturalSourcePrepare { instance_id: event.instance_id, seq: event.seq, declaration: semio_framework::kernel::NaturalSourceWireDeclaration { format_kind: event.declaration.format_kind, extension: event.declaration.extension, media_type: event.declaration.media_type, binary: event.declaration.binary }, extent: event.extent }),
         W::NaturalSourceControl(event) => Event::NaturalSourceControl(semio_framework::kernel::NaturalSourceControlEvent { loan: semio_framework::kernel::NaturalSourceWireLoan { operation_id: event.loan.operation_id, generation: event.loan.generation, instance_id: event.loan.instance_id, declaration: semio_framework::kernel::NaturalSourceWireDeclaration { format_kind: event.loan.declaration.format_kind, extension: event.loan.declaration.extension, media_type: event.loan.declaration.media_type, binary: event.loan.declaration.binary }, extent: event.loan.extent }, owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent, control: match event.control { wit_events::NaturalSourceControl::Begin => semio_framework::kernel::NaturalSourceWireControl::Begin, wit_events::NaturalSourceControl::Complete => semio_framework::kernel::NaturalSourceWireControl::Complete, wit_events::NaturalSourceControl::Cancel => semio_framework::kernel::NaturalSourceWireControl::Cancel } }),

@@ -853,6 +853,11 @@ impl Fem2dPlayApp {
             }
             artifact_panel::BODY_KEY => artifact_panel::render(doc.snapshot, &interaction, labels, &semio_plugin::TreeWindows::for_body(view_state, artifact_panel::BODY_KEY)),
             inspection_panel::BODY_KEY => inspection_panel::render(doc.snapshot, &interaction, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BODY_KEY)),
+            mesh_panel::BODY_KEY => {
+                use semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::{adaptive_history_view, mesh_report_views};
+                let render = doc.render_operation();
+                mesh_panel::render_with_adaptive(doc.snapshot, mesh_report_views(render), adaptive_history_view(render, doc.snapshot), semio_s_fem_app_surface::fem_mesh_labels(labels.locale()), &semio_plugin::TreeWindows::for_body(view_state, mesh_panel::BODY_KEY))
+            }
             results_panel::BODY_KEY => {
                 let window_id = results_window_instance_id(view_state).unwrap_or_default();
                 let window = doc.linked_window_config().or(cfg.window)

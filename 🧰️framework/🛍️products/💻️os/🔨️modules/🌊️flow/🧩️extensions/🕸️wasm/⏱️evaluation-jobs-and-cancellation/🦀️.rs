@@ -4,14 +4,14 @@ use super::*;
 
 // #region ⏱️EvaluationJobs
 #[derive(Default)]
-pub(super) struct EvaluationJobRegistry {
+pub struct EvaluationJobRegistry {
     pub jobs:protocol::HistoryFoldIndex<(neural_engine::RegistryIdentity,String,u64),RetainedEvaluation>,
     retiring_key:Option<semio_framework_value::retirement::controlled::ControlledRetirement<(neural_engine::RegistryIdentity,String,u64)>>,
     retiring_backing:Option<semio_framework_value::retirement::controlled::ControlledRetirement<protocol::HistoryFoldIndex<(neural_engine::RegistryIdentity,String,u64),RetainedEvaluation>>>,
     pub(super) closing_owner:Option<neural_engine::RegistryIdentity>,pub(super) admission_owner:Option<neural_engine::RegistryIdentity>,pub(super) lookup_epoch:u64,
 }
 
-pub(super) enum EvaluationCapacity {
+pub enum EvaluationCapacity {
     Available,
     Reclaiming(RetainedCloneProgress),
     Full,

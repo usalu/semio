@@ -1,0 +1,105 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/blocker-report.json",
+ "title": "Ready Blocker Report",
+ "description": "EN: How the readiness supervisor reports a failed stage or degraded readiness to the blockers domain: the summary normalization that makes the same fault on many workers one blocker, the severities, the bilingual suggestion and the evidence paths. DE: Wie der Bereitschafts-Aufseher eine fehlgeschlagene Stufe oder eingeschränkte Bereitschaft an die Blocker-Domäne meldet: die Normalisierung der Zusammenfassung, die denselben Fehler vieler Worker zu einem Blocker macht, die Schweregrade, der zweisprachige Vorschlag und die Belegpfade.",
+ "definitions": {
+  "ReportPolicy": {
+   "const": {
+    "version": 1,
+    "agent": "fleet-readiness",
+    "category": "tooling",
+    "scope": "fleet",
+    "suggestionKind": "fix",
+    "areaPrefix": "fleet readiness",
+    "severities": {
+     "failed": "blocking",
+     "degraded": "degrading"
+    },
+    "ignoredCodes": [
+     "interrupted",
+     "cancelled"
+    ],
+    "summaryRules": [
+     {
+      "pattern": "\\b\\d{4}-\\d{2}-\\d{2}T[0-9:.]+Z?",
+      "replacement": ""
+     },
+     {
+      "pattern": "\\b\\d{8}T\\d{6,9}Z-\\d+-[a-z0-9]+\\b",
+      "replacement": ""
+     },
+     {
+      "pattern": "\\(reference [0-9a-f]+\\)",
+      "replacement": ""
+     },
+     {
+      "pattern": "\\((?:pid|process|Prozess) \\d+\\)",
+      "replacement": ""
+     },
+     {
+      "pattern": "\\b(?:pid|process|Prozess|supervisor|Aufseher)\\s+\\d+",
+      "replacement": ""
+     },
+     {
+      "pattern": "\\s\\((?:the later|die spätere) [^)]*\\)\\.?$",
+      "replacement": ""
+     },
+     {
+      "pattern": " / .*$",
+      "replacement": ""
+     },
+     {
+      "pattern": "(?:/[^\\s/()'\"]+)+/?",
+      "replacement": "<path>"
+     },
+     {
+      "pattern": "\\b[0-9a-f]{12,}\\b",
+      "replacement": ""
+     },
+     {
+      "pattern": "^\\s*(?:First failure|Internal error|Interner Fehler): ",
+      "replacement": ""
+     },
+     {
+      "pattern": "^\\s*(?:Internal error|Interner Fehler): ",
+      "replacement": ""
+     },
+     {
+      "pattern": "\\s+",
+      "replacement": " "
+     }
+    ],
+    "maximumSummaryCharacters": 200,
+    "maximumDetailLines": 20,
+    "logPath": "v1/origins/{origin}/ready-log-{stage}-failed.txt",
+    "recordPath": "v1/origins/{origin}/ready.json",
+    "texts": {
+     "suggestion": {
+      "en": "Inspect the log {log} of the fleet store and fix the cause of stage {stage}.",
+      "de": "Das Protokoll {log} des Flottenspeichers prüfen und die Ursache der Stufe {stage} beheben."
+     },
+     "failed": {
+      "en": "Blocker report failed: {reason}",
+      "de": "Blocker-Meldung fehlgeschlagen: {reason}"
+     }
+    },
+    "causePatterns": [
+     "^\\s*First failure: ",
+     "^\\s*(?:Internal error|Interner Fehler): "
+    ],
+    "noisePatterns": [
+     "^\\s*(?:Run|Lauf) \\S+ (?:ended|endete) ",
+     "^\\s*\\S+ failed with exit code \\d+\\s*$",
+     "^\\s*The repo install failed",
+     "^\\s*[\\[{]",
+     "^\\s*disk facts",
+     "^\\s*/",
+     "^\\s*(?:Process|Prozess) \\d+ (?:received|erhielt) ",
+     "^\\s*Signal ",
+     "^\\s*(?:stage|Stufe) \\S+ \\((?:process|Prozess) \\d+\\) (?:started|gestartet) "
+    ]
+   }
+  }
+ }
+}

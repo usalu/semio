@@ -374,14 +374,14 @@ where
 
     pub fn new_paged(
         operation: u64,
-        parent: protocol::channel::archive_ingress::VerifiedDocumentArchiveParent,
+        pages: protocol::channel::archive_ingress::VerifiedDocumentArchiveParent,
         members: Vec<protocol::OwnedDocumentMemberPackEntry>,
         require_current_document: bool,
         history: protocol::RetainedHistoryDecode,
     ) -> Self {
         let archive = protocol::DocumentArchivePack { members, ..Default::default() };
         let mut load = Self::new(operation, archive, history);
-        load.paged_parent = Some(super::paged_parent::PagedArchiveParent::new(parent.into_pages(), require_current_document));
+        load.paged_parent = Some(super::paged_parent::PagedArchiveParent::new(pages.into_pages(), require_current_document));
         load
     }
 

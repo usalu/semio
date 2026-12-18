@@ -160,6 +160,10 @@ impl ArtifactRetainedWorkCapacity {
 
 pub trait ArtifactCommandWork<A: ArtifactApp>: Send {
     fn tool_id(&self) -> &'static str;
+    /// 📬️ Indicates whether published work has source ownership left to settle.
+    fn needs_after_publish(&self) -> bool { false }
+    /// 🧾️ Settles published work under the original caller's grant.
+    fn after_publish(&mut self, _cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { Ok(true) }
     /// 📨️ Receives original owned command fields under the initiating caller before immutable work views begin.
     fn receive_original_command(&mut self,_command:&mut A::Command,_cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Ok(true)}
     /// 🎒️ Receives the genuine immutable captured context issuer before command inputs begin.

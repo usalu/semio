@@ -1,0 +1,11 @@
+{
+  "activation": 12,
+  "sequence": 7,
+  "operation": 23,
+  "generation": 31,
+  "instance": 4,
+  "foreignActivation": 13,
+  "foreignOperation": 24,
+  "foreignGeneration": 32,
+  "foreignInstance": 5
+}

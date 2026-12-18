@@ -92,7 +92,7 @@
       "publication": "none",
       "age": null
     },
-      {
+    {
       "name": "published receipt without declared backing",
       "layout": [
         "image.json",
@@ -127,12 +127,59 @@
     }
   ],
   "volumeCases": [
-    { "partition": 3, "anchor": 3, "root": 3, "matches": true },
-    { "partition": 3, "anchor": 9, "root": 3, "matches": false },
-    { "partition": 3, "anchor": 3, "root": 9, "matches": false },
-    { "partition": 3, "anchor": 9, "root": 9, "matches": false },
-    { "partition": 3, "anchor": 9, "root": 7, "matches": false },
-    { "partition": 0, "anchor": 0, "root": 0, "matches": true },
-    { "partition": 4294967299, "anchor": 3, "root": 4294967299, "matches": false }
+    {
+      "partition": 3,
+      "anchor": 3,
+      "root": 3,
+      "matches": true
+    },
+    {
+      "partition": 3,
+      "anchor": 9,
+      "root": 3,
+      "matches": false
+    },
+    {
+      "partition": 3,
+      "anchor": 3,
+      "root": 9,
+      "matches": false
+    },
+    {
+      "partition": 3,
+      "anchor": 9,
+      "root": 9,
+      "matches": false
+    },
+    {
+      "partition": 3,
+      "anchor": 9,
+      "root": 7,
+      "matches": false
+    },
+    {
+      "partition": 0,
+      "anchor": 0,
+      "root": 0,
+      "matches": true
+    },
+    {
+      "partition": 4294967299,
+      "anchor": 3,
+      "root": 4294967299,
+      "matches": false
+    }
+  ],
+  "mountCases": [
+    {
+      "partition": 3,
+      "root": 3,
+      "foreign": false
+    },
+    {
+      "partition": 3,
+      "root": 9,
+      "foreign": true
+    }
   ]
 }

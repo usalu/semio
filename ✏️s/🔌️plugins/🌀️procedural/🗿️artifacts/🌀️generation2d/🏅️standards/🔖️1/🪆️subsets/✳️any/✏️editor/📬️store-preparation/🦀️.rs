@@ -41,7 +41,7 @@ fn generation2d_preparation_refusal(message: &'static str) -> semio_framework_va
 }
 
 #[derive(semio_framework_value::FactoryPayloadRetirement)]
-pub(super) struct Generation2dArtifactStorePreparationFactory;
+pub struct Generation2dArtifactStorePreparationFactory;
 
 struct Generation2dArtifactStorePreparation {
     pub(super) owners: store::OneItemOwners<Generation2dSnapshot, Generation2dMutation>,
@@ -238,7 +238,7 @@ fn generation2d_config_publication_bytes(mutation: &Generation2dConfigMutation) 
 }
 
 #[derive(semio_framework_value::FactoryPayloadRetirement)]
-pub(super) struct Generation2dConfigPreparationFactory;
+pub struct Generation2dConfigPreparationFactory;
 
 impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Generation2dConfig, Generation2dConfigMutation> for Generation2dConfigPreparationFactory {
     fn begin_batch_digest(&self, edit: &mut Option<Box<protocol::Edit<Generation2dConfigMutation>>>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<Option<(Box<dyn store::ArtifactStoreBatchDigest<Generation2dConfigMutation>>, semio_framework_value::retained_clone::RetainedCloneProgress)>, semio_framework_value::ValueError> {

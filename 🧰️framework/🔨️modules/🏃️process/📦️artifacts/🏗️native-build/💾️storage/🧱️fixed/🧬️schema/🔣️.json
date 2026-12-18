@@ -506,6 +506,7 @@
         "receipt",
         "root",
         "rootDevice",
+        "placeholder",
         "holdsRuntime",
         "entries",
         "verdict",
@@ -542,6 +543,12 @@
             "none",
             "same",
             "other"
+          ]
+        },
+        "placeholder": {
+          "enum": [
+            "original",
+            "lost"
           ]
         },
         "holdsRuntime": {

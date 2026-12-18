@@ -1,10 +1,12 @@
 /** 🧪️ Bun execution of the neutral live artifact ownership and cancellation contract. */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { Database } from "bun:sqlite";
+import { bridgeOwnedDocumentIdV1, spawnedBridgeCensusV1 } from "../../🪟️spawned-program/🟦️.ts";
 import Ajv from "ajv";
 import Ajv2020 from "ajv/dist/2020";
 import { encodeAppFrame, decodeAppFrame } from "@semio-tech/framework/app-channel";
-import { shellAppFrameToJson } from "@semio-tech/framework/mcp/channel";
+import { decodeShellAppCommand, shellAppFrameToJson } from "@semio-tech/framework/mcp/channel";
 import type { ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 import type { InputOutcomeV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { createAgentArtifactRouteV1, decodeAgentDeferredPlanV1 } from "../🟦️.ts";
@@ -17,6 +19,7 @@ const fixture = JSON.parse(readFileSync(new URL("../🧪️fixtures/🔣️.json
 
 const harness = (dispatch: (action: unknown, origin?: unknown, propagate?: boolean, lifecycle?: ActionDispatchLifecycleV1) => Promise<InputOutcomeV1>, timing?: { now: () => number; yieldTurn: (delayMs: number) => Promise<void> }) => {
   const app = { id: "note", controllerId: "note-controller", commands: [{ id: "refresh" }], modes: [{ id: "review", commands: [{ id: "accept" }] }], actions: [{ id: "appendParagraph" }, { id: "append.paragraph" }], windowKinds: [{ id: "editor", bodyKey: "editor" }, { id: "details", bodyKey: "details", actions: [{ id: "inspectRow" }] }] };
+  const ownership = { current: (_instance: string, _plugin: string, _window: string, _kind?: string) => false };
   const ports = {
     agentDeferredPlansRef: { current: new Map<string, string>() },
     sessionRef: { current: { pluginId: "host", instanceId: 1, app: { ...app, id: "host", controllerId: "host-controller" } } },
@@ -24,10 +27,11 @@ const harness = (dispatch: (action: unknown, origin?: unknown, propagate?: boole
     loadedPluginsRef: { current: [{ manifest: { apps: [app], commands: [{ id: "sync" }] }, handle: { pluginId: "note", readHistory: async () => ({ cursor: 8, upserts: [{ seq: 8, actionId: "edit-8" }] }) } }] },
     onActionRef: { current: dispatch },
     activeWindowIdRef: { current: "note-b::editor" },
+    ownsWindow: (instance: string, plugin: string, window: string, kind?: string) => ownership.current(instance, plugin, window, kind),
   };
   const route = createAgentArtifactRouteV1(ports as unknown as Parameters<typeof createAgentArtifactRouteV1>[0], timing);
   const send = (instanceId: string, command: unknown) => route({ seq: 1n, instanceId, command } as Parameters<typeof route>[0]);
-  return { send, ports };
+  return { send, ports, ownership };
 };
 
 describe("live artifact neutral contract", () => {
@@ -471,4 +475,85 @@ describe("document transfer is shell-owned however it is addressed", () => {
   test("other verbs are never document transfer", () => {
     expect(shellPerformsDocumentTransferV1({ action: "setStock" }, owner)).toBe(false);
   });
+});
+
+
+test("bound windows remain owned through prepare and commit", async () => {
+  const actions: any[] = [];
+  const { send, ownership } = harness(async action => { actions.push(action); return { kind: "applied", inputSeq: 1 }; });
+  const windows = new Set(["note-a::editor", "note-a::aux"]);
+  ownership.current = (instance: string, plugin: string, window: string) => instance === "2" && plugin === "note" && windows.has(window);
+  for (const row of fixture.boundWindows) {
+    const frame = (await send("2", { kind: "pureCommand", capabilityId: "note.note.cmd.refresh", input: {}, ownerPluginId: "note", ownerWindowId: row.window }))[0];
+    expect(frame?.kind).toBe(row.accepted ? "emit" : "error");
+    if (frame?.kind !== "emit") continue;
+    const plan = JSON.parse(new TextDecoder().decode(frame.ops.document[0]));
+    const schema = JSON.parse(readFileSync(new URL("../🧬️schema/🔣️.json", import.meta.url), "utf8"));
+    expect(new Ajv().compile(schema.$defs.DeferredPlan)(plan)).toBe(true);
+    expect(plan.ownerWindowId).toBe(row.window);
+    expect((await send("2", { kind: "transactionPrepare", txnId: row.window, ops: frame.ops }))[0]?.kind).toBe("transactionPrepared");
+    expect((await send("2", { kind: "transactionCommit", txnId: row.window }))[0]?.kind).toBe("transactionCommitted");
+    expect(actions.at(-1).provenance.windowId).toBe(row.window);
+  }
+  const frame = (await send("2", { kind: "pureCommand", capabilityId: "note.note.cmd.refresh", input: {}, ownerPluginId: "note", ownerWindowId: "note-a::aux" }))[0];
+  if (frame?.kind !== "emit") throw new Error("expected plan");
+  const dispatched = actions.length;
+  windows.delete("note-a::aux");
+  expect((await send("2", { kind: "transactionPrepare", txnId: "closed", ops: frame.ops }))[0]?.kind).toBe("error");
+  expect(actions).toHaveLength(dispatched);
+  windows.add("note-a::aux");
+  expect((await send("2", { kind: "transactionPrepare", txnId: "closed", ops: frame.ops }))[0]?.kind).toBe("transactionPrepared");
+  windows.delete("note-a::aux");
+  expect((await send("2", { kind: "transactionCommit", txnId: "closed" }))[0]?.kind).toBe("error");
+  expect((await send("2", { kind: "pureCommand", capabilityId: "note.note.cmd.refresh", input: {}, ownerPluginId: "note", ownerWindowId: "note-a::guessed" }))[0]?.kind).toBe("error");
+  expect((await send("2", { kind: "pureCommand", capabilityId: "note.note.cmd.refresh", input: {}, ownerPluginId: "note", ownerWindowId: "note-a::editor", context: { locale: "en", terminology: "native", windowId: "note-b::editor" } }))[0]?.kind).toBe("error");
+  expect(actions).toHaveLength(dispatched);
+});
+
+test("channel accepts only a complete bound window pair", () => {
+  const decode = (owner: object) => decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({ version: 1, kind: "pureCommand", capabilityId: "note.note.cmd.refresh", input: {}, ...owner })));
+  expect(decode({ ownerPluginId: "note", ownerWindowId: "note-a::editor" })).toMatchObject({ ownerPluginId: "note", ownerWindowId: "note-a::editor" });
+  for (const value of [{ ownerPluginId: "note" }, { ownerWindowId: "editor" }, { ownerPluginId: "", ownerWindowId: "editor" }, { ownerPluginId: null, ownerWindowId: "editor" }]) expect(() => decode(value)).toThrow();
+});
+
+test("the mounted window kind owns the scoped command throughout preparation and commit", async () => {
+  const actions: unknown[] = [];
+  const {send, ownership} = harness(async action => { actions.push(action); return {kind: "applied", inputSeq: 1}; });
+  const kinds = new Map<string, string>(fixture.boundWindowKinds.map((row: {window: string; kind: string}) => [row.window, row.kind]));
+  ownership.current = (instance, plugin, window, kind) => instance === "2" && plugin === "note" && kinds.has(window) && (kind === undefined || kind === kinds.get(window));
+  using db = new Database(":memory:");
+  const matches = db.query<{allowed: number}, [string, string]>("select (?1 = ?2) as allowed");
+  for (const row of fixture.boundWindowKinds) {
+    expect(matches.get(row.kind, "details")?.allowed).toBe(Number(row.expected));
+    const frame = (await send("2", {kind: "pureCommand", capabilityId: "note.note.inspectRow", input: {}, ownerPluginId: "note", ownerWindowId: row.window}))[0];
+    expect(frame?.kind).toBe(row.expected ? "emit" : "error");
+    const contextual = (await send("2", {kind: "pureCommand", capabilityId: "note.note.inspectRow", input: {}, context: {locale: "en", terminology: "native", windowId: row.window}}))[0];
+    expect(contextual?.kind).toBe(row.expected ? "emit" : "error");
+    if (frame?.kind !== "emit") continue;
+    expect((await send("2", {kind: "transactionPrepare", txnId: "exact-kind", ops: frame.ops}))[0]?.kind).toBe("transactionPrepared");
+    kinds.set(row.window, "editor");
+    expect((await send("2", {kind: "transactionCommit", txnId: "exact-kind"}))[0]?.kind).toBe("error");
+    expect(actions).toHaveLength(0);
+    kinds.set(row.window, row.kind);
+    expect((await send("2", {kind: "transactionPrepare", txnId: "exact-kind", ops: frame.ops}))[0]?.kind).toBe("transactionPrepared");
+    expect((await send("2", {kind: "transactionCommit", txnId: "exact-kind"}))[0]?.kind).toBe("transactionCommitted");
+    expect(actions).toEqual([{controllerId: "note-controller", action: "inspectRow", args: {}, provenance: {origin: "agent", windowId: row.window, causedBy: null}}]);
+  }
+});
+
+
+test("census publishes committed document owners from the live registry", () => {
+  const db = new Database(":memory:");
+  db.run("CREATE TABLE owners(plugin TEXT, app TEXT, instance INTEGER, document TEXT, committed INTEGER)");
+  for (const entry of fixture.documentOwners.entries) db.run("INSERT INTO owners VALUES (?, ?, ?, ?, ?)", [entry.session.pluginId, entry.session.app.id, entry.session.instanceId, entry.documentId, Number(entry.committed)]);
+  for (const row of fixture.documentOwners.cases) {
+    const matches = db.query("SELECT document FROM owners WHERE plugin = ? AND app = ? AND instance = ? AND committed = 1").all(row.pluginId, row.appId, row.instanceId) as { document: string }[];
+    const expected = matches.length === 1 ? matches[0].document : null;
+    expect(expected).toBe(row.expected);
+    const artifactRef = bridgeOwnedDocumentIdV1(fixture.documentOwners.entries, row);
+    expect(artifactRef ?? null).toBe(expected);
+    const [published] = spawnedBridgeCensusV1({ ...row, windowIds: [], artifactRef }, [], null);
+    expect(published.artifactRef).toBe(expected ?? `${row.pluginId}:${row.appId}:${row.instanceId}`);
+  }
+  db.close();
 });

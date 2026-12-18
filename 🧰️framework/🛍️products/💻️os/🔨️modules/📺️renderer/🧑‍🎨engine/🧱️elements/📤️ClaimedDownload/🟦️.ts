@@ -1,7 +1,7 @@
 /** 📥️ Delivers bounded claimed geometry through source-bound reads and paid page acknowledgements. */
 import type { SegmentedDownloadSinkFactory } from "../📤️SegmentedDownload/🟦️.ts";
 
-export { CLAIMED_DOWNLOAD_MARKER_PREFIX } from "@semio-tech/framework/actor/wire-turn";
+export { CLAIMED_DOWNLOAD_HANDLE, CLAIMED_DOWNLOAD_MARKER_PREFIX } from "@semio-tech/framework/actor/wire-turn";
 const MAXIMUM_GEOMETRY_BYTES = 65536;
 const MAXIMUM_PAGE_BYTES = 4096;
 const MAXIMUM_PENDING_TURNS = 1024;

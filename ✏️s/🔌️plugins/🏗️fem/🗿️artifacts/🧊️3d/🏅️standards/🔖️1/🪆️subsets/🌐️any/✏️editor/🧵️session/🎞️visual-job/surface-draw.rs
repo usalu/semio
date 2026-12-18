@@ -40,6 +40,9 @@ pub struct Fem3dSurfaceDrawOrder {
     source: (usize, usize), count: usize, order: [usize; MAXIMUM_REGIONS], len: usize, next: usize, scan: usize, insertion: usize, sorting: bool,
 }
 impl Fem3dSurfaceDrawOrder {
+    pub fn matches_child(&self, child: &Fem3dNumericalChild, doc: &Fem3dSnapshot) -> bool {
+        self.source == (child as *const Fem3dNumericalChild as usize, doc as *const Fem3dSnapshot as usize) && self.count == child.surface_solid_count() && self.count == doc.solids.len()
+    }
     pub fn from_child(child: &Fem3dNumericalChild, doc: &Fem3dSnapshot) -> Option<Self> {
         let count = child.surface_solid_count();
         if count != doc.solids.len() { return None; }

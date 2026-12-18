@@ -14,7 +14,7 @@ export interface NativeStoragePortV1{
  recheck(backing:NativeStorageBackingV1,control:ResourceLeaseControl):Promise<void>;
  syncMetadata(backing:NativeStorageBackingV1,directory:string,control:ResourceLeaseControl):Promise<void>;
  retire(allocation:NativeStorageAllocationV1,backing:NativeStorageBackingV1,control:ResourceLeaseControl):Promise<void>;
- measure?(backing:NativeStorageBackingV1,request:Readonly<{mode:"reserve"|"commit"|"recheck";requestBytes:number}>,control:ResourceLeaseControl):Promise<void>;
+ measure?(backing:NativeStorageBackingV1,request:Readonly<{mode:"reserve"|"commit"|"recheck"|"reclaim";requestBytes:number}>,control:ResourceLeaseControl):Promise<void>;
  check?(control:ResourceLeaseControl):void;
 }
 export type NativeStorageObservationPortV1=Pick<NativeStoragePortV1,"withOperation"|"observe"|"recheck">&Readonly<{check(control:ResourceLeaseControl):void}>;
@@ -22,3 +22,5 @@ export type NativeStorageObservationPortV1=Pick<NativeStoragePortV1,"withOperati
 export type NativeStorageJournalObservationV1=Readonly<{version:1;backing:NativeStorageBackingV1;state:NativeStorageStateV1;journalSha256:string;journalBytes:number}>;
 /** 🧱️ The directory, lease root, byte bounds and caller control one fixed native platform image is opened with. */
 export type NativeFixedPlatformOptionsV1=Readonly<{directory:string;leaseDirectory:string;filesystemBytes:number;maximumPhysicalBytes:number;control:ResourceLeaseControl;preparationControl?:ResourceLeaseControl;maximumLeaseDatabaseBytes?:number;leaseNamespaceFence?:true;existingLeaseOnly?:true}>;
+/** 🧹️ Narrows a port to removal-only access: every admission becomes a zero-byte `reclaim`, so a partition at or over its quota still opens, rechecks and deletes, and any request for bytes is refused before it reaches the meter. */
+export function removalOnlyNativeStoragePortV1(port:NativeStoragePortV1):NativeStoragePortV1{return Object.create(port,{measure:{enumerable:true,value:(backing:NativeStorageBackingV1,request:Readonly<{mode:"reserve"|"commit"|"recheck"|"reclaim";requestBytes:number}>,control:ResourceLeaseControl):Promise<void>=>request.requestBytes>0?Promise.reject(Error("Removal-only storage access cannot reserve bytes")):port.measure?.(backing,{mode:"reclaim",requestBytes:0},control)??Promise.resolve()}}) as NativeStoragePortV1;}

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "deliberate restore",
+    "path": "x",
+    "deleteHlc": "d1",
+    "observedDeleteHlc": "d1",
+    "diskHash": "h1",
+    "lineageHash": "h1",
+    "writer": "authorized",
+    "desired": "reassert"
+  },
+  {
+    "name": "concurrent recreation",
+    "path": "x",
+    "deleteHlc": "d1",
+    "observedDeleteHlc": "d1",
+    "diskHash": "h1",
+    "lineageHash": "h1",
+    "writer": "unaware",
+    "desired": "ordinary"
+  }
+]

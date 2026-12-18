@@ -1,0 +1,10 @@
+[
+  {"name": "a build names the generated manifest in the separate spelling", "args": ["build", "--locked", "--manifest-path", "x/Cargo.toml", "-p", "a"], "target": "/g/x/Cargo.toml", "expected": ["build", "--locked", "--manifest-path", "/g/x/Cargo.toml", "-p", "a"]},
+  {"name": "the joined spelling is kept", "args": ["check", "--manifest-path=x/Cargo.toml"], "target": "/g/x/Cargo.toml", "expected": ["check", "--manifest-path=/g/x/Cargo.toml"]},
+  {"name": "a missing manifest argument is added after the subcommand", "args": ["build", "-p", "a", "--unit-graph"], "target": "/g/Cargo.toml", "expected": ["build", "--manifest-path", "/g/Cargo.toml", "-p", "a", "--unit-graph"]},
+  {"name": "metadata follows the manifest of the selection", "args": ["metadata", "--format-version=1", "--locked", "--offline", "--manifest-path", "x/Cargo.toml", "--features", "f"], "target": "/g/x/Cargo.toml", "expected": ["metadata", "--format-version=1", "--locked", "--offline", "--manifest-path", "/g/x/Cargo.toml", "--features", "f"]},
+  {"name": "metadata without dependencies lists the members and stays whole", "args": ["metadata", "--no-deps", "--manifest-path", "x/Cargo.toml"], "target": "/g/x/Cargo.toml", "expected": null},
+  {"name": "a subcommand that selects nothing stays whole", "args": ["update", "--workspace"], "target": "/g/Cargo.toml", "expected": null},
+  {"name": "arguments after the separator are not read", "args": ["run", "--manifest-path", "x/Cargo.toml", "--", "--manifest-path", "y"], "target": "/g/x/Cargo.toml", "expected": ["run", "--manifest-path", "/g/x/Cargo.toml", "--", "--manifest-path", "y"]},
+  {"name": "a manifest flag without a value stays whole", "args": ["build", "--manifest-path"], "target": "/g/Cargo.toml", "expected": null}
+]

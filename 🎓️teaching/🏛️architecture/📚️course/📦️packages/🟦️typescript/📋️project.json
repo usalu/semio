@@ -79,7 +79,8 @@
       "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🎮️registry/🔣️.json",
       "{workspaceRoot}/🎓️teaching/🏛️architecture/📚️course/🏗️builder/🌐️vite/**/*",
       "{workspaceRoot}/🎓️teaching/🏛️architecture/📐️parametric/📝️assignment/**/*",
-      "{workspaceRoot}/🎓️teaching/🏛️architecture/🏙️typology/📝️assignment/**/*"
+      "{workspaceRoot}/🎓️teaching/🏛️architecture/🏙️typology/📝️assignment/**/*",
+      "{workspaceRoot}/🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/**/*"
     ],
     "tailwindScan": [
       "{workspaceRoot}/🧰️framework/🔨️modules/🖱️ui/**/*",
@@ -159,6 +160,7 @@
     "assignment": [
       "{workspaceRoot}/🎓️teaching/🏛️architecture/📐️parametric/📝️assignment/**/*",
       "{workspaceRoot}/🎓️teaching/🏛️architecture/🏙️typology/📝️assignment/**/*",
+      "{workspaceRoot}/🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/**/*",
       "{workspaceRoot}/🎓️teaching/🏛️architecture/⚡️energy/📝️assignment/**/*",
       "{workspaceRoot}/🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/**/*",
       "{workspaceRoot}/🎓️teaching/🏛️architecture/📚️course/🏗️builder/📖️assignments/**/*",
@@ -256,6 +258,8 @@
         "@teaching/architecture-course:build-parametrization-de",
         "@teaching/architecture-course:build-typology-en",
         "@teaching/architecture-course:build-typology-de",
+        "@teaching/architecture-course:build-highrise-en",
+        "@teaching/architecture-course:build-highrise-de",
         "@teaching/architecture-course:build-heating-cooling-en",
         "@teaching/architecture-course:build-heating-cooling-de",
         "@teaching/architecture-course:build-llm-en",
@@ -310,6 +314,8 @@
         "@teaching/architecture-course:build-parametrization-de",
         "@teaching/architecture-course:build-typology-en",
         "@teaching/architecture-course:build-typology-de",
+        "@teaching/architecture-course:build-highrise-en",
+        "@teaching/architecture-course:build-highrise-de",
         "@teaching/architecture-course:build-heating-cooling-en",
         "@teaching/architecture-course:build-heating-cooling-de",
         "@teaching/architecture-course:build-llm-en",
@@ -338,6 +344,8 @@
         "@teaching/architecture-course:build-parametrization-de",
         "@teaching/architecture-course:build-typology-en",
         "@teaching/architecture-course:build-typology-de",
+        "@teaching/architecture-course:build-highrise-en",
+        "@teaching/architecture-course:build-highrise-de",
         "@teaching/architecture-course:build-heating-cooling-en",
         "@teaching/architecture-course:build-heating-cooling-de",
         "@teaching/architecture-course:build-llm-en",
@@ -662,6 +670,8 @@
         "@teaching/architecture-course:build-parametrization-de",
         "@teaching/architecture-course:build-typology-en",
         "@teaching/architecture-course:build-typology-de",
+        "@teaching/architecture-course:build-highrise-en",
+        "@teaching/architecture-course:build-highrise-de",
         "@teaching/architecture-course:build-heating-cooling-en",
         "@teaching/architecture-course:build-heating-cooling-de",
         "@teaching/architecture-course:build-llm-en",
@@ -1107,6 +1117,56 @@
       "options": {
         "cwd": "🎓️teaching/🏛️architecture/📚️course/📦️packages/🟦️typescript",
         "command": "repo ./📜️script.ts build-typology-de",
+        "forwardAllArgs": false
+      }
+    },
+    "build-highrise-en": {
+      "executor": "repo:script",
+      "cache": true,
+      "dependsOn": [
+        "@semio-tech/print:fonts",
+        "@semio-tech/print:deps-tectonic",
+        "@semio-tech/print:deps-tex",
+        "@semio-tech/print:generate"
+      ],
+      "inputs": [
+        "default",
+        "assignment",
+        {
+          "env": "SEMIO_BUILD_MODE"
+        }
+      ],
+      "outputs": [
+        "{workspaceRoot}/.cache/b/p/m/print/{options.env.SEMIO_BUILD_MODE}/documents/course/architecture-parametric-highrise-en"
+      ],
+      "options": {
+        "cwd": "🎓️teaching/🏛️architecture/📚️course/📦️packages/🟦️typescript",
+        "command": "repo ./📜️script.ts build-highrise-en",
+        "forwardAllArgs": false
+      }
+    },
+    "build-highrise-de": {
+      "executor": "repo:script",
+      "cache": true,
+      "dependsOn": [
+        "@semio-tech/print:fonts",
+        "@semio-tech/print:deps-tectonic",
+        "@semio-tech/print:deps-tex",
+        "@semio-tech/print:generate"
+      ],
+      "inputs": [
+        "default",
+        "assignment",
+        {
+          "env": "SEMIO_BUILD_MODE"
+        }
+      ],
+      "outputs": [
+        "{workspaceRoot}/.cache/b/p/m/print/{options.env.SEMIO_BUILD_MODE}/documents/course/architecture-parametric-highrise-de"
+      ],
+      "options": {
+        "cwd": "🎓️teaching/🏛️architecture/📚️course/📦️packages/🟦️typescript",
+        "command": "repo ./📜️script.ts build-highrise-de",
         "forwardAllArgs": false
       }
     },

@@ -212,3 +212,12 @@ export function placementAnyCandidateV1(operation:PlacementOperationV1,workers:r
  const required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:table.get(operation.requester));
  return workers.some(worker=>placementCompatibleV1(operation,worker,required));
 }
+
+/** ⏳️ How long an older worker of the same machine that still runs actions and was heard from keeps them after a newer one registered (a restart that hands over: the old process finishes what it runs while the new one serves). */
+export const PLACEMENT_REPLACED_GRACE_MILLISECONDS_V1=30_000;
+
+/** 🔁️ What a newer registration of the same machine does to an older worker: `drain` (it takes no new action and keeps the ones it runs) when it runs actions and was heard from within `PLACEMENT_REPLACED_GRACE_MILLISECONDS_V1`, else `drop` (an idle or silent worker is a stale process; its actions go back to the queue). Pure.
+ * @see ../🧪️tests/🔁️replaced/🔣️.json */
+export function placementReplacedV1(older:Readonly<{running:number;lastSeenMs:number}>,nowMs:number,graceMs:number=PLACEMENT_REPLACED_GRACE_MILLISECONDS_V1):"drain"|"drop"{
+ return older.running>0&&nowMs-older.lastSeenMs<=graceMs?"drain":"drop";
+}

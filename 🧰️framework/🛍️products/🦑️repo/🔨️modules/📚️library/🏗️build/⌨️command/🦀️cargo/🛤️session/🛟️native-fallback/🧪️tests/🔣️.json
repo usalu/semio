@@ -1,0 +1,127 @@
+{
+  "decisions": [
+    {
+      "name": "darwin identity refusal",
+      "darwin": true,
+      "reason": "store-Unavailable:identity",
+      "environment": {},
+      "fallback": true
+    },
+    {
+      "name": "darwin case capability refusal",
+      "darwin": true,
+      "reason": "store-Unsupported",
+      "environment": {},
+      "fallback": true
+    },
+    {
+      "name": "darwin absent partition receipt",
+      "darwin": true,
+      "reason": "store-Unavailable:compiler-partition-receipt",
+      "environment": {},
+      "fallback": true
+    },
+    {
+      "name": "darwin absent directory attachment",
+      "darwin": true,
+      "reason": "store-Unavailable:directory-attachment",
+      "environment": {},
+      "fallback": true
+    },
+    {
+      "name": "darwin absent lease database",
+      "darwin": true,
+      "reason": "store-Unavailable:lease-namespace-directory",
+      "environment": {},
+      "fallback": true
+    },
+    {
+      "name": "darwin absent boot ledger",
+      "darwin": true,
+      "reason": "store-Unavailable:boot-ledger-absent",
+      "environment": {},
+      "fallback": true
+    },
+    {
+      "name": "darwin missing image",
+      "darwin": true,
+      "reason": "store-ImageMissing:rust",
+      "environment": {},
+      "fallback": true
+    },
+    {
+      "name": "darwin cancelled",
+      "darwin": true,
+      "reason": "store-Cancelled",
+      "environment": {},
+      "fallback": false
+    },
+    {
+      "name": "darwin busy lease",
+      "darwin": true,
+      "reason": "store-LeaseBusy",
+      "environment": {},
+      "fallback": false
+    },
+    {
+      "name": "darwin changed custody",
+      "darwin": true,
+      "reason": "store-Changed",
+      "environment": {},
+      "fallback": false
+    },
+    {
+      "name": "darwin invalid record",
+      "darwin": true,
+      "reason": "store-Invalid",
+      "environment": {},
+      "fallback": false
+    },
+    {
+      "name": "darwin lease transaction fault",
+      "darwin": true,
+      "reason": "store-Unavailable:lease-transaction",
+      "environment": {},
+      "fallback": false
+    },
+    {
+      "name": "darwin boot not committed",
+      "darwin": true,
+      "reason": "store-Unavailable:boot-not-committed",
+      "environment": {},
+      "fallback": false
+    },
+    {
+      "name": "darwin record shape fault",
+      "darwin": true,
+      "reason": "store-Unavailable:record-shape",
+      "environment": {},
+      "fallback": false
+    },
+    {
+      "name": "darwin switched off",
+      "darwin": true,
+      "reason": "store-Unavailable:identity",
+      "environment": {
+        "SEMIO_REPO_NATIVE_FALLBACK": "off"
+      },
+      "fallback": false
+    },
+    {
+      "name": "darwin other switch value",
+      "darwin": true,
+      "reason": "store-Unavailable:identity",
+      "environment": {
+        "SEMIO_REPO_NATIVE_FALLBACK": "on"
+      },
+      "fallback": true
+    },
+    {
+      "name": "other platform refusal",
+      "darwin": false,
+      "reason": "store-Unavailable:identity",
+      "environment": {},
+      "fallback": false
+    }
+  ]
+}

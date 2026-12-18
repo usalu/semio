@@ -319,6 +319,17 @@ pub fn artifact_owned_tool_job_context_identity_digest(
 }
 
 impl<A: ArtifactApp> ArtifactOwnedToolJobContext<A> {
+    /// 📖️ Reports whether the captured original read authority is already installed.
+    pub fn has_document_original_read(&self)->bool{self.document_original_read.is_some()}
+    /// 🪪️ Moves the captured original read authority into this context under one paid original unit.
+    pub fn install_document_original_read(&mut self,authority:&mut Option<semio_plugin_decl_original_read::DocumentOriginalReadAuthority>,effect:&mut semio_framework_value::retained_clone::RetainedAllocationEffect<'_>)->Result<semio_framework_value::retained_clone::RetainedCloneStep,semio_framework_value::ValueError>{
+        use semio_framework_value::retained_clone::RetainedCloneStep;
+        if self.document_original_read.is_some(){return Ok(RetainedCloneStep::Complete(Default::default()))}
+        if authority.is_none(){return Err(semio_framework_value::ValueError::invariant("original document read authority is absent"))}
+        if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
+        self.document_original_read=authority.take();
+        Ok(RetainedCloneStep::Complete(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<semio_plugin_decl_original_read::DocumentOriginalReadAuthority>>(),..Default::default()}))
+    }
     /// 📖️ Borrows captured original read authority only for its exact mounted operation.
     pub fn document_original_read(&self, operation:&semio_plugin_decl_views::AppOperationContext)->Option<&semio_plugin_decl_original_read::DocumentOriginalReadAuthority>{self.document_original_read.as_ref().filter(|authority|authority.matches(operation))}
     pub fn new(app_instance_id: u32, view_state: Option<std::sync::Arc<ViewModel>>, canonical_base_revision: [u8; 32], draft_generation: u64, transient_generation: u64, snapshots: ArtifactOwnedToolJobSnapshots<A>) -> Self {

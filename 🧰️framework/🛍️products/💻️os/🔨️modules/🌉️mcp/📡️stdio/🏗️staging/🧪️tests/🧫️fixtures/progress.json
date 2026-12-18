@@ -1,0 +1,8 @@
+{
+  "limit": 8192,
+  "oversizedBytes": 100000,
+  "short": "é",
+  "bomText": "\ufeffcontent",
+  "limitScalar": "é",
+  "final": "last"
+}

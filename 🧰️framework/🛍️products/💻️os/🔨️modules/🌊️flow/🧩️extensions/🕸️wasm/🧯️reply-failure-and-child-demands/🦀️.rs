@@ -66,22 +66,22 @@ pub(super) fn evaluation_settled(result:Result<RetainedCloneStep,RetirementPollE
 }
 
 /// 🪙️ Runs one leaf step inside the turn's own original effect and charges its performed work; `None` means the work quote was not admitted and nothing ran.
-pub(super) fn evaluation_effect_cx<R>(cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,run:impl FnOnce(&mut semio_framework_job::StepContext<'_>,&mut RetainedAllocationEffect<'_>)->R)->Result<Option<R>,ValueError>{
+pub fn evaluation_effect_cx<R>(cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,run:impl FnOnce(&mut semio_framework_job::StepContext<'_>,&mut RetainedAllocationEffect<'_>)->R)->Result<Option<R>,ValueError>{
     Ok(cx.with_original_effect(grant,run)?.map(|(output,performed)|{cx.consume_work(performed);output}))
 }
 
 /// 🪙️ Runs one leaf step that needs no turn access inside the turn's own original effect.
-pub(super) fn evaluation_effect<R>(cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->Result<Option<R>,ValueError>{
+pub fn evaluation_effect<R>(cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->Result<Option<R>,ValueError>{
     evaluation_effect_cx(cx,grant,|_,effect|run(effect))
 }
 
 /// 🪙️ A leaf close ladder under the turn's effect: an unadmitted quote or a suspended child is zero progress that retries next turn.
-pub(super) fn evaluation_effect_step(cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,RetirementPollExit>)->Result<RetainedCloneStep,EvaluationFailure>{
+pub fn evaluation_effect_step(cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,RetirementPollExit>)->Result<RetainedCloneStep,EvaluationFailure>{
     match evaluation_effect(cx,grant,run)?{Some(result)=>evaluation_settled(result),None=>Ok(RetainedCloneStep::Progress(Default::default()))}
 }
 
 /// 🔁️ Resumes a saved native decoding continuation, handing it back to its slot when the resume is refused.
-pub(super) fn evaluation_resume_decoding<'a>(slot:&mut Option<semio_framework_value_native_owned::native_decoding::NativeDecodeContinuation>,callback:&'a mut dyn FnMut(semio_framework_value_native_owned::native_decoding::NativeDecodeProgress)->bool)->Result<semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'a>,ValueError>{
+pub fn evaluation_resume_decoding<'a>(slot:&mut Option<semio_framework_value_native_owned::native_decoding::NativeDecodeContinuation>,callback:&'a mut dyn FnMut(semio_framework_value_native_owned::native_decoding::NativeDecodeProgress)->bool)->Result<semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'a>,ValueError>{
     match slot.take(){
         Some(receipt)=>semio_framework_value_native_owned::native_decoding::NativeDecodeControl::resume(receipt,callback).map_err(|(error,receipt)|{*slot=Some(receipt);error}),
         None=>Ok(semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new_retained(callback)),
@@ -89,12 +89,12 @@ pub(super) fn evaluation_resume_decoding<'a>(slot:&mut Option<semio_framework_va
 }
 
 /// 🔁️ Pauses a native decoding control into its slot.
-pub(super) fn evaluation_pause_decoding(control:semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,slot:&mut Option<semio_framework_value_native_owned::native_decoding::NativeDecodeContinuation>)->Result<(),ValueError>{
+pub fn evaluation_pause_decoding(control:semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,slot:&mut Option<semio_framework_value_native_owned::native_decoding::NativeDecodeContinuation>)->Result<(),ValueError>{
     *slot=Some(control.pause().map_err(|(error,_)|error)?);Ok(())
 }
 
 /// 🔁️ Resumes a saved native encoding continuation, handing it back to its slot when the resume is refused.
-pub(super) fn evaluation_resume_encoding<'a>(slot:&mut Option<semio_framework_value::NativeEncodeContinuation>,callback:&'a mut dyn FnMut(semio_framework_value::native_encoding::NativeEncodeProgress)->bool)->Result<semio_framework_value::NativeEncodeControl<'a>,ValueError>{
+pub fn evaluation_resume_encoding<'a>(slot:&mut Option<semio_framework_value::NativeEncodeContinuation>,callback:&'a mut dyn FnMut(semio_framework_value::native_encoding::NativeEncodeProgress)->bool)->Result<semio_framework_value::NativeEncodeControl<'a>,ValueError>{
     match slot.take(){
         Some(receipt)=>semio_framework_value::NativeEncodeControl::resume(receipt,callback).map_err(|(error,receipt)|{*slot=Some(receipt);error}),
         None=>Ok(semio_framework_value::NativeEncodeControl::new_retained(callback)),
@@ -102,7 +102,7 @@ pub(super) fn evaluation_resume_encoding<'a>(slot:&mut Option<semio_framework_va
 }
 
 /// 🔁️ Pauses a native encoding control into its slot.
-pub(super) fn evaluation_pause_encoding(control:semio_framework_value::NativeEncodeControl<'_>,slot:&mut Option<semio_framework_value::NativeEncodeContinuation>)->Result<(),ValueError>{
+pub fn evaluation_pause_encoding(control:semio_framework_value::NativeEncodeControl<'_>,slot:&mut Option<semio_framework_value::NativeEncodeContinuation>)->Result<(),ValueError>{
     *slot=Some(control.pause().map_err(|(error,_)|error)?);Ok(())
 }
 

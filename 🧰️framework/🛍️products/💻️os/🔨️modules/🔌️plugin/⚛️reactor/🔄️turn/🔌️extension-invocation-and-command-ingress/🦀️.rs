@@ -337,3 +337,22 @@ pub async fn drive_extension_turn<PA: semio_plugin_reactor_app::PluginApp>(runti
 #[cfg(feature = "original-actor-context-testing")]
 #[path = "../🧪️tests/⚖️invocation-failure/fixture.rs"]
 pub mod invocation_failure_fixture;
+
+#[cfg(test)]
+mod mounted_exchange_retirement_tests {
+ use super::*;
+ use semio_framework_job::{Generation,OperationId,OriginalJobFixtureCaller};
+ use semio_framework_value::RetainedCloneGrant;
+ fn clock()->Option<u64>{Some(1)}
+ #[test]
+ fn mounted_origin_retires_with_the_real_exchange_owner(){
+  let stock=RetainedCloneGrant{maximum_items:1000,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64};
+  let mut caller=OriginalJobFixtureCaller::admit(OperationId(7),Generation(11),stock,clock,600000000,1000000);
+  let mut owner=Some(semio_plugin_runtime_ops::ops_ingress::OriginalCommandExchangeState::empty());
+  let cursor=semio_framework::kernel::CommandPageCursor{owner:17,generation:21,command_index:2,command_count:4,instance:3,seq:45,kind:1,page_index:0,page_count:1,item_count:1,metadata:0};
+  caller.turn(stock,|cx|{assert!(owner.as_mut().unwrap().admit_mounted_origin(&cursor,cx)?);Ok(())}).unwrap();
+  let mut closing=None;let mut spent=0;
+  for _ in 0..1000{let done=caller.turn(stock,|cx|{let done=close_exchange_owner(&mut owner,&mut closing,cx)?;spent+=cx.retained_progress().copied_items+cx.retained_progress().released_bytes;Ok(done)}).unwrap();if done{break}}
+  assert!(owner.is_none()&&closing.is_none());assert!(spent>0);
+ }
+}

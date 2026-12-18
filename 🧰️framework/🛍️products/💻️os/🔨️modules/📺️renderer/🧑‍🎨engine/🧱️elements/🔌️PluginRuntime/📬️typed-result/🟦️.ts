@@ -13,7 +13,7 @@ import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.t
 
 import { type ShardEventEnvelope } from "@semio-tech/framework/actor/shard-client/wire";
 import { TYPED_OPERATION_LANE_FAULT, TYPED_OPERATION_LANE_TERMINAL, typedOperationAcknowledgements as wireTypedOperationAcknowledgements, typedOperationResult as wireTypedOperationResult } from "@semio-tech/framework/actor/wire-turn";
-import { CLAIMED_DOWNLOAD_HANDLE, CLAIMED_DOWNLOAD_MARKER_PREFIX, claimedDownloadHandle } from "../../📤️ClaimedDownload/🟦️.ts";
+import { CLAIMED_DOWNLOAD_HANDLE, parseClaimedDownloadMetadata } from "@semio-tech/framework/actor/wire-turn";
 import { SEGMENTED_DOWNLOAD_MARKER_PREFIX } from "../../📤️SegmentedDownload/🟦️.ts";
 import { decodeWirePack, DIRECTORY_PROJECTION_RECEIPT_SCHEMA, type WireTurnResult, type WireVariant } from "../🪝️wire-codec/🟦️.ts";
 
@@ -72,8 +72,7 @@ function downloadEffect(token: TypedOperationToken, payload: Uint8Array): Downlo
   const data = String(token.operation);
   let encoding: string;
   if (claimed) {
-    encoding = CLAIMED_DOWNLOAD_MARKER_PREFIX + token.generation + ":" + length;
-    claimedDownloadHandle(data, encoding);
+    encoding = parseClaimedDownloadMetadata(payload, token).encoding;
   } else {
     if (format !== null && format !== "base64" && format !== "identity") throw new Error("typed-operation download metadata is invalid");
     encoding = SEGMENTED_DOWNLOAD_MARKER_PREFIX + (format ?? "identity");

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "command",
+    "outputPort",
+    "formatKind",
+    "mediaType",
+    "filename",
+    "labels",
+    "$schema"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "const": "./🧬️.json"
+    },
+    "command": {
+      "const": "exportMediaFile"
+    },
+    "outputPort": {
+      "const": "drawing:svg"
+    },
+    "formatKind": {
+      "const": "s.stdio.svg@1.1"
+    },
+    "mediaType": {
+      "const": "image/svg+xml"
+    },
+    "filename": {
+      "const": "drawing.svg"
+    },
+    "labels": {
+      "type": "object",
+      "required": [
+        "en",
+        "de"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

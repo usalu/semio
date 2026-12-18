@@ -79,6 +79,28 @@ fn sorted(events: &mut [(String, u64, Event)]) {
     });
 }
 
+/// 🧺️ Adds the own history of every duplicate (1 + its confirmations, reporters, origins, last seen) to the row its duplicate chain ends in; the duplicate keeps its own counts. Every share comes from the own counts before the roll-up, so a chain counts each row once.
+fn roll_up(rows: &mut BTreeMap<String, Blocker>) {
+    let shares: Vec<(String, u64, Vec<String>, Vec<String>, u64)> = {
+        let find = |id: &str| rows.get(id);
+        rows.values()
+            .filter(|row| row.status == Status::Duplicate)
+            .filter_map(|row| {
+                let target = canonical(&find, row);
+                (target.id != row.id && target.status != Status::Duplicate).then(|| (target.id.clone(), 1 + row.confirmations, row.reporters.clone(), row.origins.clone(), row.last_at))
+            })
+            .collect()
+    };
+    for (target, occurrences, reporters, origins, last_at) in shares {
+        if let Some(row) = rows.get_mut(&target) {
+            row.confirmations += occurrences;
+            reporters.iter().for_each(|value| push(&mut row.reporters, value));
+            origins.iter().for_each(|value| push(&mut row.origins, value));
+            row.last_at = row.last_at.max(last_at);
+        }
+    }
+}
+
 /// 🧬️ Folds the events of every origin into unranked rows scored at `now`. Every line passes the replay gate; a failing line is skipped and warned about. Reports apply first, so a reaction from a machine whose clock runs behind still finds its row, then by time, origin and sequence.
 pub fn fold(records: Vec<Record>, now: u64) -> Folded {
     let mut warnings = Vec::new();
@@ -144,6 +166,7 @@ pub fn fold(records: Vec<Record>, now: u64) -> Folded {
             },
         }
     }
+    roll_up(&mut rows);
     let mut folded: Vec<Blocker> = rows.into_values().collect();
     folded.iter_mut().for_each(|row| row.score = score(row, now));
     warnings.sort_by(|left, right| left.origin.cmp(&right.origin).then_with(|| left.sequence.cmp(&right.sequence)));

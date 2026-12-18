@@ -1,3 +1,6 @@
+import {isDeepStrictEqual} from "node:util";
+import {systemAncestryV1} from "../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🟦️.ts";
+import {growthParentBorrowableV1,holdPhysicalGrowthV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-worker/🟦️.ts";
 import buildPolicy from "../🔣️policy.json" with {type:"json"};
 import {type HostScheduleV1,realHostScheduleV1,measuredHostPeakV1,recordHostOutcomeV1,hostGrowthLabelV1,hostRunAfterNeedV1,declareHostCapacityNeedV1,hostCapacityErrorV1,readLiveHostGrantV1,adoptUpgradedHostPlanV1,attachHostCapacityProcessV1,currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,wholeHostProbeV1,hostClassBoundV1,hostTaughtFixedMegabytesV1,hostOutgrownPeakV1,hostClassCeilingV1,hostLearnCeilingV1,hostProfileV1,createHostPhaseResizerV1,estimateHostPhasesV1,forecastHostQuietV1,formatHostCapacityV1,hostCapacityDirectoryV1,hostEstimateLineageV1,hostFloorMegabytesV1,hostRebuildSlotsV1,hostRequestPriorityV1,hostEnvironmentPriorityV1,learnableHostRunV1,newHostCapacityIdV1,quietHostRequestV1,sizeHostNeedV1,readHostEstimateStoreV1,recordHostForecastV1,recordHostPhasesV1,requestHostCapacityUpgradeV1,requestHostRebuildCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,updateHostEstimateStoreV1,withHostCapacityV1,type HostActionKindV1,type HostRunV1,type HostCapacityHandleV1,type HostCapacityPolicyV1,type HostCapacityPortsV1,type HostRequestV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import {SCHEDULER_POLICY_V1,schedulerTextV1} from "../🗓️scheduler/🟦️.ts";
@@ -228,6 +231,12 @@ const withScheduledDeadlineV1=async<T>(schedule:HostScheduleV1,milliseconds:numb
 
 /** 📈️ The port through which the admission broker grows a parent memory grant: this machine's facts from the live sample, the fleet from the group store, and `acquire`, a supplementary reservation of the difference requested of the machine-wide gate in the fair queue beside the grant the invocation holds (never the grant row itself: its holder keeps its own books; a grant that books no rebuild, like the root command grant of a resident server, has nothing to pin and grows through the supplementary reservation alone), so every other run, the warden thresholds and the interactive reserve see it. The wait ends after `waitMilliseconds`, when the signal aborts or when the gate refuses; the booking is held until `release` and a gate that is off books nothing and grants at once.
  * @see ../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts (`startAdmissionBrokerV1`) */
+/** 🧷️ Verifies the issued plan and ancestry of the fixed native parent before supplemental growth. */
+export function fixedRetainedGrowthParentV1(row:Readonly<Record<string,unknown>>,plan:string|undefined,ancestors:readonly number[]):boolean{
+ if(row.rebuildScopeMode!=="fixed-retained"||!growthParentBorrowableV1(row)||typeof row.pid!=="number"||!ancestors.includes(row.pid)||plan===undefined)return false;
+ try{return isDeepStrictEqual(JSON.parse(plan),row.plan);}catch{return false;}
+}
+
 export function createGrantGrowthPortV1(input:HostCapacityPortsV1&Readonly<{environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;origin?:string}>={}):GrantGrowthPortV1{
  const policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1,origin=input.origin??"local",schedule=input.schedule??realHostScheduleV1;
  return Object.freeze({
@@ -242,6 +251,12 @@ export function createGrantGrowthPortV1(input:HostCapacityPortsV1&Readonly<{envi
    let releaseParent: (()=>void)|undefined, handedOff=false;
    const parentEnvironment={...(input.environment??process.env),...input.directory===undefined?{}:{SEMIO_HOST_CAPACITY_DIRECTORY:input.directory}};
    const parentRow=parentGrant===undefined?undefined:readLiveHostGrantV1(parentEnvironment,parentGrant,policy),unscoped=parentRow!==undefined&&parentRow.rebuildScope===undefined;
+   if(parentGrant!==undefined&&parentRow?.rebuildScopeMode==="fixed-retained"){
+    if(!fixedRetainedGrowthParentV1(parentRow,parentEnvironment.SEMIO_HOST_CAPACITY_PLAN,systemAncestryV1().map(row=>row.pid))||!readLiveHostCapacityReservationV1(parentEnvironment,policy))return Object.freeze({granted:false as const,reason:"authentication" as const});
+    const held=await holdPhysicalGrowthV1({environment:parentEnvironment,directory:input.directory??hostCapacityDirectoryV1(parentEnvironment),id:newHostCapacityIdV1(),megabytes:Math.ceil(ask.extraMegabytes),floorMegabytes:Math.ceil(ask.floorMegabytes??0),session:{address:agentSessionAddressV1(session),weight:session.budget.weight},signal:ask.signal,waitMilliseconds:ask.waitMilliseconds,write:ask.write,schedule});
+    if(!held.granted)return Object.freeze({granted:false as const,reason:held.reason==="contract-mismatch"?"authentication" as const:held.reason});
+    return Object.freeze({granted:true as const,megabytes:held.megabytes,release:held.release,revoked:held.revoked});
+   }
    if(parentGrant!==undefined&&!unscoped){
     const refused=await withScheduledDeadlineV1(schedule,Math.max(1,ask.waitMilliseconds),ask.signal,async signal=>{
     const control:ResourceLeaseControl=Object.freeze({signal,remainingMilliseconds:()=>Math.max(0,remaining()),publish:()=>undefined,yieldContinuation:()=>new Promise<void>(done=>setImmediate(done))});

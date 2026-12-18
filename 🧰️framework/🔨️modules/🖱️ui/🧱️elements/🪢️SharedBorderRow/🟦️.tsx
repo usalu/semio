@@ -47,39 +47,91 @@ export function sharedBorderWrapPlacements(tops: readonly number[], tolerance = 
 
 const wrapCellSelector = ":scope > :is(.shared-border-cell, [data-shared-border-cell], [data-shared-border-frame])";
 
+interface WrapRow {
+  readonly measure: () => () => void;
+}
+
+const wrapPending = new Set<WrapRow>();
+const wrapRows = new WeakMap<Element, WrapRow>();
+let wrapScheduled = false;
+let wrapResize: ResizeObserver | undefined;
+
+/** 🌊️ Measures every pending wrapped row first and writes the tags of all of them after, so a page of rows costs one layout instead of one per row: a write between two rows' reads would invalidate the layout the next row's read must rebuild. */
+function flushWrapRows(): void {
+  wrapScheduled = false;
+  const rows = [...wrapPending];
+  wrapPending.clear();
+  for (const write of rows.map(row => row.measure())) write();
+}
+
+function scheduleWrapRow(row: WrapRow): void {
+  wrapPending.add(row);
+  if (wrapScheduled) return;
+  wrapScheduled = true;
+  queueMicrotask(flushWrapRows);
+}
+
+function wrapObserver(): ResizeObserver | undefined {
+  if (typeof ResizeObserver === "undefined") return undefined;
+  return (wrapResize ??= new ResizeObserver(entries => {
+    for (const entry of entries) {
+      const row = wrapRows.get(entry.target);
+      if (row) wrapPending.add(row);
+    }
+    flushWrapRows();
+  }));
+}
+
 /**
  * 🧮️ Keeps `data-wrap-end` / `data-wrap-last` on the cells of a wrapped row current while it resizes or its cells change, so wrapped cells share one hairline across lines instead of drawing doubled edges at the frame.
- * `row` holds the wrapping element; the hook is inactive (and leaves no attributes) while `enabled` is false.
+ * `row` holds the wrapping element; the hook is inactive (and leaves no attributes) while `enabled` is false. All rows share one observer and flush together: every row reads its cells' lines before any row writes a tag.
  */
 export function useSharedBorderWrap(row: React.RefObject<HTMLElement | null>, enabled: boolean): void {
   React.useLayoutEffect(() => {
     const element = row.current;
     if (!element || !enabled) return;
     let cells: HTMLElement[] = [];
-    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => apply());
-    const apply = () => {
-      const next = [...element.querySelectorAll<HTMLElement>(wrapCellSelector)];
-      if (next.length !== cells.length || next.some((cell, index) => cell !== cells[index])) {
-        resize?.disconnect();
-        resize?.observe(element);
-        for (const cell of next) resize?.observe(cell);
-        for (const cell of cells) if (!next.includes(cell)) { cell.removeAttribute("data-wrap-end"); cell.removeAttribute("data-wrap-last"); }
-        cells = next;
-      }
-      const placements = cells.length ? sharedBorderWrapPlacements(cells.map(cell => cell.offsetTop)) : [];
-      cells.forEach((cell, index) => {
-        const { end, last } = placements[index]!;
-        if (cell.hasAttribute("data-wrap-end") !== end) cell.toggleAttribute("data-wrap-end", end);
-        if (cell.hasAttribute("data-wrap-last") !== last) cell.toggleAttribute("data-wrap-last", last);
-      });
+    const resize = wrapObserver();
+    const owner: WrapRow = {
+      measure: () => {
+        const next = [...element.querySelectorAll<HTMLElement>(wrapCellSelector)];
+        if (next.length !== cells.length || next.some((cell, index) => cell !== cells[index])) {
+          for (const cell of cells) if (!next.includes(cell)) {
+            resize?.unobserve(cell);
+            wrapRows.delete(cell);
+            cell.removeAttribute("data-wrap-end");
+            cell.removeAttribute("data-wrap-last");
+          }
+          for (const cell of next) if (!cells.includes(cell)) {
+            wrapRows.set(cell, owner);
+            resize?.observe(cell);
+          }
+          cells = next;
+        }
+        const placements = cells.length ? sharedBorderWrapPlacements(cells.map(cell => cell.offsetTop)) : [];
+        return () => cells.forEach((cell, index) => {
+          const { end, last } = placements[index] ?? { end: false, last: false };
+          if (cell.hasAttribute("data-wrap-end") !== end) cell.toggleAttribute("data-wrap-end", end);
+          if (cell.hasAttribute("data-wrap-last") !== last) cell.toggleAttribute("data-wrap-last", last);
+        });
+      },
     };
-    const mutation = typeof MutationObserver === "undefined" ? null : new MutationObserver(apply);
+    wrapRows.set(element, owner);
+    resize?.observe(element);
+    const mutation = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => scheduleWrapRow(owner));
     mutation?.observe(element, { childList: true });
-    apply();
+    scheduleWrapRow(owner);
     return () => {
-      resize?.disconnect();
+      wrapPending.delete(owner);
+      resize?.unobserve(element);
+      wrapRows.delete(element);
+      for (const cell of cells) {
+        resize?.unobserve(cell);
+        wrapRows.delete(cell);
+        cell.removeAttribute("data-wrap-end");
+        cell.removeAttribute("data-wrap-last");
+      }
       mutation?.disconnect();
-      for (const cell of cells) { cell.removeAttribute("data-wrap-end"); cell.removeAttribute("data-wrap-last"); }
     };
   }, [enabled, row]);
 }

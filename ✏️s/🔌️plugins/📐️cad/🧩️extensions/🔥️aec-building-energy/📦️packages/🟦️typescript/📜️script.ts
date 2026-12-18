@@ -1,3 +1,4 @@
+import { withCadSpatialTestPackageV1 } from "../../../../../../🧑‍💻dev/📐️cad/🧪️tests/🔮️spatial-kernel/🧠️semio/📦️publication/🏃️test.ts";
 #!/usr/bin/env repo
 import { receiveScriptProcessInvocation } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolveTestLevel } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
@@ -9,7 +10,7 @@ import { runScriptMain } from "../../../../../../../🧰️framework/🔨️modu
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     const { rest } = resolveTestLevel(segments);
-    await runVitest(this.root, rest, "../../🧪️tests/🎚️config/🟦️.ts");
+    await withCadSpatialTestPackageV1(this.invocation, () => runVitest(this.root, ["--configLoader", "runner", ...rest], "../../🧪️tests/🎚️config/🟦️.ts"));
   }
 }
 

@@ -5,11 +5,12 @@ import {scriptCompilerAdmissionControlV1} from "../../../../../../🔨️modules
 import { readBuildMode } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { daemonBudgetOpts, runCmd } from "../../🏃️process/🟦️.ts";
 import { resolveMcpBin } from "../../🚨️policy/🖥️cli/🟦️.ts";
-import { Script, createIssuedResourceControlV1, createRequestedIssuedResourceControlV1, scriptInvocationEnvironment, withScriptInvocationCapacityReadyV1, type ScriptCommand } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { Script, createIssuedResourceControlV1, createRequestedIssuedResourceControlV1, scriptInvocationEnvironment, scriptInvocationServiceCapacityV1, withScriptInvocationCapacityReadyV1, type ScriptCommand } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { inspectorServerV1 } from "./inspector.ts";
 import { refuseDevV1, sayDevV1 } from "./📖️texts/🟦️.ts";
+import type {HeldMcpCheckoutV1} from "../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/mcp-checkout.ts";
 
 const REPO_MCP_PROFILE_ENV = "SEMIO_REPO_MCP_CLIENT";
 
@@ -210,22 +211,54 @@ export class DevScript extends Script {
    * Streamable HTTP is the dashboard tool `tool:workspace/os-mcp-http` (build task `@semio-tech/framework-os-mcp-rs:dev`).
    * Extra argv passes straight through to the binary (`--folder`, `--hub`, `--principal`, `--scopes`, `--auto-approve`, …). */
   private async runMcpOs(extra: string[]): Promise<void> {
-    const { isMcpBinaryStagingTargetV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️binary/🎯️staging/🟦️.ts");
-    const { servePublishedMcpStdioV1, createMcpPublicationProbeV1, takeWarmMcpPreludeV1, takeMcpPluginCatalog, stageMcpBinaryAsync, buildMcpArtifactV1, MCP_MANIFEST_REL } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️packages/🟦️typescript/🟦️.ts");
-    const {withHandledScriptInvocationSignalV1,withContainedScriptInvocationV1} = await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+    const { isMcpBinaryStagingTargetV1,mcpStagingTargetV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️binary/🎯️staging/🟦️.ts");
+    const { servePublishedMcpStdioV1, createMcpPublicationProbeV1, takeWarmMcpPreludeV1, takeMcpPluginCatalog, stageMcpBinaryAsync, buildMcpArtifactV1, prepareMcpGeneratedSourcesV1, withPreparedMcpArtifactSourcesV1, withHeldMcpCheckoutV1, requireHeldMcpCheckoutV1, MCP_MANIFEST_REL } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️packages/🟦️typescript/🟦️.ts");
+    const {withHandledScriptInvocationSignalV1,withContainedScriptInvocationV1,withContainedIssuedResourceControlV1} = await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
     const nativeReply=takeWarmMcpPreludeV1(process.stdin);
     const catalog = takeMcpPluginCatalog(extra, this.root), stopped = new AbortController();
     const result = await withHandledScriptInvocationSignalV1(this.invocation,stopped.signal,async invocation=>{
       const control = createIssuedResourceControlV1(invocation, "dev:mcp:stdio", 0);
+      const {buildMode,sourceRoot}=invocation.capabilities as {buildMode?:unknown;sourceRoot?:unknown};
+      const mode=readBuildMode(buildMode??"prototype");
       const {projectOwnedBuildChildEnvironmentV1} = await import("../../🏗️build/📥️caller/📤️child/🟦️.ts");
       const [{ ensureRootDependenciesV1 }, { rootCommandRegistryV1 }] = await Promise.all([import("../🗂️registry/🥾️provision/🟦️.ts"), import("../🗂️registry/🟦️.ts")]);
       const { withMcpBuildCapacityV1, withMcpStagingPrerequisiteV1, mcpBuildChildEnvironmentV1, mcpStagingAdmissionKeyV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🟦️.ts");
       const withPrerequisite = <T>(signal: AbortSignal, stage: () => Promise<T>) => withMcpStagingPrerequisiteV1(process.env, signal,
         (environment, active) => ensureRootDependenciesV1(this.root, rootCommandRegistryV1(), "dev", active, environment), stage);
-      const stage = async (target: string, progress: (line: string) => void, signal: AbortSignal): Promise<number> => {
+      const prepareCompiler=async(active:AbortSignal):Promise<void>=>{
+        if(process.platform==="darwin"){
+          const prepared=await withContainedScriptInvocationV1(invocation,async inner=>{
+            const control=scriptCompilerAdmissionControlV1(inner,"dev:mcp:compiler-substrate",0,active);
+            const [{requireDarwinRustBirthAuthorityV1},{provisionDarwinCompilerSubstrateV1}]=await Promise.all([
+              import("../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🎟️authority.ts"),
+              import("../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🛠️setup.ts"),
+            ]);
+            const root=requireDarwinRustBirthAuthorityV1(inner,control);
+            if(resolve(root)!==resolve(this.root))throw Error("Exact MCP compiler substrate checkout required");
+            const {repositoryFundedDarwinCompilerPlacementV1,repositoryFundedDarwinCompilerPresentV1}=await import("../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/⚓️active.ts");
+            const {runMcpCompilerBirthV1}=await import("./mcp-compiler-birth.ts");
+            await runMcpCompilerBirthV1(control.signal,()=>repositoryFundedDarwinCompilerPresentV1(repositoryFundedDarwinCompilerPlacementV1(root)),async()=>{
+              const {gateConsentBlockedV1,refuseConsentBlockedV1}=await import("../../🏗️build/🏡️resident/🔐️consent/🚧️blocked/🟨️.mjs");
+              const gated=await gateConsentBlockedV1(root,{door:"cli",commandTree:true,environment:process.env});
+              if(gated.fault!==undefined)throw refuseConsentBlockedV1(gated.fault);
+            },()=>provisionDarwinCompilerSubstrateV1(inner,control));
+          });
+          if(prepared.status==="failed")throw prepared.error;
+          active.throwIfAborted();
+        }
+        active.throwIfAborted();
+      };
+      const stage = async (target: string, progress: (line: string) => void, signal: AbortSignal, checkout?:HeldMcpCheckoutV1): Promise<number> => {
         if (isMcpBinaryStagingTargetV1(target)) {
-          const mode=readBuildMode((invocation.capabilities as {buildMode?:unknown}).buildMode??"prototype");
-          const [{mcpPreparationKeyV1,runMcpPreparationFlightV1},{mcpPreparationEnvironmentV1,mcpPreparationIdentityV1},{runScheduledInvocationV1},{boundedMcpIdentityV1,mcpIdentityMaximumMillisecondsV1}] = await Promise.all([
+          if(checkout){
+            const phase=createRequestedIssuedResourceControlV1(control,0,signal),cut=requireHeldMcpCheckoutV1(checkout,invocation,phase);
+            await withMcpBuildCapacityV1(`mcp staging ${target}`,signal,progress,async()=>{
+              const built=await withContainedIssuedResourceControlV1(phase,attempt=>buildMcpArtifactV1(this.root,invocation,attempt,progress,{checkout}));
+              if(built.status==="failed")throw built.error;
+            },{exclusiveKey:mcpStagingAdmissionKeyV1(resolve(cut.sourceRoot,MCP_MANIFEST_REL),mode)});
+            return 0;
+          }
+          const [{mcpPreparationKeyV1,runMcpPreparationFlightV1},{mcpPreparationEnvironmentV1,mcpPreparationIdentityV1},{runScheduledInvocationV1},{admittedMcpIdentityV1,mcpIdentityMaximumMillisecondsV1}] = await Promise.all([
             import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/flight.ts"),
             import("./mcp-identity.ts"),
             import("../../🏗️build/🧭️invocation/🗓️schedule/🟦️.ts"),
@@ -236,7 +269,7 @@ export class DevScript extends Script {
           const identity=async():Promise<string|undefined>=>{
             if(probeKey===undefined)return undefined;
             const result=await runScheduledInvocationV1({args:["mcp-source-identity",manifest,mode],fingerprint:probeKey,workspace:this.root,environment:{...process.env},write:progress,signal,
-              work:async context=>{const active=AbortSignal.any([signal,context.signal]);const value=await boundedMcpIdentityV1(active,mcpIdentityMaximumMillisecondsV1,signal=>withMcpBuildCapacityV1("mcp source identity",signal,progress,()=>mcpPreparationIdentityV1(this.root,mode,process.env,signal),{exclusiveKey:mcpStagingAdmissionKeyV1(manifest,mode)}));return {output:value??""};}});
+              work:async context=>{const active=AbortSignal.any([signal,context.signal]);const value=await admittedMcpIdentityV1(active,mcpIdentityMaximumMillisecondsV1,body=>withMcpBuildCapacityV1("mcp source identity",active,progress,body,{exclusiveKey:mcpStagingAdmissionKeyV1(manifest,mode)}),signal=>mcpPreparationIdentityV1(this.root,mode,process.env,signal));return {output:value??""};}});
             if(result.exit!=="ok"){signal.throwIfAborted();throw Error("MCP source identity "+result.exit);}
             return result.output||undefined;
           };
@@ -246,27 +279,7 @@ export class DevScript extends Script {
           },async scheduled => {
             const active=AbortSignal.any([signal,scheduled]);
             await withPrerequisite(active,async()=>{
-              if(process.platform==="darwin"){
-                const prepared=await withContainedScriptInvocationV1(invocation,async inner=>{
-                  const control=scriptCompilerAdmissionControlV1(inner,"dev:mcp:compiler-substrate",0,active);
-                  const [{requireDarwinRustBirthAuthorityV1},{provisionDarwinCompilerSubstrateV1}]=await Promise.all([
-                    import("../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🎟️authority.ts"),
-                    import("../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🛠️setup.ts"),
-                  ]);
-                  const root=requireDarwinRustBirthAuthorityV1(inner,control);
-                  if(resolve(root)!==resolve(this.root))throw Error("Exact MCP compiler substrate checkout required");
-                  const {repositoryFundedDarwinCompilerPlacementV1,repositoryFundedDarwinCompilerPresentV1}=await import("../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/⚓️active.ts");
-                  const {runMcpCompilerBirthV1}=await import("./mcp-compiler-birth.ts");
-                  await runMcpCompilerBirthV1(control.signal,()=>repositoryFundedDarwinCompilerPresentV1(repositoryFundedDarwinCompilerPlacementV1(root)),async()=>{
-                    const {gateConsentBlockedV1,refuseConsentBlockedV1}=await import("../../🏗️build/🏡️resident/🔐️consent/🚧️blocked/🟨️.mjs");
-                    const gated=await gateConsentBlockedV1(root,{door:"cli",commandTree:true,environment:process.env});
-                    if(gated.fault!==undefined)throw refuseConsentBlockedV1(gated.fault);
-                  },()=>provisionDarwinCompilerSubstrateV1(inner,control));
-                });
-                if(prepared.status==="failed")throw prepared.error;
-                active.throwIfAborted();
-              }
-              active.throwIfAborted();
+              await prepareCompiler(active);
               return withMcpBuildCapacityV1(`mcp staging ${target}`,active,progress,async()=>{
                 progress("[semio-os-mcp] building the owned native publication");
                 const built=await withContainedScriptInvocationV1(invocation,inner=>buildMcpArtifactV1(this.root,inner,scriptCompilerAdmissionControlV1(inner,"dev:mcp:build",0,active),progress));
@@ -283,7 +296,43 @@ export class DevScript extends Script {
         });
       };
       const launchEnvironment = scriptInvocationEnvironment(invocation, { ...process.env, ...catalog.env });
-      return servePublishedMcpStdioV1(this.root, catalog.args, invocation, control, launchEnvironment, catalog.target, stage,reason=>stopped.abort(reason), createMcpPublicationProbeV1(launchEnvironment),undefined,nativeReply);
+      const prepareCheckout=mode==="release"&&!launchEnvironment.SEMIO_OS_MCP_BIN&&sourceRoot===undefined
+        ?async(progress:(line:string)=>void,signal:AbortSignal,consume:(checkout:HeldMcpCheckoutV1)=>Promise<void>)=>{
+          if(catalog.target){
+            const status=await stage(mcpStagingTargetV1(catalog.target,mode),progress,signal);
+            if(status!==0)throw Error(`MCP catalog staging exited with status ${status}`);
+          }
+          const checkout=await withPrerequisite(signal,async()=>{
+            await prepareCompiler(signal);
+            const [{captureCheckoutSnapshotV1,checkoutSnapshotBaseV1},{createSnapshotDiskGuardV1},{admitBuildDiskV1}]=await Promise.all([
+              import("../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts"),
+              import("../../🏗️build/🌡️host-capacity/💽️disk/📸️capture/🟦️.ts"),
+              import("../../🏗️build/🌡️host-capacity/💽️disk/🟦️.ts"),
+            ]);
+            const phase=createRequestedIssuedResourceControlV1(control,0,signal);
+            await prepareMcpGeneratedSourcesV1(this.root,invocation,phase);
+            return withMcpBuildCapacityV1("mcp source snapshot",signal,progress,async()=>{
+              const guardWrite=createSnapshotDiskGuardV1(this.root,checkoutSnapshotBaseV1(this.root), (kind,path):never=>{
+                throw Error(kind==="volume-unreadable"?`MCP snapshot volume could not be measured at ${path}`:"MCP source snapshot reached the disk hard watermark");
+              });
+              guardWrite(0,0);
+              const relief=await admitBuildDiskV1(process.env,{workspace:this.root,signal,heavy:true,write:progress});
+              try{
+                return await withPreparedMcpArtifactSourcesV1(this.root,invocation,phase,preparation=>captureCheckoutSnapshotV1({
+                  workspace:this.root,signal:preparation.signal,settle:false,guardWrite,onProgress:event=>progress(event.text),onEvent:progress,
+                }));
+              }
+              finally{await relief();}
+            },{exclusiveKey:mcpStagingAdmissionKeyV1(resolve(this.root,MCP_MANIFEST_REL),mode)});
+          });
+          return withHeldMcpCheckoutV1(this.root,invocation,control,checkout.root,consume);
+        }:undefined;
+      return servePublishedMcpStdioV1(this.root, catalog.args, invocation, control, launchEnvironment, catalog.target, stage,reason=>stopped.abort(reason), createMcpPublicationProbeV1(launchEnvironment),undefined,nativeReply,scriptInvocationServiceCapacityV1(invocation),prepareCheckout,async(checkout,selection,progress,signal)=>{
+        const {launchHeldMcpComponentModelV1}=await import("./📸️cut/🌱️bootstrap/🟦️.ts");
+        const phase=createRequestedIssuedResourceControlV1(control,0,signal),cut=requireHeldMcpCheckoutV1(checkout,invocation,phase);
+        const target=mcpStagingAdmissionKeyV1(resolve(cut.sourceRoot,selection.request.cratePath,"Cargo.toml"),cut.mode);
+        await withMcpBuildCapacityV1(`mcp component model ${selection.request.pluginId}`,signal,progress,()=>launchHeldMcpComponentModelV1(invocation,phase,checkout,selection),{exclusiveKey:target});
+      });
     });
     process.exitCode = result.status === "completed" ? result.value : 0;
   }

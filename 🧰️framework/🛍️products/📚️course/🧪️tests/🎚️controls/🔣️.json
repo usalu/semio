@@ -1,0 +1,100 @@
+{
+  "notices": [
+    {
+      "tone": "info",
+      "role": "status"
+    },
+    {
+      "tone": "success",
+      "role": "status"
+    },
+    {
+      "tone": "warning",
+      "role": "alert"
+    },
+    {
+      "tone": "danger",
+      "role": "alert"
+    }
+  ],
+  "contrast": [
+    {
+      "name": "chosen indicator on raised",
+      "foreground": "accent-ink",
+      "background": "surface-raised",
+      "minimum": 3
+    },
+    {
+      "name": "chosen indicator on tint",
+      "foreground": "accent-ink",
+      "background": "accent-tint",
+      "minimum": 3
+    },
+    {
+      "name": "control border on raised",
+      "foreground": "line-control",
+      "background": "surface-raised",
+      "minimum": 3
+    },
+    {
+      "name": "control border on well",
+      "foreground": "line-control",
+      "background": "well",
+      "minimum": 3
+    },
+    {
+      "name": "danger border on raised",
+      "foreground": "danger",
+      "background": "surface-raised",
+      "minimum": 3
+    },
+    {
+      "name": "reason caption on raised",
+      "foreground": "ink-3",
+      "background": "surface-raised",
+      "minimum": 4.5
+    },
+    {
+      "name": "caption on raised",
+      "foreground": "ink-2",
+      "background": "surface-raised",
+      "minimum": 4.5
+    }
+  ],
+  "groups": {
+    "de": [
+      "Darstellung",
+      "Tierchen",
+      "Zusammenarbeit",
+      "Bewegung"
+    ],
+    "en": [
+      "Appearance",
+      "Pets",
+      "Collaboration",
+      "Motion"
+    ]
+  },
+  "choices": [
+    {
+      "name": "language",
+      "label": "Language",
+      "options": [
+        "English",
+        "Deutsch"
+      ],
+      "value": "Deutsch"
+    },
+    {
+      "name": "text size",
+      "label": "Text size",
+      "options": [
+        "Normal",
+        "Large",
+        "Larger",
+        "Largest"
+      ],
+      "value": "Normal"
+    }
+  ]
+}

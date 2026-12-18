@@ -493,8 +493,37 @@
   }
  ],
  "resolve": [
-  {"name": "test-file at the long level", "id": "test-file", "arguments": {"paths": ["a/b.ts"], "json": true, "level": "long"}, "ok": true, "argv": ["test-file", "--json", "--level=long", "--", "a/b.ts"]},
-  {"name": "test-file at an unknown level", "id": "test-file", "arguments": {"paths": ["a/b.ts"], "level": "exhaustive"}, "ok": false, "code": "refused-argument"},
+  {
+   "name": "test-file at the long level",
+   "id": "test-file",
+   "arguments": {
+    "paths": [
+     "a/b.ts"
+    ],
+    "json": true,
+    "level": "long"
+   },
+   "ok": true,
+   "argv": [
+    "test-file",
+    "--json",
+    "--level=long",
+    "--",
+    "a/b.ts"
+   ]
+  },
+  {
+   "name": "test-file at an unknown level",
+   "id": "test-file",
+   "arguments": {
+    "paths": [
+     "a/b.ts"
+    ],
+    "level": "exhaustive"
+   },
+   "ok": false,
+   "code": "refused-argument"
+  },
   {
    "name": "tools setup all",
    "id": "tools setup",
@@ -589,8 +618,8 @@
    ]
   },
   {
-   "name": "not allowed run",
-   "id": "run",
+   "name": "not allowed run-many",
+   "id": "run-many",
    "arguments": {},
    "ok": false,
    "code": "refused-operation"
@@ -665,6 +694,109 @@
     "names": [
      "a/b"
     ]
+   },
+   "ok": false,
+   "code": "refused-argument"
+  },
+  {
+   "name": "run of a scoped task on a pinned snapshot",
+   "id": "run",
+   "arguments": {
+    "task": [
+     "@semio-tech/semio-tech-play:build"
+    ],
+    "excludeDependencies": true,
+    "source": "snapshot",
+    "snapshot": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "configuration": "release"
+   },
+   "ok": true,
+   "argv": [
+    "run",
+    "--configuration=release",
+    "--exclude-dependencies",
+    "--source=snapshot",
+    "--snapshot=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "@semio-tech/semio-tech-play:build"
+   ]
+  },
+  {
+   "name": "run of a plain task",
+   "id": "run",
+   "arguments": {
+    "task": "@semio-tech/framework-os-dev:prepare-home-react-prototype"
+   },
+   "ok": true,
+   "argv": [
+    "run",
+    "@semio-tech/framework-os-dev:prepare-home-react-prototype"
+   ]
+  },
+  {
+   "name": "run without a task",
+   "id": "run",
+   "arguments": {
+    "excludeDependencies": true
+   },
+   "ok": false,
+   "code": "refused-argument"
+  },
+  {
+   "name": "run with two tasks",
+   "id": "run",
+   "arguments": {
+    "task": [
+     "@semio-tech/semio-tech-play:build",
+     "@semio-tech/semio-tech-play:build"
+    ]
+   },
+   "ok": false,
+   "code": "refused-argument"
+  },
+  {
+   "name": "run with a shell word as task",
+   "id": "run",
+   "arguments": {
+    "task": "a;rm -rf /"
+   },
+   "ok": false,
+   "code": "refused-argument"
+  },
+  {
+   "name": "run with a task that starts with a flag",
+   "id": "run",
+   "arguments": {
+    "task": "--skip-cache"
+   },
+   "ok": false,
+   "code": "refused-argument"
+  },
+  {
+   "name": "run with a digest that is not a full sha256",
+   "id": "run",
+   "arguments": {
+    "task": "@semio-tech/semio-tech-play:build",
+    "snapshot": "last"
+   },
+   "ok": false,
+   "code": "refused-argument"
+  },
+  {
+   "name": "run with a source that is not declared",
+   "id": "run",
+   "arguments": {
+    "task": "@semio-tech/semio-tech-play:build",
+    "source": "bazel"
+   },
+   "ok": false,
+   "code": "refused-argument"
+  },
+  {
+   "name": "run may not skip the remote cache",
+   "id": "run",
+   "arguments": {
+    "task": "@semio-tech/semio-tech-play:build",
+    "skipRemoteCache": true
    },
    "ok": false,
    "code": "refused-argument"

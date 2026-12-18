@@ -1,0 +1,1522 @@
+[
+  {
+    "name": "old reset blocked immediately on sibling focus",
+    "events": [
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "1",
+        "allowed": false
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "2",
+        "allowed": true
+      }
+    ]
+  },
+  {
+    "name": "rapid ABA rejects stale receipts",
+    "events": [
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "3",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "3",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "2",
+        "allowed": false
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "1",
+        "allowed": false
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "3",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "3",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "3",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "3",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "3",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "3",
+        "allowed": true
+      }
+    ]
+  },
+  {
+    "name": "unchanged tree requires fresh acknowledgement and installation",
+    "events": [
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "1",
+        "allowed": false
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "unchanged"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "1",
+        "allowed": false
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "unchanged"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "1",
+        "allowed": true
+      }
+    ]
+  },
+  {
+    "name": "installation cannot stand in for actor resolution",
+    "events": [
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "2",
+        "allowed": false
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "2",
+        "allowed": true
+      }
+    ]
+  },
+  {
+    "name": "mismatched installed revision cannot unlock",
+    "events": [
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "3",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "3",
+        "allowed": false
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "2",
+        "allowed": false
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "2",
+        "allowed": true
+      }
+    ]
+  },
+  {
+    "name": "failed and cancelled refresh stay unavailable",
+    "events": [
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "failed",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "1",
+        "allowed": false
+      },
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "cancelled",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "2",
+        "allowed": false
+      }
+    ]
+  },
+  {
+    "name": "retired actor cannot unlock replacement",
+    "events": [
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "retire",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "2",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "2",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "1",
+        "allowed": false
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "2",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "1",
+        "allowed": false
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "2",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "4",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "2",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "4",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "2",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "4",
+        "allowed": true
+      }
+    ]
+  },
+  {
+    "name": "other surface and instance cannot acknowledge current panel",
+    "events": [
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "inspector",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "inspector",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 8,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 8,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "2",
+        "allowed": false
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "right",
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "2",
+          "disposition": "changed"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "right",
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "2",
+        "allowed": true
+      }
+    ]
+  },
+  {
+    "name": "losing window focus closes dispatch even after no-window acknowledgement",
+    "events": [
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "unchanged"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "unchanged"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "1",
+        "allowed": true
+      },
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": null,
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "1",
+        "allowed": false
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": null,
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": null,
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "unchanged"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "surface": "results",
+            "window": null,
+            "viewSequence": "2",
+            "guestLifetime": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "unchanged"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "surface": "results",
+          "window": null,
+          "viewSequence": "2",
+          "guestLifetime": "1"
+        },
+        "treeRevision": "1",
+        "allowed": false
+      }
+    ]
+  },
+  {
+    "name": "replacement guest in same activation cannot reuse old receipt",
+    "events": [
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "guestLifetime": "1",
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "guestLifetime": "1",
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "guestLifetime": "1",
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "unchanged"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "guestLifetime": "1",
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "unchanged"
+        }
+      },
+      {
+        "kind": "retire",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "guestLifetime": "1",
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1"
+        }
+      },
+      {
+        "kind": "focus",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "guestLifetime": "2",
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1"
+        }
+      },
+      {
+        "kind": "request",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "guestLifetime": "2",
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1"
+        }
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "guestLifetime": "1",
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "unchanged"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "guestLifetime": "1",
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "unchanged"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "guestLifetime": "2",
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1"
+        },
+        "treeRevision": "1",
+        "allowed": false
+      },
+      {
+        "kind": "resolved",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "guestLifetime": "2",
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "unchanged"
+        }
+      },
+      {
+        "kind": "installed",
+        "resolution": {
+          "address": {
+            "activation": "1",
+            "instance": 7,
+            "guestLifetime": "2",
+            "surface": "results",
+            "window": "left",
+            "viewSequence": "1"
+          },
+          "treeRevision": "1",
+          "disposition": "unchanged"
+        }
+      },
+      {
+        "kind": "dispatch",
+        "address": {
+          "activation": "1",
+          "instance": 7,
+          "guestLifetime": "2",
+          "surface": "results",
+          "window": "left",
+          "viewSequence": "1"
+        },
+        "treeRevision": "1",
+        "allowed": true
+      }
+    ]
+  }
+]

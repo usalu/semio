@@ -1,0 +1,241 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "no pass keeps every component and is never idle",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ],
+            "task": "p:a"
+          }
+        ]
+      },
+      "components": [
+        "x",
+        "y"
+      ],
+      "expected": {
+        "components": [
+          "x",
+          "y"
+        ],
+        "openJobs": 0,
+        "idle": false
+      }
+    },
+    {
+      "name": "no pass and no selection keeps the whole discovery",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ]
+          }
+        ]
+      },
+      "components": null,
+      "expected": {
+        "components": null,
+        "openJobs": 1,
+        "idle": false
+      }
+    },
+    {
+      "name": "every component realised by passes and every job by tasks is idle",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ],
+            "task": "p:a"
+          }
+        ],
+        "passes": [
+          {
+            "workspace": "w/Cargo.toml",
+            "components": [
+              "x",
+              "y"
+            ],
+            "task": "p:w"
+          },
+          {
+            "workspace": "v/Cargo.toml",
+            "components": [
+              "z"
+            ],
+            "task": "p:v"
+          }
+        ]
+      },
+      "components": [
+        "x",
+        "y",
+        "z"
+      ],
+      "expected": {
+        "components": [],
+        "openJobs": 0,
+        "idle": true
+      }
+    },
+    {
+      "name": "a component no pass names stays with the driver",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [],
+        "passes": [
+          {
+            "workspace": "w/Cargo.toml",
+            "components": [
+              "x"
+            ],
+            "task": "p:w"
+          }
+        ]
+      },
+      "components": [
+        "x",
+        "y"
+      ],
+      "expected": {
+        "components": [
+          "y"
+        ],
+        "openJobs": 0,
+        "idle": false
+      }
+    },
+    {
+      "name": "an open job keeps the driver busy although every component is realised",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "root": ".",
+            "command": [
+              "bun",
+              "a"
+            ],
+            "after": [],
+            "profile": "release",
+            "target": "host",
+            "workerProtocol": "reserved",
+            "policies": [
+              "process"
+            ]
+          }
+        ],
+        "passes": [
+          {
+            "workspace": "w/Cargo.toml",
+            "components": [
+              "x"
+            ],
+            "task": "p:w"
+          }
+        ]
+      },
+      "components": [
+        "x"
+      ],
+      "expected": {
+        "components": [],
+        "openJobs": 1,
+        "idle": false
+      }
+    },
+    {
+      "name": "a pass component outside the selection is refused",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [],
+        "passes": [
+          {
+            "workspace": "w/Cargo.toml",
+            "components": [
+              "x",
+              "q"
+            ],
+            "task": "p:w"
+          }
+        ]
+      },
+      "components": [
+        "x"
+      ],
+      "expected": null
+    },
+    {
+      "name": "passes without a selection are refused",
+      "pipeline": {
+        "prerequisites": [
+          "workspace:deps"
+        ],
+        "jobs": [],
+        "passes": [
+          {
+            "workspace": "w/Cargo.toml",
+            "components": [
+              "x"
+            ],
+            "task": "p:w"
+          }
+        ]
+      },
+      "components": null,
+      "expected": null
+    }
+  ]
+}

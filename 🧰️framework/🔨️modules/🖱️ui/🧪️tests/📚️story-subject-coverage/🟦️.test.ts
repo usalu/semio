@@ -31,10 +31,10 @@ function inspectStory(source: string) {
 }
 
 describe("explicit public Storybook subjects", () => {
-  test("the language-neutral contract has seventeen unique subjects", () => {
+  test("the language-neutral contract has eighteen unique subjects", () => {
     expect(fixture.version).toBe(1);
-    expect(new Set(fixture.subjects.map((subject) => subject.component)).size).toBe(17);
-    expect(new Set(fixture.subjects.map((subject) => subject.directory)).size).toBe(17);
+    expect(new Set(fixture.subjects.map((subject) => subject.component)).size).toBe(18);
+    expect(new Set(fixture.subjects.map((subject) => subject.directory)).size).toBe(18);
   });
   for (const subject of fixture.subjects) {
     test(`${subject.component} has its own live-source CSF meta and required states`, () => {

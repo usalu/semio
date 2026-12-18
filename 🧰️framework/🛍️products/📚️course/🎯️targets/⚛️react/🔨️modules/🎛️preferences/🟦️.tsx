@@ -19,16 +19,15 @@
  */
 
 import { Fragment, useId, type ReactElement } from "react";
-import { UI_MOBILE_MEDIA_QUERY, UI_TABLET_MEDIA_QUERY, elementsSurfaceDeviceForLayout, elementsSurfaceDeviceForMatches, useMediaQuery, type IconName } from "@semio-tech/ui-react/chrome";
-import { isSlug, roomScope, type Challenge, type Slug } from "@semio-tech/course";
+import { OverviewCard, SharedBorderRow, SharedBorderRowCell, ToggleGroup, type IconName } from "@semio-tech/ui-react/chrome";
+import { isSlug, type Challenge, type Slug } from "@semio-tech/course";
 import { COURSE_LOCALES, isCourseLocale, courseText, type CourseLabelKey, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { isChallenge, isRecord, type LocalStore } from "../💾️persistence/🟦️.ts";
-import { BodyButton, CELL, CardIcon, GROUP, PageFrame, CourseCard, RowList, Segments, ToggleCell, cn, type PaneView } from "../🪟️chrome/🟦️.tsx";
-import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
-import { PanePeers } from "../👥️presence/🟦️.tsx";
-import { OTHERS_CHOICES, type OthersChoice } from "../🗳️crowd/🟦️.tsx";
-import { PET_CHOICES, PetsPlay, effectivePetMode, usePetCast, usePetsForced, usePetsReduced, type PetChoice, type PetLiveliness } from "../🐾️pets/🟦️.tsx";
-import { HOME_PAGES } from "../🧭️session/🧮️state/🟦️.ts";
+import { BodyButton, CELL, CardIcon } from "../🪟️chrome/🟦️.tsx";
+import { OTHERS_CHOICES, type OthersChoice } from "../🗳️crowd/🎛️preferences/🟦️.ts";
+import { PET_CHOICES, type PetChoice, type PetLiveliness } from "../🐾️pets/🟦️.tsx";
+
+
 
 /** 🌓️ A colour theme choice. */
 export type ThemeChoice = "system" | "light" | "dark";
@@ -39,11 +38,6 @@ export type TextSize = "normal" | "large" | "larger" | "largest";
 /** 📱️ Desktop or tablet, the two layouts a window that is not a phone can pin. */
 export type CourseDevice = "desktop" | "tablet";
 
-/** 🖥️ Every {@link CourseDevice} with its label and icon. */
-export const COURSE_DEVICES: readonly { readonly value: CourseDevice; readonly label: CourseLabelKey; readonly icon: IconName }[] = [
-  { value: "desktop", label: "course.preferences.deviceDesktop", icon: "monitor" },
-  { value: "tablet", label: "course.preferences.deviceTablet", icon: "tablet" },
-];
 
 /** 🎨️ Every {@link ThemeChoice} with its label. */
 export const THEME_CHOICES: readonly { readonly value: ThemeChoice; readonly label: CourseLabelKey; readonly icon: IconName }[] = [
@@ -66,17 +60,9 @@ export const LOCALE_NAMES: { readonly [L in CourseLocale]: CourseLabelKey } = { 
 /** 🌐️ The icon of every {@link CourseLocale}: the same globe the language question already uses, beside the autonym. */
 export const LOCALE_ICONS: { readonly [L in CourseLocale]: IconName } = { en: "globe", de: "globe" };
 
-/** 🐾️ The label of every {@link PetChoice}. */
-export const PET_CHOICE_LABELS: { readonly [C in PetChoice]: CourseLabelKey } = { off: "course.preferences.petsOff", still: "course.preferences.petsStill", calm: "course.preferences.petsCalm", lively: "course.preferences.petsLively" };
 
-/** 🐈️ The icon of every {@link PetChoice}. */
-export const PET_CHOICE_ICONS: { readonly [C in PetChoice]: IconName } = { off: "eye-off", still: "pause", calm: "smile", lively: "sparkles" };
 
-/** 👥️ The label of every {@link OthersChoice}. */
-export const OTHERS_CHOICE_LABELS: { readonly [C in OthersChoice]: CourseLabelKey } = { never: "course.preferences.othersNever", submitted: "course.preferences.othersSubmitted", always: "course.preferences.othersAlways" };
 
-/** 👤️ The icon of every {@link OthersChoice}. */
-export const OTHERS_CHOICE_ICONS: { readonly [C in OthersChoice]: IconName } = { never: "eye-off", submitted: "check", always: "users" };
 
 /** ⚙️ The display preferences of one device. */
 export interface CoursePreferences {
@@ -162,11 +148,10 @@ export function textScale(size: TextSize): number {
   return TEXT_SIZES.find((entry) => entry.value === size)?.scale ?? 1;
 }
 
-/** 🔀️ The language switch: one pressed button per language, each a globe and its name in its own language; a `compact`
- * one — the navbar's — shows the language codes (EN, DE) below tablet width, still beside the globe. */
-export function LanguageSwitch(props: { readonly locale: CourseLocale; readonly text: CourseText; readonly onChange: (locale: CourseLocale) => void; readonly compact?: boolean; readonly flush?: boolean }): ReactElement {
-  const { locale, text, onChange, compact, flush } = props;
-  return <Segments flush={flush} label={text("course.preferences.language")} options={COURSE_LOCALES.map((option) => ({ value: option, label: text(LOCALE_NAMES[option]), lang: option, icon: LOCALE_ICONS[option], ...(compact ? { short: option.toUpperCase() } : {}) }))} value={locale} onChange={onChange} />;
+/** 🔀️ The language switch: one pressed cell per language on one hairline, each a globe and its name in its own language, marked with its language. */
+export function LanguageSwitch(props: { readonly locale: CourseLocale; readonly text: CourseText; readonly onChange: (locale: CourseLocale) => void }): ReactElement {
+  const { locale, text, onChange } = props;
+  return <ToggleGroup kind="single" semantics="radio" wrap className="course-setting-choice" aria-label={text("course.preferences.language")} items={COURSE_LOCALES.map((option) => ({ value: option, text: text(LOCALE_NAMES[option]), icon: LOCALE_ICONS[option], lang: option }))} value={locale} onValueChange={(chosen) => onChange(chosen as CourseLocale)} />;
 }
 
 /** 🌈️ One text in every offered language, each part marked with its language, joined by a middle dot. */
@@ -189,131 +174,17 @@ export function everyLanguage(label: CourseLabelKey): string {
 }
 
 /** 🌍️ The question no language is assumed for: which language? Asked in every offered language at once, in the order
- * they are offered, each invitation and each button in its own language and marked as such. */
+ * they are offered, each invitation and each button in its own language and marked as such: one frame whose prominent title chip is the question and whose cells are a button and its invitation per language. */
 export function LanguageChoice(props: { readonly onChoose: (locale: CourseLocale) => void }): ReactElement {
   const id = useId();
   return (
-    <CourseCard flush id={id} card="language" className="w-full flex-1" headingLevel={1} focusableHeading icon={<CardIcon icon="globe" />} title={<EveryLanguage label="course.preferences.language" />}>
-      <RowList>
-        {COURSE_LOCALES.map((locale) => (
-          <li key={locale} lang={locale} {...CELL} className="flex flex-col">
-            <BodyButton icon="globe" row onClick={() => props.onChoose(locale)}>{courseText(locale)(LOCALE_NAMES[locale])}</BodyButton>
-            <span className="px-double pb-double text-sm">{courseText(locale)("course.preferences.choose")}</span>
-          </li>
-        ))}
-      </RowList>
-    </CourseCard>
-  );
-}
-
-/** 🎚️ Language, theme, text size, pets and when the others' answers show as segmented choices, each an icon and its label — the pets'
- * choice is the one stored, lively until the learner chooses otherwise; under it the names of those
- * on stage right now and, when the device forces its own colours, the word that this is why none show; below it whether the pets
- * answer clicks and can be picked up and whether they may play with the page, as checkboxes that are off and say why
- * while the pets are off or still, and while they may play, the play with the pets on stage ({@link PetsPlay}, drawn
- * by the half of the pets' glue that came with them); others' cursors and the animated icons as checkboxes. Icons move
- * until the learner turns them off. In a narrow card the name of each choice
- * stands above it; in a wider one the names are a column on the left and every control starts at the same place right
- * of it (`.course-settings`). */
-export function PreferencesPanel(props: { readonly preferences: CoursePreferences; readonly locale: CourseLocale; readonly text: CourseText; readonly onChange: (preferences: CoursePreferences) => void }): ReactElement {
-  const { preferences, locale, text, onChange } = props;
-  const measured = elementsSurfaceDeviceForMatches({ mobile: useMediaQuery(UI_MOBILE_MEDIA_QUERY), tablet: useMediaQuery(UI_TABLET_MEDIA_QUERY) });
-  const device = elementsSurfaceDeviceForLayout(measured, preferences.device);
-  const cast = usePetCast();
-  const pets = effectivePetMode(preferences.pets);
-  const forced = usePetsForced() && pets !== "off";
-  const resting = pets === "off" || pets === "still";
-  const restingId = useId();
-  const icons = effectiveIconMotion(preferences.animateIcons, preferences.iconsChosen);
-  const row = "course-setting flex min-w-0 flex-col";
-  const name = "course-setting-name text-xs text-muted-foreground";
-  const setting = (label: string, control: ReactElement, notes?: ReactElement | null): ReactElement => (
-    <div {...GROUP} {...CELL} className={row}>
-      <span {...CELL} className={cn(name, "px-double py-single")} aria-hidden="true">
-        {label}
-      </span>
-      {control}
-      {notes}
-    </div>
-  );
-  const note = (content: string): ReactElement => (
-    <p {...CELL} className="m-0 p-double text-xs text-muted-foreground">
-      {content}
-    </p>
-  );
-  return (
-    <div {...GROUP} {...CELL} className="course-settings flex min-w-0 flex-col">
-      {setting(text("course.preferences.language"), <LanguageSwitch locale={locale} text={text} flush onChange={(chosen) => onChange({ ...preferences, locale: chosen })} />)}
-      {setting(text("course.preferences.theme"), <Segments flush label={text("course.preferences.theme")} options={THEME_CHOICES.map((choice) => ({ value: choice.value, label: text(choice.label), icon: choice.icon }))} value={preferences.theme} onChange={(theme) => onChange({ ...preferences, theme })} />)}
-      {setting(text("course.preferences.textSize"), <Segments flush label={text("course.preferences.textSize")} options={TEXT_SIZES.map((size) => ({ value: size.value, label: text(size.label), icon: size.icon }))} value={preferences.textSize} onChange={(textSize) => onChange({ ...preferences, textSize })} />)}
-      {device === "mobile" ? null : setting(text("course.preferences.device"), <Segments flush label={text("course.preferences.device")} options={COURSE_DEVICES.map((choice) => ({ value: choice.value, label: text(choice.label), icon: choice.icon }))} value={device} onChange={(chosen) => onChange({ ...preferences, device: chosen })} />)}
-      {setting(
-        text("course.preferences.pets"),
-        <Segments flush label={text("course.preferences.pets")} options={PET_CHOICES.map((choice) => ({ value: choice, label: text(PET_CHOICE_LABELS[choice]), icon: PET_CHOICE_ICONS[choice] }))} value={pets} onChange={(choice) => onChange(withPets(preferences, choice))} />,
-        <>
-          {forced ? note(text("course.preferences.petsForced")) : null}
-          {cast.length === 0 ? null : note(text("course.preferences.petsCast", { names: cast.join(" · ") }))}
-        </>,
-      )}
-      <ToggleCell icon="smile" className="w-full text-sm" data={{ "data-pets-allow": "play" }} checked={!resting && preferences.petsPlay} disabled={resting} describedBy={resting ? restingId : undefined} onChange={(petsPlay) => onChange({ ...preferences, petsPlay })}>
-        {text("course.preferences.petsPlay")}
-      </ToggleCell>
-      <ToggleCell icon="sparkles" className="w-full text-sm" data={{ "data-pets-allow": "mischief" }} checked={!resting && preferences.petsMischief} disabled={resting} describedBy={resting ? restingId : undefined} onChange={(petsMischief) => onChange({ ...preferences, petsMischief })}>
-        {text("course.preferences.petsMischief")}
-      </ToggleCell>
-      {resting ? (
-        <p id={restingId} {...CELL} className="m-0 p-double text-xs text-muted-foreground">
-          {text("course.preferences.petsResting")}
-        </p>
-      ) : null}
-      <PetsPlay text={text} row={row} name={name} />
-      {setting(text("course.preferences.others"), <Segments flush label={text("course.preferences.others")} options={OTHERS_CHOICES.map((choice) => ({ value: choice, label: text(OTHERS_CHOICE_LABELS[choice]), icon: OTHERS_CHOICE_ICONS[choice] }))} value={preferences.others} onChange={(others) => onChange({ ...preferences, others })} />)}
-      <ToggleCell icon="users" className="w-full text-sm" checked={preferences.showCursors} onChange={(showCursors) => onChange({ ...preferences, showCursors })}>
-        {text("course.preferences.cursors")}
-      </ToggleCell>
-      <ToggleCell icon="sparkles" className="w-full text-sm" checked={icons} onChange={(shown) => onChange(withIcons(preferences, shown))}>
-        {text("course.preferences.motion")}
-      </ToggleCell>
-    </div>
-  );
-}
-
-/** 🧰️ Language, theme, text size and cursors as a card: beside the first visit and on the preferences page. */
-export function PreferencesPanelCard(props: { readonly preferences: CoursePreferences; readonly locale: CourseLocale; readonly text: CourseText; readonly onChange: (preferences: CoursePreferences) => void }): ReactElement {
-  const id = useId();
-  return (
-    <CourseCard flush id={id} card="preferences" icon={<CardIcon icon="settings" />} title={props.text("course.preferences.title")}>
-      <PreferencesPanel {...props} />
-    </CourseCard>
-  );
-}
-
-/** 🃏️ The preferences card of the overview: what can be set; its heading links to the page (`#prefs`). */
-export function PreferencesCard(props: { readonly text: CourseText; readonly revealed: boolean; readonly onOpen: () => void }): ReactElement {
-  const { text, revealed, onOpen } = props;
-  const id = useId();
-  return (
-    <CourseCard
-      id={id}
-      card="preferences"
-      anchor={PRESENCE_ANCHORS.home("preferences")}
-      href={`#${HOME_PAGES.preferences}`}
-      onOpen={onOpen}
-      revealed={revealed}
-      icon={<CardIcon icon="settings" />}
-      title={text("course.preferences.title")}
-    >
-      <p className="m-0 text-xs leading-normal text-muted-foreground">{text("course.preferences.summary")}</p>
-    </CourseCard>
-  );
-}
-
-/** 📃️ The preferences page behind its card with shared cursor activity. */
-export function PreferencesPage(props: { readonly course?: string; readonly preferences: CoursePreferences; readonly locale: CourseLocale; readonly text: CourseText; readonly onChange: (preferences: CoursePreferences) => void; readonly view: PaneView }): ReactElement {
-  const { view, course, ...panel } = props;
-  return (
-    <PageFrame page={HOME_PAGES.preferences} overlay={<PanePeers scope={course === undefined ? undefined : roomScope(course, { screen: "preferences" })} opened={view.opened} />}>
-      <PreferencesPanelCard {...panel} />
-    </PageFrame>
+    <OverviewCard as="section" slot="course-language" headingId={id} headingLevel={1} focusableHeading chipSize="prominent" flush icon={<CardIcon icon="globe" />} title={<EveryLanguage label="course.preferences.language" />} className="course-language-list w-full flex-1" data={{ "data-card": "language", "data-layout": "page" }}>
+      {COURSE_LOCALES.map((locale) => (
+        <SharedBorderRow key={locale} lang={locale} framed={false} {...CELL} wrap className="course-language-item">
+          <BodyButton icon="globe" onClick={() => props.onChoose(locale)}>{courseText(locale)(LOCALE_NAMES[locale])}</BodyButton>
+          <SharedBorderRowCell className="flex-[2_1_14rem] px-double py-single"><span className="course-caption">{courseText(locale)("course.preferences.choose")}</span></SharedBorderRowCell>
+        </SharedBorderRow>
+      ))}
+    </OverviewCard>
   );
 }

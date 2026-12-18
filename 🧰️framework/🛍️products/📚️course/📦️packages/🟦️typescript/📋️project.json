@@ -8,6 +8,11 @@
       "{workspaceRoot}/🧰️framework/🛍️products/📚️course/🧬️schema/**/*",
       "{workspaceRoot}/🧰️framework/🛍️products/📚️course/🔨️modules/**/🟦️.ts",
       "{workspaceRoot}/🧰️framework/🛍️products/📚️course/🧪️tests/**/🟦️.ts",
+      "{workspaceRoot}/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/**/*",
+      "{workspaceRoot}/🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🎨️.css",
+      "{workspaceRoot}/🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🎨️styles/**/*",
+      "{workspaceRoot}/🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🔨️modules/**/*.tsx",
+      "{workspaceRoot}/🎓️teaching/🏛️architecture/📚️course/🎨️.css",
       "{workspaceRoot}/🧰️framework/🛍️products/📚️course/🧫️fixtures/**/*",
       "{workspaceRoot}/🧰️framework/🛍️products/📚️course/🧪️tests/🧫️fixtures/**/*",
       "sharedGlobals"
@@ -22,7 +27,8 @@
     "semio": {
       "vitestConfigs": [
         "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts",
-        "{projectRoot}/../../🧪️tests/🌐️dom/🎚️config/🟦️.ts"
+        "{projectRoot}/../../🧪️tests/🌐️dom/🎚️config/🟦️.ts",
+        "{projectRoot}/../../🧪️tests/🧬️idiom/🎚️config/🟦️.ts"
       ]
     }
   },

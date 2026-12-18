@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Modular High-Rise Assignment Cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "languages", "variants", "views", "parts", "pareto", "tower", "submission", "content", "tableRows", "footerLogos", "cover", "ownership"],
+  "properties": {
+    "version": { "const": 1 },
+    "languages": { "const": ["en", "de"] },
+    "variants": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "integer", "minimum": 0 } },
+    "views": { "type": "array", "minItems": 4, "maxItems": 4, "uniqueItems": true, "items": { "enum": ["Nord", "Ost", "Süd", "West"] } },
+    "parts": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "subject", "format"],
+        "properties": { "id": { "type": "string", "pattern": "^[A-Z]$" }, "subject": { "enum": ["dMA", "NGS"] }, "format": { "const": "individual" } }
+      }
+    },
+    "pareto": {
+      "type": "object", "additionalProperties": false, "required": ["objectives", "configurations", "optimal"],
+      "properties": {
+        "objectives": { "const": ["heatingDemand", "coolingLoad"] },
+        "configurations": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["variant", "heatingDemand", "coolingLoad"],
+            "properties": { "variant": { "type": "integer", "minimum": 0 }, "heatingDemand": { "type": "number", "minimum": 0 }, "coolingLoad": { "type": "number", "minimum": 0 } }
+          }
+        },
+        "optimal": { "type": "array", "uniqueItems": true, "items": { "type": "integer", "minimum": 0 } }
+      }
+    },
+    "tower": {
+      "type": "object", "additionalProperties": false, "required": ["drawing", "segments", "modules", "lowerSegmentModules"],
+      "properties": {
+        "drawing": { "const": "tower.tex" },
+        "segments": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["storeys", "x", "y", "evaluated"],
+            "properties": { "storeys": { "$ref": "#/$defs/range" }, "x": { "$ref": "#/$defs/range" }, "y": { "$ref": "#/$defs/range" }, "evaluated": { "type": "boolean" } }
+          }
+        },
+        "modules": { "type": "integer", "minimum": 1 },
+        "lowerSegmentModules": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "submission": {
+      "type": "object", "additionalProperties": false, "required": ["date", "archive", "files", "images", "rows"],
+      "properties": {
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "archive": { "type": "string", "pattern": "^Nachname_[A-Za-z]+\\.zip$" },
+        "files": { "type": "integer", "minimum": 1 },
+        "images": { "type": "integer", "minimum": 1 },
+        "rows": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["format", "count", "files"],
+            "properties": {
+              "format": { "enum": ["PDF", "PNG", "XLSX", "GH"] },
+              "count": { "type": "integer", "minimum": 1 },
+              "files": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "type": "string", "pattern": "^Nachname_[A-Za-zü0-9_]+\\.(pdf|png|xlsx|gh)$" } }
+            }
+          }
+        }
+      }
+    },
+    "content": {
+      "type": "object", "additionalProperties": false, "required": ["en", "de"],
+      "properties": { "en": { "$ref": "#/$defs/content" }, "de": { "$ref": "#/$defs/content" } }
+    },
+    "tableRows": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 2 } },
+    "footerLogos": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "cover": {
+      "type": "object", "additionalProperties": false, "required": ["content", "logo", "facts", "partners"],
+      "properties": {
+        "content": { "type": "string", "minLength": 1 },
+        "logo": { "type": "string", "pattern": "^[a-z0-9-]+\\.png$" },
+        "facts": { "type": "integer", "minimum": 1 },
+        "partners": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["dMA", "NGS"] } }
+      }
+    },
+    "ownership": {
+      "type": "object", "additionalProperties": false, "required": ["sourceRoot", "files", "assignment", "topic", "documents"],
+      "properties": {
+        "sourceRoot": { "const": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment" },
+        "files": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "assignment": { "const": "highrise" },
+        "topic": { "const": "parametric" },
+        "documents": {
+          "type": "object", "additionalProperties": false, "required": ["en", "de"],
+          "properties": { "en": { "$ref": "#/$defs/document" }, "de": { "$ref": "#/$defs/document" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "range": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 } },
+    "content": {
+      "type": "object", "additionalProperties": false, "required": ["title", "date", "headings", "tables"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "date": { "type": "string", "minLength": 1 },
+        "headings": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "tables": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      }
+    },
+    "document": {
+      "type": "object", "additionalProperties": false, "required": ["namespace", "id", "producer", "file"],
+      "properties": {
+        "namespace": { "const": "course" },
+        "id": { "type": "string", "pattern": "^architecture-parametric-highrise-(en|de)$" },
+        "producer": { "type": "string", "pattern": "^@teaching/architecture-course:build-highrise-(en|de)$" },
+        "file": { "type": "string", "pattern": "^architecture-parametric-highrise-(en|de)\\.pdf$" }
+      }
+    }
+  }
+}

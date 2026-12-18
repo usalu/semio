@@ -196,7 +196,7 @@ export function readHostTopMarksV1(directory:string,now:number):readonly HostTop
 async function updateTopMarksV1<T>(directory:string,now:number,plan:(live:readonly HostTopMarkV1[])=>Readonly<{targets:readonly string[];marked:boolean;result:T}>,signal?:AbortSignal,schedule:HostScheduleV1=realHostScheduleV1):Promise<T>{
  const {preparePersistentPhysicalLockV1}=await import("../../../../🔒️leases/📁️physical/🟦️.ts"),writer=preparePersistentPhysicalLockV1(join(directory,protocol.topMarksLockFile)),deadline=schedule.now()+protocol.topMarksLockWaitMilliseconds;
  try{
-  while(!writer.tryLock()){
+  while(!writer.tryLock("exclusive")){
    signal?.throwIfAborted();if(schedule.now()>=deadline)throw refuseProcessV1("failed","build.host-priority-writer-is-busy");
    await schedule.delay(12,signal??new AbortController().signal);
   }

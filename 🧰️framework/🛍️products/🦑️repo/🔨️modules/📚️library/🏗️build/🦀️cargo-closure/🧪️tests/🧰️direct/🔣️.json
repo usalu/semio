@@ -1,0 +1,30 @@
+{
+ "members":[
+  {"name":"glob and explicit, one unreadable, one missing, one virtual, glob dir without manifest, excluded",
+   "files":{
+    "Cargo.toml":"[workspace]\nresolver=\"2\"\nmembers=[\"crates/*\",\"libs/a\",\"libs/gone\"]\nexclude=[\"crates/skipped\"]\n",
+    "crates/ok/Cargo.toml":"[package]\nname=\"ok\"\nversion=\"0.1.0\"\n",
+    "crates/broken/Cargo.toml":"[package\nname=\n",
+    "crates/virtual/Cargo.toml":"[workspace]\n",
+    "crates/skipped/Cargo.toml":"[package\nbroken",
+    "crates/notes/readme.txt":"no manifest",
+    "libs/a/Cargo.toml":"[package]\nname=\"a\"\nversion=\"0.1.0\"\n"
+   },
+   "packages":[["a","libs/a"],["ok","crates/ok"]],
+   "faults":[["crates/broken","unreadable"],["crates/virtual","virtual"],["libs/gone","missing"]]},
+  {"name":"root package and nested glob",
+   "files":{
+    "Cargo.toml":"[package]\nname=\"top\"\nversion=\"0.1.0\"\n[workspace]\nmembers=[\"a/*/x\"]\n",
+    "a/1/x/Cargo.toml":"[package]\nname=\"one\"\nversion=\"0.1.0\"\n",
+    "a/2/x/Cargo.toml":"[package]\nname=\"two\"\nversion=\"0.1.0\"\n"
+   },
+   "packages":[["one","a/1/x"],["top","."],["two","a/2/x"]],
+   "faults":[]}
+ ],
+ "selection":[
+  {"args":["check","--workspace","--keep-going"],"packages":["a","b"],"faults":1,"expected":["check","-p","a","-p","b","--keep-going"]},
+  {"args":["check","--workspace"],"packages":["a"],"faults":0,"expected":["check","--workspace"]},
+  {"args":["check","-p","a"],"packages":["a"],"faults":2,"expected":["check","-p","a"]},
+  {"args":["check","--workspace"],"packages":[],"faults":3,"expected":["check","--workspace"]}
+ ]
+}

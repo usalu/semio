@@ -32,6 +32,34 @@ async fn the_replay_live_seam_has_no_gap_and_no_duplicate() {
 }
 
 #[tokio::test]
+async fn a_quiet_event_stream_is_pinged_by_the_server() {
+    let state = state().await;
+    let actor = actor("c1");
+    let mut live = state.fanout.subscribe(&stream_lane(&actor));
+    let (mut sink, stream) = unbounded::<Message>();
+    let pump = pump_events_every(&state, &actor, 0, &mut live, &mut sink, Duration::from_millis(20));
+    assert!(tokio::time::timeout(Duration::from_millis(130), pump).await.is_err());
+    drop(sink);
+    let pings = stream.collect::<Vec<Message>>().await.iter().filter(|message| matches!(message, Message::Ping(_))).count();
+    assert!(pings >= 3, "{pings} pings");
+}
+
+#[tokio::test]
+async fn a_silent_client_is_reaped_and_a_talking_one_is_not() {
+    let mut silent = futures::stream::pending::<Result<Message, ()>>();
+    assert!(tokio::time::timeout(Duration::from_secs(5), drain_until_idle(&mut silent, Duration::from_millis(40))).await.is_ok(), "silence past the idle time ends the drain");
+    let (talk, mut talking) = unbounded::<Result<Message, ()>>();
+    let drain = tokio::spawn(async move { drain_until_idle(&mut talking, Duration::from_millis(80)).await });
+    for _ in 0..5 {
+        tokio::time::sleep(Duration::from_millis(40)).await;
+        talk.unbounded_send(Ok(Message::Pong(Vec::new().into()))).unwrap();
+    }
+    assert!(!drain.is_finished(), "pongs renew the patience");
+    talk.unbounded_send(Ok(Message::Close(None))).unwrap();
+    tokio::time::timeout(Duration::from_secs(5), drain).await.expect("a close ends the drain").unwrap();
+}
+
+#[tokio::test]
 async fn a_resuming_subscriber_skips_what_it_already_holds() {
     let state = state().await;
     let actor = actor("c1");

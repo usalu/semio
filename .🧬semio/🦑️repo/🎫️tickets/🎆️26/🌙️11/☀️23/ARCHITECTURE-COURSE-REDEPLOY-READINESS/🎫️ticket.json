@@ -1,10 +1,13 @@
 {
   "title": "Architecture Course Redeploy Readiness",
   "emoji": "🚀",
-  "status": "closed",
+  "status": "open",
   "description": "Get the Architektur und Technologie course ready to be redeployed. The course is German by default. Remove the huge how-it-works introduction text that exceeds the screen size.",
   "summary": "Pets specs went from 13 to 20 of 24 on the release rehearsal (the kit follows the border-line terrain; on swiped pages the card keeps the press), and the exclusive shard now runs through a control endpoint in site-rehearsal.ts: presence, shortage, away and faults pass 11 of 12. Course product suite 1177 of 1177, site suite 876 of 876, course typecheck clean, release build passes the publish artifact check. Open: mischief, ladder and grapple specs need a pet-engine decision for edge-to-edge cards; the cooperative card scroll spec fails at 375 x 200; chaos and reconnect did not run; the site typecheck shows 22 errors in repo-library files peers were editing; the graph route gives no result; the two energy PDFs are from 2026-11-20. Details: 🚀️redeploy-readiness.md.",
-  "goal": "runningproducts",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2844"
+  },
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS",
   "sessions": [
     "2abfb7a1-06ba-4337-ba05-b71fbeabd8d3",
     "9475f8af-98f1-463b-b1be-1b30426fae00",
@@ -260,6 +263,17 @@
           "path": "🧰️framework/🛍️products/📚️course/🧫️fixtures/🐾️pet-contexts/📋️task-topics/🔣️.json"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 01:09:48",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Get the architecture course website and its proctor backend fully ready to be deployed: perfect handcrafted UI for mobile, tablet and desktop, bug-free, fully performant on weak hardware and with 100 concurrent users. Deliver the final build (CDN directory and proctor image/binary). Fix every open item of the earlier rounds (pets mischief/ladder/grapple, cooperative card scroll at 375x200, chaos and reconnect, site typecheck), audit and fix responsive UI, performance and load.",
+      "llm": "opus-5-5",
+      "effort": "medium"
     }
   ]
 }

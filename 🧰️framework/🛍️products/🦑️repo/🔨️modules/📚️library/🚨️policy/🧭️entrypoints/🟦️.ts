@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import {workspaceCallerV1} from "../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
 import { runPolicyExit } from "../🏃️runner/🟦️.ts";
 import { createScriptProcessEnvelope, readScriptPolicy, receiveScriptProcessInvocation, runScriptMain, SCRIPT_PROCESS_INVOCATION_ENV, type ScriptInvocation, ScriptRouter, withReceivedImplementationPinV1, withScriptInvocationCapacityV1, withScriptProcessEnvelope } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import type { ScriptServiceCapacityV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { retryOnConcurrentEditV1 } from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {runWithStaleReexecV1} from "../../🏗️build/🧷️format-stamps/🔄️reexec/🟨️.mjs";
 
@@ -35,11 +36,12 @@ export async function runPolicyOnlyMain(scriptUrl: string): Promise<void> {
 }
 
 /** 📜️Workspace root `script.ts` entry (no policy dispatch). */
-export async function runWorkspaceScriptMain(router: ScriptRouter, options:Readonly<{argv?:readonly string[];capacityEnvironment?:Readonly<Record<string,string>>;capacityPending?:Promise<Readonly<Record<string,string>>>|(()=>Promise<Readonly<Record<string,string>>>);freshCapabilities?:()=>Promise<Readonly<Record<string,unknown>>>;retryFreshBuild?:boolean;withReceivedInvocation?:(invocation:ScriptInvocation,dispatch:(selected?:ScriptInvocation)=>Promise<void>)=>Promise<void>}>={}): Promise<void> {
+export async function runWorkspaceScriptMain(router: ScriptRouter, options:Readonly<{argv?:readonly string[];capacityEnvironment?:Readonly<Record<string,string>>;capacityPending?:Promise<Readonly<Record<string,string>>>|(()=>Promise<Readonly<Record<string,string>>>);serviceCapacity?:ScriptServiceCapacityV1;freshCapabilities?:()=>Promise<Readonly<Record<string,unknown>>>;retryFreshBuild?:boolean;withReceivedInvocation?:(invocation:ScriptInvocation,dispatch:(selected?:ScriptInvocation)=>Promise<void>)=>Promise<void>}>={}): Promise<void> {
   const argv = options.argv === undefined ? undefined : Object.freeze([...options.argv]);
-  const run = (invocation: ScriptInvocation) => withScriptInvocationCapacityV1(invocation,options.capacityEnvironment??{},()=>runScriptMain(router, { invocation, argv }),options.capacityPending);
+  const withCapacity = (invocation: ScriptInvocation, run: () => Promise<void>) => withScriptInvocationCapacityV1(invocation, options.capacityEnvironment ?? {}, run, options.capacityPending, options.serviceCapacity);
+  const run = (invocation: ScriptInvocation) => withCapacity(invocation, () => runScriptMain(router, { invocation, argv }));
   const scoped = (invocation:ScriptInvocation) => options.withReceivedInvocation ? options.withReceivedInvocation(invocation,(selected=invocation)=>run(selected)) : run(invocation);
-  if (process.env[SCRIPT_PROCESS_INVOCATION_ENV] !== undefined) return receiveScriptProcessInvocation(process.env, invocation => withScriptInvocationCapacityV1(invocation,options.capacityEnvironment??{},()=>scoped(invocation),options.capacityPending));
+  if (process.env[SCRIPT_PROCESS_INVOCATION_ENV] !== undefined) return receiveScriptProcessInvocation(process.env, invocation => withCapacity(invocation, () => scoped(invocation)));
   const policy = readScriptPolicy({ version: 1, owner: "workspace-root", maximumElapsedMilliseconds: 0 });
   const capabilities = await options.freshCapabilities?.() ?? workspaceCallerV1(router.repoRoot,process.env);
   const birth = (dispatch = scoped) => withScriptProcessEnvelope(createScriptProcessEnvelope(policy, capabilities, Date.now()), dispatch);

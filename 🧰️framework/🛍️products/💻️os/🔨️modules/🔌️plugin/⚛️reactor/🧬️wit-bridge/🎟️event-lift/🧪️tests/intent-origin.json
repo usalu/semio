@@ -1,0 +1,84 @@
+[
+  {
+    "name": "omitted",
+    "event": {
+      "tag": "ui-intent",
+      "val": {
+        "instance": 4,
+        "intent": [
+          1,
+          2
+        ]
+      }
+    },
+    "expected": null
+  },
+  {
+    "name": "null",
+    "event": {
+      "tag": "ui-intent",
+      "val": {
+        "instance": 4,
+        "intent": [
+          1,
+          2
+        ],
+        "origin": null
+      }
+    },
+    "expected": null
+  },
+  {
+    "name": "mounted",
+    "event": {
+      "tag": "ui-intent",
+      "val": {
+        "instance": 4,
+        "intent": [
+          1,
+          2
+        ],
+        "origin": {
+          "activationGeneration": 3,
+          "actionSequence": 7
+        }
+      }
+    },
+    "expected": {
+      "activationGeneration": 3,
+      "actionSequence": 7
+    }
+  },
+  {
+    "name": "partial",
+    "event": {
+      "tag": "ui-intent",
+      "val": {
+        "instance": 4,
+        "intent": [
+          1,
+          2
+        ],
+        "origin": {
+          "activationGeneration": 3
+        }
+      }
+    },
+    "expected": "rejected"
+  },
+  {
+    "name": "nonrecord",
+    "event": {
+      "tag": "ui-intent",
+      "val": {
+        "instance": 4,
+        "intent": [
+          1,
+          2
+        ],
+        "origin": 3
+      }
+    },
+    "expected": "rejected"
+  }
+]

@@ -44,3 +44,56 @@ fn the_declarations_follow_the_schema() {
     assert_eq!(declared[0].backing_filename, "fixed.dmg");
     assert_eq!(environment(), ["SEMIO_NATIVE_STORAGE_BACKEND", "SEMIO_NATIVE_STORAGE_REQUIRE", "SEMIO_NATIVE_STORAGE_PREFER"]);
 }
+
+const ENVIRONMENT: &str = include_str!("environment.json");
+const ANCHORED: &str = include_str!("../../🧪️tests/🧭️selection/🧫️fixtures/anchored.json");
+
+#[test]
+fn every_environment_row_selects_the_authored_backend() {
+    let names = environment();
+    for row in serde_json::from_str::<Value>(ENVIRONMENT).unwrap().as_array().unwrap() {
+        let source = |name: &str| row["environment"][name].as_str().map(OsString::from);
+        let lookup = |variable: &str| names.iter().position(|name| name == variable).and_then(|index| source(["backend", "require", "prefer"][index]));
+        let platform = platform_for_target(row["os"].as_str().unwrap()).unwrap_or("unknown");
+        assert_eq!(select_environment(platform, &lookup).map(|backend| backend.id), row["expect"].as_str().map(str::to_owned), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn every_anchored_row_equals_the_authored_expectation_of_the_neutral_fixture() {
+    for row in serde_json::from_str::<Value>(ANCHORED).unwrap().as_array().unwrap() {
+        let id = row["id"].as_str().unwrap();
+        let ours = select_anchored(&selection(&row["selection"]), &words(&row["anchors"]), row["reuse"].as_bool().unwrap(), &backends()).ok().map(|backend| backend.id);
+        assert_eq!(ours, row["expect"].as_str().map(str::to_owned), "{id}");
+    }
+}
+
+fn scratch(name: &str) -> std::path::PathBuf {
+    let path = std::env::temp_dir().join(format!("semio-anchors-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&path);
+    std::fs::create_dir_all(&path).unwrap();
+    path
+}
+
+#[test]
+fn the_anchors_of_one_partition_decide_its_owner() {
+    let partition = scratch("partition");
+    assert_eq!(observe_anchors(&partition, "darwin"), Some(vec![]));
+    assert_eq!(observe_anchors(&partition.join("absent"), "darwin"), Some(vec![]));
+    let nothing = |_: &str| -> Option<OsString> { None };
+    assert_eq!(select_anchored_environment("darwin", &nothing, &[]).map(|backend| backend.id).as_deref(), Some("mounted-image"));
+    std::fs::write(partition.join("fixed.dir"), "x").unwrap();
+    let anchors = observe_anchors(&partition, "darwin").unwrap();
+    assert_eq!(anchors, ["directory-partition"]);
+    assert_eq!(select_anchored_environment("darwin", &nothing, &anchors).map(|backend| backend.id).as_deref(), Some("directory-partition"));
+    let forced = |name: &str| (name == environment()[0]).then(|| OsString::from("mounted-image"));
+    assert_eq!(select_anchored_environment("darwin", &forced, &anchors), None);
+    std::fs::write(partition.join("fixed.dmg"), "x").unwrap();
+    assert_eq!(observe_anchors(&partition, "darwin"), Some(vec!["mounted-image".to_owned(), "directory-partition".to_owned()]));
+    assert_eq!(observe_anchors(&partition, "linux"), Some(vec!["directory-partition".to_owned()]));
+    std::fs::remove_file(partition.join("fixed.dmg")).unwrap();
+    std::fs::remove_file(partition.join("fixed.dir")).unwrap();
+    std::fs::create_dir(partition.join("fixed.dir")).unwrap();
+    assert_eq!(observe_anchors(&partition, "darwin"), None);
+    let _ = std::fs::remove_dir_all(&partition);
+}

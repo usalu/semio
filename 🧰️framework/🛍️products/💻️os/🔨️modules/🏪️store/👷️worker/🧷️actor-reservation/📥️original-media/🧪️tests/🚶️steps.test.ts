@@ -59,3 +59,11 @@ test("a guest receipt for a foreign identity or page is rejected",async()=>{
   const foreign=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>{observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),seq:99n,result:"accepted"}});};
   await expect(transfer.advance(input(page0),foreign)).rejects.toThrow("signed-original-media.foreign-ack");
 });
+test("binding change during guest crossing rejects the receipt",async()=>{
+  const child={};let bindingGeneration=1n;
+  const owner=new SignedOriginalMediaOwner(loan.loan.documentId,()=>({child,bindingGeneration,closed:false}));
+  const transfer=new SignedOriginalMediaTransfer(owner);transfer.register(loan,4);
+  const step=guest([]).step;
+  await expect(transfer.advance(input(begin),async(crossing,observe)=>{await step(crossing,observe);bindingGeneration=2n;})).rejects.toThrow("signed-original-media.stale-owner");
+  await expect(transfer.advance(input(begin),step)).rejects.toThrow("signed-original-media.stale-owner");
+});

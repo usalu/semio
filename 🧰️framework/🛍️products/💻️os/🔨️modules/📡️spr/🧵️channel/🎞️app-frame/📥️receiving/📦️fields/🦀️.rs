@@ -9,6 +9,12 @@ impl Fields{
  pub fn t(&mut self,index:usize)->String{self.texts[index].take().unwrap()}
  fn optional(&mut self)->Option<u64>{if self.flags[0]==Some(1){Some(self.n(0))}else{None}}
  fn handle(&mut self)->MediaExportHandleWire{MediaExportHandleWire{app_instance_id:self.n(1)as u32,parent_document_id:self.t(0),operation_id:self.n(2),base_revision:self.n(3),generation:self.n(4)}}
+ pub fn admit(&self,tag:u8)->Result<(),&'static str>{match tag{
+ 33 if semio_os_channel::projection::projection_status_admissible(self.flags[0].unwrap(),self.bytes[0].as_deref().unwrap(),self.bytes[1].as_deref().unwrap())=>Ok(()),
+ 33=>Err("AppFrame projection capture status carries fields its state forbids"),
+ 34 if self.bytes[0].as_ref().is_some_and(|data|data.len()<=semio_os_channel::projection::PROJECTION_CAPTURE_PAGE_MAXIMUM_BYTES as usize&&(!data.is_empty()||self.flags[0]==Some(1)))=>Ok(()),
+ 34=>Err("AppFrame projection capture page exceeds its bound or is empty without ending"),
+ _=>Ok(())}}
  pub fn build(&mut self,tag:u8)->AppFrame{match tag{
  0=>AppFrame::Done{in_reply_to:self.n(0)},
  1=>AppFrame::Invocation{in_reply_to:self.n(0),output:self.b(0),diagnostics:self.b(1),ui_scope:self.b(2),history_patch:self.b(3),messages:self.b(4),mutations:self.b(5),inverse_group:self.b(6)},
@@ -41,6 +47,8 @@ impl Fields{
  29=>AppFrame::MediaExportStatus{in_reply_to:self.n(0),handle:self.handle(),state:match self.flags[0].unwrap(){0=>MediaExportStateWire::Running,1=>MediaExportStateWire::Complete,2=>MediaExportStateWire::Cancelled,3=>MediaExportStateWire::Failed,_=>unreachable!()},applied_progress:self.n(5),checkpoint_available:self.flags[1]==Some(1),mime_type:self.t(1),total_bytes:self.n(6),detail:self.t(2),descriptor:self.b(0)},
  30=>AppFrame::MediaExportChunk{in_reply_to:self.n(0),handle:self.handle(),data:self.b(0),terminal:self.flags[0]==Some(1)},
  31=>AppFrame::DocumentIdentity{in_reply_to:self.n(0),identity:AppDocumentIdentity{app_instance_id:self.n(1)as u32,parent_document_id:if self.flags[0]==Some(1){Some(self.t(0))}else{None},base_revision:self.n(2)}},
- 32=>AppFrame::ChildHeads{in_reply_to:self.n(0),entries:std::mem::take(&mut self.heads)},_=>unreachable!()
+ 32=>AppFrame::ChildHeads{in_reply_to:self.n(0),entries:std::mem::take(&mut self.heads)},
+ 33=>AppFrame::ProjectionCaptureStatus{in_reply_to:self.n(0),operation:self.n(1),state:self.flags[0].unwrap(),completed:self.n(2),total:self.n(3),receipt:self.b(0),fault:self.b(1)},
+ 34=>AppFrame::ProjectionCapturePage{in_reply_to:self.n(0),operation:self.n(1),offset:self.n(2),data:self.b(0),terminal:self.flags[0]==Some(1)},_=>unreachable!()
  }}
 }

@@ -19,7 +19,7 @@ package semio:framework@1.0.0;
 interface reactor {
   use types.{plugin-error, pack, instance-id};
   use effects.{effect};
-  use events.{event, original-media-loan, natural-source-loan};
+  use events.{event, original-media-loan, natural-source-loan, picker-custody-identity};
   use ui.{ui-patch};
   use instance-lifetime.{lifetime, receipt, ui-patch-receipt};
 
@@ -139,9 +139,10 @@ interface reactor {
     page-index: u32,
     page-count: u32,
     item-count: u32,
+    /// 🎟️ Generic action metadata bits: 1 committed witness, 2 window selection receipt, 4 picker custody; each requires its own negotiation.
     metadata: u32,
   }
-  enum original-media-phase { begin, page, complete, cancel }
+  enum original-media-phase { begin, page, complete, cancel, custody-page, custody-ack }
   enum original-media-result { retry, pending, accepted, stale, refused }
   record original-media-commit { operation: u64, revision: u64 }
   record original-media-ack {
@@ -153,6 +154,7 @@ interface reactor {
     phase: original-media-phase,
     page-index: option<u32>,
     commit: option<original-media-commit>,
+    custody: option<picker-custody-identity>,
     %result: original-media-result,
   }
 
@@ -169,7 +171,20 @@ interface reactor {
     %result: natural-source-result,
   }
 
+  record mounted-download-chunk { offset: string, bytes: option<list<u8>>, output-closed: bool }
+  record mounted-download-ack {
+    instance: u32, activation-generation: u64, operation-id: string, generation: string,
+    offset: string, action: string, length: u32, chunk: option<mounted-download-chunk>,
+    acknowledged: bool, source-closed: bool,
+  }
+  record window-selection-ack {
+    instance: u32, activation-generation: u64, action-sequence: u64,
+    operation: u64, operation-generation: u64, page-generation: u64,
+    sequence: u32, attempt: u8, request-id: u64, phase: string, %result: u8,
+  }
   record command-ingress-status {
+    window-selection-ack: option<window-selection-ack>,
+    mounted-download-ack: option<mounted-download-ack>,
     natural-source-ack: option<natural-source-ack>,
     original-media-ack: option<original-media-ack>,
     kind: u8,

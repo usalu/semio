@@ -23,20 +23,34 @@ export class ReservationGuestRetirement {
     try {
       result = await this.hub.lanes.invokePoll(child, [{ tag: "instance-close", val: { lifetime: { ...lifetime }, requestSequence: BigInt(request.requestSequence) } }], null, assertRetained, true);
       let receipt = browserActorCloseReceipt(result, request, null);
-      if (receipt?.kind !== "accepted" || this.hub.patches.captureUiPatch(result, lifetime) !== null || ((browserActorTurnResult(result).effects as readonly unknown[] | undefined)?.length ?? 0) !== 0) throw new Error("document browser actor: close not accepted");
+      if (receipt?.kind !== "accepted" || this.hub.patches.captureUiPatch(result, lifetime) !== null) throw new Error("document browser actor: close not accepted");
+      const initialAcks: BrowserActorChildValue[] = [];
+      for (const effect of (browserActorTurnResult(result).effects as readonly BrowserActorChildValue[] | undefined) ?? []) {
+        const acknowledgement = await this.hub.originals.handle(effect, true);
+        if (acknowledgement === null) throw new Error("document browser actor: close emitted work");
+        initialAcks.push(acknowledgement);
+      }
       wipeBrowserActorValue(result);
       result = null;
       const accepted: ActorInstanceLifecycleReceipt = receipt;
       result = await this.hub.lanes.invokePoll(
         child,
-        [{ tag: "instance-lifecycle-ack", val: { tag: "accepted", val: { lifetime: { ...accepted.lifetime }, requestSequence: BigInt(accepted.requestSequence), closeGeneration: accepted.closeGeneration } } }],
+        [{ tag: "instance-lifecycle-ack", val: { tag: "accepted", val: { lifetime: { ...accepted.lifetime }, requestSequence: BigInt(accepted.requestSequence), closeGeneration: accepted.closeGeneration } } }, ...initialAcks],
         null,
         assertRetained,
         true,
       );
       for (let turn = 0; turn < DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT; turn += 1) {
         receipt = browserActorCloseReceipt(result, request, accepted);
-        if (this.hub.patches.captureUiPatch(result, lifetime) !== null || ((browserActorTurnResult(result).effects as readonly unknown[] | undefined)?.length ?? 0) !== 0) throw new Error("document browser actor: close emitted work");
+        if (this.hub.patches.captureUiPatch(result, lifetime) !== null) throw new Error("document browser actor: close emitted work");
+        const effects = (browserActorTurnResult(result).effects as readonly BrowserActorChildValue[] | undefined) ?? [];
+        const acknowledgements: BrowserActorChildValue[] = [];
+        for (const effect of effects) {
+          const acknowledgement = await this.hub.originals.handle(effect, true);
+          if (acknowledgement === null) throw new Error("document browser actor: close emitted work");
+          acknowledgements.push(acknowledgement);
+        }
+        if (receipt?.kind === "retired" && acknowledgements.length !== 0) throw new Error("document browser actor: retired with work");
         if (receipt?.kind === "retired") {
           const retired = receipt;
           wipeBrowserActorValue(result);
@@ -52,7 +66,7 @@ export class ReservationGuestRetirement {
         }
         if (receipt !== null && receipt.kind !== "accepted") throw new Error("document browser actor: invalid close progress");
         wipeBrowserActorValue(result);
-        result = await this.hub.lanes.invokePoll(child, [], null, assertRetained, true);
+        result = await this.hub.lanes.invokePoll(child, acknowledgements, null, assertRetained, true);
       }
       return "unconfirmed";
     } catch {
@@ -79,6 +93,11 @@ export class ReservationGuestRetirement {
     this.session.coldApplied = null;
     this.session.renderedUiPatch = false;
     this.session.renderedSurfaceRevisions.clear();
+    this.session.renderedWindowRoster = null;
+    this.session.announcedWindowRoster = null;
+    this.session.paintingWindowRoster = null;
+    this.session.paintingWindowRevisions.clear();
+    this.session.paintedWindowRevisions.clear();
     this.session.acknowledgedUiRevision = 0;
     this.session.mountedUiRevision = 0;
     this.session.renderedViewState = null;

@@ -1,0 +1,17 @@
+import { chromium } from "./lib.mjs";
+import { mkdirSync } from "node:fs";
+const [vp = "1440x900", scheme = "light", hash = "", lang = "de-DE", name = "x"] = process.argv.slice(2);
+const [w, h] = vp.split("x").map(Number);
+import { fileURLToPath } from "node:url";
+const out = fileURLToPath(new URL("../🗑️generated/wp-a2/", import.meta.url)); mkdirSync(out, { recursive: true });
+const phone = w < 600, tablet = w >= 600 && w < 1100 && h > w * 1.2 || w === 768;
+const b = await chromium.launch({ channel: "chromium" });
+const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: phone || tablet, isMobile: phone, locale: lang, colorScheme: scheme });
+await ctx.addInitScript(() => localStorage.setItem("semio.course.architecture.introduced", "true"));
+const p = await ctx.newPage();
+p.on("console", m => m.type()==="error" && console.log("CE", m.text().slice(0,400))); p.on("pageerror", e => console.log("PE", String(e).slice(0, 300)));
+await p.goto("http://127.0.0.1:6061/" + (hash ? "#" + hash : ""), { waitUntil: "commit" });
+await p.waitForSelector("header [data-slot=navbar]", { state: "attached", timeout: 60000 }); await p.waitForTimeout(2500);
+await p.screenshot({ path: out + `${name}-${vp}-${scheme}-${lang.slice(0, 2)}.png` });
+console.log(JSON.stringify(await p.evaluate(() => { const r = e => { const b = e?.getBoundingClientRect(); return b && [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; }; return { header: r(document.querySelector("header")), footer: r(document.querySelector("footer")), docW: document.documentElement.scrollWidth, cells: [...document.querySelectorAll("header .course-cell, footer .course-cell, [data-course-brand]")].map(e => [(e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 20), ...r(e)]) }; })));
+await b.close();

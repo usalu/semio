@@ -94,10 +94,17 @@ impl BoundedJob for QueryJob{
  fn replay_input(&self)->Option<&[u8]>{self.request.as_deref().or_else(||self.child.as_ref().and_then(|child|child.replay_input()))}
  fn terminal_drop_is_shallow(&self)->bool{self.child.is_none()&&self.factory.is_none()&&self.actor.is_none()&&self.actor_close.is_none()&&self.request.is_none()&&self.request_close.is_none()&&self.receiver.is_none()}
 }
-/// 🎟️ Moves the actual original request and preadmitted typed factory into one regular job body.
-pub fn admit_original_query_job(input:&mut Option<Vec<u8>>,restored:&Option<Vec<u8>>,factory:&mut Option<Box<dyn OriginalQueryFactory>>,capability:&'static str,cx:&mut StepContext<'_>)->Result<Option<Box<dyn BoundedJob>>,OriginalTurnFailure>{
- cx.original_source_parent()?;let source=OriginalSourceBinding::borrow(cx);
- if input.is_none()||restored.is_some()||capability.is_empty()||factory.as_ref().is_none_or(|factory|factory.source()!=source||factory.capability()!=capability){return Err(invalid("original query admission changed its request, Source or capability").into())}
- if !cx.retained_recipient_is_admitted()||!paid(cx,size_of::<Option<Vec<u8>>>()+size_of::<Option<Box<dyn OriginalQueryFactory>>>(),size_of::<QueryJob>(),0,false)?{return Ok(None)}
- Ok(Some(Box::new(QueryJob{binding:source,capability,request:input.take(),request_close:None,factory:factory.take(),receiver:None,actor:None,actor_close:None,child:None,received:false,ready:false,cancelled:false,child_cancelled:false})))
+/// 📏️ Quotes the boxed query job, its typed factory and both original handle transfers.
+pub fn original_query_factory_demands<F:OriginalQueryFactory+'static>(input:&Option<Vec<u8>>,restored:&Option<Vec<u8>>)->Result<RetainedCloneGrant,ValueError>{
+ if input.is_none()||restored.is_some(){return Err(invalid("original query admission changed its request or restore"))}
+ Ok(RetainedCloneGrant{maximum_items:2,maximum_copy_bytes:0,maximum_capacity_bytes:size_of::<QueryJob>()+size_of::<F>(),maximum_release_bytes:0,maximum_depth:1})
+}
+/// 🎟️ Moves the actual original request into one regular job body that builds its typed factory on the initiating Source.
+pub fn admit_original_query_factory<F:OriginalQueryFactory+'static>(input:&mut Option<Vec<u8>>,restored:&Option<Vec<u8>>,capability:&'static str,cx:&mut StepContext<'_>,build:fn(OriginalSourceBinding)->F)->Result<Option<Box<dyn BoundedJob>>,ValueError>{
+ let demand=original_query_factory_demands::<F>(input,restored)?;if capability.is_empty(){return Err(invalid("original query admission lacks its capability"))}
+ cx.original_source_parent().map_err(|_|invalid("original query admission lost its Source"))?;let source=OriginalSourceBinding::borrow(cx);let grant=cx.retained_grant();
+ if cx.is_cancelled()||cx.should_yield()||!cx.retained_recipient_is_admitted()||grant.maximum_items<demand.maximum_items||grant.maximum_depth<demand.maximum_depth||grant.maximum_capacity_bytes<demand.maximum_capacity_bytes{return Ok(None)}
+ let factory:Box<dyn OriginalQueryFactory>=Box::new(build(source));if factory.source()!=source||factory.capability()!=capability{return Err(invalid("original query factory changed its Source or capability"))}
+ cx.consume_retained(RetainedCloneProgress{copied_items:demand.maximum_items,retained_capacity_bytes:demand.maximum_capacity_bytes,..Default::default()})?;cx.consume_fuel(1);
+ Ok(Some(Box::new(QueryJob{binding:source,capability,request:input.take(),request_close:None,factory:Some(factory),receiver:None,actor:None,actor_close:None,child:None,received:false,ready:false,cancelled:false,child_cancelled:false})))
 }

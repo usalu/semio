@@ -25,6 +25,44 @@ pub fn drive_raw_media<PA: PluginApp>(
     runtime: &PluginRuntime<PA>, events: &mut Option<Event>, command_page: &mut Option<(CommandPageCursor, FixedCommandPage)>,
     closing: &[u32], _identity: &mut EntityIdentityAuthority<'_>, cx: &mut StepContext<'_>,
 ) -> Result<Option<CommandIngressStatus>, OriginalTurnFailure> {
+    if let Some(Event::WindowSelectionControl(event))=events.as_ref(){
+        if command_page.is_some()||closing.contains(&event.instance)||event.activation_generation==0||event.action_sequence==0||event.request_id==0||event.attempt==0||!matches!(event.phase.as_str(),"request"|"poll"|"release"){return Err(reactor_close_fault("selection ACK control is invalid").into())}
+        let key=runtime.live_instance_key(event.instance)?;if key.lifetime.activation_generation!=event.activation_generation{return Err(reactor_close_fault("selection ACK activation changed").into())}
+        let token=semio_framework_actor::typed_operation_page::TypedOperationResultToken{receiver:event.instance,operation:event.operation,generation:event.page_generation,sequence:event.sequence,attempt:event.attempt};
+        let origin=semio_framework::kernel::MountedUiActionOrigin{activation_generation:event.activation_generation,action_sequence:event.action_sequence};
+        let grant=cx.retained_grant();let receipt=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<Event>>()+size_of::<semio_framework::kernel::WindowSelectionAck>(),..Default::default()};
+        if cx.should_yield()||cx.fuel_remaining()<2||!receipt.fits(grant){return Ok(Some(CommandIngressStatus::Idle))}
+        let mut result=None;cx.with_retained_loan(semio_framework_value::RetainedCloneGrant{maximum_items:grant.maximum_items-receipt.copied_items,maximum_copy_bytes:grant.maximum_copy_bytes-receipt.copied_bytes,..grant},|cx|cx.with_original_work_loan(cx.fuel_remaining()-1,u64::MAX,|cx|{
+            result=with_slot(runtime,event.instance,cx,|_,app,cx|match event.phase.as_str(){
+                "request"=>Ok(match app.enqueue_selection_ack_request(token,event.operation_generation,origin,event.request_id,cx)?{Some(true)=>1,Some(false)=>0,None=>2}),
+                "poll"=>Ok(match app.selection_ack_receipt_settled(token,event.operation_generation,origin,event.request_id){Some(true)=>1,Some(false)=>0,None=>2}),
+                "release"=>Ok(if app.release_selection_ack(token,event.operation_generation,origin,event.request_id,cx)?{1}else{0}),
+                _=>unreachable!(),
+            })?;Ok(())
+        }))?;
+        let Some(result)=result else{return Ok(Some(CommandIngressStatus::Idle))};cx.consume_retained(receipt)?;cx.consume_fuel(1);
+        let Some(Event::WindowSelectionControl(event))=events.take() else{unreachable!()};
+        return Ok(Some(CommandIngressStatus::WindowSelectionAck(semio_framework::kernel::WindowSelectionAck{instance:event.instance,activation_generation:event.activation_generation,action_sequence:event.action_sequence,operation:event.operation,operation_generation:event.operation_generation,page_generation:event.page_generation,sequence:event.sequence,attempt:event.attempt,request_id:event.request_id,phase:event.phase,result})));
+    }
+    if let Some(Event::MountedDownloadControl(event))=events.as_ref(){
+        if command_page.is_some(){return Err(reactor_close_fault("mounted download shares a fixed-page turn").into())}
+        if closing.contains(&event.instance){return Err(reactor_close_fault("mounted download instance is closing").into())}
+        let parse=|value:&str|->Result<u64,OriginalTurnFailure>{if value.is_empty() || value.len()>20 || (value.len()>1 && value.starts_with('0')) || !value.bytes().all(|b|b.is_ascii_digit()){return Err(reactor_close_fault("mounted download decimal is invalid").into())}value.parse().map_err(|_|reactor_close_fault("mounted download decimal exceeds u64").into())};
+        let operation=parse(&event.operation_id)?;let generation=parse(&event.generation)?;let offset=parse(&event.offset)?;
+        let action=match event.action.as_str(){"read"=>0,"acknowledge"=>1,"close"=>2,"cancel"=>3,_=>return Err(reactor_close_fault("mounted download action is invalid").into())};
+        if operation==0 || (action==1 && !(1..=4096).contains(&event.length)) || (action!=1 && event.length!=0){return Err(reactor_close_fault("mounted download control is invalid").into())}
+        let key=runtime.live_instance_key(event.instance)?;if key.lifetime.activation_generation!=event.activation_generation{return Err(reactor_close_fault("mounted download activation changed").into())}
+        let grant=cx.retained_grant();let receipt=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<Event>>()+size_of::<semio_framework::kernel::MountedDownloadAck>()+event.offset.len(),retained_capacity_bytes:event.offset.len(),..Default::default()};
+        if cx.should_yield()||cx.fuel_remaining()<2||!receipt.fits(grant){return Ok(Some(CommandIngressStatus::Idle))}
+        let mut result=None;cx.with_retained_loan(semio_framework_value::RetainedCloneGrant{maximum_items:grant.maximum_items-receipt.copied_items,maximum_copy_bytes:grant.maximum_copy_bytes-receipt.copied_bytes,maximum_capacity_bytes:grant.maximum_capacity_bytes-receipt.retained_capacity_bytes,..grant},|cx|cx.with_original_work_loan(cx.fuel_remaining()-1,u64::MAX,|cx|{result=with_slot(runtime,event.instance,cx,|_,app,cx|app.mounted_download_step(operation,generation,offset,event.length,action,cx))?;Ok(())}))?;
+        let Some((chunk,acknowledged,source_closed))=result else{return Ok(Some(CommandIngressStatus::Idle))};
+        if chunk.is_none()&&!acknowledged&&!source_closed{return Ok(Some(CommandIngressStatus::Idle))}
+        let chunk_offset=if chunk.is_some(){Some(event.offset.clone())}else{None};
+        let mut actual=receipt;if chunk_offset.is_none(){actual.copied_bytes-=event.offset.len();actual.retained_capacity_bytes=0}else{actual.retained_capacity_bytes=chunk_offset.as_ref().unwrap().capacity()}
+        cx.consume_retained(actual)?;cx.consume_fuel(1);
+        let Some(Event::MountedDownloadControl(event))=events.take() else{unreachable!()};
+        return Ok(Some(CommandIngressStatus::MountedDownloadAck(semio_framework::kernel::MountedDownloadAck{instance:event.instance,activation_generation:event.activation_generation,operation_id:event.operation_id,generation:event.generation,offset:event.offset,action:event.action,length:event.length,chunk:chunk.map(|(_,bytes,output_closed)|semio_framework::kernel::MountedDownloadChunk{offset:chunk_offset.expect("paid chunk offset"),bytes,output_closed}),acknowledged,source_closed})));
+    }
     if !matches!(events.as_ref(), Some(Event::OriginalMediaControl(_))) {
         if let Some(status) = natural_source::drive(runtime, events, command_page, closing, cx)? { return Ok(Some(status)); }
     }
@@ -113,7 +151,7 @@ fn raw_control_close(event: &OriginalMediaControlEvent) -> RetainedCloneProgress
     let release = loan.operation_id.capacity() + loan.generation.capacity() +
         loan.document_id.capacity() + loan.base_revision.capacity() + match &event.control {
             OriginalMediaWireControl::Begin { name, media_type } => name.capacity() + media_type.capacity(),
-            OriginalMediaWireControl::Complete | OriginalMediaWireControl::Cancel => 0,
+            OriginalMediaWireControl::Complete | OriginalMediaWireControl::Cancel | OriginalMediaWireControl::CustodyPage | OriginalMediaWireControl::CustodyAck(_) => 0,
         };
     RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<Event>>(),
         released_bytes: release, ..Default::default() }

@@ -3,9 +3,10 @@
  * @see ../../../../🤝️shared-worktree/🚧️boundary/🟦️.ts */
 import {createHash} from "node:crypto";
 import {copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync} from "node:fs";
+import {spawnSync} from "node:child_process";
 import {join} from "node:path";
 
-const portsV1={lstat:path=>lstatSync(path),readdir:path=>readdirSync(path,{withFileTypes:true}),exists:path=>existsSync(path),mkdirs:path=>{mkdirSync(path,{recursive:true});},rename:(from,to)=>{renameSync(from,to);},copy:(from,to,link)=>{if(link)symlinkSync(readlinkSync(from),to);else copyFileSync(from,to);},remove:path=>{rmSync(path,{force:true});},read:path=>readFileSync(path),real:path=>realpathSync(path)};
+const portsV1={lstat:path=>lstatSync(path),readdir:path=>readdirSync(path,{withFileTypes:true}),exists:path=>existsSync(path),mkdirs:path=>{mkdirSync(path,{recursive:true});},rename:(from,to)=>{renameSync(from,to);},copy:(from,to,link)=>{if(link)symlinkSync(readlinkSync(from),to);else copyFileSync(from,to);},remove:path=>{rmSync(path,{force:true});},read:path=>readFileSync(path),real:path=>realpathSync(path),tracked:worktree=>{const out=spawnSync("git",["-C",worktree,"ls-files","-z","--cached"],{maxBuffer:1<<30});return out.status===0?new Set(out.stdout.toString("utf8").split("\u0000").filter(Boolean).map(path=>path.normalize("NFC"))):null;}};
 const kindOf=info=>info.isSymbolicLink()?"l":info.isDirectory()?"d":info.isFile()?"f":"o";
 
 /** 🧭️ Why a worktree-relative path is refused (`empty`, `too-long`, `absolute`, `separator` for a backslash or NUL, `traversal` for a `.` or `..` part or an empty part, `protected` below a root of `policy.protected`, compared without case and in NFC), `null` when it is acceptable. The empty path is the worktree itself and is acceptable only for a directory (`root`). */
@@ -52,15 +53,18 @@ export function lostListV1(worktree,dirs,policy,ports=portsV1){
  return {version:1,rows,rest,entries,truncated};
 }
 
-/** 🧺️ Moves the named files under `<worktree>/.cache/f/lost/<stamp>/<path>`: at most `maximumPaths` rows `{path,bytes?,mtimeMs?}`; a path the verdict refuses, one below a link or a directory itself is `refused`, one that is gone `missing`, one whose size or modification time differs from the row (the replica wrote it meanwhile) `changed`, one whose target exists `exists`, one the move failed on `failed`. Only files and links move (a link is moved itself, never its target). Answers the counts, the bytes moved and at most `samples` paths of each refusal kind. */
-export function lostSweepV1(worktree,stamp,rows,policy,ports=portsV1){
- const report={version:1,stamp,directory:[...policy.directory.split("/"),stamp].join("/"),moved:0,bytes:0,missing:0,changed:0,exists:0,refused:0,failed:0,samples:{refused:[],failed:[]}};
+/** 🧺️ Moves the named files under `<worktree>/.cache/f/lost/<stamp>/<path>`: a path the live source of this worktree tracks (`ports.tracked`, the files of the local git index, read-only; `null` when there is none) is `live` and never moves, whatever the caller listed, so a stale or incomplete list cannot take source out of the tree. At most `maximumPaths` rows `{path,bytes?,mtimeMs?}`; a path the verdict refuses, one below a link or a directory itself is `refused`, one that is gone `missing`, one whose size or modification time differs from the row (the replica wrote it meanwhile) `changed`, one whose target exists `exists`, one the move failed on `failed`; `live` counts the tracked ones. Only files and links move (a link is moved itself, never its target). Answers the counts, the bytes moved and at most `samples` paths of each refusal kind. */
+export function lostSweepV1(worktree,stamp,rows,policy,given={}){
+ const ports={...portsV1,...given};
+ const report={version:1,stamp,directory:[...policy.directory.split("/"),stamp].join("/"),moved:0,bytes:0,missing:0,changed:0,exists:0,live:0,refused:0,failed:0,samples:{refused:[],failed:[]}};
  if(!new RegExp(policy.stampPattern,"u").test(stamp))throw Error(`stamp refused / Zeitstempel abgelehnt: ${String(stamp).slice(0,60)}`);
  if(rows.length>policy.maximumPaths)throw Error(`more than ${policy.maximumPaths} paths / mehr als ${policy.maximumPaths} Pfade`);
+ const tracked=rows.length===0?null:ports.tracked(worktree);
  const note=(kind,path,why)=>{report[kind]++;if(report.samples[kind==="failed"?"failed":"refused"].length<policy.samples)report.samples[kind==="failed"?"failed":"refused"].push({path:String(path).slice(0,240),reason:why});};
  for(const row of rows){
   const path=row?.path,refusal=lostPathVerdictV1(path,policy);
   if(refusal!==null){note("refused",path,refusal);continue;}
+  if(tracked?.has(path.normalize("NFC"))){report.live++;continue;}
   const parts=path.split("/"),walked=lostWalkV1(worktree,parts.slice(0,-1),ports);
   if(walked==="missing"){report.missing++;continue;}
   if(walked!==null){note("refused",path,walked);continue;}

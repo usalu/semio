@@ -2,6 +2,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import{nativeStorageBackendsV1}from"../../🔌️backends/🧭️selection/🟦️.ts";
 import{lstatSync,mkdirSync,readdirSync,realpathSync,renameSync,statSync}from"node:fs";
 import{refuseNativeBuildV1}from"../../../📖️texts/🟦️.ts";
+import{nativeDirectoryPlaceholderLostV1,nativeDirectoryProtocolV1}from"../../📁️directory/🟦️.ts";
 import{basename,dirname,join,sep}from"node:path";
 
 /** 🌱️ Admits an interrupted creation envelope without deriving authority from its payload; the declared sidecars (a recovery ledger an earlier boot left beside the root) never make an anchorless partition live. */
@@ -17,17 +18,17 @@ export function quarantineNativeFixedStrayRootV1(directory:string,root:string,at
 
 
 /** 🩺️ What one cache partition directory physically holds; the closed input of the verdict, so any language implements the same decision. */
-export type NativeFixedPartitionFactsV1=Readonly<{anchor:"absent"|"file"|"other";receipt:"absent"|"file"|"other";root:"absent"|"directory"|"other";rootDevice:"none"|"same"|"other";holdsRuntime:boolean;alternate:boolean;entries:readonly string[]}>;
-/** ⚖️ `open` hands the partition to the strict opener, `rebirth` treats it as unborn and retains it, `retain-mounted` retains it too although the root is another device's mount (the mount follows the rename and ends at the next restart), `refuse-mounted` protects the launcher runtime, and `refuse-protected` preserves a receipt or alternate declared backing whose ownership has not been verified. */
+export type NativeFixedPartitionFactsV1=Readonly<{anchor:"absent"|"file"|"other";receipt:"absent"|"file"|"other";root:"absent"|"directory"|"other";rootDevice:"none"|"same"|"other";placeholder:"original"|"lost";holdsRuntime:boolean;alternate:boolean;entries:readonly string[]}>;
+/** ⚖️ `open` hands the partition to the strict opener, `rebirth` treats it as unborn and retains it, `retain-mounted` retains it too although the root is another device's mount (the mount follows the rename and ends at the next restart), `refuse-mounted` protects the launcher runtime, and `refuse-protected` preserves another declared backing, a receipt that is no file, an anchor that is no file beside a receipt and a receipt below a foreign mount, because something else may own them. */
 export type NativeFixedPartitionVerdictV1="open"|"rebirth"|"retain-mounted"|"refuse-mounted"|"refuse-protected";
 
-/** ⚖️ Decides whether a cache partition in any state is opened, reborn, retained with its foreign mount or refused; an envelope with a receipt or another declared backing is refused if the selected backing cannot establish its ownership. An unprotected envelope without a regular anchor is retained whole for a new birth.
+/** ⚖️ Decides whether a cache partition in any state is opened, reborn (also when its anchor is intact but neither directory is the original empty placeholder it names: no owner can hold such a partition, the lease check of the writer excludes the rest), retained with its foreign mount or refused; an envelope with another declared backing, a receipt that is no file, an anchor that is no file beside a receipt, or a receipt below a foreign mount is refused because something else may own it. A receipt whose backing is gone and that no mount holds (a retirement that stopped between its backing and its receipt) is an unowned leftover and, like any unprotected envelope without a regular anchor, is retained whole for a new birth.
  * @see ../🧪️tests/🩺️self-heal/🔣️.json */
 export function decideNativeFixedPartitionV1(facts:NativeFixedPartitionFactsV1):NativeFixedPartitionVerdictV1{
  if(facts.rootDevice==="other"&&facts.holdsRuntime)return"refuse-mounted";
- if(facts.alternate||(facts.receipt!=="absent"&&(facts.anchor!=="file"||facts.rootDevice==="other")))return"refuse-protected";
+ if(facts.alternate||facts.receipt==="other"||facts.receipt!=="absent"&&(facts.anchor==="other"||facts.rootDevice==="other"))return"refuse-protected";
  if(facts.rootDevice==="other")return"retain-mounted";
- if(facts.anchor==="file")return"open";
+ if(facts.anchor==="file")return facts.placeholder==="lost"?"rebirth":"open";
  return"rebirth";
 }
 
@@ -44,14 +45,14 @@ export function nativeFixedHoldsRuntimeV1(directory:string,environment:NodeJS.Pr
 /** 🔎️ Reads the facts of one partition without following links; a missing member is `absent`. */
 export function observeNativeFixedPartitionFactsV1(directory:string,anchor:string,receipt:string,root:string):NativeFixedPartitionFactsV1{
  const kind=(path:string)=>{const row=lstatSync(path,{throwIfNoEntry:false});return row===undefined?"absent":row.isSymbolicLink()?"other":row.isFile()?"file":row.isDirectory()?"directory":"other";},rootKind=kind(root),device=rootKind==="absent"?"none":lstatSync(root).dev===lstatSync(directory).dev?"same":"other",anchorKind=kind(anchor),receiptKind=kind(receipt);
- return Object.freeze({anchor:anchorKind==="directory"?"other":anchorKind,receipt:receiptKind==="directory"?"other":receiptKind,root:rootKind==="file"?"other":rootKind,rootDevice:device,holdsRuntime:device==="other"&&nativeFixedHoldsRuntimeV1(directory),alternate:nativeStorageBackendsV1.some(row=>row.backingFilename!==basename(anchor)&&kind(join(directory,row.backingFilename))!=="absent"),entries:Object.freeze(readdirSync(directory).sort())});
+ return Object.freeze({anchor:anchorKind==="directory"?"other":anchorKind,placeholder:anchorKind==="file"&&basename(anchor)===nativeDirectoryProtocolV1().anchor&&nativeDirectoryPlaceholderLostV1(directory)?"lost":"original",receipt:receiptKind==="directory"?"other":receiptKind,root:rootKind==="file"?"other":rootKind,rootDevice:device,holdsRuntime:device==="other"&&nativeFixedHoldsRuntimeV1(directory),alternate:nativeStorageBackendsV1.some(row=>row.backingFilename!==basename(anchor)&&kind(join(directory,row.backingFilename))!=="absent"),entries:Object.freeze(readdirSync(directory).sort())});
 }
 
 /** 🩺️ Reads the verdict of one cache partition directory that exists; a mount of another device inside the partition that holds the launcher runtime raises the bilingual refusal naming the path and the operator action; any other foreign mount is `retain-mounted`.
  * @see ../🧪️tests/🩺️self-heal/🟦️.ts */
 export function nativeFixedPartitionVerdictV1(directory:string,anchor:string,receipt:string,root:string):Exclude<NativeFixedPartitionVerdictV1,"refuse-mounted"|"refuse-protected">{
  const verdict=decideNativeFixedPartitionV1(observeNativeFixedPartitionFactsV1(directory,anchor,receipt,root));
- if(verdict==="refuse-protected")throw Error("Published or alternate fixed backing requires its original backend: "+directory);
+ if(verdict==="refuse-protected")throw refuseNativeBuildV1("failed","storage.published-fixed-backing-requires-its-original-backend",{directory});
  if(verdict==="refuse-mounted")throw refuseNativeBuildV1("failed","storage.cache-partition-holds-the-runtime-of-the-launcher-and-has-a-mount",{directory,root});
  return verdict;
 }

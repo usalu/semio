@@ -162,6 +162,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 meta: pending.meta.take().expect("cancelled admission retains original metadata"),
                 original_emission_caller:pending.original_caller.take(),original_emission_decoder:Some(pending.original_decoder),original_emission_body:Some(pending.original_body),
                 operation,
+                mounted_origin:pending.mounted_origin,
                 source_identity:pending.source_identity,
                 canonical_revision,
                 artifact_generation: generations[0],

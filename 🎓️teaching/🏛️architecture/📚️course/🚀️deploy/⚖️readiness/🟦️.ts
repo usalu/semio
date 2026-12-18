@@ -8,7 +8,7 @@ import { type ScriptInvocation } from "@semio-tech/process/routing";
 import course from "../../🔣️.json" with { type: "json" };
 import deployment from "../🔣️.json" with { type: "json" };
 import { buildCourseImage } from "../🐳️docker-image/🟦️.ts";
-import { checkCourse, deploymentDrift, deploymentWarnings, flag, interruption, say } from "../🟦️.ts";
+import { checkCourse, courseLegalProblems, deploymentDrift, flag, interruption, say } from "../🟦️.ts";
 import { checkCourseStack } from "../🧱️docker-stack/🟦️.ts";
 import { checkCourseImage } from "../🩺️docker-image-check/🟦️.ts";
 
@@ -36,6 +36,8 @@ export async function checkCourseDeployment(repoRoot: string, bundleRoot: string
     "no drift from 🚀️deploy/🔣️.json": () => {
       const drift = deploymentDrift(repoRoot);
       if (drift.length > 0) throw new Error(`the deployment drifted:\n- ${drift.join("\n- ")}`);
+      const legal = courseLegalProblems();
+      if (legal.length > 0) throw new Error(`the release is not publishable:\n- ${legal.join("\n- ")}`);
     },
     "course valid in the Rust core": () => checkCourse(repoRoot, invocation),
     "proctor image built": () => buildCourseImage(repoRoot, tagged, invocation),
@@ -57,7 +59,6 @@ export async function checkCourseDeployment(repoRoot: string, bundleRoot: string
   } finally {
     release();
   }
-  for (const warning of deploymentWarnings()) say(`WARNING: ${warning}`);
   say(`ready to deploy: ${took.join("; ")}`);
 }
 //#endregion ⚖️Readiness

@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import { type HttpTransport } from "@semio-tech/framework-server";
 import { WIRE_VERSION, learnerTag, runView, type RunView } from "@semio-tech/course";
 import { AGREEMENT_RECHECK_MS, CourseApp, Deputy, ProctorClient, ProctorUnavailable, COURSE_LOCALES, CourseSession, ScreenBoundary, connectionMessage, keysHidden, localStore, memoryStorageOrigin, newId, openRunOf, courseText, shownLeaderboard, waitingMessage, type CourseMaterial, type CourseMaterialSource, type StorageArea } from "@semio-tech/course-react";
-import { QUIZ, COURSE, FakeProctor, QUIET_PRESENCE, sloppyAnswer, TIMING, app, dismissWalkthrough, openQuizGrid, startedRun, MATERIAL, deputisedOn, perfectAnswer, playedRun, WHOLE_RUN } from "../🧰️learner-journey-kit/🟦️.tsx";
+import { QUIZ, COURSE, FakeProctor, QUIET_PRESENCE, sloppyAnswer, TIMING, app, openConnection, dismissWalkthrough, openQuizGrid, signIn, startedRun, MATERIAL, deputisedOn, perfectAnswer, playedRun, WHOLE_RUN } from "../🧰️learner-journey-kit/🟦️.tsx";
 
 describe("🫡️ the deputy while the proctor is away", () => {
   it("never admits an already cancelled request into its patience window", async () => {
@@ -262,15 +262,13 @@ describe("🫡️ the deputy while the proctor is away", () => {
     proctor.away = true;
     const user = userEvent.setup();
     render(app(proctor, memoryStorageOrigin().tab(), MATERIAL));
-    await screen.findByRole("heading", { level: 1, name: "Kurs" });
-    expect((await screen.findAllByText("Kursserver nicht erreichbar – alles wird auf diesem Gerät gespeichert")).map((element) => element.closest("[role=status]") !== null)).toEqual([false, true]);
+    await screen.findByRole("heading", { level: 1, name: "Testkatalog" });
+    await waitFor(async () => expect(within(await openConnection(user)).getByText("Kursserver nicht erreichbar – alles wird auf diesem Gerät gespeichert")).toBeTruthy());
     await dismissWalkthrough(user);
-    await user.click(screen.getByRole("button", { name: "Anmelden" }));
-    await screen.findByRole("dialog", { name: "Wie möchtest du erscheinen?" });
-    await user.click(screen.getByRole("button", { name: "Weiter" }));
+    await signIn(user, "de", "anonymous");
     await openQuizGrid(user, "de");
     const quizCard = await screen.findByRole("region", { name: "Haushaltsphysik" });
-    await screen.findByText("Kursserver nicht erreichbar – auf diesem Gerät gespeichert, noch zu senden: 1");
+    await waitFor(async () => expect(within(await openConnection(user)).getByText("Kursserver nicht erreichbar – auf diesem Gerät gespeichert, noch zu senden: 1")).toBeTruthy());
     await waitFor(() => expect(document.querySelector("[data-board-local]")?.textContent).toBe("Nur dieses Gerät – die anderen erscheinen, sobald der Kursserver antwortet"));
     await user.click(within(quizCard).getByRole("button", { name: "Starten (Mittel)" }));
     await screen.findByRole("heading", { level: 1, name: "Haushaltsphysik" });
@@ -295,11 +293,11 @@ describe("🫡️ the deputy while the proctor is away", () => {
       );
       await screen.findByRole("heading", { level: 1, name: text("course.app.loading") });
       expect(requested).toHaveBeenCalled();
-      expect(screen.queryByRole("heading", { level: 1, name: locale === "en" ? "Course" : "Kurs" })).toBeNull();
+      expect(screen.queryByRole("heading", { level: 1, name: locale === "en" ? "Test course" : "Testkatalog" })).toBeNull();
       expect(screen.queryAllByText(text("course.connection.local"))).toEqual([]);
       act(() => arrivals.forEach((arrive) => arrive(MATERIAL)));
-      await screen.findByRole("heading", { level: 1, name: locale === "en" ? "Course" : "Kurs" });
-      expect((await screen.findAllByText(text("course.connection.local"))).length).toBeGreaterThan(0);
+      await screen.findByRole("heading", { level: 1, name: locale === "en" ? "Test course" : "Testkatalog" });
+      await waitFor(async () => expect(within(await openConnection(userEvent.setup())).getByText(text("course.connection.local"))).toBeTruthy());
     });
   }
 
@@ -314,12 +312,10 @@ describe("🫡️ the deputy while the proctor is away", () => {
           <CourseApp proctor="" tenant={COURSE.id} material={() => new Promise((resolve) => arrivals.push(resolve))} presence={QUIET_PRESENCE} transport={() => proctor.transport} storage={memoryStorageOrigin().tab()} languages={["en"]} timing={TIMING} />
         </StrictMode>,
       );
-      await screen.findByRole("heading", { level: 1, name: "Course" });
+      await screen.findByRole("heading", { level: 1, name: "Test course" });
       await dismissWalkthrough(user);
       if (arrival === "before the learner signs in") arrive();
-      await user.click(screen.getByRole("button", { name: "Sign in" }));
-      await screen.findByRole("dialog", { name: "How do you want to appear?" });
-      const signing = user.click(screen.getByRole("button", { name: "Continue" }));
+      const signing = signIn(user, "en", "anonymous");
       if (arrival === "while the learner signs in") arrive();
       await signing;
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -340,7 +336,7 @@ describe("🫡️ the deputy while the proctor is away", () => {
         <CourseApp proctor="" tenant={COURSE.id} material={() => Promise.reject(new Error("chunk gone"))} presence={QUIET_PRESENCE} transport={() => proctor.transport} storage={memoryStorageOrigin().tab()} languages={["en"]} timing={TIMING} />
       </StrictMode>,
     );
-    await screen.findByRole("heading", { level: 1, name: "Course" });
+    await screen.findByRole("heading", { level: 1, name: "Test course" });
     expect(screen.queryAllByText(courseText("en")("course.connection.local"))).toEqual([]);
   });
 });
@@ -520,15 +516,13 @@ describe("🧩️ a proctor of another contract", () => {
     proctor.contract = WIRE_VERSION + 1;
     const user = userEvent.setup();
     render(app(proctor, memoryStorageOrigin().tab(), MATERIAL));
-    await screen.findByRole("heading", { level: 1, name: "Kurs" });
+    await screen.findByRole("heading", { level: 1, name: "Testkatalog" });
     const outdated = await screen.findByRole("alert");
     expect(outdated.textContent).toContain("Diese Seite ist älter als der Kursserver");
     expect(within(outdated).getByRole("button", { name: "Seite neu laden" })).toBeTruthy();
     expect(screen.getAllByText("Seite veraltet – alles bleibt auf diesem Gerät, bis du sie neu lädst").length).toBeGreaterThan(0);
     await dismissWalkthrough(user);
-    await user.click(screen.getByRole("button", { name: "Anmelden" }));
-    await screen.findByRole("dialog", { name: "Wie möchtest du erscheinen?" });
-    await user.click(screen.getByRole("button", { name: "Weiter" }));
+    await signIn(user, "de", "anonymous");
     await openQuizGrid(user, "de");
     const quizCard = await screen.findByRole("region", { name: "Haushaltsphysik" });
     await user.click(within(quizCard).getByRole("button", { name: "Starten (Mittel)" }));

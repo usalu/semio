@@ -11,9 +11,11 @@
         "restagedLine": "[semio-os-mcp] restarting from an updated publication"
       }
     },
-    "ServingPublication": {"const": {"prefix": "[semio-os-mcp] serving-publication "}},
+    "ServingPublication":{"const":{"prefix":"[semio-os-mcp] serving-publication ","maximumBytes":4096}},
     "ConfiguredStaging": {"const": {"readyLine": "[semio-os-mcp] configured staging is serving", "failedLine": "[semio-os-mcp] configured staging did not begin serving"}},
-    "ServingPublicationRecord": {"type":"object","additionalProperties":false,"required":["version","digest","bytes"],"properties":{"version":{"const":1},"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"},"bytes":{"type":"integer","minimum":1,"maximum":9007199254740991}}},
+    "ServingPublicationRecord":{"type":"object","additionalProperties":false,"required":["version","digest","bytes"],"properties":{"version":{"const":1},"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"},"bytes":{"type":"integer","minimum":1,"maximum":9007199254740991},"nativePid":{"type":"integer","minimum":1,"maximum":4294967295},"catalog":{"type":"object","additionalProperties":false,"required":["sourceDigest","catalogRoot"],"properties":{"sourceDigest":{"type":"string","pattern":"^[a-f0-9]{64}$"},"catalogRoot":{"type":"string","minLength":1,"maxLength":1024,"pattern":"^[^\\x00-\\x1f]+$"}}}}},
+    "NativeDiscovery":{"const":{"prefix":"[semio-os-mcp] native-discovery ","maximumBytes":4096}},
+    "NativeDiscoveryRecord":{"type":"object","additionalProperties":false,"required":["version","pid","sourceRoot","catalogRoot","requested","loaded","refused"],"properties":{"version":{"const":1},"pid":{"type":"integer","minimum":1,"maximum":4294967295},"sourceRoot":{"type":"string","minLength":1,"maxLength":1024,"pattern":"^[^\\x00-\\x1f]+$"},"catalogRoot":{"type":"string","minLength":1,"maxLength":1024,"pattern":"^[^\\x00-\\x1f]+$"},"requested":{"type":"integer","minimum":0,"maximum":4096},"loaded":{"type":"integer","minimum":0,"maximum":4096},"refused":{"type":"integer","minimum":0,"maximum":4096}}},
     "Shutdown": {
       "const": {
         "graceMilliseconds": 250,

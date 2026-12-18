@@ -17,7 +17,7 @@
         "host": { "$ref": "#/$defs/Host", "description": "The host the CDN serves the site at; `https://` + this host is the one browser origin the proctor grants." },
         "language": { "description": "The language the site speaks until its learner chooses another, whatever the browser asks for.", "type": "string", "enum": ["en", "de"] },
         "legal": {
-          "description": "The legal pages the site links in its footer; a page that is not set is not linked.",
+          "description": "The legal pages the site links in its footer; a page that is not set is not linked. A public release needs both: `publish` and `deploy-check` refuse while either is missing, though the build itself works without them.",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -61,6 +61,15 @@
     }
   },
   "$defs": {
+    "PublicLegal": {
+      "description": "What a public release needs of `site.legal`: both pages. `publish` and `deploy-check` refuse a release whose legal pages do not satisfy this.",
+      "type": "object",
+      "required": ["imprint", "privacy"],
+      "properties": {
+        "imprint": { "type": "string", "pattern": "^https://[^\\s]+$" },
+        "privacy": { "type": "string", "pattern": "^https://[^\\s]+$" }
+      }
+    },
     "Host": {
       "description": "A fully qualified DNS name in lower case, without scheme, port or trailing dot.",
       "type": "string",

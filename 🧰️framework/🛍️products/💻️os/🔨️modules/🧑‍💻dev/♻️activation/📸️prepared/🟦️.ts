@@ -6,7 +6,7 @@ import type {ResourceLeaseControl} from "../../../../../../🔨️modules/🏃�
 import {FONT_ASSET} from "../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/🟦️.ts";
 import {requireOwnedPlaygroundSourceCutRequestV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import {withPreparedInfiniteFontArtifactV1} from "../../../♾️infinite/🔤️fonts/📸️prepared/🟦️.ts";
-import {requirePreparedComponentCutV1,type PreparedComponentCutV1} from "../../../🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
+import {requirePreparedComponentCutV1,requirePreparedComponentFactoryRostersV1,type PreparedComponentCutV1} from "../../../🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
 import {stagePreparedCutPlaygroundSessionV1} from "../../../🔌️plugin/📇️registry/🎮️playground/🧭️session/🟦️.ts";
 import {artifactFiles} from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
 import {MODULE_SHARD_DIRECTORY,componentOwnerRootV1} from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
@@ -18,6 +18,12 @@ import {publishActivatedExtension,publishPreparedActivatedExtensionV1} from "../
 import {withPreparedBrowserCompletionsV1,type PreparedBrowserCompletionGroupV1} from "../../../🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts";
 import {ACTIVATION_RECEIPT_FILE,activationSourceFreshnessDirectory,builtPluginModulesRootIn,developmentRuntimeRoot,healthyPreparedComponents,nextActivationReceipt,preparedComponentVerdict,publishActivationReceipt,readActivationReceipt} from "../🟦️.ts";
 
+/** 🏭️ Uses held group evidence only for factory source freshness. */
+export function preparedFactoryVerdictsV1(facts:readonly Parameters<typeof preparedComponentVerdict>[0][],factories:ReadonlySet<string>,group?:PreparedBrowserCompletionGroupV1){
+ if(factories.size&&!group)throw Error("Verified factory completion group required");
+ return facts.map(row=>{const verdict=preparedComponentVerdict(row);return factories.has(row.pluginId)&&["unattested","stale"].includes(verdict.kind)?{pluginId:row.pluginId,kind:"prepared" as const}:verdict;});
+}
+
 /** 📸️ Publishes the selected session and activation receipt from one prepared source cut. */
 export async function publishPreparedPlaygroundActivationV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1,variant:string,profile:"prototype"|"release",catalogDirectory:string,selected:ReadonlySet<string>):Promise<void>{
  const authority=readNativeCallerAuthorityV1(invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,workspace)||authority.original.buildMode!==profile)throw Error("Exact prepared activation workspace and mode required");
@@ -28,10 +34,11 @@ export async function publishPreparedPlaygroundActivationV1(workspace:string,inv
  const {session,projection}=await stagePreparedCutPlaygroundSessionV1(workspace,invocation,control,proof,variant,catalogDirectory,selected);check();const catalog=new Map(projection.entries.map(row=>[row.pluginId,row]));
  const sourcing=variant==="sourcing";
  if(sourcing){const required=["sourcing","sourcing-module-beams","sourcing-module-slabs","sourcing-module-windows"],ids=session.plugins.map(row=>row.pluginId);if(profile!=="prototype"||request.renderer!=="react"||session.registryPluginId!=="sourcing"||selected.size!==required.length||ids.length!==required.length||new Set(ids).size!==ids.length||required.some(id=>!selected.has(id)||!ids.includes(id))||projection.entries.filter(row=>selected.has(row.pluginId)).length!==selected.size)throw Error("Exact captured Sourcing selection required");}
+ const factories=profile==="prototype"?await requirePreparedComponentFactoryRostersV1(proof,invocation,control,selected):[],factoryIds=new Set(factories.map(row=>row.plugin));
  const publish=async(group?:PreparedBrowserCompletionGroupV1,recheck?:()=>Promise<void>)=>{
- const facts=session.plugins.map(row=>stagedComponentFacts(moduleRoot,row.pluginId,cut.sourceRoot)),verdicts=facts.map(row=>preparedComponentVerdict(row)),healthy=healthyPreparedComponents(verdicts,session.registryPluginId);if(healthy.refusal)throw Error(healthy.refusal);
- if(sourcing&&(healthy.prepared.length!==selected.size||healthy.prepared.some(id=>!selected.has(id))||facts.some(row=>row.sourceVerdict?.kind!=="current")))throw Error("Complete current Sourcing boot required");
- if(!preparedActivationCompleteV1(variant,[...selected],session.plugins.map(row=>row.pluginId),healthy.prepared,facts.map(row=>row.sourceVerdict?.kind??"unattested"),request.sourceCutComponent==="xlsx"))throw Error("Complete current held boot required");
+ const facts=session.plugins.map(row=>stagedComponentFacts(moduleRoot,row.pluginId,cut.sourceRoot)),verdicts=preparedFactoryVerdictsV1(facts,factoryIds,group),healthy=healthyPreparedComponents(verdicts,session.registryPluginId);if(healthy.refusal)throw Error(healthy.refusal);
+ if((sourcing||factories.length>0)&&(healthy.prepared.length!==selected.size||healthy.prepared.some(id=>!selected.has(id))||facts.some(row=>!(group&&factoryIds.has(row.pluginId))&&row.sourceVerdict?.kind!=="current")))throw Error("Complete current Sourcing boot required");
+ if(!preparedActivationCompleteV1(variant,[...selected],session.plugins.map(row=>row.pluginId),healthy.prepared,facts.map(row=>group&&factoryIds.has(row.pluginId)?"current":row.sourceVerdict?.kind??"unattested"),request.sourceCutComponent==="xlsx"))throw Error("Complete current held boot required");
  const support=new Map<string,string>();for(const directory of [PREVIEW2_VENDOR_RELATIVE,MODULE_SHARD_DIRECTORY])for(const[name,path]of artifactFiles(join(moduleRoot,directory)))support.set(join(directory,name),path);
  const supportDigest=await withPreparedInfiniteFontArtifactV1(workspace,invocation,control,proof,async artifact=>{support.set(FONT_ASSET,join(artifact.path,FONT_ASSET));return activationFilesDigest(support,control.signal);});check();
  const completed=await collectActivationArtifactsV1(healthy.prepared.map(pluginId=>{const target=catalog.get(pluginId);if(!target)throw Error("Prepared activation catalog entry required");return {pluginId,files:artifactFiles(join(moduleRoot,target.directoryName)),sourceRoot:join(cut.sourceRoot,componentOwnerRootV1(target.cratePath)),freshnessDirectory:activationSourceFreshnessDirectory(runtime,pluginId)};}),supportDigest,control.signal);
@@ -41,7 +48,7 @@ export async function publishPreparedPlaygroundActivationV1(workspace:string,inv
  if(recheck)await recheck();check();return receipt;
  };
  let receipt;
- if(!sourcing)receipt=await publish();
+ if(!sourcing&&!factories.length)receipt=await publish();
  else{const rows=[...selected].map(pluginId=>{const target=catalog.get(pluginId);if(!target)throw Error("Prepared activation catalog entry required");return {pluginId,cratePath:target.cratePath,directoryName:target.directoryName};});receipt=await withPreparedBrowserCompletionsV1(workspace,invocation,control,proof,rows,(group,recheck)=>publish(group,recheck));}
  check();publishActivationReceipt(receiptRoot,receipt);
 }

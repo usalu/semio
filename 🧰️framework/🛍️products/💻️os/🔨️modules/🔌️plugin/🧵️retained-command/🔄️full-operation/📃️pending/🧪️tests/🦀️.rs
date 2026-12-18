@@ -194,3 +194,9 @@ fn pending_original_page_frames_committed_witness_fragment_and_terminal_on_their
   retire(caller,&mut decoder);
  }
 }
+
+#[test]
+fn window_selection_intent_uses_its_distinct_protected_lane(){
+ assert_eq!(PublicationPageIntent::WindowSelection.lane(),TypedOperationResultLane::WindowSelection);
+ assert_ne!(PublicationPageIntent::WindowSelection.lane(),TypedOperationResultLane::CommitWitness);
+}

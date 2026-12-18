@@ -1,0 +1,8 @@
+import{existsSync,readFileSync}from"node:fs";
+import{dirname,join,resolve}from"node:path";
+const root=resolve(import.meta.dir,"../../../../../../.."),workspace=join(root,"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml"),decl=Bun.TOML.parse(readFileSync(join(workspace,"Cargo.toml"),"utf8")) as any,missing:string[]=[];let count=0;
+for(const member of decl.workspace?.members??[]){if(typeof member==="string"&&!member.includes("*")&&!existsSync(join(workspace,member,"Cargo.toml")))missing.push("member "+member);}
+function walk(value:unknown,base:string){if(!value||typeof value!=="object")return;for(const [key,item]of Object.entries(value)){if(key==="path"&&typeof item==="string"&&!existsSync(join(resolve(base,item),"Cargo.toml")))missing.push("dependency "+base+" -> "+item);else if(typeof item==="object")walk(item,base);}}
+for await(const file of new Bun.Glob("**/Cargo.toml").scan({cwd:workspace,onlyFiles:true,absolute:true})){const doc=Bun.TOML.parse(readFileSync(file,"utf8"));for(const key of["dependencies","dev-dependencies","build-dependencies","target"])walk((doc as any)[key],dirname(file));count++;}
+console.log(`XML workspace ${count} manifests, ${missing.length} missing explicit members/dependencies`);for(const row of missing.slice(0,20))console.log(row);if(missing.length)process.exitCode=1;
+const textDir=join(workspace,"🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot"),text=readFileSync(join(textDir,"🦀️.rs"),"utf8");for(const match of text.matchAll(/#\[path\s*=\s*"([^"]+)"\]/g)){if(!existsSync(join(textDir,match[1]!)))console.log("missing direct Rust path",match[1]);}

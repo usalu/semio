@@ -4,7 +4,8 @@ import Ajv from "ajv";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {dispatchPolicyArgv} from "../🟦️.ts";
+import {dispatchPolicyArgv,runWorkspaceScriptMain} from "../🟦️.ts";
+import {Script,ScriptRouter,scriptInvocationServiceCapacityV1,type ScriptServiceCapacityV1,withScriptInvocationSignalV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {dispatchSubcommand} from "../../🔀️subcommand/🟦️.ts";
 import corpus from "./🔣️.json";
 import schema from "./🧬️schema/🔣️.json";
@@ -27,4 +28,23 @@ test("the independent Python model reaches the same verdicts",()=>{
  if(!python)throw Error("Independent Python oracle required");
  const result=Bun.spawnSync([python,"-I",join(here,"🐍️.py"),join(here,"🔣️.json")]);
  expect(result.stderr.toString()).toBe("");expect(JSON.parse(result.stdout.toString())).toEqual({failures:[]});expect(result.exitCode).toBe(0);
+});
+
+test("the workspace command receives its resident service capacity through the issued dispatch",async()=>{
+ const calls:string[]=[];
+ let borrowed:ScriptServiceCapacityV1|undefined;
+ class Fixture extends Script {
+  async run(segments:string[]){
+   calls.push(...segments);
+   borrowed=scriptInvocationServiceCapacityV1(this.invocation);
+   expect(borrowed).toBeDefined();
+   expect(await borrowed!.serve()).toBe(true);
+  }
+ }
+ const router=new ScriptRouter(here,here).register("fixture",Fixture);
+ const serviceCapacity={serve:async()=>{calls.push("serve");return true;},rebuild:async()=>false};
+ await runWorkspaceScriptMain(router,{argv:["fixture","stdio"],freshCapabilities:async()=>({}),serviceCapacity,
+  withReceivedInvocation:(original,dispatch)=>withScriptInvocationSignalV1(original,new AbortController().signal,dispatch)});
+ expect(calls).toEqual(["stdio","serve"]);
+ await expect(borrowed!.serve()).rejects.toThrow("Live Script service capacity required");
 });

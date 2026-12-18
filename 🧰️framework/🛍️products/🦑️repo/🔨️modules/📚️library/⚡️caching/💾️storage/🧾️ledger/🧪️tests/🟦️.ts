@@ -167,6 +167,15 @@ test("Law: the runtime state store of the command runner is a declared area of t
 });
 
 
+test("Law: the todo and ticket index folder with the file journal of the checkout (.cache/t) is a declared area with a budget and a collector, so a runaway journal is seen and bounded instead of filling the disk undeclared",()=>{
+ const area=policy.areas.find(row=>row.root==="native"&&row.kind==="tree"&&row.directory==="t");
+ expect(area,"an area for .cache/t").toBeDefined();
+ expect(area!.budget!.bytes).toBeGreaterThan(0);expect(area!.budget!.bytes).toBeLessThanOrEqual(64*(1<<20));
+ expect(area!.collect!.custody).toBe("quiet");expect(area!.collect!.unusedAgeMs).toBeGreaterThan(0);
+ expect(area!.purpose.en.length>0&&area!.purpose.de.length>0).toBe(true);
+ for(const name of ["history.journal","history.lease","tickets-0123456789abcdef.json"])expect(classifyCachePathV1(ledger,"native","t/"+name).kind,name).not.toBe("undeclared");
+});
+
 test("the compact Rust image has an explicit disjoint ledger root",()=>{
  const fixture=fixtures.compactRust,area=ledger.areas.find(row=>row.id==="rust")!;
  expect(fixture.root).toBe(area.root);expect(area.directory).toBe(fixture.partitionDirectory);

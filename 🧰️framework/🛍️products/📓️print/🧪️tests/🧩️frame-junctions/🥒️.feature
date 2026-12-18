@@ -120,6 +120,34 @@ Feature: Frames share their borders
     Then one hairline opens the list, one separates each pair of neighbouring points and one closes it
     And a page that breaks between two points drops the hairline at the break, so the cell above closes on the footer rule
 
+  @id-list-cell-padding
+  @level-quick
+  @mode-differential
+  Scenario: Every cell of a list pads its point like a paragraph between two frames
+    Given a list of the column in the shared language-neutral fixture
+    When its cells are set
+    Then the first baseline of a point lies one cell padding plus the strut height below the divider above it
+    And the divider below a point lies one cell padding plus the strut depth below the point's last baseline
+    And a paragraph after the list starts as far below the closing line as a point below a divider
+    And the list adds no glue of its own, so no stretch or shrink makes one cell differ from another
+    And a point never breaks across a page
+
+  @id-chip-baseline
+  @level-quick
+  @mode-conformance
+  Scenario: Chip labels share one baseline
+    Given chips whose labels have and lack descenders
+    When they are rendered in one row
+    Then every label of a font sits on the same baseline
+
+  @id-window-paragraph-end
+  @level-quick
+  @mode-conformance
+  Scenario: A numbered window ends the paragraph above it first
+    Given a paragraph whose last line is full, followed by a numbered window
+    When the window steps its counter and writes its register entry
+    Then the paragraph has ended, so no empty last line is pushed between the paragraph and the window
+
   @id-row-tiles
   @level-quick
   @mode-differential

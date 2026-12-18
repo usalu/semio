@@ -102,14 +102,18 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         };
         self.tools.typed_publication_cursor = (index + 1) % ARTIFACT_LIVE_OUTPUT_SLOTS;
         if let Some(mounted)=self.tools.tool_operations.get_mut(operation_id) {
-            if (mounted.page_publication.witness_abandon_requested || mounted.witness_ack_needs_admission()) && !mounted.source_identity.matches(cx) { return Ok(()); }
+            if (mounted.page_publication.witness_abandon_requested || mounted.witness_ack_needs_admission() || mounted.selection_ack_needs_admission()) && !mounted.source_identity.matches(cx) { return Ok(()); }
             if mounted.page_publication.witness_abandon_requested { mounted.pump_witness_abandon(cx)?; return Ok(()); }
             if mounted.witness_ack_needs_admission() { mounted.pump_witness_ack_request(cx)?; return Ok(()); }
+            if mounted.selection_ack_needs_admission() { mounted.pump_selection_ack_request(cx)?; return Ok(()); }
         }
         if self.tools.tool_operations.get(operation_id).is_some_and(|operation| operation.stage == MountedTypedCommandFullOperationStage::Worker) {
             record_typed_operation_unit(TypedOperationUnitKind::Worker);
             if projection.is_some() && !cx.is_cancelled() && !self.ingest.projection_capture_closing(cx) && !self.tools.tool_operations.get(operation_id).is_some_and(|mounted| mounted.user_cancel_requested) {
-                return self.ingest.advance_projection_capture_worker(self.tools, &self.mounted_policy, &self.stores.store, identity, cx);
+                return match self.ingest.advance_projection_capture_output(self.tools, &self.stores.store, cx)? {
+                    Some(mount) => self.tools.drive_typed_operation_worker(&self.mounted_policy, mount.0, cx),
+                    None => Ok(()),
+                };
             }
             return self.tools.drive_typed_operation_worker(&self.mounted_policy, operation_id, cx);
         }

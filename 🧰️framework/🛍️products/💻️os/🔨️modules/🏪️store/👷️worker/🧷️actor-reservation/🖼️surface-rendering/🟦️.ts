@@ -5,6 +5,7 @@ import { type ResolvedPluginViewState, windowViewContext, panelViewContext, sect
 import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
 import { encodePackValue } from "../../../../../🟦️";
 import { type BrowserActorVisibleTurnV1, browserActorVisibleSurfacesV1 } from "../../🪟️visible-surfaces/🟦️.ts";
+import {browserActorInstanceSurfacesV1,projectBrowserActorWindowRosterV1,retainBrowserActorWindowRosterV1,type BrowserActorWindowRosterV1} from "../../🪟️visible-surfaces/🪪️roster/🟦️.ts";
 import { DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT, type DocumentBrowserActorChild, browserActorColdStatus, hubBinding, wipeBrowserActorValue } from "../../🧩️actor-wire-helpers/🟦️.ts";
 import { documentServices, post } from "../../🧾️document-state/🟦️.ts";
 import { documentBrowserActorLease } from "../../🎭️actor-lifecycle/🟦️.ts";
@@ -107,7 +108,17 @@ export class ReservationSurfaceRendering {
     assertCurrent();
     const hostView = this.session.artifact.browserActorViewState;
     if (hostView === null) throw new Error("document browser actor: missing host view context");
-    const owed = this.visibleEvents(lifetime, hostView, this.session.renderedViewState === null ? "mount" : "repaint");
+    const previous = this.session.announcedWindowRoster;
+    this.session.renderedWindowRoster = null;
+    this.session.paintedWindowRevisions.clear();
+    this.session.paintingWindowRevisions.clear();
+    const roster = projectBrowserActorWindowRosterV1(hostView, this.session.windowKeys);
+    if (roster.some(window => this.session.surfaceKeys.has(window.id) && window.id !== window.windowKindId)) throw Error("document browser actor: window surface collision");
+    this.session.paintingWindowRoster = retainBrowserActorWindowRosterV1(this.session.generation, hostView, this.session.artifact.browserActorViewState, roster);
+    const removed = previous?.windows.filter(old => !roster.some(window => window.id === old.id && window.windowKindId === old.windowKindId)) ?? [];
+    for (const window of removed) this.session.renderedSurfaceRevisions.delete(window.id);
+    const owed:BrowserActorChildValue[] = [...removed.map(window => ({tag:"surface-hidden",val:{surface:{instance:lifetime.instanceId,surface:window.id}}})), ...this.visibleEvents(lifetime, hostView, this.session.renderedViewState === null ? "mount" : "repaint", roster)];
+    try {
     for (let turn = 0; turn < DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT; turn += 1) {
       assertCurrent();
       const events: BrowserActorChildValue[] = owed.length !== 0 ? owed.splice(0, 1) : turn === 0 ? [] : [{ tag: "wake" }];
@@ -118,7 +129,12 @@ export class ReservationSurfaceRendering {
         const owned = result;
         result = null;
         if (!(await this.hub.patches.reconcileUiPatches(owned, child, assertCurrent)).moreWork && owed.length === 0) {
+          assertCurrent();
+          if (this.session.child !== child || this.session.lifetime !== lifetime) throw new Error("document browser actor: stale render owner");
           this.session.renderedViewState = hostView;
+          this.session.announcedWindowRoster = retainBrowserActorWindowRosterV1(this.session.generation, hostView, hostView, roster);
+          this.session.renderedWindowRoster = retainBrowserActorWindowRosterV1(this.session.generation, hostView, this.session.artifact.browserActorViewState, roster);
+          if (this.session.renderedWindowRoster) for (const [id, revision] of this.session.paintingWindowRevisions) this.session.paintedWindowRevisions.set(id, revision);
           this.publishMountedIfReady();
           return;
         }
@@ -127,16 +143,18 @@ export class ReservationSurfaceRendering {
       }
     }
     throw new Error("document browser actor: render turn limit");
+    } finally { this.session.paintingWindowRoster = null; this.session.paintingWindowRevisions.clear(); }
   }
 
   /** 🪟️ One `surface-visible` per surface `turn` announces (`🪟️visible-surfaces`): a window in its own window context of
    * `hostView`, a panel in its panel context, a reserved refresh section in its section context — a fresh encoding per
    * event (one buffer shared by two events is a `value alias` the child boundary refuses). */
-  private visibleEvents(lifetime: ActorInstanceLifetime, hostView: ResolvedPluginViewState, turn: BrowserActorVisibleTurnV1): BrowserActorChildValue[] {
-    return browserActorVisibleSurfacesV1(this.session.lease.renderSurfaces(), turn).map(({ surface, bodyKey, context }): BrowserActorChildValue => {
+  private visibleEvents(lifetime: ActorInstanceLifetime, hostView: ResolvedPluginViewState, turn: BrowserActorVisibleTurnV1, roster: BrowserActorWindowRosterV1["windows"]): BrowserActorChildValue[] {
+    const declared = this.session.lease.renderSurfaces();
+    return browserActorVisibleSurfacesV1({...declared,windows:browserActorInstanceSurfacesV1(declared.windows,roster)}, turn).map(({ surface, bodyKey, context }): BrowserActorChildValue => {
       if (context === "window") {
         const viewState = windowViewContext(hostView, surface);
-        if (!viewState || viewState.activeWindowKindId !== surface) throw new Error("document browser actor: unknown host window instance");
+        if (!viewState || !roster.some(window => window.id === surface && window.windowKindId === viewState.activeWindowKindId)) throw new Error("document browser actor: unknown host window instance");
         return { tag: "surface-visible", val: { surface: { instance: lifetime.instanceId, surface }, bodyKey, viewState: encodePackValue(viewState) } };
       }
       return { tag: "surface-visible", val: { surface: { instance: lifetime.instanceId, surface }, bodyKey, viewState: encodePackValue(context === "panel" ? panelViewContext(hostView) : sectionViewContext(hostView)) } };
@@ -153,8 +171,9 @@ export class ReservationSurfaceRendering {
   async refreshDocumentSurfaces(child: DocumentBrowserActorChild, assertCurrent: () => void, windows: boolean): Promise<void> {
     const lifetime = this.session.lifetime,
       hostView = this.session.renderedViewState;
-    if (lifetime === null || hostView === null) return;
-    for (const event of this.visibleEvents(lifetime, hostView, windows ? "repaint" : "refresh")) {
+    if (lifetime === null || hostView === null || hostView !== this.session.artifact.browserActorViewState) return;
+    const roster = projectBrowserActorWindowRosterV1(hostView, this.session.windowKeys);
+    for (const event of this.visibleEvents(lifetime, hostView, windows ? "repaint" : "refresh", roster)) {
       const result = await this.hub.lanes.invokePoll(child, [event], null, assertCurrent);
       if (browserActorColdStatus(result).kind !== "idle") {
         wipeBrowserActorValue(result);

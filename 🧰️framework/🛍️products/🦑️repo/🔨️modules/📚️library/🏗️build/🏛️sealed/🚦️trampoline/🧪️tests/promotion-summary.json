@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "status": "promoted", "digest": "new" },
+    { "status": "fresh", "digest": "same" },
+    { "status": "drifted-served", "digest": "old" },
+    { "status": "blocked", "digest": "old" }
+  ]
+}

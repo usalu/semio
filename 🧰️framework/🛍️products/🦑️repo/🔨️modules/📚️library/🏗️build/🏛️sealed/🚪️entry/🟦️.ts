@@ -7,6 +7,7 @@ import type{CapturedBuildCommandProofV1}from"../../📥️source/🔏️closure/
 import{sealedPolicyV1}from"../🟦️.ts";
 import{sealedWorkspaceRootV1}from"../🏠️workspace/🟦️.ts";
 import{watchOrphanV1}from"../🪦️orphan/🟦️.ts";
+import{pinOwnerTokenV1,pinScopePolicyV1,scopedPinEnvironmentV1}from"../🪪️pin-scope/🟦️.ts";
 import{adoptPartitionPinV1,partitionRootOfV1,partitionRootVariableV1,releasePartitionPinV1}from"../🔀️partition/📌️retention/🟦️.ts";
 /** 🏷️ The first argument that starts the front door instead of a verb kernel. */
 export const sealedDoorRoleV1="--semio-role=door";
@@ -20,8 +21,9 @@ async function answerCheckV1(proof:CapturedBuildCommandProofV1):Promise<void>{
 }
 /** 🚪️ Runs the front door from the sealed snapshot: the entry script of the next restart is the one the user started, so a restart starts the next snapshot from the store; the supervisor of the door needs no other knowledge, and a door whose trampoline is gone stops itself (`watchOrphanV1`). */
 async function runDoorV1(argv:readonly string[],proof:CapturedBuildCommandProofV1,ready:number):Promise<void>{
+ if(scopedPinEnvironmentV1(process.env)!==process.env)for(const name of pinScopePolicyV1.scoped)delete process.env[name];
  const inherited=process.env.SEMIO_SEALED_PARTITION_PIN,store=partitionRootOfV1(proof.root,process.env),adopted=inherited?adoptPartitionPinV1(store,inherited):undefined;
- if(adopted){process.env.SEMIO_SEALED_PARTITION_PIN=adopted;process.env[partitionRootVariableV1]=store;}
+ if(adopted){process.env.SEMIO_SEALED_PARTITION_PIN=adopted;process.env[partitionRootVariableV1]=store;process.env[pinScopePolicyV1.owner]=pinOwnerTokenV1();}
  try{writeSync(ready,"ready\n");}catch{}
  watchOrphanV1();
  process.env.SEMIO_SEALED_DOOR_DIGEST=proof.sha256;

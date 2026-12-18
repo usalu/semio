@@ -1,0 +1,1069 @@
+{
+  "$comment": "Synthetic overview layouts (tile grid of the course overview) at the eight viewports of the design brief; targets carry the tile and the rectangles of its controls.",
+  "cases": [
+    {
+      "id": "375x812",
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "rem": 16,
+      "bottomInset": 56,
+      "topInset": 56,
+      "box": {
+        "width": 512,
+        "height": 260
+      },
+      "steps": [
+        {
+          "step": "welcome",
+          "target": null
+        },
+        {
+          "step": "learner",
+          "target": {
+            "rect": {
+              "left": 16,
+              "top": 72,
+              "width": 343,
+              "height": 220
+            },
+            "controls": [
+              {
+                "left": 219,
+                "top": 236,
+                "width": 124,
+                "height": 48
+              },
+              {
+                "left": 32,
+                "top": 128,
+                "width": 311,
+                "height": 48
+              },
+              {
+                "left": 32,
+                "top": 184,
+                "width": 311,
+                "height": 48
+              },
+              {
+                "left": 32,
+                "top": 240,
+                "width": 311,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "quizzes",
+          "target": {
+            "rect": {
+              "left": 16,
+              "top": 304,
+              "width": 343,
+              "height": 220
+            },
+            "controls": [
+              {
+                "left": 219,
+                "top": 468,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "board",
+          "target": {
+            "rect": {
+              "left": 16,
+              "top": 768,
+              "width": 343,
+              "height": 220
+            },
+            "controls": [
+              {
+                "left": 219,
+                "top": 932,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "badges",
+          "target": {
+            "rect": {
+              "left": 16,
+              "top": 1000,
+              "width": 343,
+              "height": 220
+            },
+            "controls": [
+              {
+                "left": 219,
+                "top": 1164,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "preferences",
+          "target": {
+            "rect": {
+              "left": 16,
+              "top": 1232,
+              "width": 343,
+              "height": 220
+            },
+            "controls": [
+              {
+                "left": 219,
+                "top": 1396,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "430x932",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "rem": 16,
+      "bottomInset": 56,
+      "topInset": 56,
+      "box": {
+        "width": 512,
+        "height": 260
+      },
+      "steps": [
+        {
+          "step": "welcome",
+          "target": null
+        },
+        {
+          "step": "learner",
+          "target": {
+            "rect": {
+              "left": 16,
+              "top": 72,
+              "width": 398,
+              "height": 220
+            },
+            "controls": [
+              {
+                "left": 274,
+                "top": 236,
+                "width": 124,
+                "height": 48
+              },
+              {
+                "left": 32,
+                "top": 128,
+                "width": 366,
+                "height": 48
+              },
+              {
+                "left": 32,
+                "top": 184,
+                "width": 366,
+                "height": 48
+              },
+              {
+                "left": 32,
+                "top": 240,
+                "width": 366,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "quizzes",
+          "target": {
+            "rect": {
+              "left": 16,
+              "top": 304,
+              "width": 398,
+              "height": 220
+            },
+            "controls": [
+              {
+                "left": 274,
+                "top": 468,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "board",
+          "target": {
+            "rect": {
+              "left": 16,
+              "top": 768,
+              "width": 398,
+              "height": 220
+            },
+            "controls": [
+              {
+                "left": 274,
+                "top": 932,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "badges",
+          "target": {
+            "rect": {
+              "left": 16,
+              "top": 1000,
+              "width": 398,
+              "height": 220
+            },
+            "controls": [
+              {
+                "left": 274,
+                "top": 1164,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "preferences",
+          "target": {
+            "rect": {
+              "left": 16,
+              "top": 1232,
+              "width": 398,
+              "height": 220
+            },
+            "controls": [
+              {
+                "left": 274,
+                "top": 1396,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "768x1024",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "rem": 16,
+      "bottomInset": 48,
+      "topInset": 52,
+      "box": {
+        "width": 512,
+        "height": 300
+      },
+      "steps": [
+        {
+          "step": "welcome",
+          "target": null
+        },
+        {
+          "step": "learner",
+          "target": {
+            "rect": {
+              "left": 32,
+              "top": 68,
+              "width": 344,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 236,
+                "top": 252,
+                "width": 124,
+                "height": 48
+              },
+              {
+                "left": 48,
+                "top": 124,
+                "width": 312,
+                "height": 48
+              },
+              {
+                "left": 48,
+                "top": 180,
+                "width": 312,
+                "height": 48
+              },
+              {
+                "left": 48,
+                "top": 236,
+                "width": 312,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "quizzes",
+          "target": {
+            "rect": {
+              "left": 392,
+              "top": 68,
+              "width": 344,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 596,
+                "top": 252,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "board",
+          "target": {
+            "rect": {
+              "left": 392,
+              "top": 324,
+              "width": 344,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 596,
+                "top": 508,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "badges",
+          "target": {
+            "rect": {
+              "left": 32,
+              "top": 580,
+              "width": 344,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 236,
+                "top": 764,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "preferences",
+          "target": {
+            "rect": {
+              "left": 392,
+              "top": 580,
+              "width": 344,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 596,
+                "top": 764,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "1024x1366",
+      "viewport": {
+        "width": 1024,
+        "height": 1366
+      },
+      "rem": 16,
+      "bottomInset": 48,
+      "topInset": 52,
+      "box": {
+        "width": 512,
+        "height": 300
+      },
+      "steps": [
+        {
+          "step": "welcome",
+          "target": null
+        },
+        {
+          "step": "learner",
+          "target": {
+            "rect": {
+              "left": 32,
+              "top": 68,
+              "width": 472,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 364,
+                "top": 252,
+                "width": 124,
+                "height": 48
+              },
+              {
+                "left": 48,
+                "top": 124,
+                "width": 440,
+                "height": 48
+              },
+              {
+                "left": 48,
+                "top": 180,
+                "width": 440,
+                "height": 48
+              },
+              {
+                "left": 48,
+                "top": 236,
+                "width": 440,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "quizzes",
+          "target": {
+            "rect": {
+              "left": 520,
+              "top": 68,
+              "width": 472,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 852,
+                "top": 252,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "board",
+          "target": {
+            "rect": {
+              "left": 520,
+              "top": 324,
+              "width": 472,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 852,
+                "top": 508,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "badges",
+          "target": {
+            "rect": {
+              "left": 32,
+              "top": 580,
+              "width": 472,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 364,
+                "top": 764,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "preferences",
+          "target": {
+            "rect": {
+              "left": 520,
+              "top": 580,
+              "width": 472,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 852,
+                "top": 764,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "1366x768",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "rem": 16,
+      "bottomInset": 48,
+      "topInset": 52,
+      "box": {
+        "width": 512,
+        "height": 300
+      },
+      "steps": [
+        {
+          "step": "welcome",
+          "target": null
+        },
+        {
+          "step": "learner",
+          "target": {
+            "rect": {
+              "left": 43,
+              "top": 68,
+              "width": 416,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 319,
+                "top": 252,
+                "width": 124,
+                "height": 48
+              },
+              {
+                "left": 59,
+                "top": 124,
+                "width": 384,
+                "height": 48
+              },
+              {
+                "left": 59,
+                "top": 180,
+                "width": 384,
+                "height": 48
+              },
+              {
+                "left": 59,
+                "top": 236,
+                "width": 384,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "quizzes",
+          "target": {
+            "rect": {
+              "left": 475,
+              "top": 68,
+              "width": 416,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 751,
+                "top": 252,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "board",
+          "target": {
+            "rect": {
+              "left": 43,
+              "top": 324,
+              "width": 416,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 319,
+                "top": 508,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "badges",
+          "target": {
+            "rect": {
+              "left": 475,
+              "top": 324,
+              "width": 416,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 751,
+                "top": 508,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "preferences",
+          "target": {
+            "rect": {
+              "left": 907,
+              "top": 324,
+              "width": 416,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 1183,
+                "top": 508,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "1440x900",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "rem": 16,
+      "bottomInset": 48,
+      "topInset": 52,
+      "box": {
+        "width": 512,
+        "height": 300
+      },
+      "steps": [
+        {
+          "step": "welcome",
+          "target": null
+        },
+        {
+          "step": "learner",
+          "target": {
+            "rect": {
+              "left": 80,
+              "top": 68,
+              "width": 416,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 356,
+                "top": 252,
+                "width": 124,
+                "height": 48
+              },
+              {
+                "left": 96,
+                "top": 124,
+                "width": 384,
+                "height": 48
+              },
+              {
+                "left": 96,
+                "top": 180,
+                "width": 384,
+                "height": 48
+              },
+              {
+                "left": 96,
+                "top": 236,
+                "width": 384,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "quizzes",
+          "target": {
+            "rect": {
+              "left": 512,
+              "top": 68,
+              "width": 416,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 788,
+                "top": 252,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "board",
+          "target": {
+            "rect": {
+              "left": 80,
+              "top": 324,
+              "width": 416,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 356,
+                "top": 508,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "badges",
+          "target": {
+            "rect": {
+              "left": 512,
+              "top": 324,
+              "width": 416,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 788,
+                "top": 508,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "preferences",
+          "target": {
+            "rect": {
+              "left": 944,
+              "top": 324,
+              "width": 416,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 1220,
+                "top": 508,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "1920x1080",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "rem": 16,
+      "bottomInset": 48,
+      "topInset": 52,
+      "box": {
+        "width": 512,
+        "height": 300
+      },
+      "steps": [
+        {
+          "step": "welcome",
+          "target": null
+        },
+        {
+          "step": "learner",
+          "target": {
+            "rect": {
+              "left": 192,
+              "top": 68,
+              "width": 501,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 553,
+                "top": 252,
+                "width": 124,
+                "height": 48
+              },
+              {
+                "left": 208,
+                "top": 124,
+                "width": 469,
+                "height": 48
+              },
+              {
+                "left": 208,
+                "top": 180,
+                "width": 469,
+                "height": 48
+              },
+              {
+                "left": 208,
+                "top": 236,
+                "width": 469,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "quizzes",
+          "target": {
+            "rect": {
+              "left": 709,
+              "top": 68,
+              "width": 501,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 1070,
+                "top": 252,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "board",
+          "target": {
+            "rect": {
+              "left": 192,
+              "top": 324,
+              "width": 501,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 553,
+                "top": 508,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "badges",
+          "target": {
+            "rect": {
+              "left": 709,
+              "top": 324,
+              "width": 501,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 1070,
+                "top": 508,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "preferences",
+          "target": {
+            "rect": {
+              "left": 1226,
+              "top": 324,
+              "width": 501,
+              "height": 240
+            },
+            "controls": [
+              {
+                "left": 1587,
+                "top": 508,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "2560x1440",
+      "viewport": {
+        "width": 2560,
+        "height": 1440
+      },
+      "rem": 21.33248,
+      "bottomInset": 48,
+      "topInset": 52,
+      "box": {
+        "width": 683,
+        "height": 300
+      },
+      "steps": [
+        {
+          "step": "welcome",
+          "target": null
+        },
+        {
+          "step": "learner",
+          "target": {
+            "rect": {
+              "left": 256,
+              "top": 68,
+              "width": 672,
+              "height": 320
+            },
+            "controls": [
+              {
+                "left": 788,
+                "top": 332,
+                "width": 124,
+                "height": 48
+              },
+              {
+                "left": 272,
+                "top": 124,
+                "width": 640,
+                "height": 48
+              },
+              {
+                "left": 272,
+                "top": 180,
+                "width": 640,
+                "height": 48
+              },
+              {
+                "left": 272,
+                "top": 236,
+                "width": 640,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "quizzes",
+          "target": {
+            "rect": {
+              "left": 944,
+              "top": 68,
+              "width": 672,
+              "height": 320
+            },
+            "controls": [
+              {
+                "left": 1476,
+                "top": 332,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "board",
+          "target": {
+            "rect": {
+              "left": 256,
+              "top": 404,
+              "width": 672,
+              "height": 320
+            },
+            "controls": [
+              {
+                "left": 788,
+                "top": 668,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "badges",
+          "target": {
+            "rect": {
+              "left": 944,
+              "top": 404,
+              "width": 672,
+              "height": 320
+            },
+            "controls": [
+              {
+                "left": 1476,
+                "top": 668,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        },
+        {
+          "step": "preferences",
+          "target": {
+            "rect": {
+              "left": 1632,
+              "top": 404,
+              "width": 672,
+              "height": 320
+            },
+            "controls": [
+              {
+                "left": 2164,
+                "top": 668,
+                "width": 124,
+                "height": 48
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -107,13 +107,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let decoded_items = bounded_json_items(args, contract.max_decoded_items)?;
         let raw = semio_framework_pack_json::to_json_string(&(action, args.cloned())).into_bytes();
         let work_items = self.framework_reserved_work_items(action, args).await?;
-        let job = if let Some(job) = self.pending.superseded_reserved_interaction(action, args, meta, self.stores.store.generation_now()) {
+        let job = if let Some(job) = self.pending.superseded_reserved_interaction(action, meta, self.stores.store.generation_now()) {
             self.pending.pending_reserved.get_mut(job).ok_or_else(|| plugin_sdk_fault("superseded reserved interaction lost its pending slot"))?.args = args.cloned();
             job
         } else {
             let Some(permit)=self.as_dispatch().admit_framework_reserved_spawn(action,&raw,decoded_items,meta,cx).await?else{return Ok(None)};
             let job = permit.operation.operation.0;
-            self.pending.retire_pending_reserved_latest_wins(action, args, meta);
+            self.pending.retire_pending_reserved_latest_wins(action, job);
             assert!(self.pending.pending_reserved.can_insert(job),"original reserved admission seals its exact vacant spawn slot");
             self.pending.pending_reserved.insert_admitted(job, PendingFrameworkReserved { action: action.to_string(), args: args.cloned(), meta: meta.clone(), permit });
             self.tools.release_reserved_emit_slot(job);

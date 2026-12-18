@@ -124,7 +124,7 @@ async function tryStartupOwnerV1(path,signal){
  try{
   try{closeSync(openSync(path,"wx",0o600));}catch(error){if(error?.code!=="EEXIST")throw error;}
   lease.retain(path);
-  if(!lease.tryLock())return;
+  if(!lease.tryLock("exclusive"))return;
   lease.verify();owned=true;return lease;
  }finally{if(!owned)lease.close();}
 }

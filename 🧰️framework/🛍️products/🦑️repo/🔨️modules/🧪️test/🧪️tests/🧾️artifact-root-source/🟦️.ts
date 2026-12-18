@@ -3,7 +3,7 @@ import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {parse as parseToml} from "@iarna/toml";
 import ts from "typescript";
-import {existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {join,resolve,relative,dirname} from "node:path";
 import {createHash} from "node:crypto";
 import {testCacheRoot,testCacheDir,cleanTestOutputs,markOutputDir,readOutputMarker,planExecution,type DiscoveredCase} from "../../📦️packages/🟦️typescript/🟦️.ts";
@@ -103,7 +103,7 @@ test("a finished run's bulky leftovers are swept while its results stay, and a d
    for(const child of fixture.retention.bulky.kept)expect(existsSync(join(output,child)),child).toBe(true);
    const policy={version:1 as const,maximumRetainedBytes:1<<30,maximumRuns:64},calm=()=>({total:10_000,free:9_000});
    const outcomes=await environment({SEMIO_TEST_OUTPUT_SCOPE:driver},()=>withRepositoryTestArtifactsV1(root,original,artifactEntryControlV1(original,"test:artifact-entry",0),async phase=>{
-    for(const child of fixture.retention.bulky.swept){mkdirSync(join(output,child,"deep"),{recursive:true});writeFileSync(join(output,child,"deep","bytes"),Buffer.alloc(65536,1));}
+    for(const child of fixture.retention.bulky.swept){mkdirSync(join(output,child,"deep"),{recursive:true});writeFileSync(join(output,child,"deep","bytes"),Buffer.alloc(65536,1));chmodSync(join(output,child,"deep"),0o555);}
     const dry=await retainRepositoryTestArtifactsV1(root,original,phase,policy,[task],{dryRun:true,volume:calm});
     const dryKept=[...fixture.retention.bulky.swept,...fixture.retention.bulky.kept].map(child=>existsSync(join(output,child)));
     const real=await retainRepositoryTestArtifactsV1(root,original,phase,policy,[task],{volume:calm});

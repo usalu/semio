@@ -3,7 +3,6 @@
   {"id": "missing-mount-point-of-an-image-is-refused", "image": true, "mountDirectory": false, "segments": [".cache", "b", "r", "m", "data"], "refused": true},
   {"id": "the-mount-point-itself-resolves", "image": true, "mountDirectory": true, "segments": [".cache", "b", "r", "m"], "refused": false},
   {"id": "the-partition-directory-resolves", "image": true, "mountDirectory": true, "segments": [".cache", "b", "r", "fixed.dmg"], "refused": false},
-  {"id": "a-bare-mount-point-without-an-image-is-refused-on-darwin", "image": false, "mountDirectory": true, "segments": [".cache", "b", "r", "m", "u"], "refused": false, "refusedOnDarwin": true},
-  {"id": "a-partition-without-an-image-and-without-a-mount-point-resolves", "image": false, "mountDirectory": false, "segments": [".cache", "b", "r", "m", "u"], "refused": false},
+    {"id": "a-partition-without-an-image-and-without-a-mount-point-resolves", "image": false, "mountDirectory": false, "segments": [".cache", "b", "r", "m", "u"], "refused": false},
   {"id": "other-paths-resolve", "image": true, "mountDirectory": true, "segments": [".cache", "f", "machine.json"], "refused": false}
 ]

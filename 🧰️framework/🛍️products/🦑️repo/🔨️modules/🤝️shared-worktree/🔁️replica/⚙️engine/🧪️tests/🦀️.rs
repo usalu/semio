@@ -1958,6 +1958,31 @@ fn the_content_compare_of_a_resync_is_bounded_resumable_after_a_restart_and_ends
     assert!(marker.exists(), "the marker is not lifted by the compare itself");
 }
 
+#[test]
+fn the_compare_reports_its_rows_as_done_once_only_the_sweep_waits_for_the_queue() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..20 { put(&sa.worktree, &format!("c/f{index}.txt"), "same", seconds); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    fs::create_dir_all(marker.parent().unwrap()).unwrap();
+    fs::write(&marker, serde_json::json!({"version": 1, "sequence": 0, "atMs": time.get()}).to_string()).unwrap();
+    assert!(!b.compare_rows_done());
+    b.queue.insert("c/waiting.txt".to_owned());
+    b.manifest.insert("c/waiting.txt".to_owned(), semio_framework_replica_journal::event::Entry { hlc: "1799000000000-000000-peer".to_owned(), operation: semio_framework_replica_journal::event::Operation::Put { sha256: "0".repeat(64), bytes: 1, executable: false } });
+    let mut calls = 0;
+    while !b.compare_rows_done() && calls < 50 { b.compare_step(std::time::Duration::ZERO); calls += 1; }
+    assert!(b.compare_rows_done(), "every row was looked at");
+    assert!(!b.compare_done(), "the sweep waits while the queue holds an open path");
+    let (checked, _) = b.compare_progress();
+    b.compare_step(std::time::Duration::ZERO);
+    assert_eq!(b.compare_progress().0, checked, "the row counter stands still: the daemon reports the drain of the queue from here on");
+}
+
 /// 🧱️ The content compare of a receive-only restart never looks at a row while a refold rebuilds the manifest (g1-m18 2026-12-16: the compare skipped every row because the manifest was empty or older than the head, ended at once, the marker was lifted and the register's claim of applied heads stood over stale bytes): once the refold ended every row is compared, the stale file goes under `lost/` and the head is installed.
 /// 🧹️ A receive-only restart ordered for a retired origin (not a join) puts every local-only file written before the marker under `lost/` and removes it before the marker is lifted, so no first put with base none of the stale tree is ever published (g1-m01, m08 and m13 were retired again after their lift on 16 Dec 2026); a file written after the marker is published.
 #[test]
@@ -3401,7 +3426,7 @@ fn the_waiting_pack_order_vector_holds_for_the_rust_engine_only() {
         authorise(&sa.worktree, &["pack-1"], &[]);
         for item in case["published"].as_array().unwrap() {
             let (path, length, seconds) = (item["path"].as_str().unwrap(), item["bytes"].as_u64().unwrap() as usize, item["seconds"].as_u64().unwrap());
-            if path.starts_with(".git/") { pack_file(&sa.worktree, path.rsplit('/').next().unwrap(), &sealed(&pattern(length - 20, 5)), seconds); } else { put(&sa.worktree, path, &"x".repeat(length), seconds); }
+            if path.starts_with(".git/objects/pack/") { pack_file(&sa.worktree, path.rsplit('/').next().unwrap(), &sealed(&pattern(length - 20, 5)), seconds); } else { put(&sa.worktree, path, &"x".repeat(length), seconds); }
         }
         let mut a = Replica::open(sa.clone()).unwrap();
         a.publish_all().unwrap();
@@ -3415,6 +3440,31 @@ fn the_waiting_pack_order_vector_holds_for_the_rust_engine_only() {
         b.follow_within(&turn(1, &stop, &room)).unwrap();
         let applied: Vec<&str> = case["published"].as_array().unwrap().iter().map(|item| item["path"].as_str().unwrap()).filter(|path| !b.queue.contains(*path)).collect();
         assert_eq!(applied, expected, "{}", case["name"]);
+    }
+}
+
+#[test]
+fn a_missing_pack_stays_in_front_of_the_loose_objects_across_turns_and_a_draining_replica_finishes_it_in_one_turn() {
+    for draining in [false, true] {
+        let store = temp(if draining { "pindstore" } else { "pinstore" });
+        let (sa, sb) = (settings_of(if draining { "pind-a" } else { "pin-a" }, &store), settings_of(if draining { "pind-b" } else { "pin-b" }, &store));
+        authorise(&sa.worktree, &["pack-1"], &[]);
+        let content = sealed(&pattern(5 << 20, 4));
+        pack_file(&sa.worktree, "pack-1.pack", &content, 1_700_000_000);
+        for index in 0..60u64 { put(&sa.worktree, &format!(".git/objects/ab/c{index:03}"), "loose", 1_700_000_100 + index); }
+        let mut a = Replica::open(sa.clone()).unwrap();
+        a.publish_all().unwrap();
+        let loose: Vec<String> = (0..60u64).map(|index| format!(".git/objects/ab/c{index:03}")).collect();
+        a.publish_paths(&loose).unwrap();
+        let mut b = Replica::open(sb.clone()).unwrap();
+        b.apply_state.limits.chunk_bytes = 1 << 20;
+        b.draining = draining;
+        let (stop, room) = (|| false, |_: u64| true);
+        let mut calls = 0;
+        while b.queue.contains(".git/objects/pack/pack-1.pack") && calls < 12 { b.follow_within(&turn(if draining { 20 } else { 2 }, &stop, &room)).unwrap(); calls += 1; }
+        assert_eq!(fs::read(sb.worktree.join(".git/objects/pack/pack-1.pack")).unwrap(), content, "draining {draining}");
+        assert!(b.queue.iter().filter(|path| path.starts_with(".git/objects/") && !path.contains("/pack/")).count() > 0, "the loose objects are still waiting, the plan has not wrapped (draining {draining})");
+        if draining { assert_eq!(calls, 1, "a draining replica keeps the pack in front within one turn"); } else { assert!(calls > 1 && calls <= 6, "calls {calls}"); }
     }
 }
 
@@ -3776,6 +3826,24 @@ fn a_killed_apply_between_flush_and_rename_leaves_no_row_settled_and_the_next_st
     let mut b = Replica::open(sb.clone()).unwrap();
     for _ in 0..4 { b.follow_within(&turn(100, &stop, &room)).unwrap(); }
     for index in 0..40 { assert_eq!(fs::read_to_string(sb.worktree.join(format!("deep/{}/f{index}.txt", index % 7))).unwrap(), format!("content {index}")); }
+}
+
+#[test]
+fn a_staged_batch_checks_its_blobs_inside_the_workers_so_a_missing_blob_neither_stalls_nor_blocks_the_rest() {
+    let (_, sb, _a) = staged_world("mbstore", 12);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.apply_state.batch = 64;
+    let Some(semio_framework_replica_journal::event::Operation::Put { sha256, .. }) = b.manifest.get("deep/0/f0.txt").map(|entry| entry.operation.clone()) else { panic!("put expected") };
+    fs::remove_file(semio_framework_replica_journal::blob::blob_path(&sb.store, &sha256).unwrap()).unwrap();
+    let (stop, room) = (|| false, |_: u64| true);
+    let queue: std::collections::VecDeque<String> = b.queue.iter().cloned().collect();
+    crate::follow::stage_ahead(&mut b, &queue, &turn(100, &stop, &room), std::time::Instant::now());
+    assert_eq!(b.prestaged.len(), 11);
+    assert!(!b.prestaged.contains_key("deep/0/f0.txt"));
+    for _ in 0..3 { b.follow_within(&turn(100, &stop, &room)).unwrap(); }
+    assert!(!sb.worktree.join("deep/0/f0.txt").exists());
+    assert_eq!(fs::read_to_string(sb.worktree.join("deep/1/f1.txt")).unwrap(), "content 1");
+    assert_eq!(b.open_queue(), 1);
 }
 
 #[test]

@@ -21,7 +21,7 @@ export const DRIFT_SOURCES = ["🎓️teaching/🏛️architecture/📚️course
 
 export type Limits = { cpus: string; memory: string; pids: number };
 
-export type Service = { image: string; pull_policy?: string; build?: unknown; expose?: string[]; ports?: string[]; env_file?: { path: string; required: boolean }[]; environment?: Record<string, string>; volumes?: string[]; depends_on?: Record<string, { condition: string }>; healthcheck?: { test: string[] }; read_only?: boolean; cap_drop?: string[]; cap_add?: string[]; security_opt?: string[]; stop_grace_period?: string; restart?: string; logging?: { driver: string; options: Record<string, string> }; deploy?: { resources: { limits: Limits } } };
+export type Service = { image: string; pull_policy?: string; build?: unknown; expose?: string[]; ports?: string[]; env_file?: { path: string; required: boolean }[]; environment?: Record<string, string>; volumes?: string[]; depends_on?: Record<string, { condition: string }>; healthcheck?: { test?: string[]; disable?: boolean }; user?: string; sysctls?: Record<string, number>; command?: string[]; entrypoint?: string[]; read_only?: boolean; cap_drop?: string[]; cap_add?: string[]; security_opt?: string[]; stop_grace_period?: string; restart?: string; logging?: { driver: string; options: Record<string, string> }; deploy?: { resources: { limits: Limits } } };
 
 export type Step = { uses?: string; run?: string; with?: Record<string, unknown>; "continue-on-error"?: boolean };
 
@@ -63,7 +63,7 @@ export const STYLE = "body{margin:0}";
 
 /** 📄️ A release document sealed for `origin` the way the site's builder seals it: `policy` replaces the whole policy. */
 export function sealed(origin: string, policy = `default-src 'self'; script-src 'self' ${digest(BOOT)}; style-src 'self' ${digest(STYLE)}; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src ${origin} ${origin.replace(/^http/u, "ws")}; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'`): string {
-  return `<!doctype html>\n<html>\n  <head>\n    <meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />\n    <title>Architecture and Technology</title>\n    <meta name="description" lang="en" content="Quizzes" />\n    <script>${BOOT}</script>\n    <style>${STYLE}</style>\n    <script type="module" crossorigin src="/assets/app-AbCd1234.js"></script>\n    <link rel="stylesheet" crossorigin href="/assets/app-EfGh5678.css">\n  </head>\n  <body><div id="root"></div></body>\n</html>\n`;
+  return `<!doctype html>\n<html>\n  <head>\n    <meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />\n    <title>Architecture and Technology</title>\n    <meta name="description" lang="en" content="Quizzes" />\n    <meta name="referrer" content="no-referrer" />\n    <script>${BOOT}</script>\n    <style>${STYLE}</style>\n    <script type="module" crossorigin src="/assets/app-AbCd1234.js"></script>\n    <link rel="stylesheet" crossorigin href="/assets/app-EfGh5678.css">\n  </head>\n  <body><div id="root"></div></body>\n</html>\n`;
 }
 
 /** 🖼️ The signature of a PNG: all the artifact check reads of a poster. */

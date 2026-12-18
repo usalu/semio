@@ -5,21 +5,50 @@
   "description": "Language-agnostic argument vectors of root commands with the answer whether each one is a resident interactive server.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "rows"],
+  "required": [
+    "version",
+    "rows"
+  ],
   "properties": {
-    "version": { "const": 1 },
+    "version": {
+      "const": 1
+    },
     "rows": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "args", "resident"],
+        "required": [
+          "name",
+          "args",
+          "resident"
+        ],
         "properties": {
-          "name": { "type": "string", "minLength": 1 },
-          "args": { "type": "array", "items": { "type": "string" } },
-          "resident": { "type": "boolean" },
-          "serviceMegabytes": { "type": ["integer", "null"], "minimum": 64 }
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "resident": {
+            "type": "boolean"
+          },
+          "serviceMegabytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 64
+          },
+          "rootPriorMegabytes": {
+            "type": "integer",
+            "minimum": 64
+          }
         }
       }
     }

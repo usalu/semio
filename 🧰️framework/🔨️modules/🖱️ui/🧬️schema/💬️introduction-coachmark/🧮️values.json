@@ -1,0 +1,15 @@
+{
+  "$schema": "./🔣️.json",
+  "arrowPx": 12,
+  "offsetPx": 12,
+  "marginPx": 16,
+  "spotlightPadPx": 8,
+  "sheetMarginPx": 0,
+  "sheetMaxHeightRatio": 0.38,
+  "sheetMinHeightPx": 192,
+  "welcomeSheetMaxHeightRatio": 0.6,
+  "bodyMaxHeightRatio": 0.6,
+  "tallTargetRatio": 0.55,
+  "arrowInsetPx": 24,
+  "sheetBelowWidthPx": 768
+}

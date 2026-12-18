@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { BrowserActorMountedDownloadRequestV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { applyDownloadMediaExportEffect } from "../🟦️.ts";
 
 type Download = Parameters<typeof applyDownloadMediaExportEffect>[0];
@@ -47,4 +48,34 @@ test("owner retirement during a read aborts the download without falling back", 
   const retired = download(true, true);
   await expect(retired.run()).rejects.toThrow("segmented-download-owner-retired");
   expect(retired.reads).toEqual(["signed:91"]);
+});
+
+test("the shell reads and acknowledges claimed geometry before closing the original source", async () => {
+  const commands: unknown[] = [];
+  const args = {
+    segmentedDownloadAbortRef: { current: new AbortController() },
+    isCurrentEffectOwner: () => true,
+    effect: { downloadMediaExport: { filename: "geometry.ifc", mimeType: "application/ifc", encoding: "semio-claimed-handle-v1:4:2", data: "91" } },
+    baseSession: { pluginId: "bim", instanceId: 0 },
+    effectOwner: {
+      plugin: null,
+      browserActor: {
+        mountedDownloadStep: async (request: BrowserActorMountedDownloadRequestV1) => {
+          commands.push(request);
+          return {
+            ...request,
+            chunk: request.action === "read" ? { offset: request.offset, bytes: [65, 66], outputClosed: true } : null,
+            acknowledged: request.action === "acknowledge",
+            sourceClosed: request.action === "close",
+          };
+        },
+      },
+    },
+  };
+  await applyDownloadMediaExportEffect(args as unknown as Download);
+  expect(commands).toEqual([
+    { operationId: "91", generation: "4", offset: "0", length: 0, action: "read" },
+    { operationId: "91", generation: "4", offset: "0", length: 2, action: "acknowledge" },
+    { operationId: "91", generation: "4", offset: "2", length: 0, action: "close" },
+  ]);
 });

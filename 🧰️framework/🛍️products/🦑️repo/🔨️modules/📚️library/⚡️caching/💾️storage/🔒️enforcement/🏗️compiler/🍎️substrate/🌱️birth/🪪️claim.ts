@@ -7,7 +7,7 @@ import {projectFundedDarwinCompilerPlacementV1} from "../📍️layout/🪙️fu
 import {captureFundedDarwinSubstrateReceiptV1} from "./🧾️receipt/🟦️.ts";
 import {DARWIN_RUST_COMPILER_SUBSTRATE_V1 as purpose} from "../🟦️.ts";
 import {readNativeCallerAuthorityV1} from "../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
-import {isToolsSetupAllV1} from "../../../../../../🏗️build/🧰️tool-setup/🎯️role-scope/🟦️.ts";
+import {isCompilerLaneDemandV1,isToolsSetupAllV1} from "../../../../../../🏗️build/🧰️tool-setup/🎯️role-scope/🟦️.ts";
 import {repositoryStrictStorageV1} from "../../../🟦️.ts";
 
 declare const claimBrand:unique symbol;
@@ -18,7 +18,7 @@ type Scope=Readonly<{facts:Facts;check:()=>Promise<void>}>;
 const claims=new WeakMap<FundedDarwinStagedNativeClaimV1,Scope>();
 function stagedSelection(invocation:ScriptInvocation,control:ResourceLeaseControl,reservation:NativeStorageReservationV1,issuance:ResourceLeaseControl,substrateLease:ResourceLease,leaseControl:ResourceLeaseControl){
  requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlInvocationV1(leaseControl,invocation);requireIssuedResourceControlRefinementV1(issuance,control);requireIssuedResourceControlRefinementV1(leaseControl,control);
- const authority=readNativeCallerAuthorityV1(readIssuedScriptProcessEnvelopeV1(invocation).capabilities);if(process.platform!==purpose.platform||authority.role!=="build-orchestration"||!("arguments" in authority.original)||!isToolsSetupAllV1(authority.original.arguments[0]==="repo"?authority.original.arguments.slice(1):authority.original.arguments))throw Error("Exact Darwin Rust partition setup authority required");
+ const authority=readNativeCallerAuthorityV1(readIssuedScriptProcessEnvelopeV1(invocation).capabilities);if(process.platform!==purpose.platform||authority.role!=="build-orchestration"||!("arguments" in authority.original)||!((words=>isToolsSetupAllV1(words)||isCompilerLaneDemandV1(words))(authority.original.arguments[0]==="repo"?authority.original.arguments.slice(1):authority.original.arguments)))throw Error("Exact Darwin Rust partition setup authority required");
  const child=reservation.allocation.child;if(!child)throw Error("Exact funded compiler child required");const policy=readNativeStorageReservationPolicyV1(reservation,issuance),declaration=repositoryStrictStorageV1(authority.repositoryRoot);
  if(policy.leaseDirectory!==declaration.leaseDirectory)throw Error("Original funded compiler declaration required");
  requireFundedDarwinCompilerGeometryV1(child,declaration,purpose.allocationUnitBytes);

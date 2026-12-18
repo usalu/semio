@@ -9703,6 +9703,7 @@ dependencies = [
  "semio-framework-io-base64",
  "semio-framework-native-storage-backend-selection",
  "semio-framework-process-identity",
+ "semio-framework-process-machine-state",
  "semio-framework-process-stdio",
  "semio-framework-repo-cache-custody",
  "semio-framework-repo-graph-pinned-snapshot",
@@ -12615,35 +12616,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-os-flow-host-authoring-plans"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-flow-flow",
- "semio-framework-pack-json",
- "semio-framework-replication",
- "semio-framework-value",
- "semio-framework-value-ordered",
- "semio-os-flow-host-core",
- "semio-os-flow-host-errors",
- "semio-os-flow-host-ports",
- "semio-os-flow-operators",
- "semio-os-infinite",
- "semio-os-kernel-neural-engine",
-]
-
-[[package]]
-name = "semio-os-flow-host-clusters"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-flow-flow",
- "semio-framework-replication",
- "semio-os-flow-host-core",
- "semio-os-flow-host-errors",
- "semio-os-flow-operators",
- "semio-os-kernel-neural-engine",
-]
-
-[[package]]
 name = "semio-os-flow-host-core"
 version = "0.1.0"
 dependencies = [
@@ -12662,10 +12634,7 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-os-flow-extensions",
  "semio-os-flow-geometry",
- "semio-os-flow-host-errors",
- "semio-os-flow-host-ports",
  "semio-os-flow-host-source",
- "semio-os-flow-host-widget-size",
  "semio-os-flow-operators",
  "semio-os-flow-vcs",
  "semio-os-infinite",
@@ -12675,30 +12644,6 @@ dependencies = [
  "semio-ui-declaration",
  "semio-ui-styling",
  "serde_json",
-]
-
-[[package]]
-name = "semio-os-flow-host-errors"
-version = "0.1.0"
-dependencies = [
- "semio-framework-job",
- "semio-framework-pack-json",
- "semio-framework-trace",
- "semio-framework-value",
- "semio-os-infinite",
- "serde_json",
-]
-
-[[package]]
-name = "semio-os-flow-host-evaluation-receiving"
-version = "0.1.0"
-dependencies = [
- "semio-framework-job",
- "semio-framework-replication",
- "semio-framework-value",
- "semio-os-flow-host-session",
- "semio-os-flow-host-source",
- "semio-os-kernel-neural-engine",
 ]
 
 [[package]]
@@ -12748,27 +12693,6 @@ dependencies = [
  "semio-os-kernel",
  "semio-os-kernel-neural-engine",
  "serde_json",
-]
-
-[[package]]
-name = "semio-os-flow-host-ports"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-flow-flow",
- "semio-framework-replication",
- "semio-os-kernel-neural-engine",
-]
-
-[[package]]
-name = "semio-os-flow-host-preview-receiving"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-job",
- "semio-framework-replication",
- "semio-framework-value",
- "semio-os-flow-host-session",
- "semio-os-flow-host-source",
 ]
 
 [[package]]
@@ -12853,6 +12777,8 @@ dependencies = [
  "semio-framework-value-retirement-queue",
  "semio-os-flow-geometry",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-invocation",
+ "semio-os-flow-host-preview-status",
  "semio-os-flow-host-read",
  "semio-os-flow-host-source",
  "semio-os-flow-operators",
@@ -12876,17 +12802,6 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-os-kernel-neural-engine",
  "serde_json",
-]
-
-[[package]]
-name = "semio-os-flow-host-widget-size"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-flow-flow",
- "semio-framework-replication",
- "semio-os-infinite",
- "semio-os-infinite-directed-presentation",
- "semio-os-kernel-neural-engine",
 ]
 
 [[package]]
@@ -18431,9 +18346,13 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-media-export-retirement",
+ "semio-plugin-decl-original-read",
  "semio-plugin-decl-registry",
  "semio-plugin-decl-surface",
  "semio-plugin-decl-tool-contract",
+ "semio-plugin-decl-tool-records",
+ "semio-plugin-decl-viewer-actions",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
  "semio-plugin-extension",
@@ -18458,6 +18377,7 @@ dependencies = [
  "semio-plugin-job",
  "semio-plugin-mounted-owner",
  "semio-plugin-operation",
+ "semio-plugin-original-job-ownership",
  "semio-plugin-ownership",
  "semio-plugin-peer",
  "semio-plugin-plugin-program",
@@ -19172,17 +19092,6 @@ dependencies = [
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
-]
-
-[[package]]
-name = "semio-plugin-decl-reserved-work"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-job",
- "semio-framework-value",
- "semio-plugin-decl-app",
- "semio-plugin-original-job-ownership",
 ]
 
 [[package]]
@@ -20473,6 +20382,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-media-export-retirement",
  "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
@@ -21975,6 +21885,7 @@ dependencies = [
  "semio-plugin-plugin-program",
  "semio-plugin-reactor-app",
  "semio-plugin-reactor-lifecycle",
+ "semio-plugin-retained-command-operation",
  "semio-plugin-runtime-instances",
  "semio-plugin-runtime-ops",
  "semio-plugin-window-config",
@@ -22240,7 +22151,6 @@ dependencies = [
  "semio-plugin-decl-clipboard-staging",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-original-read",
- "semio-plugin-decl-reserved-work",
  "semio-plugin-decl-surface",
  "semio-plugin-decl-tool-contract",
  "semio-plugin-decl-tool-records",
@@ -25382,14 +25292,12 @@ name = "semio-renderer-wgpu-agent-elements"
 version = "0.1.0"
 dependencies = [
  "semio-framework-async",
- "semio-framework-value",
  "semio-os-kernel",
  "semio-renderer-wgpu-doors",
  "semio-renderer-wgpu-host-base",
  "semio-renderer-wgpu-media-slots",
  "semio-ui-locale",
  "semio-ui-theme",
- "serde",
  "serde_json",
 ]
 
@@ -27441,9 +27349,7 @@ name = "semio-renderer-wgpu-shell-frame-pumps"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
- "semio-framework-value",
  "semio-os-kernel",
- "semio-renderer-wgpu-agent-elements",
  "semio-renderer-wgpu-host-base",
  "semio-renderer-wgpu-shell-actions",
  "semio-renderer-wgpu-shell-async",

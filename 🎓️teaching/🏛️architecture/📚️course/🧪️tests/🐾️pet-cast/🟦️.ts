@@ -167,8 +167,8 @@ describe("architecture menagerie casts", () => {
 
   it("gives new concepts bilingual names, distinct outlines and animated concept details", () => {
     const concepts = menagerie.species.filter((species) => species.grounds.some((ground) => ground.startsWith("topic/")));
-    expect(concepts).toHaveLength(19);
-    expect(new Set(concepts.map((species) => JSON.stringify(species.parts.find((part) => part.id === "silhouette")!.shape))).size).toBe(19);
+    expect(concepts).toHaveLength(23);
+    expect(new Set(concepts.map((species) => JSON.stringify(species.parts.find((part) => part.id === "silhouette")!.shape))).size).toBe(23);
     for (const species of concepts) {
       expect(Object.keys(species.name).sort()).toEqual(["de", "en"]);
       expect(Object.values(species.name).every((name) => name.length > 0)).toBe(true);
@@ -211,7 +211,7 @@ const GEAR_ACTIVITIES: Readonly<Record<string, readonly string[]>> = { climb: ["
 const HAND_ACTIVITIES = ["hang", "tumble", "dizzy", "shrug", "scoot", "push"];
 
 /** 📜️ The rules of the brief (`📓️explore2-species-content.md` §7 of ticket `2026/10/02/QUIZ-PETS`) the chemistry implements: every physical rule but R06 — solary's peak that turns hot is species data, and "alone" has no reaction — and every mood rule but G2, which the stage's contagion already is. */
-const RULES = [...Array.from({ length: 69 }, (_, index) => `r${String(index + 1).padStart(2, "0")}`).filter((rule) => rule !== "r06"), "g1", "g3", "g4", "g5", "g6"];
+const RULES = [...Array.from({ length: 70 }, (_, index) => `r${String(index + 1).padStart(2, "0")}`).filter((rule) => rule !== "r06"), "g1", "g3", "g4", "g5", "g6"];
 
 /** 📐️ The farthest a reaction may look, in pixels: about a third of a desktop stage. */
 const FARTHEST = 400;
@@ -298,7 +298,7 @@ describe("architecture menagerie chemistry", () => {
   const kinds = new Map(menagerie.species.map((species) => [species.id, species]));
   const reachOf = (trait: Trait): number => (trait.species === undefined ? Math.max(...menagerie.species.map((species) => species.reach)) : (kinds.get(trait.species)?.reach ?? 0));
 
-  it("implements R01 to R64 but R06, the five topic demonstrations R65 to R69, and G1 and G3 to G6", () => {
+  it("implements R01 to R64 but R06, the six topic demonstrations R65 to R70, and G1 and G3 to G6", () => {
     expect(reactions.filter((reaction) => !/^(?:r\d\d|g\d)(?:-[a-z0-9]+)*$/u.test(reaction.id)).map((reaction) => reaction.id)).toEqual([]);
     expect([...new Set(reactions.map((reaction) => reaction.id.split("-")[0]!))].sort()).toEqual([...RULES].sort());
     expect(new Set(reactions.map((reaction) => reaction.id)).size).toBe(reactions.length);

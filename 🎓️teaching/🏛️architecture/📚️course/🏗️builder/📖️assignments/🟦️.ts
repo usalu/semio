@@ -19,6 +19,12 @@ export const COURSE_ASSIGNMENT_SOURCES: Readonly<Record<string, AssignmentSource
   typology: {
     sourceRoot: "🎓️teaching/🏛️architecture/🏙️typology/📝️assignment", sources: ["cover.jpg", "logo-luh.png", "logo-luh-dark.png", "schema-m-b-1-q.png", "schema-m-w-2-h.png", "schema-e-b-2-qh.png"], resources: [],
   },
+  highrise: {
+    sourceRoot: "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment", sources: ["tower.tex", "logo-luh.png", "logo-luh-dark.png"], resources: [],
+  },
+  llm: {
+    sourceRoot: "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment", sources: ["model.tex", "logic.tex", "sheet.tex"], resources: [],
+  },
 };
 
 /** 📖️ Builds one localized course assignment through the retained shared Print pipeline. */

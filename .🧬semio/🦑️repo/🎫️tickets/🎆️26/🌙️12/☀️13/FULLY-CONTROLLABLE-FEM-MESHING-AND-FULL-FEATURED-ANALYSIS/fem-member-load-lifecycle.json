@@ -1,0 +1,34 @@
+{
+  "caseId": "live",
+  "caseName": "Live Load",
+  "newCase": "Dead Load",
+  "2d": {
+    "command": "addMemberUdl",
+    "row": "wx",
+    "targetArgument": "elementId",
+    "start": "e5",
+    "retarget": "e6",
+    "picker": "Add member load in load case",
+    "optionKey": ".element.add-load.option.",
+    "dialog": "Add Member Load",
+    "fields": {
+      "wx": ["wx", 157.125, -211.625],
+      "wy": ["wy", -258.25, 319.75]
+    }
+  },
+  "3d": {
+    "command": "addMemberUdl",
+    "row": "wx",
+    "targetArgument": "elementId",
+    "start": "col_20_l",
+    "retarget": "col_20_u",
+    "picker": "Load",
+    "optionKey": ".element.add-member-udl.option.",
+    "dialog": "Add Member UDL",
+    "fields": {
+      "wx": ["wx", 157.125, -211.625],
+      "wy": ["wy", -258.25, 319.75],
+      "wz": ["wz", 359.375, -461.875]
+    }
+  }
+}

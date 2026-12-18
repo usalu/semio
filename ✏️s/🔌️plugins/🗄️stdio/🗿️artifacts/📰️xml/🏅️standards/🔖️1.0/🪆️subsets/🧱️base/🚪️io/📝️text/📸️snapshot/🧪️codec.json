@@ -1,0 +1,14 @@
+{
+  "escapes": [
+    {"mode":"text","input":"A<&> Ω\r\n\t","encoded":"A&lt;&amp;&gt; Ω&#13;\n\t"},
+    {"mode":"attribute","input":"A<&>\" Ω\r\n\t","encoded":"A&lt;&amp;&gt;&quot; Ω&#13;&#10;&#9;"},
+    {"mode":"attribute","input":"'plain'","encoded":"'plain'"},
+    {"mode":"text","input":"😀文字","encoded":"😀文字"}
+  ],
+  "wraps": [
+    {"column":100,"rendered":19,"closing":0,"wrap":false},
+    {"column":100,"rendered":19,"closing":1,"wrap":true},
+    {"column":0,"rendered":118,"closing":1,"wrap":false},
+    {"column":0,"rendered":119,"closing":1,"wrap":true}
+  ]
+}

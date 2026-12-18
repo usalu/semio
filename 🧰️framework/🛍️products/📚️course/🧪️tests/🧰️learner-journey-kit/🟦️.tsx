@@ -344,6 +344,12 @@ export function navbar(): HTMLElement {
   return screen.getByRole("navigation", { name: /^(?:Main navigation|Hauptnavigation)$/u });
 }
 
+/** 🟢️ Opens the connection chip of the bar and returns its popover, which holds the whole sentence about the connection. */
+export async function openConnection(user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> {
+  await user.click(within(navbar()).getByRole("button", { name: /^(?:Connection|Verbindung): / }));
+  return screen.findByRole("dialog", { name: /^(?:Connection status|Verbindungsstatus)$/u });
+}
+
 export function app(proctor: FakeProctor, storage: StorageArea, material?: CourseMaterial) {
   return (
     <StrictMode>
@@ -356,6 +362,19 @@ export async function dismissWalkthrough(user: ReturnType<typeof userEvent.setup
   await waitFor(() => expect(document.querySelector('[data-slot="introduction-veil"]')).not.toBeNull(), { timeout: 20_000 });
   await user.keyboard("{Escape}");
   await waitFor(() => expect(document.querySelector('[data-slot="introduction-veil"]')).toBeNull());
+}
+
+/** 🔑️ Signs in through the tile of the overview and the identity dialog: the card of `kind` (anonymous, or a pseudonym typed as `handle`), then every step to the last one. */
+export async function signIn(user: ReturnType<typeof userEvent.setup>, locale: "en" | "de", kind: "anonymous" | "pseudonym", handle = ""): Promise<void> {
+  const en = locale === "en";
+  await user.click(await screen.findByRole("radio", { name: new RegExp(kind === "anonymous" ? "^Anonym" : "^Pseudonym", "u") }));
+  await user.click(screen.getByRole("button", { name: en ? "Continue" : "Weiter" }));
+  const dialog = await screen.findByRole("dialog", { name: en ? "How do you want to appear?" : "Wie möchtest du erscheinen?" });
+  if (kind === "pseudonym") {
+    await user.type(within(dialog).getByRole("textbox", { name: en ? "Your pseudonym" : "Dein Pseudonym" }), handle);
+    await user.click(within(dialog).getByRole("button", { name: en ? "Continue" : "Weiter" }));
+  }
+  await user.click(within(dialog).getByRole("button", { name: en ? "Sign in" : "Anmelden" }));
 }
 
 export async function openQuizGrid(user: ReturnType<typeof userEvent.setup>, locale: "en" | "de"): Promise<void> {

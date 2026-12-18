@@ -91,7 +91,7 @@ export function remoteOperationTableV1(source:Readonly<{operations:readonly Cata
  return rows;
 }
 
-const WORD=/^[A-Za-z0-9][A-Za-z0-9._:@/+-]{0,199}$/u;
+const WORD=/^@?[A-Za-z0-9][A-Za-z0-9._:@/+-]{0,199}$/u;
 
 /** 🧱️ The outcome of resolving a request against the catalogue: the command line after `repo` (`argv`), the positional words (`words`) and the record, or a typed fault. Pure, never a shell string: every word is a declared flag with a validated value or a validated word. */
 export type RemoteResolutionV1=Readonly<{ok:true;row:RemoteOperationRowV1;argv:readonly string[];words:readonly string[]}>|Readonly<{ok:false;fault:RemoteFaultV1}>;

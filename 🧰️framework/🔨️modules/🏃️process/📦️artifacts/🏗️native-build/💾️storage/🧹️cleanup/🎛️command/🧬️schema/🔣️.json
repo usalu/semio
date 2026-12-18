@@ -14,6 +14,7 @@
         "maximumAncestors": 64,
         "maximumObservedImages": 4096,
         "maximumObservedEntities": 16384,
+        "maximumInventoryMilliseconds": 30000,
         "maximumBodyCommands": 3,
         "maximumSelectedCensus": 1,
         "selectedDescriptorProgram": "lsof"

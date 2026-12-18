@@ -1,12 +1,15 @@
 import{withRepositoryRuntimeEntriesV1}from"../../../📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts";
 import{requireCapturedBuildCommandV1,adoptCapturedBuildCommandV1,type CapturedBuildCommandProofV1}from"../../../📥️source/🔏️closure/🚪️command/🟦️.ts";
-import{receiveScriptProcessInvocation,createIssuedResourceControlV1,withIssuedResourceOperationV1,type ScriptInvocation}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import{receiveScriptProcessInvocation,readIssuedScriptProcessEnvelopeV1,createIssuedResourceControlV1,withIssuedResourceOperationV1,type ScriptInvocation}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type{ResourceLeaseControl}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{issueRepositoryScriptProvidersV1}from"../../../../🏃️process/🔌️providers/🟦️.ts";
 import{withImplementationPinV1}from"../../../📥️inputs/🔏️revision/🟨️.mjs";
 import{dependencyReadmissionCodeV1}from"../../../📥️source/🔏️closure/🔁️dependencies/🟦️.ts";
+import{callerRepositoryRootV1}from"../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import{exitIfStaleImplementationV1}from"../../../🧷️format-stamps/🟨️.mjs";
 export type{CapturedBuildCommandProofV1}from"../../../📥️source/🔏️closure/🚪️command/🟦️.ts";
+/** 🏠️ Projects the issued command workspace independently of its captured implementation source. */
+export function capturedCommandWorkspaceV1(invocation:ScriptInvocation):string{return callerRepositoryRootV1(readIssuedScriptProcessEnvelopeV1(invocation).capabilities);}
 /** 🔏️ Enters an authenticated kernel under its inherited Original, or an explicitly owned auxiliary role. */
 export async function runCapturedCommandKernelV1(args:readonly string[],proof:CapturedBuildCommandProofV1,identity:unknown,loader:unknown,body:(root:string,args:readonly string[],original:ScriptInvocation,control:ResourceLeaseControl)=>Promise<void>,auxiliary?:()=>Promise<void>):Promise<void>{
  try{
@@ -21,7 +24,7 @@ export async function runCapturedCommandKernelV1(args:readonly string[],proof:Ca
  issueRepositoryScriptProvidersV1(process.env);
  try{
   await receiveScriptProcessInvocation(process.env,original=>{
-   const run=(invocation:ScriptInvocation)=>{const control=createIssuedResourceControlV1(invocation,"repository:command",0);return withIssuedResourceOperationV1(control,()=>withImplementationPinV1(()=>withRepositoryRuntimeEntriesV1(proof.root,invocation,control,()=>body(proof.root,args,invocation,control))));};
+   const run=(invocation:ScriptInvocation)=>{const control=createIssuedResourceControlV1(invocation,"repository:command",0);return withIssuedResourceOperationV1(control,()=>withImplementationPinV1(()=>withRepositoryRuntimeEntriesV1(proof.root,invocation,control,()=>body(capturedCommandWorkspaceV1(invocation),args,invocation,control))));};
    if(process.env.SEMIO_HELD_EXEC_CHANNEL_V1===undefined)return run(original);
    if(process.env.SEMIO_HELD_EXEC_CHANNEL_V1!=="1")throw Error("Exact held exec channel marker required");
    return import("../🤝️runtime-exec/🟦️.ts").then(owner=>owner.withReceivedExecRuntimeV1(original,run));

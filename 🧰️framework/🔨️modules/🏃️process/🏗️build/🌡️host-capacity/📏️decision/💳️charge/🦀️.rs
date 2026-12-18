@@ -5,7 +5,7 @@ use serde_json::Value;
 fn fixed_scope(grant:&Value)->bool{grant.text("rebuildScopeMode")=="fixed-retained"}
 
 pub(super) fn retains(grant:&Value)->bool{
-    !grant.yes("quiet")&&(grant.yes("retainReservation")||grant.text("operation")=="graph-plan")
+    !grant.yes("quiet")&&(grant.yes("retainReservation")||grant.has("mandatoryMegabytes")||grant.text("operation")=="graph-plan")
 }
 
 pub(super) fn ramping(memory:&Value,grant:&Value,now:Number)->bool{
@@ -22,7 +22,7 @@ pub(crate) fn idle(memory:&Value,grant:&Value,now:Number)->Option<Number>{
     let rules=memory.get("idle")?;
     let used=grant.optional("observedMegabytes")?;
     let low=now-grant.optional("lowSinceMs")?;
-    if fixed_scope(grant)||grant.text("operation")=="graph-plan"||grant.has("holder")||grant.text("label")=="graph-farm"||grant.yes("quiet")
+    if grant.has("mandatoryMegabytes")||fixed_scope(grant)||grant.text("operation")=="graph-plan"||grant.has("holder")||grant.text("label")=="graph-farm"||grant.yes("quiet")
         ||grant.has("lentSinceMs")||grant.text("phase")=="rebuild"||grant.has("rebuildBookedAtMs")
         ||used*10_000.>=reserved(grant)*rules.optional("releaseBasisPoints").unwrap_or_else(||rules.number("observedBasisPoints")){return None;}
     let childless=grant.optional("childlessSinceMs").map_or(-1.,|start|now-start);
@@ -135,6 +135,7 @@ fn elastic(memory:&Value,grant:&Value,now:Number)->Option<Number>{
 
 pub(super) fn charged(memory:&Value,grant:&Value,now:Number)->Number{
     if fixed_scope(grant){return reserved(grant);}
+    if grant.has("mandatoryMegabytes"){return grant.number("mandatoryMegabytes").max(observed(grant)).max(unit_peak(memory,grant));}
     settled(memory,grant,now).min(elastic(memory,grant,now).unwrap_or_else(||reserved(grant)))
         .min(idle(memory,grant,now).unwrap_or_else(||reserved(grant)))
         .min(unobserved(memory,grant,now).unwrap_or_else(||reserved(grant)))
@@ -166,6 +167,7 @@ impl Charge<'_>{
             }
             None=>raw,
         };
+        let raw=raw.max((grant.number("mandatoryMegabytes")-held).max(0.));
         if grant.text("operation")=="graph-plan"&&retains(grant)
             &&age(grant,self.now)>=self.memory.number("rampMilliseconds")+protocol().number("graphPlanRetainBoundMilliseconds"){
             raw.min(fraction(observed(grant),protocol().number("graphPlanRetainUnrealizedBasisPoints")).floor())

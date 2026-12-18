@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FEM 3D Persistent Footprint Identity Acceptance",
+  "type": "object",
+  "required": ["solidId", "solidFields", "states", "expectations"],
+  "additionalProperties": false,
+  "properties": {
+    "solidId": {"type":"string", "minLength":1},
+    "solidFields": {"type":"object","required":["name","baseZ","height","layers","meshSize","materialId","axis"],"additionalProperties":false,"properties":{"name":{"type":"string"},"baseZ":{"type":"number"},"height":{"type":"number","exclusiveMinimum":0},"layers":{"type":"integer","minimum":1},"meshSize":{"type":"number","exclusiveMinimum":0},"materialId":{"type":"string"},"axis":{"enum":["x","y","z"]}}},
+    "states": {
+      "type":"object", "required":["birth","reordered","replacement","restored"], "additionalProperties":false,
+      "properties": {
+        "birth":{"$ref":"#/definitions/footprint"}, "reordered":{"$ref":"#/definitions/footprint"},
+        "replacement":{"$ref":"#/definitions/footprint"}, "restored":{"$ref":"#/definitions/footprint"}
+      }
+    },
+    "expectations": {
+      "type":"object", "required":["stableVertex","removedVertex","replacementVertex","directedEdge"], "additionalProperties":false,
+      "properties": {
+        "stableVertex":{"$ref":"#/definitions/id"}, "removedVertex":{"$ref":"#/definitions/id"},
+        "replacementVertex":{"$ref":"#/definitions/id"},
+        "directedEdge":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/definitions/id"}}
+      }
+    }
+  },
+  "definitions": {
+    "id":{"type":"string","pattern":"^v-[0-9a-f]{16}$"},
+    "point":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number"}},
+    "ring":{"type":"array","minItems":3,"items":{"$ref":"#/definitions/point"}},
+    "identityRing":{"type":"array","minItems":3,"uniqueItems":true,"items":{"$ref":"#/definitions/id"}},
+    "footprint": {
+      "type":"object","required":["outline","holes","footprintVertexIds"],"additionalProperties":false,
+      "properties": {
+        "outline":{"$ref":"#/definitions/ring"},
+        "holes":{"type":"array","items":{"anyOf":[{"$ref":"#/definitions/ring"},{"type":"array","maxItems":0}]}},
+        "footprintVertexIds":{"type":"array","minItems":1,"items":[{"$ref":"#/definitions/identityRing"}],"additionalItems":{"anyOf":[{"$ref":"#/definitions/identityRing"},{"type":"array","maxItems":0}]}}
+      }
+    }
+  }
+}

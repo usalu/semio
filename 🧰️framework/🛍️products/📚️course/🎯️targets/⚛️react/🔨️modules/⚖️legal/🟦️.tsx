@@ -9,9 +9,10 @@
  */
 
 import { useId, useState, type ReactElement, type ReactNode } from "react";
-import { useSharedBorderFrameRef, sharedBorderlessBoxProps } from "@semio-tech/ui-react/chrome";
+import { OverviewCardAction, SharedBorderRow, useSharedBorderFrameRef } from "@semio-tech/ui-react/chrome";
+import { BarCell } from "../📚️app/🔘️cells/🟦️.tsx";
 import type { CourseLabelKey, CourseLocale, CourseText } from "../🌐️i18n/🟦️.ts";
-import { CardAction, CardIcon, Dialog } from "../🪟️chrome/🟦️.tsx";
+import { CardIcon, Dialog } from "../🪟️chrome/🟦️.tsx";
 import { EveryLanguage, everyLanguage } from "../🎛️preferences/🟦️.tsx";
 
 /** 📜️ The legal pages of the site that hosts the client: its imprint and its privacy policy, each an absolute URL. */
@@ -31,13 +32,11 @@ export function legalLink(url: string | undefined): string | undefined {
   }
 }
 
-const LINK = "course-target inline-flex cursor-pointer items-center gap-single border-0 bg-transparent p-0 text-xs text-muted-foreground underline hover:text-foreground";
-
 function ExternalLink(props: { readonly href: string; readonly children: ReactNode; readonly external: ReactNode }): ReactElement {
   return (
-    <a href={props.href} target="_blank" rel="noopener noreferrer" {...sharedBorderlessBoxProps} className={LINK}>
+    <a href={props.href} target="_blank" rel="noopener noreferrer" data-shared-border-cell="" className="course-cell course-footer-link">
       <CardIcon icon="external-link" />
-      {props.children}
+      <span className="course-cell-word" data-word="always">{props.children}</span>
       <span className="sr-only"> ({props.external})</span>
     </a>
   );
@@ -60,9 +59,9 @@ export function PrivacyNotice(props: { readonly legal: CourseLegal | undefined; 
       describedBy={`${id}-body`}
       onEscape={onClose}
       footerRight={
-        <CardAction icon="x" primary data-autofocus="" onClick={onClose}>
-          {text("course.app.close")}
-        </CardAction>
+        <OverviewCardAction primary data-autofocus="" onClick={onClose}>
+     {text("course.app.close")}
+    </OverviewCardAction>
       }
     >
       <div id={`${id}-body`} className="flex flex-col gap-double text-sm leading-normal">
@@ -73,7 +72,7 @@ export function PrivacyNotice(props: { readonly legal: CourseLegal | undefined; 
         {imprint === undefined ? null : <p className="m-0">{text("course.legal.contact")}</p>}
       </div>
       {imprint === undefined && policy === undefined ? null : (
-        <p className="m-0 flex flex-wrap gap-x-double">
+        <SharedBorderRow wrap>
           {imprint === undefined ? null : (
             <ExternalLink href={imprint} external={text("course.legal.external")}>
               {text("course.legal.imprint")}
@@ -84,7 +83,7 @@ export function PrivacyNotice(props: { readonly legal: CourseLegal | undefined; 
               {text("course.legal.policy")}
             </ExternalLink>
           )}
-        </p>
+        </SharedBorderRow>
       )}
     </Dialog>
   );
@@ -103,27 +102,25 @@ export function LegalFooter(props: { readonly legal: CourseLegal | undefined; re
   const label = (key: CourseLabelKey): ReactNode => (text === undefined ? <EveryLanguage label={key} /> : text(key));
   if (text === undefined && imprint === undefined && policy === undefined) return null;
   return (
-    <footer ref={frame} data-shared-border-frame="" data-shared-border-edges="top" data-level="panel" data-glass-chip="" data-elevation-root="" className="course-footer ui-glass relative flex shrink-0 flex-wrap items-center gap-x-double px-double" lang={locale}>
-      {props.children}
-      <nav className="ms-auto" aria-label={text === undefined ? everyLanguage("course.legal.label") : text("course.legal.label")}>
-        <ul role="list" className="m-0 flex list-none flex-wrap items-center justify-end gap-x-double p-0">
+    <footer ref={frame} data-course-footer="" data-shared-border-frame="" data-shared-border-edges="top" data-level="panel" data-glass-chip="" data-elevation-root="" className="course-footer relative flex shrink-0 items-stretch" lang={locale}>
+      <div data-shared-border-group="" className="flex min-w-0 flex-1 items-stretch">
+      <div className="course-footer-start flex min-w-0 flex-1 items-stretch">{props.children}</div>
+      <nav className="course-footer-end flex items-stretch" aria-label={text === undefined ? everyLanguage("course.legal.label") : text("course.legal.label")}>
+        <ul role="list" className="m-0 flex list-none items-stretch p-0">
           {text === undefined ? null : (
-            <li>
-              <button type="button" {...sharedBorderlessBoxProps} className={LINK} onClick={() => setReading(true)}>
-                <CardIcon icon="lock" />
-                {text("course.legal.privacy")}
-              </button>
+            <li className="flex">
+              <BarCell icon="lock" label={text("course.legal.privacy")} word="always" onClick={() => setReading(true)}>{text("course.legal.privacyShort")}</BarCell>
             </li>
           )}
           {imprint === undefined ? null : (
-            <li>
+            <li data-from="tablet" className="flex">
               <ExternalLink href={imprint} external={label("course.legal.external")}>
                 {label("course.legal.imprint")}
               </ExternalLink>
             </li>
           )}
           {policy === undefined ? null : (
-            <li>
+            <li data-from="tablet" className="flex">
               <ExternalLink href={policy} external={label("course.legal.external")}>
                 {label("course.legal.policy")}
               </ExternalLink>
@@ -131,6 +128,7 @@ export function LegalFooter(props: { readonly legal: CourseLegal | undefined; re
           )}
         </ul>
       </nav>
+      </div>
       {reading && text !== undefined ? <PrivacyNotice legal={legal} text={text} onClose={() => setReading(false)} /> : null}
     </footer>
   );

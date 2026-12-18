@@ -44,6 +44,6 @@ const registryEntries=(text:string):string[]=>{
  return rows.sort();
 };
 
-/** 🧭️ Tells whether a refreshed lock differs from the lock before it in workspace path crates only: the sorted registry and git entries (name, version, source, checksum) are identical.
+/** 🧭️ Tells whether a refreshed lock only keeps or prunes registry and git entries: every (name, version, source, checksum) after the refresh was already pinned before it, so nothing was added or changed and a pinned yanked version survives, while workspace path crates may change freely.
  * @see ./🧬️schema/🔣️.json (`Policy.pathOnly`) */
-export function cargoLockPathOnlyV1(before:string,after:string):boolean{const left=registryEntries(before),right=registryEntries(after);return left.length===right.length&&left.every((row,index)=>row===right[index]);}
+export function cargoLockPathOnlyV1(before:string,after:string):boolean{const pinned=new Set(registryEntries(before));return registryEntries(after).every(row=>pinned.has(row));}

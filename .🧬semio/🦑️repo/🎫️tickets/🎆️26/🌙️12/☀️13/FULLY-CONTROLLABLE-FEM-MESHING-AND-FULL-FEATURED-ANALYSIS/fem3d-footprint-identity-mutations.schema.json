@@ -1,0 +1,12 @@
+{
+  "$schema":"http://json-schema.org/draft-07/schema#",
+  "title":"FEM 3D Footprint Identity Mutation Acceptance",
+  "type":"array","minItems":4,
+  "items":{"type":"object","required":["id","from","to","action","expectedVertex","expectedEdge"],"additionalProperties":false,
+    "properties":{
+      "id":{"type":"string"}, "from":{"enum":["birth","reordered","replacement","restored"]},
+      "to":{"enum":["birth","reordered","replacement","restored"]},
+      "action":{"enum":["reorder","replace","inverse"]},
+      "expectedVertex":{"type":"boolean"},"expectedEdge":{"type":"boolean"}
+    }}
+}

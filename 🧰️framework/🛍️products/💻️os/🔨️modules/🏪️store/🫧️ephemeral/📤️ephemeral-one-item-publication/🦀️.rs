@@ -7,6 +7,22 @@ pub struct ArtifactEphemeralOneItemPrepared<P> {
     pub next_root: Arc<P>,
 }
 
+impl<P: Send + Sync + 'static> ArtifactEphemeralOneItemPrepared<P> {
+    /// 📏️ Quotes a tracked read of this exact prepared root; this alone is not a publication receipt.
+    pub fn read_reservation_demand() -> semio_framework_value::RetirementDemand {
+        semio_framework_value::RetirementDemand { copy_bytes: SnapshotRead::<P>::capture_copy_byte_demand(), depth: 1, ..Default::default() }
+    }
+
+    /// 📌️ Reserves the original prepared root in the supplied store registry under a paid grant.
+    pub fn reserve_read_original(&self, registry: &SnapshotReadRegistryHandle, grant: RetainedCloneGrant) -> Result<Option<(SnapshotRead<P>, RetainedCloneProgress)>, ValueError> {
+        let demand = Self::read_reservation_demand();
+        if grant.maximum_items == 0 || !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) { return Ok(None); }
+        let owner = Arc::clone(&self.next_root);
+        let lease = registry.try_issue_original(Arc::clone(&owner)).map_err(|(reason, _)| reason.into_value_error())?;
+        Ok(Some((SnapshotRead::new(owner, lease), RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })))
+    }
+}
+
 pub struct ArtifactEphemeralBaseRead<P>(pub ArtifactEphemeralBaseOwner<P>);
 
 /// 🫧️ Which owner a preparation's base came from. Public so an app can build the exact request its
@@ -287,4 +303,28 @@ impl<P, Mutation> Drop for ArtifactEphemeralOneItemPublication<P, Mutation> {
 impl<P:Send+Sync+'static,M> ArtifactEphemeralOneItemPublication<P,M>{
     /// 🎟️ Prices the original root handoff and exact displaced-owner frame before publication.
     pub fn commit_demand(&self)->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:size_of::<ArtifactEphemeralOneItemPrepared<P>>()+size_of::<Arc<P>>()+size_of::<LaneItemReceipt>(),capacity_bytes:if self.owned_retirement_factory.is_some(){ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes()}else{size_of::<ArtifactStoreDisplacedSnapshotRetirement<P>>()},depth:1,..Default::default()}}
+}
+
+#[cfg(test)]
+mod prepared_read_reservation_tests {
+    use super::*;
+
+    #[test]
+    fn prepared_read_reservation_is_funded_and_cancel_returns_the_exact_root() {
+        let values: Vec<u64> = include_str!("fixture.txt").lines().map(|line| line.parse().unwrap()).collect();
+        let registry = SnapshotReadRegistryHandle::new();
+        let prepared = ArtifactEphemeralOneItemPrepared { next_root: Arc::new(values[0]) };
+        let demand = ArtifactEphemeralOneItemPrepared::<u64>::read_reservation_demand();
+        let mut grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes - 1, maximum_depth: demand.depth, ..Default::default() };
+        assert!(prepared.reserve_read_original(&registry, grant).unwrap().is_none());
+        assert!(!registry.has_returned());
+        grant.maximum_copy_bytes = demand.copy_bytes;
+        let (read, progress) = prepared.reserve_read_original(&registry, grant).unwrap().unwrap();
+        assert!(progress.fits(grant));
+        assert!(std::ptr::eq(read.get(), prepared.next_root.as_ref()));
+        let later_root = Arc::new(values[1]);
+        assert_ne!(*read.get(), *later_root);
+        assert!(read.return_to_registry());
+        assert!(registry.has_returned());
+    }
 }

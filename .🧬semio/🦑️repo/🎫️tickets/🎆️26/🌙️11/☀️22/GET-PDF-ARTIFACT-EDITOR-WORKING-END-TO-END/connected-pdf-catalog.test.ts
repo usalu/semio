@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import vectors from "./connected-pdf-catalog.json";
-import { withConnectedCatalogV1 } from "./connected-pdf-catalog.ts";
+import { connectedPdfFactoryGroupsV1, withConnectedCatalogV1 } from "./connected-pdf-catalog.ts";
 
 test("fresh catalog publishes through its retained owner before the journey", async () => {
  const db = new Database(":memory:");
@@ -12,7 +12,7 @@ test("fresh catalog publishes through its retained owner before the journey", as
    const publish = async (label: string) => { events.push(label); if (row.rejectPublication) throw failure; };
    const ports = {
     live: async (h: unknown, p: unknown, s: unknown, body: (r: unknown, p: unknown) => Promise<string>) => { expect([h,p,s]).toEqual([host,phase,selection]); events.push("live"); return body(receipt,phase); },
-    retained: async (h: unknown, p: unknown, s: unknown, body: (r: unknown, p: unknown, publish: () => Promise<void>) => Promise<string>) => { expect([h,p,s]).toEqual([host,phase,selection]); events.push("retained"); return body(receipt,phase,() => publish("publish-retained")); },
+    mixed: async (h: unknown, p: unknown, s: unknown, body: (p: unknown) => Promise<string>) => { expect([h,p,s]).toEqual([host,phase,selection]); events.push("mixed"); await publish("publish-mixed"); return body(phase); },
     publishLive: async (h: unknown, p: unknown, r: unknown) => { expect([h,p,r]).toEqual([host,phase,receipt]); await publish("publish-live"); },
    };
    const result = withConnectedCatalogV1(row.fresh,host,phase,selection,ports,async actual => { expect(actual).toBe(phase); events.push("journey"); return "done"; });
@@ -45,4 +45,10 @@ test("the fresh entry selects the retained route and the ordinary entry defaults
   if (!run || !ts.isMethodDeclaration(run)) throw Error("Connected run absent");
   expect(run.parameters[2]?.initializer?.getText(source)).toBe("false");
  } finally { db.close(); }
+});
+
+test("held roster selects the PDF group and rejects its absence", () => {
+ const selection = [{pluginId:"stdio"},{pluginId:"stdio-pdf"},{pluginId:"gis"},{pluginId:"space"}];
+ expect(connectedPdfFactoryGroupsV1(selection, ids => { expect([...ids]).toEqual(selection.map(row => row.pluginId)); return [{plugin:"stdio-pdf"}]; })).toEqual(["stdio-pdf"]);
+ expect(() => connectedPdfFactoryGroupsV1(selection, () => [])).toThrow("Held source must declare the PDF factory group");
 });

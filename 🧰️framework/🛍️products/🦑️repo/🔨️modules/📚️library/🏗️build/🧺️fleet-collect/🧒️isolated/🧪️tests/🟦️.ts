@@ -4,6 +4,8 @@ import{afterAll,expect,test}from"bun:test";
 import{mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
+import{spawnSync}from"node:child_process";
+import vectors from"./relay.json" with {type:"json"};
 import{isolatedFleetCollectorV1,runIsolatedFleetCollectChildV1}from"../🟦️.ts";
 import{FleetCollectCasBusyV1}from"../../🟦️.ts";
 import{liveFleetCollectEntryV1}from"../../🔌️real/🟦️.ts";
@@ -52,4 +54,18 @@ test("the child program is the one of the live checkout, not the one of the old 
  mkdirSync(join(root,"🧰️framework","x"),{recursive:true});writeFileSync(live,"export {};");
  expect(liveFleetCollectEntryV1(root,sealed)).toBe(live);
  expect(liveFleetCollectEntryV1(root,"/elsewhere/entry.ts")).toBe("/elsewhere/entry.ts");
+});
+
+test("an outcome counts only when the child exits successfully",async()=>{
+ const oracle=spawnSync("python3",["-I","-c",'import json,sys; print(json.dumps(["success" if x["exit"] == 0 and x["outcome"] else "failure" for x in json.loads(sys.argv[1])]))',JSON.stringify(vectors)],{encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(vectors.map(row=>row.expected));
+ for(const row of vectors){
+  const file=join(dir(),"raw.ts");writeFileSync(file,`${row.outcome?'process.stdout.write(JSON.stringify({outcome:{bytes:7}})+"\\n");':""}process.exit(${row.exit});`);
+  const result=await run(file).then(()=>"success",()=>"failure");expect(result,row.id).toBe(row.expected);
+ }
+});
+
+test("a failed spawn is reported after the child closes",async()=>{
+ const collector=isolatedFleetCollectorV1({spec:{class:"x",root:"/w"},entry:"unused",program:join(dir(),"missing-executable"),environment:{}});
+ await expect(collector({dryRun:false,signal:new AbortController().signal,report:()=>{},advance:()=>{}})).rejects.toThrow();
 });

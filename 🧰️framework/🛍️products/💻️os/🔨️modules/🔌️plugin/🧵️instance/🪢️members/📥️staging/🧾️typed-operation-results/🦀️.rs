@@ -3,6 +3,22 @@
 use super::*;
 
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X: InstanceExtension> MembersCtx<'ctx, A, M, X> {
+    /// 🪟️ Admits a selection ACK only to the exact live instance operation.
+    pub fn enqueue_selection_ack_request(&mut self,token:TypedOperationResultToken,birth:u64,origin:semio_framework::kernel::MountedUiActionOrigin,request_id:u64,cx:&mut StepContext<'_>)->Result<Option<bool>,OriginalTurnFailure>{
+        if self.tools.live_runtime_instance_id!=Some(token.receiver){return Ok(None)}
+        match self.tools.tool_operations.get_mut(token.operation){Some(operation)=>operation.enqueue_selection_ack_request(token,birth,origin,request_id,cx),None=>Ok(None)}
+    }
+    /// 🔎️ Observes one exact selection ACK receipt on its live operation.
+    pub fn selection_ack_receipt_settled(&mut self,token:TypedOperationResultToken,birth:u64,origin:semio_framework::kernel::MountedUiActionOrigin,request_id:u64)->Option<bool>{
+        if self.tools.live_runtime_instance_id!=Some(token.receiver){return None}
+        self.tools.tool_operations.get(token.operation)?.selection_ack_receipt_settled(token,birth,origin,request_id)
+    }
+    /// ♻️ Returns the exact settled selection ACK to its operation.
+    pub fn release_selection_ack(&mut self,token:TypedOperationResultToken,birth:u64,origin:semio_framework::kernel::MountedUiActionOrigin,request_id:u64,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        if self.tools.live_runtime_instance_id!=Some(token.receiver){return Ok(false)}
+        match self.tools.tool_operations.get_mut(token.operation){Some(operation)=>operation.release_selection_ack(token,birth,origin,request_id,cx),None=>Ok(false)}
+    }
+
     pub fn enqueue_witness_ack_request(&mut self, token: TypedOperationResultToken, birth: u64, request_id: u64, cx: &mut StepContext<'_>) -> Result<Option<bool>, OriginalTurnFailure> {
         if self.tools.live_runtime_instance_id != Some(token.receiver) { return Ok(None); }
         match self.tools.tool_operations.get_mut(token.operation) {

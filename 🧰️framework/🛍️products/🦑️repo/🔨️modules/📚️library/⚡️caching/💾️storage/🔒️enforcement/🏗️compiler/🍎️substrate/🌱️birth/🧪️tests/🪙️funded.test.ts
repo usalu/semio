@@ -52,7 +52,7 @@ test("funded and original writers hold the exact child geometry through the shar
    requireDarwinFundedCompilerLayoutV1,lstatSync:(path:string)=>path===join(slot,"m")?dir(5n):path===slot?dir(changed?4n:3n):dir(2n),opendirSync:()=>({readSync:()=>null,closeSync:()=>{}}),
    requireIssuedResourceControlInvocationV1:()=>{},requireIssuedResourceControlRefinementV1:()=>{},checkResourceLeaseControl:()=>{},
    readIssuedScriptProcessEnvelopeV1:()=>({capabilities:{}}),readNativeCallerAuthorityV1:()=>({role:"build-orchestration",original:{arguments:["tools","setup","all"]},repositoryRoot:workspace}),
-   isToolsSetupAllV1:(args:readonly string[])=>args.join(" ")==="tools setup all",
+   isCompilerLaneDemandV1:(args:readonly string[])=>args.join(" ")==="dependencies sync --all",isToolsSetupAllV1:(args:readonly string[])=>args.join(" ")==="tools setup all",
    repositoryPartitionBaseDirectoryV1:()=>rust,repositoryLeaseDirectoryV1:()=>leaseDirectory,
    repositoryStrictStorageV1:()=>{throw Error("Funded birth cannot read the authored 96 GiB default");},
    readNativeStorageReservationPolicyV1:(owner:unknown,token:unknown)=>{expect(owner).toBe(reservation);expect(token).toBe(issuance);return {leaseDirectory:row.fault==="lease"?"/other":leaseDirectory};},

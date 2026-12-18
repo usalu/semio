@@ -49,6 +49,7 @@ MCP: `blocker_report` with the same arguments.
   ```
 
   `confirm`, `triage`, `resolve`, `list` and `show` work the same way. It refuses outside a checkout.
+- The readiness supervisor of every worker reports a failed stage (blocking) and degraded readiness (degrading) itself, once per fault and supervisor run, with the normalized first fault line and its `(reference xxxxxxxx)`; do not report those by hand, confirm the blocker only to add context.
 - When `repo` itself is broken (not merely old): work around it with native tools and report it as
   soon as `repo` runs again; do not stall.
 

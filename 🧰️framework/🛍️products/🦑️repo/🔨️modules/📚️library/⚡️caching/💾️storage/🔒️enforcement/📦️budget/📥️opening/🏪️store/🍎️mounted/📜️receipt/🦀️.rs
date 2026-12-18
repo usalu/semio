@@ -19,6 +19,7 @@ static SCHEMA: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
     properties.insert("mountDirectory",mount);
     properties.insert("bootSession",definitions["BootSession"].clone());
     properties.insert("ancestry",definitions["Ancestry"].clone());
+    properties.insert("fundedStageReceipt",definitions["PublishedFundedStageReceipt"].clone());
     OwnedJsonSchemaValidator::compile_value(&receipt).expect("mounted image receipt schema")
 });
 

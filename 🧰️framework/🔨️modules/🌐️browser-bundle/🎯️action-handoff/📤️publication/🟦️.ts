@@ -18,9 +18,11 @@ export type BrowserActorUnsolicitedPublicationV1 =
   | { readonly kind: "merge-report" }
   | { readonly kind: "operation-completed"; readonly operation: bigint; readonly revision: bigint; readonly historyPatch: BrowserActorHistoryPatchBytesV1 }
   | { readonly kind: "completion"; readonly projection: BrowserActorCommandMutationProjectionV1; readonly historyPatch: BrowserActorHistoryPatchBytesV1 };
-export type BrowserActorIntentPublicationV1 = { readonly kind: "emit" } | { readonly kind: "error"; readonly reason: string; readonly detail: string } | BrowserActorUnsolicitedPublicationV1;
 type BrowserActorCommandMutationProjectionV1 = ReturnType<typeof decodeInvocationResultPacks>;
-export type BrowserActorCommandPublicationV1 = { readonly kind: "invocation"; readonly projection: BrowserActorCommandMutationProjectionV1; readonly historyPatch: BrowserActorHistoryPatchBytesV1; readonly started?: import("../🟦️.ts").BrowserActorOperationStartV1 } | { readonly kind: "error"; readonly reason: string; readonly detail: string } | BrowserActorUnsolicitedPublicationV1;
+type BrowserActorInvocationPublicationV1 = { readonly kind: "invocation"; readonly projection: BrowserActorCommandMutationProjectionV1; readonly historyPatch: BrowserActorHistoryPatchBytesV1; readonly started?: import("../🟦️.ts").BrowserActorOperationStartV1 };
+type BrowserActorRejectionPublicationV1 = { readonly kind: "error"; readonly reason: string; readonly detail: string };
+export type BrowserActorIntentPublicationV1 = { readonly kind: "emit" } | BrowserActorInvocationPublicationV1 | BrowserActorRejectionPublicationV1 | BrowserActorUnsolicitedPublicationV1;
+export type BrowserActorCommandPublicationV1 = BrowserActorInvocationPublicationV1 | BrowserActorRejectionPublicationV1 | BrowserActorUnsolicitedPublicationV1;
 export type BrowserActorCommandBackboneEnvelopeV1 = Readonly<{
   mutation_id: string;
   actor: string;
@@ -202,11 +204,16 @@ function ephemeralPublication(frame: Extract<ReturnType<typeof decodeAppFrame>, 
 
 /** 📬️ Accepts only ordinary, unsolicited intent completion frames, the `Ephemeral` snapshot every guest exchange appends
  * (contract-freeze §C7.6) and a typed operation's unsolicited UI progress; operation bytes remain guest-owned. */
-export function decodeBrowserActorIntentPublicationV1(bytes: Uint8Array): BrowserActorIntentPublicationV1 {
+export function decodeBrowserActorIntentPublicationV1(bytes: Uint8Array, actionSequence?: number): BrowserActorIntentPublicationV1 {
   if (bytes.length === 0 || bytes.length > BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES) throw new Error("browser-actor-publication: invalid frame size");
   const frame = decodeAppFrame(bytes);
   canonical(bytes, encodeAppFrame(frame));
   if ("Emit" in frame && frame.Emit.in_reply_to === 0) return { kind: "emit" };
+  if ("Invocation" in frame && actionSequence !== undefined && actionSequence > 0 && frame.Invocation.in_reply_to === actionSequence) {
+    const publication = decodeBrowserActorInvocationPublication(frame.Invocation);
+    if (publication.started === undefined) throw new Error("browser-actor-publication: intent invocation lacks an operation start");
+    return publication;
+  }
   if ("Error" in frame && frame.Error.in_reply_to === null) return { kind: "error", reason: "action-guest-refused", detail: faultDisplayMessage(frame.Error.fault, decodePackValue) };
   if ("Ephemeral" in frame) return ephemeralPublication(frame.Ephemeral);
   if (("MergeReport" in frame && frame.MergeReport.in_reply_to === null) || ("Conflicts" in frame && frame.Conflicts.in_reply_to === null)) return { kind: "merge-report" };
@@ -263,19 +270,22 @@ export function decodeBrowserActorCommandPublicationV1(bytes: Uint8Array, action
   const completion = unsolicitedCompletion(frame);
   if (completion !== null) return completion;
   if (!("Invocation" in frame) || frame.Invocation.in_reply_to !== actionSequence) throw new Error("browser-actor-publication: foreign frame");
-  const projection = decodeInvocationResultPacks(frame.Invocation);
-  const raw = Uint8Array.from(frame.Invocation.output);
-  if (raw.length > BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES) throw new Error("browser-actor-publication: output exceeds limit");
-  const output = raw.length ? decodePackValue(raw) : null;
-  if (raw.length) canonical(raw, encodePackValue(output));
+  return decodeBrowserActorInvocationPublication(frame.Invocation);
+}
+
+function decodeBrowserActorInvocationPublication(frame: Extract<ReturnType<typeof decodeAppFrame>, { Invocation: unknown }>["Invocation"]): BrowserActorInvocationPublicationV1 {
+  const projection = decodeInvocationResultPacks(frame);
   let started: import("../🟦️.ts").BrowserActorOperationStartV1 | undefined;
-  if (output !== null && typeof output === "object" && !Array.isArray(output) && !(output instanceof Uint8Array) && Object.hasOwn(output, "operationId")) {
-    const values = output as Readonly<Record<string, unknown>>;
-    if (Object.keys(values).some(key => !["operationId", "generation", "interactionView"].includes(key))) throw new Error("browser-actor-publication: invalid operation receipt");
+  if (projection.inverseGroup.invocationId.startsWith("operation:")) {
+    const raw = Uint8Array.from(frame.output);
+    if (raw.length === 0 || raw.length > BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES) throw new Error("browser-actor-publication: invalid operation receipt size");
+    const output = decodePackValue(raw);
+    canonical(raw, encodePackValue(output));
+    const values = exact(output, ["operationId", "generation"], ["interactionView"]);
     started = parseBrowserActorOperationStartV1({ operationId: values.operationId, generation: values.generation });
     if (projection.mutations.length !== 0 || projection.inverseGroup.invocationId !== `operation:${started.operationId}:${started.generation}` || projection.inverseGroup.mutations.length !== 0 || projection.inverseGroup.inverseMutations.length !== 0 || (projection.inverseGroup.memberEdits?.length ?? 0) !== 0) throw new Error("browser-actor-publication: foreign operation receipt");
   }
-  return { kind: "invocation", projection, historyPatch: historyPatchBytes(frame.Invocation.history_patch), ...(started === undefined ? {} : { started }) };
+  return { kind: "invocation", projection, historyPatch: historyPatchBytes(frame.history_patch), ...(started === undefined ? {} : { started }) };
 }
 
 /** 🪢️ Proves a redundant Invocation projection names the exact same operations already sent by the bound native backbone.

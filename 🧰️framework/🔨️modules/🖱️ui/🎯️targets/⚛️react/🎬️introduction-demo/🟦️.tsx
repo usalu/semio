@@ -108,6 +108,9 @@ function introductionDemoLerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
+/** ⏱️ How long the endpoints of a demonstration are reused before they are resolved from the page again, in milliseconds: resolving reads layout, which a frame that follows a change of the page pays in full, so a loop that resolved every frame kept a weak device in layout work. The ghost still moves every frame, on the eased path between the endpoints. */
+export const INTRODUCTION_DEMO_RESOLVE_MS = 120;
+
 const INTRODUCTION_DEMO_APPEAR_OFFSET = { x: -32, y: -32 } as const;
 
 /** 🎬️ Ghost-cursor gesture demonstration(s) for an introduction step, mounted by `UIIntroduction`
@@ -152,9 +155,10 @@ export const IntroductionDemonstrationOverlay: React.FC<{ readonly demonstration
       const ghost = ghostRef.current;
       if (ghost) ghost.style.backgroundImage = `var(--cursor-ghost-${glyph})`;
     };
+    let hostRect: DOMRect | undefined;
     const toOverlayPoint = (x: number, y: number) => {
       if (!demoHost) return { x, y };
-      const hostRect = demoHost.getBoundingClientRect();
+      hostRect ??= demoHost.getBoundingClientRect();
       return introductionPointRelativeToHost({ x, y }, hostRect);
     };
     const setPosition = (x: number, y: number) => {
@@ -244,6 +248,9 @@ export const IntroductionDemonstrationOverlay: React.FC<{ readonly demonstration
     let rippleSpawned = false;
     let secondRippleSpawned = false;
     let thirdZoomSpawned = false;
+    let resolved: { readonly start: IntroductionResolvedPoint | null; readonly end: IntroductionResolvedPoint | null } | undefined;
+    let resolvedAt = 0;
+    let resolvedFor = -1;
 
     const tick = (now: number) => {
       if (cancelled) return;
@@ -256,9 +263,15 @@ export const IntroductionDemonstrationOverlay: React.FC<{ readonly demonstration
       const dragCursor = demonstration.cursor ?? (gesture.kind === "orbit" ? "move" : "grabbing");
       const targets: { readonly start: IntroductionPoint; readonly end: IntroductionPoint | null } = isDragLike ? { start: gesture.from, end: gesture.to } : { start: gesture.at, end: null };
 
-      const start = resolveIntroductionPoint(targets.start, demonstratingRoot());
-      const end = targets.end ? resolveIntroductionPoint(targets.end, demonstratingRoot()) : null;
+      hostRect = undefined;
+      if (resolved === undefined || resolvedFor !== demoIndex || now - resolvedAt >= INTRODUCTION_DEMO_RESOLVE_MS) {
+        resolved = { start: resolveIntroductionPoint(targets.start, demonstratingRoot()), end: targets.end ? resolveIntroductionPoint(targets.end, demonstratingRoot()) : null };
+        resolvedAt = now;
+        resolvedFor = demoIndex;
+      }
+      const { start, end } = resolved;
       if (!start || (targets.end && !end)) {
+        resolved = undefined;
         rafId = requestAnimationFrame(tick);
         return;
       }
@@ -382,7 +395,7 @@ export const IntroductionDemonstrationOverlay: React.FC<{ readonly demonstration
   if (reducedMotion) return null;
 
   return (
-    <div ref={overlayRef} data-slot="introduction-demonstration" className={cn("pointer-events-none inset-0", demoPositionClass)} style={{ visibility: "hidden", zIndex: "calc(var(--z-tutorial) + 2)" }}>
+    <div ref={overlayRef} data-slot="introduction-demonstration" data-shared-border-passive="" className={cn("pointer-events-none inset-0", demoPositionClass)} style={{ visibility: "hidden", zIndex: "calc(var(--z-tutorial) + 2)" }}>
       <svg className={cn("pointer-events-none inset-0 h-full w-full overflow-visible", demoPositionClass)} aria-hidden="true">
         <path ref={trailPathRef} />
       </svg>

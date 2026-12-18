@@ -63,6 +63,17 @@ describe("browser actor panels", () => {
     expect([...BROWSER_ACTOR_SECTION_KEYS].sort()).toEqual(visibleSurfaces.sections.map(({ bodyKey }) => bodyKey).sort());
   });
 
+  it("acknowledges a separately addressed second window and refuses it after removal", () => {
+    const original = fixture.steps[0]!.patches[0]!;
+    const secondary = {...original, surface:"note-composite-2"};
+    const current = new Set([...fixture.windowKeys, secondary.surface]);
+    const painted = applyBrowserActorUiPatchesV1([original, secondary], current, new Set(), null);
+    expect(painted.verdicts).toEqual([{surface:original.surface,outcome:"acknowledged",revision:1},{surface:secondary.surface,outcome:"acknowledged",revision:1}]);
+    expect(painted.stores!.windows.get(original.surface)).not.toBe(painted.stores!.windows.get(secondary.surface));
+    const removed = applyBrowserActorUiPatchesV1([secondary], new Set(fixture.windowKeys), new Set(), painted.stores);
+    expect(removed.verdicts[0]).toMatchObject({surface:secondary.surface,outcome:"rejected",reason:"unknown-surface"});
+  });
+
   it("strips the reserved sections from an actor-served session's local refresh, and asks nothing when nothing else is left", () => {
     const viewState = {} as PluginViewState;
     const request: PluginUiRefreshRequest = { viewState, windows: [{ key: "note-navigator", bodyKey: "navigator" }], panels: [], engagements: { hash: "e" }, measures: {}, tools: {}, catalogue: {}, labels: { hash: "l" } };

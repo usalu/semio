@@ -1,6 +1,6 @@
 /** 🙋️ How a device becomes a learner: asking who holds a pseudonym or name, recalling its holder or registering a free one, and waiting out a spent sign-up allowance. */
 
-import { emptyLearnerState, type HandleView, type Id, type Identity, type IdentityClaim, type IdentifyLearnerCommand } from "@semio-tech/course";
+import { type HandleView, type Id, type Identity, type IdentityClaim, type IdentifyLearnerCommand } from "@semio-tech/course";
 import { SIGN_UP_ALLOWANCE, errorRejection, newId, signUpsSpent } from "../../🛂️proctor/🟦️.ts";
 import { type HeldState } from "../🗃️held-state/🟦️.ts";
 import { type DecisionRouting } from "../🏛️decision-routing/🟦️.ts";
@@ -77,7 +77,7 @@ export class Registration {
 
   private adopt(learner: Id, registered: Identity, by: Decided["by"] = "proctor"): undefined {
     this.state.dispatch({ type: "learner-identified", learner, identity: registered });
-    if (by === "deputy") this.deputising.fold({ ...emptyLearnerState(learner), identity: registered }, []);
+    if (by === "deputy") this.deputising.adopted(learner, registered);
     void this.reads.refreshLearner();
     return undefined;
   }

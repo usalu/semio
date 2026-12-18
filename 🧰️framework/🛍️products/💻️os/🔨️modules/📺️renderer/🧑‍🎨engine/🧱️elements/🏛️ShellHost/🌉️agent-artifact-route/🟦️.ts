@@ -35,7 +35,7 @@ export type AgentArtifactPortsV1 = Readonly<{
   loadedPluginsRef: RefV1<readonly Readonly<{ handle: AgentPluginPortsV1; manifest: Readonly<{ apps: readonly AppV1[]; commands?: readonly VerbV1[] }> }>[]>;
   onActionRef: RefV1<(action: ShellInputActionV1, origin?: undefined, propagate?: false, lifecycle?: ActionLifecycleV1) => Promise<InputOutcomeV1>>;
   activeWindowIdRef: RefV1<string | null | undefined>;
-  ownsWindow?: (instanceId: string, pluginId: string, windowId: string) => boolean;
+  ownsWindow?: (instanceId: string, pluginId: string, windowId: string, windowKindId?: string) => boolean;
 }>;
 
 type InvocationKindV1 = "action" | "appCommand" | "modeCommand" | "pluginCommand";
@@ -89,8 +89,11 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
         return [shellAppFault("plugin.unavailable", `this shell has no open instance \`${request.instanceId}\` — the agent addressed an instance this shell has closed (open: ${open})`)];
       }
       const ownsPlan = (plan: AgentDeferredPlanV1): boolean => plan.pluginId === live.pluginId && plan.appId === live.app.id && plan.instanceId === String(live.instanceId);
+      const ownsAddressedWindow = (windowId: string, windowKindId: string): boolean =>
+        ownsWindow?.(String(live.instanceId), live.pluginId, windowId, windowKindId === "*" ? undefined : windowKindId) === true;
       const declaredPlan = (plan: AgentDeferredPlanV1): boolean => {
-        if (plan.ownerWindowId && (!ownsWindow?.(String(live.instanceId), live.pluginId, plan.ownerWindowId) || (plan.context?.windowId && plan.context.windowId !== plan.ownerWindowId))) return false;
+        if (plan.ownerWindowId && (!ownsAddressedWindow(plan.ownerWindowId, plan.windowKindId) || (plan.context?.windowId && plan.context.windowId !== plan.ownerWindowId))) return false;
+        if (!plan.ownerWindowId && plan.windowKindId !== "*" && plan.context?.windowId && !ownsAddressedWindow(plan.context.windowId, plan.windowKindId)) return false;
         if (plan.invocationKind === "action") return plan.modeId === "" && actionWindowKind(live.app, plan.deferredAction) === plan.windowKindId;
         if (plan.windowKindId !== "*") return false;
         if (plan.invocationKind === "modeCommand") return (live.app.modes ?? []).some(mode => mode.id === plan.modeId && mode.commands?.some(command => command.id === plan.deferredAction));
@@ -168,9 +171,10 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
           if (context?.windowId) {
             const owner = spawnedIdOfWindowInstanceV1(context.windowId, spawnedAppsRef.current.map(entry => entry.id));
             if (spawnedTarget ? owner !== spawnedTarget.id : owner !== null) return [shellAppFault("app.command.rejected", "caller window belongs to another live instance")];
+            if (windowKindId !== "*" && !ownsAddressedWindow(context.windowId, windowKindId)) return [shellAppFault("app.command.rejected", "caller window does not own this action")];
           }
           const ownerWindowId = request.command.ownerWindowId;
-          if ((request.command.ownerPluginId !== undefined || ownerWindowId !== undefined) && (!ownerWindowId || request.command.ownerPluginId !== live.pluginId || !ownsWindow?.(String(live.instanceId), live.pluginId, ownerWindowId) || (context?.windowId && context.windowId !== ownerWindowId))) return [shellAppFault("app.command.rejected", "the bound window does not belong to this live instance")];
+          if ((request.command.ownerPluginId !== undefined || ownerWindowId !== undefined) && (!ownerWindowId || request.command.ownerPluginId !== live.pluginId || !ownsAddressedWindow(ownerWindowId, windowKindId) || (context?.windowId && context.windowId !== ownerWindowId))) return [shellAppFault("app.command.rejected", "the bound window does not own this invocation")];
           const plan = new TextEncoder().encode(JSON.stringify({ pluginId: live.pluginId, appId: live.app.id, instanceId: String(live.instanceId), windowKindId, invocationKind, modeId, deferredAction: verb, args, ...(context ? { context } : {}), ...(ownerWindowId ? { ownerWindowId } : {}) }));
           return [{ kind: "emit", ops: { document: [plan], config: [], draft: [] }, warnings: ["This live shell prepares a deferred action; domain argument validation and mutation occur at commit."] }];
         }

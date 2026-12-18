@@ -353,3 +353,15 @@ The held runtime transport, neutral frame fixtures and startup diagnostics are s
 - Updated the build query Rust owner, its adjacent Bun suite, and added the neutral native preflight JSON fixture. Added `native-admission-diagnostic-boundary-1217.md` and `lane-eviction-backing-audit.md`.
 
 - Added the authored native graph preflight schema and `bound-browser-dependency-preflight-1217.md`.
+
+## 17 December launcher and cache placement
+
+- `📜️script.ts` uses the canonical resident command reservation and a single estimates snapshot.
+- In repo library build host capacity resident servers, `🟦️.ts`, `🔣️.json`, `🧬️schema/🔣️.json` and `🧪️tests/🟦️.ts` define and check the authored prior separately from observed peaks.
+- In repo library cache storage budget paths, `🧬️placement.json`, `📍️placement.ts` and `🧪️tests/📍️placement.test.ts` share exact explicit Darwin placement with the native Cargo session at `🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs`.
+- `retained-pdf-runtime-preflight.ts` validates the exact selected generation, startup capacity namespace, source store, Rust placement and selected compiler wire protocol.
+- The Dev birth request owner and its adjacent `native-request.json` and `native-request.test.ts` fixtures restore the native Playground argument projection.
+- Repo library `🏗️build/🌡️host-capacity/🟦️.ts` routes fixed-retained compiler growth through authenticated native supplemental booking and checks the existing neutral corpus.
+- Fleet remote-operation controls now read the authoritative object-shaped options schema in `⌨️command/🚩️controls/🟦️.ts`; runtime promotion remains separate.
+- The unit-growth test's mock Host now supplies the required `attachedImages` field. The focused run is green.
+- The resident-server tests and neutral fixtures now agree with the current host schema and authored service reservation clamp. All 11 focused tests pass.

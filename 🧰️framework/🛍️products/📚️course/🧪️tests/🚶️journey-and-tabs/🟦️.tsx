@@ -10,7 +10,7 @@ import { type HttpTransport } from "@semio-tech/framework-server";
 import { handleActorId, learnerTag, type RecordAnswerCommand } from "@semio-tech/course";
 import { DEFAULT_BOARD, ProctorClient, ProctorUnavailable, CourseApp, CourseSession, lastSubmittedRunOf, learnerName, localStore, memoryStorageOrigin, newId, openRunOf, overallLeaderboard, courseText, shownLeaderboard, type PresenceConnect, type PresenceSocket } from "@semio-tech/course-react";
 import { quizStylesheet as stylesheet } from "@semio-tech/course-react/stylesheet";
-import { QUIZ, COURSE, decoder, PROJECTION_LAG, FakeProctor, sloppyAnswer, seedAnonymousRival, TIMING, QUIET_PRESENCE, navbar, app, dismissWalkthrough, openQuizGrid, answerCurrentTask, sessionOn, startedRun, classification, everyItemTo } from "../🧰️learner-journey-kit/🟦️.tsx";
+import { QUIZ, COURSE, decoder, PROJECTION_LAG, FakeProctor, sloppyAnswer, seedAnonymousRival, TIMING, QUIET_PRESENCE, navbar, openConnection, app, dismissWalkthrough, openQuizGrid, signIn, answerCurrentTask, sessionOn, startedRun, classification, everyItemTo } from "../🧰️learner-journey-kit/🟦️.tsx";
 
 beforeAll(async () => {
   await Promise.all([import("@semio-tech/course-react/modules/run/.tsx"), import("@semio-tech/course-react/modules/results/.tsx")]);
@@ -24,27 +24,22 @@ describe("🚶️ learner journey", () => {
     const user = userEvent.setup();
     render(app(proctor, origin.tab()));
 
-    await screen.findByRole("heading", { level: 1, name: "Kurs" });
+    await screen.findByRole("heading", { level: 1, name: "Testkatalog" });
     await waitFor(() => expect(document.documentElement.lang).toBe("de"));
     await waitFor(() => expect(document.querySelector('[data-slot="introduction-info-box-title"]')?.textContent).toBe("Willkommen im Testkatalog"), { timeout: 20_000 });
     await dismissWalkthrough(user);
     await user.click(within(navbar()).getByRole("button", { name: "English" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Course" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Test course" })).toBeTruthy();
     expect(within(navbar()).getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe("true");
     await user.click(within(screen.getByRole("region", { name: "Settings" })).getByRole("link", { name: "Settings" }));
     expect(
       within(document.querySelector<HTMLElement>('[data-layered-pane="prefs"][data-opened]')!)
-        .getByRole("button", { name: "English" })
-        .getAttribute("aria-pressed"),
+        .getByRole("radio", { name: "English" })
+        .getAttribute("aria-checked"),
     ).toBe("true");
     await user.click(within(navbar()).getByRole("button", { name: "Course overview" }));
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
-
-    await screen.findByRole("dialog", { name: "How do you want to appear?" });
     expect(screen.getByText(/There are no passwords/u)).toBeTruthy();
-    await user.click(screen.getByRole("radio", { name: "Pseudonym" }));
-    await user.type(screen.getByRole("textbox", { name: "Your pseudonym" }), "  Ada   Lovelace ");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await signIn(user, "en", "pseudonym", "  Ada   Lovelace ");
 
     const learnerCard = await screen.findByRole("region", { name: "Ada Lovelace" });
     expect(within(learnerCard).getByText("Points: 0")).toBeTruthy();
@@ -203,7 +198,7 @@ describe("🚶️ learner journey", () => {
     await screen.findByRole("heading", { level: 1, name: "Quizzes" });
     await user.click(within(navbar()).getByRole("button", { name: "Course overview" }));
     await screen.findByRole("region", { name: "Ada Lovelace" });
-    expect(screen.getByRole("heading", { level: 1, name: "Course" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Test course" })).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Badges" })).getByText("2 of 2 badges earned")).toBeTruthy();
     await openQuizGrid(user, "en");
     const card = screen.getByRole("region", { name: "Household physics" });
@@ -379,12 +374,13 @@ describe("🚶️ several tabs, cancellation and other devices", () => {
     render(<CourseApp proctor="" tenant={COURSE.id} presence={QUIET_PRESENCE} transport={() => transport} storage={memoryStorageOrigin().tab()} languages={["en"]} timing={{ minMs: 60_000, maxMs: 60_000 }} />);
     await screen.findByText("The course server cannot be reached right now – trying again.");
     expect(screen.getByRole("heading", { level: 1, name: "Loading…" })).toBeTruthy();
-    expect(screen.getAllByText("Connection lost – retrying").map((element) => element.closest("[role=status]") !== null)).toEqual([false, true]);
+    expect(screen.getAllByText("Connection lost – retrying").map((element) => element.closest("[role=status]") !== null)).toEqual([true]);
+    expect(within(await openConnection(user)).getByText("Connection lost – retrying")).toBeTruthy();
     expect(screen.queryByText("All answers saved")).toBeNull();
     up = true;
     await user.click(screen.getByRole("button", { name: "Try again now" }));
-    await screen.findByRole("heading", { level: 1, name: "Course" });
-    expect(screen.getByText("All answers saved")).toBeTruthy();
+    await screen.findByRole("heading", { level: 1, name: "Test course" });
+    expect(within(await openConnection(user)).getByText("All answers saved")).toBeTruthy();
   });
 
   it("offers the way to the overview while the course has not arrived yet and hides the logo from assistive technology", async () => {
@@ -413,13 +409,15 @@ describe("🚶️ several tabs, cancellation and other devices", () => {
         return proctor.transport.send(request);
       },
     };
+    const user = userEvent.setup();
     render(<CourseApp proctor="" tenant={COURSE.id} presence={QUIET_PRESENCE} transport={() => transport} storage={memoryStorageOrigin().tab()} languages={["en"]} timing={TIMING} />);
-    expect(await screen.findAllByText("Connecting to the course server…")).toHaveLength(2);
+    expect(await screen.findAllByText("Connecting to the course server…")).toHaveLength(1);
+    expect(within(await openConnection(user)).getByText("Connecting to the course server…")).toBeTruthy();
     expect(screen.queryByText("All answers saved")).toBeNull();
     open();
-    await screen.findByRole("heading", { level: 1, name: "Course" });
+    await screen.findByRole("heading", { level: 1, name: "Test course" });
     expect(screen.queryByText("Connecting to the course server…")).toBeNull();
-    expect(screen.getByText("All answers saved")).toBeTruthy();
+    expect(within(await openConnection(user)).getByText("All answers saved")).toBeTruthy();
   });
 
   it("lets long texts wrap at phone widths instead of clipping them", () => {
@@ -515,13 +513,10 @@ describe("👥️ presence through the whole app", () => {
     const deliver = (entry: { readonly socket: PresenceSocket }, frame: unknown) => act(() => entry.socket.onmessage?.(new MessageEvent("message", { data: JSON.stringify(frame) })));
     const user = userEvent.setup();
     render(<CourseApp proctor="" tenant={COURSE.id} presence={presence} transport={() => proctor.transport} storage={memoryStorageOrigin().tab()} languages={["en"]} timing={TIMING} />);
-    await screen.findByRole("heading", { level: 1, name: "Course" });
+    await screen.findByRole("heading", { level: 1, name: "Test course" });
     expect(sockets).toEqual([]);
     await dismissWalkthrough(user);
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
-    await user.click(await screen.findByRole("radio", { name: "Pseudonym" }));
-    await user.type(screen.getByRole("textbox", { name: "Your pseudonym" }), "Ada");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await signIn(user, "en", "pseudonym", "Ada");
     await screen.findByRole("region", { name: "Ada" });
 
     const roster = open(COURSE.id);

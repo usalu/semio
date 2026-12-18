@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {"id": "dangling generation link of a detached store", "link": "app/node_modules", "target": ".cache/b/d/m/j/aaaa/w/3/node_modules", "targetExists": false, "status": "removed"},
+    {"id": "dangling root generation link", "link": "app/node_modules", "target": ".cache/b/d/m/j/bbbb/node_modules", "targetExists": false, "status": "removed"},
+    {"id": "link whose generation exists is healthy", "link": "app/node_modules", "target": ".cache/b/d/m/j/cccc/w/1/node_modules", "targetExists": true, "status": "healthy"},
+    {"id": "dangling link outside any store generation", "link": "app/node_modules", "target": "elsewhere/node_modules", "targetExists": false, "status": "foreign"},
+    {"id": "link to the store mount itself", "link": "app/node_modules", "target": ".cache/b/d/m", "targetExists": false, "status": "foreign"},
+    {"id": "link to the generation directory only", "link": "app/node_modules", "target": ".cache/b/d/m/j/dddd", "targetExists": false, "status": "foreign"},
+    {"id": "dangling package link below node_modules", "link": "app/node_modules/pkg", "target": ".cache/b/d/m/j/eeee/w/0/node_modules/pkg", "targetExists": false, "status": "removed"}
+  ]
+}

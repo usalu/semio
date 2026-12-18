@@ -1,0 +1,9 @@
+[
+ {"args": ["dependencies", "sync", "--all"], "demand": true},
+ {"args": ["dependencies", "ensure"], "demand": true},
+ {"args": ["dependencies", "lock", "--all"], "demand": false},
+ {"args": ["dependencies"], "demand": false},
+ {"args": ["tools", "setup", "all"], "demand": false},
+ {"args": ["run", "repo-mcp:install"], "demand": false},
+ {"args": [], "demand": false}
+]

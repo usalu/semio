@@ -43,6 +43,9 @@ export function readWorkerStatusV1(input: Readonly<{worktree: string; meshDirect
 export function workerStatusRequestErrorV1(request: unknown): string | undefined;
 /** 🔐️ The digest of this implementation. */
 export function workerStatusImplementationV1(): string;
+export const workerStatusLifecycleV1: Readonly<{answerMilliseconds: number; pollMilliseconds: number}>;
+export function workerStatusFreshV1(identity: Readonly<{draining: boolean; startedAtMs: number}> | null | undefined, sinceMs?: number): boolean;
+export function settleWorkerStatusV1<T extends Readonly<{draining: boolean; startedAtMs: number}>>(ports: Readonly<{identity: () => Promise<T | undefined>; sleep: (milliseconds: number) => Promise<void>}>, options?: Readonly<{gone?: boolean; sinceMs?: number}>): Promise<T | undefined>;
 /** 📞️ Sends one request and collects the answer lines. */
 export function workerStatusRequestV1(socket: string, request: Readonly<Record<string, unknown>>, options?: Readonly<{signal?: AbortSignal; timeoutMs?: number; stop?: (line: any) => boolean}>): Promise<any[]>;
 /** 🍎️ Whether this process runs in a graphical session. */

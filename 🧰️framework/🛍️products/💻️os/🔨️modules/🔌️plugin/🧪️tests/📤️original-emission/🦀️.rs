@@ -63,7 +63,7 @@ async fn original_emission_law(lane:EmissionLane)->usize{
         let baseline=app.stores.store.content_revision_now();
         let mut scope=artifact_app_laws::OriginalFixtureScope::admit();
         artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app,scope.cx()).unwrap();
-        let mut input=Some(OriginalEmissionInput::<TestApp>{verb:"increment".into(),meta:meta(),emit:Emit::mutations(vec![TestMutation::SetCount(SetCount{value})])});
+        let mut input=Some(OriginalEmissionInput::<TestApp>{verb:"increment".into(),meta:meta(),emit:Emit::mutations(vec![TestMutation::SetCount(SetCount{value})]),retain_composed_result:false});
         let mut receipt=None;
         let mut admitted=false;
         let mut built=None;

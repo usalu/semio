@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://repo.cargo/ClosedWorkspaceV1",
+  "title": "Closed Cargo workspace / Geschlossener Cargo-Workspace",
+  "description": "EN: A Cargo command runs against a generated workspace that lists exactly the path-dependency closure of the crates it selects, mirrors the checkout by directory links so every crate keeps its path below the workspace root, and carries the root lock reduced to what that closure reaches; a crate outside the closure is never loaded, so its absence or breakage cannot refuse the command, and every unit keeps the identity and the cache key it has in the full workspace. DE: Ein Cargo-Befehl läuft gegen einen erzeugten Workspace, der genau den Pfadabhängigkeits-Abschluss der gewählten Crates auflistet, das Checkout durch Verzeichnislinks spiegelt, sodass jedes Crate seinen Pfad unterhalb der Workspace-Wurzel behält, und die Wurzel-Lock-Datei auf das verkürzt trägt, was dieser Abschluss erreicht; ein Crate außerhalb des Abschlusses wird nie geladen, sein Fehlen oder Defekt kann den Befehl nicht verweigern, und jede Einheit behält Identität und Cache-Schlüssel des vollen Workspace.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "manifest": "Cargo.toml",
+        "lock": "Cargo.lock",
+        "directory": ".cache/w",
+        "nameCharacters": 10,
+        "keep": 16,
+        "keepSeconds": 3600,
+        "maximumPathLength": 256,
+        "maximumMembers": 16384,
+        "settleSeconds": 120,
+        "skip": [".git", ".cache", ".nx", ".venv", "node_modules"],
+        "commands": ["build", "b", "check", "c", "clippy", "doc", "d", "run", "r", "rustc", "test", "t", "bench", "tree", "fetch", "nextest"],
+        "wholeWorkspaceFlags": ["--workspace", "--all", "--exclude", "--lockfile-path"],
+        "valuedFlags": ["-p", "--package", "--manifest-path", "--exclude", "--lockfile-path"],
+        "lockFlags": ["--locked", "--frozen"],
+        "silent": ["command", "workspace", "virtual"],
+        "inheritedTables": ["profile"],
+        "inheritedWorkspaceTables": ["package", "dependencies", "lints"],
+        "texts": {
+          "closed": {
+            "en": "Cargo runs against a closed workspace of {crates} crate(s) ({members} member(s)) instead of the whole checkout.",
+            "de": "Cargo läuft gegen einen geschlossenen Workspace aus {crates} Crate(s) ({members} Mitglied(ern)) statt gegen das ganze Checkout."
+          },
+          "full": {
+            "en": "Cargo runs against the whole workspace: {reason}.",
+            "de": "Cargo läuft gegen den ganzen Workspace: {reason}."
+          },
+          "reasons": {
+            "command": {"en": "the command does not select crates", "de": "der Befehl wählt keine Crates"},
+            "workspace": {"en": "the command selects the whole workspace", "de": "der Befehl wählt den ganzen Workspace"},
+            "manifest": {"en": "no manifest below the checkout", "de": "kein Manifest unterhalb des Checkouts"},
+            "virtual": {"en": "the manifest is a virtual workspace", "de": "das Manifest ist ein virtueller Workspace"},
+            "package": {"en": "a selected package was not found", "de": "ein gewähltes Paket wurde nicht gefunden"},
+            "closure": {"en": "the closure cannot be derived", "de": "der Abschluss lässt sich nicht ableiten"},
+            "unsupported": {"en": "the manifests patch or replace crates", "de": "die Manifeste patchen oder ersetzen Crates"},
+            "root-package": {"en": "the workspace root is itself a package", "de": "die Workspace-Wurzel ist selbst ein Paket"},
+            "path": {"en": "the generated workspace path is too long", "de": "der Pfad des erzeugten Workspaces ist zu lang"},
+            "lock": {"en": "the lock file does not fit the closed manifest (stale or of an unknown shape)", "de": "die Lock-Datei passt nicht zum geschlossenen Manifest (veraltet oder von unbekannter Form)"},
+            "shape": {"en": "the workspace tables cannot be carried over", "de": "die Workspace-Tabellen lassen sich nicht übernehmen"}
+          }
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "lock", "members", "expected"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "lock": {"type": "string"},
+        "members": {"type": "array", "items": {"type": "string"}},
+        "expected": {"type": "string"}
+      }
+    },
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["digest", "workspace", "crates", "members", "argv", "status"],
+      "properties": {
+        "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "workspace": {"type": "string"},
+        "crates": {"type": "array", "items": {"type": "string"}},
+        "members": {"type": "array", "items": {"type": "string"}},
+        "argv": {"type": "array", "items": {"type": "string"}},
+        "status": {"type": ["integer", "null"]}
+      }
+    }
+  }
+}

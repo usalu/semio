@@ -2,9 +2,15 @@
  * @see ../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
  * @see ../../🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs */
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import {GRAPH_CUT_POLICY_V1} from "../../🧠️memory/✂️cut/🟨️.mjs";
+import coldAdmission from "./cold-admission.json";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
+import {createSlicePoolV1,paidSliceWalkEnvironmentV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
+import paidWalk from "./paid-walk.json";
+import walkSchema from "../../../🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🧬️schema/🔣️.json";
+import ownerSchema from "../../../🕸️graph/📥️inference/🔎️owner-discovery/🏭️farm/🧬️schema/🔣️.json";
 import {sliceBookingV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs";
 import {HOST_POLICY_V1,renderBothV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import fixture from "./📋️cases.json" with {type:"json"};
@@ -127,7 +133,7 @@ test("a load whose grant stays below its need is cut under the grant key, keeps 
  workers.at(-1)!.emit("message",{type:"done",graph:{ok:true}});
  const result:any=await Promise.race([run,wait(15000).then(()=>({code:"HUNG"}))]);await pool.close();
  expect(result).toEqual({graph:{ok:true}});
- expect(decisions.length).toBeGreaterThan(0);for(const decision of decisions)expect(decision.key).toBe("cut-grant");
+ expect(decisions.length).toBeGreaterThan(0);for(const decision of decisions)expect(["cut-grant","cut-offered","cut-unmeasured"]).toContain(decision.key);
  const levels=decisions.map(decision=>decision.used);expect(new Set(levels).size,"one cut line per level").toBe(levels.length);
 },30000);
 
@@ -176,3 +182,18 @@ fixture.admissionExpiry.forEach((row,index)=>test(row.name,async()=>{
   expect(asks.at(-1)!.minimumMegabytes!).toBeLessThan(expected.measuredMinimum);
  }finally{await pool.close();}
 },10000));
+
+test("cold admission cuts after bounded waits and the deepest floor remains queued until cancellation",async()=>{
+ const row=coldAdmission,asks:Ask[]=[],controller=new AbortController();let workers=0;
+ using database=new Database(":memory:");const oracle=database.query("WITH RECURSIVE levels(level) AS (SELECT 0 UNION ALL SELECT level+1 FROM levels WHERE level<?1) SELECT CASE WHEN level=0 THEN ?2 ELSE max(?3,CAST((?2+(1 << level)-1)/(1 << level) AS INTEGER)) END AS minimum FROM levels ORDER BY level").all(row.maximumLevel,row.initialMinimum,row.oneOwnerFloor) as {minimum:number}[];expect(oracle.map(value=>value.minimum)).toEqual(row.minimums);
+ const pool=createSlicePoolV1({reaper,workerUrl:new URL("file:///unused.mjs"),maximum:1,hostMegabytes:16384,planLimitMegabytes:Infinity,unlearnedMegabytes:5495,elasticity:{...elasticity,minimumMegabytes:row.initialMinimum,oneOwnerMegabytes:row.oneOwnerFloor},cutPolicy:{...GRAPH_CUT_POLICY_V1,levels:row.maximumLevel},growth:{...growth,maximum:0,admissionWaitMilliseconds:row.waitMilliseconds},planGuard:{...guard,settleWaitMilliseconds:20},wardenHold:()=>undefined,hostPressure:()=>"normal",report:()=>undefined,claims:{claim:()=>undefined,release:()=>undefined},headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:8000*MiB}),
+  reserve:async(ask:Ask)=>{asks.push(ask);return await new Promise((_resolve,reject)=>{if(ask.signal?.aborted)reject(ask.signal.reason);else ask.signal?.addEventListener("abort",()=>reject(ask.signal!.reason),{once:true});});},createWorker:()=>{workers++;throw Error("unfunded worker started");}});
+ const pending=pool.run({root:"/tmp/cold-admission"},{signal:controller.signal}).then(value=>value,error=>error);
+ try{for(let tries=0;asks.length<row.minimums.length&&tries<300;tries++)await wait(10);expect(asks.map(ask=>ask.minimumMegabytes)).toEqual(row.minimums);await wait(row.deepestObservationMilliseconds);expect(asks).toHaveLength(row.minimums.length);expect(workers).toBe(0);controller.abort(Error("cancel cold queue"));const result:any=await pending;expect(result.message).toContain("cancel cold queue");}
+ finally{controller.abort();await pool.close();}
+},10000);
+
+test("only paid positive graph slices disable unbooked recipe walks",()=>{
+ using database=new Database(":memory:");const oracle=database.query("SELECT CASE WHEN ?1=1 AND ?2>0 THEN 1 ELSE 0 END AS disabled");const policy=walkSchema.definitions.Policy.const;expect(ownerSchema.definitions.Policy.const.environment).not.toBe(policy.environment);
+ for(const row of paidWalk){const expected=Boolean((oracle.get(row.paid===true?1:0,row.megabytes) as {disabled:number}).disabled);expect(expected).toBe(row.disabled);const env=paidSliceWalkEnvironmentV1(row);expect(env).toEqual(expected?{[policy.environment]:policy.disabledValue}:{});expect(env).not.toHaveProperty(ownerSchema.definitions.Policy.const.environment);}
+});

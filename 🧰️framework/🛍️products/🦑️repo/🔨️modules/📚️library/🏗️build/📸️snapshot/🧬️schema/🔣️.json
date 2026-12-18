@@ -27,6 +27,7 @@
         "excludedSegments",
         "capture",
         "storage",
+        "feed",
         "incremental",
         "defaultMode",
         "ownWrites",
@@ -165,6 +166,18 @@
               "type": "integer",
               "minimum": 1
             }
+          }
+        },
+        "feed": {
+          "description": "EN: The change feed of the live checkout that witnesses the persistent snapshot without a stat scan of the closure: `git-fsmonitor` asks the file system monitor daemon of the checkout (its socket, relative to the checkout) for the paths changed since a token, bounded in time and bytes; `off` always scans. DE: Der Änderungsstrom des lebenden Checkouts, der den dauerhaften Quellstand ohne Stat-Durchlauf des Abschlusses bezeugt.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "socket", "timeoutMilliseconds", "maximumBytes"],
+          "properties": {
+            "kind": {"enum": ["git-fsmonitor", "off"]},
+            "socket": {"type": "string", "minLength": 1},
+            "timeoutMilliseconds": {"type": "integer", "minimum": 1},
+            "maximumBytes": {"type": "integer", "minimum": 1}
           }
         },
         "incremental": {
@@ -416,6 +429,9 @@
         },
         "witnessed": {
           "type": "boolean"
+        },
+        "witness": {
+          "enum": ["feed", "scan"]
         },
         "missed": {
           "type": "integer",

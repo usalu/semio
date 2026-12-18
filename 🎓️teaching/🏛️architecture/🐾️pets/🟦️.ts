@@ -1,4 +1,4 @@
-/** 🐾️ The architecture menagerie: the thirty-nine pets of the architecture and technology topics and quizzes, each the animated likeness
+/** 🐾️ The architecture menagerie: the forty-three pets of the architecture and technology topics and quizzes, each the animated likeness
  * of a thing the quiz items are about, with the bonds between them and the casts of the home screen and of every quiz.
  *
  * Every document is imported statically, so the menagerie reaches a browser as part of the script chunk that imports
@@ -48,10 +48,14 @@ import concept15 from "./📉️pareto/🔣️.json";
 import concept16 from "./🟧️heatmap/🔣️.json";
 import concept17 from "./🏞️minimized-surface/🔣️.json";
 import concept18 from "./📊️bar-chart/🔣️.json";
+import concept19 from "./🤖️robot/🔣️.json";
+import concept20 from "./💬️prompt/🔣️.json";
+import concept21 from "./🧠️neural-network/🔣️.json";
+import concept22 from "./🔤️token/🔣️.json";
 
-/** 🎪️ The architecture menagerie: the owner's nine first, twenty energy companions and nineteen authored concepts,
+/** 🎪️ The architecture menagerie: the owner's nine first, twenty energy companions and twenty-three authored concepts,
  * with casts for home, each topic, each quiz and each public question subject. */
 export const ARCHITECTURE_MENAGERIE: Menagerie = assembleMenagerie(
   ensemble as unknown as Ensemble,
-  [sunny, cloudy, housy, solary, radiatory, pumpy, windowy, waly, battery, windy, boily, roofy, insuly, shady, venty, chilly, kettly, flamy, thermy, servy, concept0, concept1, concept2, concept3, concept4, concept5, concept6, concept7, concept8, concept9, concept10, concept11, concept12, concept13, concept14, concept15, concept16, concept17, concept18] as unknown as readonly Species[],
+  [sunny, cloudy, housy, solary, radiatory, pumpy, windowy, waly, battery, windy, boily, roofy, insuly, shady, venty, chilly, kettly, flamy, thermy, servy, concept0, concept1, concept2, concept3, concept4, concept5, concept6, concept7, concept8, concept9, concept10, concept11, concept12, concept13, concept14, concept15, concept16, concept17, concept18, concept19, concept20, concept21, concept22] as unknown as readonly Species[],
 );

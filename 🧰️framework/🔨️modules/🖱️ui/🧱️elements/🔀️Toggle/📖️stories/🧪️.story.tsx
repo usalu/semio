@@ -76,4 +76,16 @@ export const Dropdown: Story = {
   args: dropdownArgs,
 };
 
+/** 🔤️ A full cell: label and description at the start, the state word and a square mark at the end. */
+export const Cell: Story = {
+  args: {
+    id: "toggle-cell",
+    text: "Pets",
+    description: "Animals walk along the margin",
+    stateWord: { on: "On", off: "Off" },
+    defaultPressed: true,
+    className: "w-72",
+  },
+};
+
 // #endregion 🗡️Toggle

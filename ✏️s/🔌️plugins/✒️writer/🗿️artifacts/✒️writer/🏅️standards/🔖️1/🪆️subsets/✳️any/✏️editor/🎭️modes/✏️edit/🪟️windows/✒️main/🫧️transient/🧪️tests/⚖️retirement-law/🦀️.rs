@@ -39,3 +39,12 @@ fn writer_transient_edits_prepare_invert_and_retire_through_their_owner() {
         transient_preparation_law::<WriterMainWindowTransientOwner>(label, WriterMainWindowTransient::default(), mutation, expected);
     }
 }
+
+#[test]
+fn writer_committed_text_selection_projection_preserves_absence_and_exact_range() {
+    use semio_plugin::WindowTransientOwner;
+    let mut state=WriterMainWindowTransient::default();
+    assert_eq!(WriterMainWindowTransientOwner::committed_text_selection(&state),Some(None));
+    state.editor_selection=Some(selection());
+    assert_eq!(WriterMainWindowTransientOwner::committed_text_selection(&state),Some(Some(semio_plugin::CommittedWindowTextSelection{start:3,end:9,splice:7})));
+}

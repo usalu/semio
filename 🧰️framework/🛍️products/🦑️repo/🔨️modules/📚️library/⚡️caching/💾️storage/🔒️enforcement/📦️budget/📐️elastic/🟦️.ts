@@ -3,6 +3,7 @@ import {basename,dirname,join} from "node:path";
 import {nativeImageReclaimDueV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
 import {NATIVE_IMAGE_SHARD_V1,nativeImageShardCapBytesV1,nativeImageVolumeBytesV1,nativeImageVolumeScaledBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {nativeImageSparseAdmissionBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🟦️.ts";
 import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🔄️ The partitions whose image is sized elastically when it is created (`elastic` of the policy). */
@@ -46,6 +47,12 @@ export function hostShareCapacityV1(declaredBytes:number,hostSharePercent:number
  const share=Math.floor(hostFreeBytes*hostSharePercent/100/1048576)*1048576,need=Math.ceil(needBytes/1048576)*1048576;
  return Math.max(Math.min(declaredBytes,67108864),Math.min(declaredBytes,Math.max(share,need)));
 }
+/** 🪶️ The capacity a new image is born with on a host that holds only `hostFreeBytes`: `hdiutil resize` refuses any size beyond the free bytes of the host volume although the backing stays sparse (`nativeImageSparseAdmissionBytesV1`), so a declaration the host cannot hold is cut down to the free bytes less the initial extent (aligned down to whole MiB), never below 64 MiB or the declaration when that is smaller. Pure and language-agnostic.
+ * @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🟦️.ts */
+export function hostFitCapacityV1(capacityBytes:number,hostFreeBytes:number):number{
+ const room=Math.floor(Math.max(0,hostFreeBytes-nativeImageSparseAdmissionBytesV1(0))/1048576)*1048576;
+ return Math.max(Math.min(capacityBytes,67108864),Math.min(capacityBytes,room));
+}
 /** 🧾️ The bytes the image of a partition must at least have to be of use: an elastic rule's `floorBytes`, else the declared `needBytes` of the host platform (the capacity that holds what its writers need, ledger share included), else 0. */
 export function partitionNeedBytesV1(policy:Readonly<{partitions:Readonly<Record<string,Readonly<{needBytes?:Readonly<Record<string,number>>}&Record<string,unknown>>>>;elastic?:Readonly<Record<string,Pick<ElasticRuleV1,"floorBytes">>>}>,partition:string,platform:string=process.platform):number{
  return policy.elastic?.[partition]?.floorBytes??policy.partitions[partition]?.needBytes?.[platform]??0;
@@ -74,9 +81,10 @@ export class ImageBelowFloorErrorV1 extends Error{
 export function requireImageAtFloorV1(partition:string,capacityBytes:number,floorBytes:number):void{
  if(floorBytes>0&&capacityBytes<floorBytes)throw new ImageBelowFloorErrorV1(partition,capacityBytes,floorBytes);
 }
-/** 🛑️ Refuses an image that is not born yet when the honest free bytes of its host volume cannot hold what the partition needs; an image that exists, or a partition without a declared need, is never refused here. */
+/** 🛑️ Refuses an image that is not born yet when the honest free bytes of its host volume cannot hold what the partition needs plus the initial extent a creation admits; an image that exists, or a partition without a declared need, is never refused here. */
 export function requireImageFitsHostV1(partition:string,receipt:ReturnType<typeof readImageReceiptBytesV1>,requiredBytes:number,hostFreeBytes:number|undefined):void{
- if(receipt==="missing"&&hostFreeBytes!==undefined&&hostFreeBytes<requiredBytes)throw new ImageDoesNotFitHostErrorV1(partition,requiredBytes,hostFreeBytes);
+ const admission=nativeImageSparseAdmissionBytesV1(requiredBytes);
+ if(receipt==="missing"&&hostFreeBytes!==undefined&&hostFreeBytes<admission)throw new ImageDoesNotFitHostErrorV1(partition,admission,hostFreeBytes);
 }
 /** 🧾️ The size an image receipt pins: a whole number of MiB of at least 32 MiB, else null for an unreadable or malformed receipt; `missing` marks an image that is not born yet. */
 export function readImageReceiptBytesV1(directory:string):number|null|"missing"{
@@ -122,9 +130,9 @@ export function pinVolumeBytesForSizingV1(bytes:number|undefined):void{
 export function volumeForSizingV1(directory:string):number|undefined{
  return pinnedVolumeBytesV1??(pinnedHostFreeBytesV1===undefined?nativeImageVolumeBytesV1(dirname(directory)):undefined);
 }
-/** 🌡️ The host free bytes a new image is sized from: the pinned bytes, else the live volume that holds the partitions, or undefined when it cannot be measured. */
+/** 🌡️ The host free bytes a new image is sized from: the pinned bytes, else the live volume that holds the partitions (answered by the nearest existing ancestor while `.cache/b` is not created yet, which is exactly when every unborn image is sized), or undefined when it cannot be measured. */
 export function hostFreeForSizingV1(directory:string):{availableBytes:number}|undefined{
- return pinnedHostFreeBytesV1===undefined?nativeFreeSpaceSyncV1(dirname(directory)):{availableBytes:pinnedHostFreeBytesV1};
+ return pinnedHostFreeBytesV1===undefined?nativeFreeSpaceSyncV1(dirname(directory),{nearest:true}):{availableBytes:pinnedHostFreeBytesV1};
 }
 /** 🪪️ The capacity of an elastic image: the one its receipt pins (never clamped to the rule's maximum nor snapped up to the declared minimum: a published image keeps its exact envelope, also when it exceeds the image cap, until a governed recreation births its successor) when an image exists, else the elastic size a new image would get, raised to the grown size a pressed predecessor recorded as far as the host allows; an unreadable receipt keeps the declared capacity. */
 export function effectiveCapacityV1(directory:string,minimumBytes:number,rule:ElasticRuleV1):number{
@@ -135,14 +143,15 @@ export function effectiveCapacityV1(directory:string,minimumBytes:number,rule:El
  const volume=volumeForSizingV1(directory),base=elasticCapacityV1(rule,elasticMinimumV1(rule,minimumBytes,host.availableBytes),host.availableBytes,volume),grown=readElasticGrowthV1(directory);
  return Math.max(base,Math.min(grown,rule.maximumBytes,imageCapBytesV1(process.platform,volume),Math.floor(elasticGrowthCeilingV1(rule,host.availableBytes,0,volume)/rule.alignBytes)*rule.alignBytes));
 }
-/** 📌️ The capacity of a partition without an elastic rule: the one its receipt pins when an image exists and fits the declared capacity (an image keeps the size it was born with, larger or smaller than the declaration, and a changed declaration takes effect only through the explicit reset that births a new image), else the declared capacity cut down to the host share of a fixed partition (`hostSharePercent`) when the image is not born yet; an unreadable receipt keeps the declared capacity. */
+/** 📌️ The capacity of a partition without an elastic rule: the one its receipt pins when an image exists and fits the declared capacity (an image keeps the size it was born with, larger or smaller than the declaration, and a changed declaration takes effect only through the explicit reset that births a new image), else the declared capacity cut down to the host share of a fixed partition (`hostSharePercent`) and to what the host can hold (`hostFitCapacityV1`) when the image is not born yet; an unreadable receipt keeps the declared capacity. */
 export function pinnedCapacityV1(directory:string,declaredBytes:number,hostSharePercent?:number,needBytes:number=0):number{
  const receipt=readImageReceiptBytesV1(directory);
  if(typeof receipt==="number")return receipt;
  const born=receipt==="missing"?Math.floor(Math.min(declaredBytes,imageCapBytesV1(process.platform,volumeForSizingV1(directory)))/1048576)*1048576:declaredBytes;
- if(receipt!=="missing"||hostSharePercent===undefined)return born;
+ if(receipt!=="missing")return born;
  const host=hostFreeForSizingV1(directory);
- return host?hostShareCapacityV1(born,hostSharePercent,host.availableBytes,needBytes):born;
+ if(!host)return born;
+ return hostFitCapacityV1(hostSharePercent===undefined?born:hostShareCapacityV1(born,hostSharePercent,host.availableBytes,needBytes),host.availableBytes);
 }
 
 /** 🧲️ Whether an image holds host blocks it no longer uses: the host allocation is compared with the bytes used inside (at least the ratio and at least the floor, an eighth of the floor while the host volume is nearly full). The decision is the framework's `nativeImageReclaimDueV1`; the rule only carries the three numbers. */

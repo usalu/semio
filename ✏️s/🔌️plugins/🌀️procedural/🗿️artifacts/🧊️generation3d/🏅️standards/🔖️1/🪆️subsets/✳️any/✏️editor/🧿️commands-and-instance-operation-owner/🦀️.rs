@@ -78,7 +78,7 @@ pub fn generation_command_result_for(command: &Generation3dCommand, projection: 
 /// `eval_json`, its live preview meshes and, critically, its `pending_tessellate_by_hash` table.
 /// Every entry point used to build a throwaway `FlowEvalSession::new()`, so an in-flight tessellate
 /// handle noted while emitting the request was gone before its answer could arrive and
-/// `resolve_preview_tessellate` always returned `false` — the 3d preview could never paint. (The
+/// `FlowPreviewCompletedReceiver::resolve` always returned `false` — the 3d preview could never paint. (The
 /// throwaway also violated `FlowEvalSession`'s own `Drop` contract, which rejects a live drop.)
 /// Mirrors `FlowInstanceOperationOwner` in the flow artifact — the framework's reference owner.
 pub struct Generation3dInstanceOperationOwner {

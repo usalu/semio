@@ -4,6 +4,7 @@ import{tmpdir}from"node:os";
 import{fileURLToPath}from"node:url";
 import{partitionGroupV1,partitionDigestVariableV1,partitionGroupDigestV1,partitionRootVariableV1}from"../../🔀️partition/📌️retention/🟦️.ts";
 import{partitionEntryKeysV1,pinnedCommandEnvironmentV1,resolvePartitionPinV1,type PartitionPinPortsV1}from"../🟦️.ts";
+import{pinScopePolicyV1}from"../../🪪️pin-scope/🟦️.ts";
 import fixture from"./🔣️.json"with{type:"json"};
 
 const pointer=(entry:string,digit:string)=>({version:1 as const,entry,digest:digit.repeat(64),loader:"f".repeat(64),bytes:1,files:1,promotedAtMs:1,previous:[]}),group=partitionGroupV1(pointer("door","a"),[pointer("kernel","b")]);
@@ -16,10 +17,11 @@ test("the pin of a command comes from the inherited token, the inherited digest 
  }
 });
 test("a pin the process established names its group and door for the kernel, a restored one only replaces the token, an inherited one changes nothing",()=>{
- const base={SEMIO_SEALED_PARTITION_PIN:"old",KEEP:"1"};
+ const base={SEMIO_SEALED_PARTITION_PIN:"old",KEEP:"1"},owner={[pinScopePolicyV1.owner]:expect.stringMatching(/^[1-9]\d*:[1-9]\d*$/u)};
  expect(pinnedCommandEnvironmentV1(base,{route:"inherited",group},"/r")).toBe(base);
- expect(pinnedCommandEnvironmentV1(base,{route:"restored",group,lease:"new"},"/r")).toEqual({SEMIO_SEALED_PARTITION_PIN:"new",[partitionRootVariableV1]:"/r",KEEP:"1"});
- expect(pinnedCommandEnvironmentV1({KEEP:"1"},{route:"established",group,lease:"own"},"/r")).toEqual({KEEP:"1",SEMIO_SEALED_PARTITION_PIN:"own",[partitionRootVariableV1]:"/r",[partitionDigestVariableV1]:partitionGroupDigestV1(group),SEMIO_SEALED_DOOR_DIGEST:"a".repeat(64)});
+ expect(pinnedCommandEnvironmentV1(base,{route:"inherited",group,lease:"mine"},"/r")).toEqual({SEMIO_SEALED_PARTITION_PIN:"mine",[partitionRootVariableV1]:"/r",KEEP:"1",...owner});
+ expect(pinnedCommandEnvironmentV1(base,{route:"restored",group,lease:"new"},"/r")).toEqual({SEMIO_SEALED_PARTITION_PIN:"new",[partitionRootVariableV1]:"/r",KEEP:"1",...owner});
+ expect(pinnedCommandEnvironmentV1({KEEP:"1"},{route:"established",group,lease:"own"},"/r")).toEqual({KEEP:"1",SEMIO_SEALED_PARTITION_PIN:"own",[partitionRootVariableV1]:"/r",[partitionDigestVariableV1]:partitionGroupDigestV1(group),SEMIO_SEALED_DOOR_DIGEST:"a".repeat(64),...owner});
 });
 test("an independent Python model of the decision agrees with every vector",()=>{
  const run=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{encoding:"utf8"});

@@ -54,3 +54,45 @@ export function retainTreeFocus(root: HTMLElement): () => void {
     owner = undefined;
   };
 }
+
+/** 🪟️ Carries a keyboard move across a virtual window: scrolls the unmounted edge into view, then focuses the addressed row once the host has mounted it; a pointer press or focus outside the tree cancels the pending move. */
+export function retainTreeWindowFocus(root: HTMLElement): { seek: (owner: HTMLElement, position: number) => boolean; dispose: () => void } {
+  const document = root.ownerDocument;
+  let pending: { path: string; position: number } | undefined;
+  const cancel = (event: Event) => {
+    if (event.type === "pointerdown" || !(event.target instanceof Node) || !root.contains(event.target)) pending = undefined;
+  };
+  const observer = new MutationObserver(() => {
+    if (!pending) return;
+    const target = Array.from(root.querySelectorAll<HTMLElement>("[data-tree-window-path]"))
+      .filter(owner => owner.dataset.treeWindowPath === pending?.path)
+      .flatMap(owner => Array.from(owner.querySelectorAll<HTMLElement>("[data-tree-window-row]")))
+      .find(row => row.getAttribute("aria-posinset") === String(pending?.position));
+    if (!target) return;
+    pending = undefined;
+    target.focus({preventScroll:true});
+  });
+  const seek = (owner: HTMLElement, position: number): boolean => {
+    const path = owner.dataset.treeWindowPath;
+    if (path === undefined) return false;
+    const mounted = Array.from(owner.querySelectorAll<HTMLElement>("[data-tree-window-row]"), row => Number(row.getAttribute("aria-posinset")));
+    const trailing = position > Math.max(...mounted);
+    const spacer = owner.querySelector<HTMLElement>(`[data-tree-window-spacer="${trailing ? "trailing" : "leading"}"]`);
+    if (!spacer) return false;
+    pending = {path, position};
+    spacer.scrollIntoView({block:trailing ? "start" : "end"});
+    return true;
+  };
+  document.addEventListener("focusin", cancel);
+  document.addEventListener("pointerdown", cancel, true);
+  observer.observe(root, {childList:true, subtree:true});
+  return {
+    seek,
+    dispose: () => {
+      observer.disconnect();
+      document.removeEventListener("focusin", cancel);
+      document.removeEventListener("pointerdown", cancel, true);
+      pending = undefined;
+    },
+  };
+}

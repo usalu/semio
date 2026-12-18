@@ -8,7 +8,7 @@ export type RemoteExecutionSidecarRoleV1="agent"|"scheduler"|"cache"|"graph"|"po
 export type RemoteExecutionSidecarContextV1=Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;signal:AbortSignal;drain?:AbortSignal;write:(line:string)=>void;work?:SidecarWorkV1;handedOver?:()=>boolean}>;
 
 /** 🧵️ What a role that holds a long computation tells its restart and hears back: `busy` while it serves (the restart of a code change waits for the end of it), `restartPending` while the restart waits (the role takes no new work) and `running`, how many actions the agent serves for other agents, `collecting`, whether a fleet collect request or the promotion it runs is in flight (the restart of the ready role drains it, see `drainMilliseconds` in the schema), and `wake`, which the role calls when `busy` turns false so that the restart happens at once. */
-export type SidecarWorkV1={busy:boolean;running?:number;restartPending:boolean;drainGate?:boolean;childDraining?:boolean;collecting?:()=>boolean;wake?:()=>void;progressAtMs?:()=>number|null};
+export type SidecarWorkV1={reload?:boolean;busy:boolean;running?:number;restartPending:boolean;drainGate?:boolean;childDraining?:boolean;collecting?:()=>boolean;wake?:()=>void;progressAtMs?:()=>number|null};
 
 /** 🔔️ What a server tells its restart about its load: `onActivity(active)` keeps `work.busy` and wakes the restart check (a scan of the whole code closure) only when the last request ended while a restart is waiting for it, and at most once per `minimumMilliseconds`, so a server that answers hundreds of requests a second never scans its code on every one of them. */
 export function createActivityWakeV1(work:SidecarWorkV1|undefined,options:Readonly<{minimumMilliseconds?:number;now?:()=>number}>={}):(active:number)=>void{
@@ -78,8 +78,11 @@ export function remoteExecutionWorkerApiV1(endpoint:string,workerPort:number):st
  return `${url.protocol}//${url.hostname.includes(":")&&!url.hostname.startsWith("[")?`[${url.hostname}]`:url.hostname}:${workerPort}`;
 }
 
-/** 🤝️ Whether a role that must restart asks its launcher for a successor that binds the same port before it leaves: the cache and the scheduler do (the scheduler's successor restores the journal of operations, workers re-attach to it with the tasks they keep running, and the old process drains behind it), over the launcher's channel, unless it is itself a successor that has not listened yet. */
-export const sidecarHandsOverV1=(role:RemoteExecutionSidecarRoleV1,channel:boolean,environment:Readonly<Record<string,string|undefined>>):boolean=>(role==="cache"||role==="scheduler")&&channel&&environment.SEMIO_SIDECAR_SUCCESSOR!=="1";
+/** 🤝️ Whether a role that must restart asks its launcher for a successor that serves before it leaves: the cache and the scheduler (same port) and the agent (its successor registers as a second worker and the old one drains) do (the scheduler's successor restores the journal of operations, workers re-attach to it with the tasks they keep running, and the old process drains behind it), over the launcher's channel, unless it is itself a successor that has not listened yet. */
+export const sidecarHandsOverV1=(role:RemoteExecutionSidecarRoleV1,channel:boolean,environment:Readonly<Record<string,string|undefined>>):boolean=>(role==="cache"||role==="scheduler"||role==="agent")&&channel&&environment.SEMIO_SIDECAR_SUCCESSOR!=="1";
+
+/** 🚰️ Whether the old process of a hand-over is asked to retire (`retire` over the launcher's channel: it stops taking new work, finishes the actions in flight and leaves) instead of being ended at once: the agent, whose worker keeps running actions that a termination would send back to the queue, while the successor already serves beside it. */
+export const sidecarRetiresAfterHandoverV1=(role:RemoteExecutionSidecarRoleV1):boolean=>role==="agent";
 
 /** 🤝️ Marks a successor as promoted once it listens: it is the serving generation from then on and hands over to its own successor at the next restart (a flag that outlived the promotion made every second restart a gap of seconds in which the port had no listener). */
 export const settleSidecarSuccessorV1=(environment:Record<string,string|undefined>):void=>{delete environment.SEMIO_SIDECAR_SUCCESSOR;};

@@ -1,0 +1,32 @@
+/** 🚀️ Cold-load probe: transferred bytes up to first paint and up to the interactive overview, FCP, LCP, CLS, TBT, TTI and heap, at 6x CPU on Slow 4G (mobile) or 4x CPU (desktop). Usage: node load.mjs <mobile|desktop> [label] [--fast] */
+import { generated, open, tally, metrics, readPerf, tbt, sleep, save, gc } from "./lib.mjs";
+
+const [profileName = "mobile", label = "run"] = process.argv.slice(2);
+const fast = process.argv.includes("--fast");
+const session = await open(profileName, { network: !fast });
+const { page, cdp, resources } = session;
+const start = Date.now();
+await session.goto();
+await page.waitForSelector(profileName === "mobile" ? "[data-layered-overview] [data-layered-cell]" : "[data-layered-overview] [data-overview-card]", { state: "attached", timeout: 180000 });
+const shown = Date.now() - start;
+await sleep(8000);
+const perf = await readPerf(page);
+const timeOrigin = await page.evaluate(() => performance.timeOrigin);
+const nav = await page.evaluate(() => { const n = performance.getEntriesByType("navigation")[0]; return { dcl: n.domContentLoadedEventEnd, load: n.loadEventEnd, response: n.responseEnd }; });
+const first = Math.min(...[...resources.values()].filter((r) => r.type === "Document").map((r) => r.t0));
+const fcp = perf.paints["first-contentful-paint"];
+const lcp = perf.lcp.at(-1);
+const overviewAt = await page.evaluate(() => performance.getEntriesByType("resource").length);
+const longtasks = perf.longtasks;
+const quietFrom = (() => { let end = fcp ?? 0; for (const l of longtasks) if (l.t >= end + 5000) break; else end = Math.max(end, l.t + l.d); return end; })();
+const tti = quietFrom;
+const beforeIdle = tally(resources, fcp ? fcp / 1000 : Infinity, first);
+const all = tally(resources, Infinity, first);
+await gc(cdp);
+const m = await metrics(cdp);
+const result = { label, profile: profileName, fast, overviewVisibleWallMs: shown, fcp, lcp: lcp?.t, lcpElement: lcp?.el, lcpUrl: lcp?.url, cls: perf.cls, shifts: perf.shifts, tbtToTti: tbt(longtasks, fcp ?? 0, tti), tbtAll: tbt(longtasks, fcp ?? 0, 15000), tti, longTaskCount: longtasks.length, maxLongTask: Math.max(0, ...longtasks.map((l) => l.d)), longtasks, nav, bytesUntilFcp: { ...beforeIdle, files: beforeIdle.files.map((f) => `${f.url} ${f.bytes}`) }, bytesAfterIdle: { ...all, files: all.files.map((f) => `${f.url} ${f.bytes} [${f.kind}] ${f.start.toFixed(2)}-${f.end.toFixed(2)}s ${f.priority}`) }, heapUsedMB: m.JSHeapUsedSize / 1048576, heapTotalMB: m.JSHeapTotalSize / 1048576, nodes: m.Nodes, listeners: m.JSEventListeners, scriptDurationS: m.ScriptDuration, layoutDurationS: m.LayoutDuration, recalcStyleS: m.RecalcStyleDuration, taskDurationS: m.TaskDuration };
+save(`${label}-load-${profileName}${fast ? "-fast" : ""}.json`, result);
+console.log(JSON.stringify({ ...result, longtasks: undefined, shifts: result.shifts.length, bytesUntilFcp: { ...result.bytesUntilFcp, files: undefined }, bytesAfterIdle: { ...result.bytesAfterIdle, files: undefined } }, null, 1));
+await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+await page.screenshot({ path: `${generated}/${label}-${profileName}.png`, timeout: 120000 });
+await session.browser.close();

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "live",
+    "source": "live",
+    "valid": true
+  },
+  {
+    "id": "private",
+    "source": "private",
+    "valid": true
+  },
+  {
+    "id": "foreign",
+    "source": "live",
+    "valid": false
+  }
+]

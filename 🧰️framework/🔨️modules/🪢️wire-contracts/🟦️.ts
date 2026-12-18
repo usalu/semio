@@ -119,6 +119,11 @@ export type AppCommandValue =
   | { readonly LoadChildren: { readonly seq: number; readonly entries: readonly ChildPackEntry[] } }
   | { readonly ReadChildren: { readonly seq: number } }
   | { readonly ReadChildHeads: { readonly seq: number } }
+  | { readonly BeginProjectionCapture: { readonly seq: bigint; readonly receipt: readonly number[]; readonly maximum_bytes: bigint } }
+  | { readonly PollProjectionCapture: { readonly seq: bigint; readonly operation: bigint } }
+  | { readonly ReadProjectionCapturePage: { readonly seq: bigint; readonly operation: bigint; readonly offset: bigint; readonly maximum_bytes: number } }
+  | { readonly CancelProjectionCapture: { readonly seq: bigint; readonly operation: bigint } }
+  | { readonly AcknowledgeProjectionCapture: { readonly seq: bigint; readonly operation: bigint } }
   | { readonly ReadHistory: { readonly seq: number } }
   | {
       readonly transactionPrepare: {
@@ -191,6 +196,8 @@ export type AppFrameValue =
   | { readonly Draft: { readonly in_reply_to: number; readonly pack: readonly number[]; readonly spr: readonly number[]; readonly ops: string } }
   | { readonly Children: { readonly in_reply_to: number; readonly entries: readonly ChildPackEntry[] } }
   | { readonly ChildHeads: { readonly in_reply_to: number; readonly entries: readonly ChildHeadPackEntry[] } }
+  | { readonly ProjectionCaptureStatus: { readonly in_reply_to: bigint; readonly operation: bigint; readonly state: number; readonly completed: bigint; readonly total: bigint; readonly receipt: readonly number[]; readonly fault: readonly number[] } }
+  | { readonly ProjectionCapturePage: { readonly in_reply_to: bigint; readonly operation: bigint; readonly offset: bigint; readonly data: readonly number[]; readonly terminal: boolean } }
   | { readonly Ephemeral: { readonly presence: readonly number[]; readonly presence_generation: number; readonly transient_generation: number; readonly interaction: readonly number[]; readonly tool_run: readonly number[]; readonly history_edit: readonly number[] } }
   | { readonly HistorySnapshot: { readonly in_reply_to: number; readonly history_patch: readonly number[] } }
   | {

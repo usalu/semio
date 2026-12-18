@@ -1,0 +1,3 @@
+# Deployed Registry Imports
+
+Discovery already reexports DeployedRegistryEntryV1 as a type from its schema, whose parser still enforces the deployed entry including installation directory. The projection and descriptor-verification consumers used the type only in annotations but imported it as a runtime value, which the sealed missing-export check correctly rejected. Both imports now mark the specifier as type; no deployed gate or schema changed. Node's TypeScript transformer parsed both production files and confirmed the emitted runtime imports omit the type. The sealed missing-export scanner explicitly skips inline type specifiers. No managed run was started.

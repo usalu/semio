@@ -172,6 +172,11 @@ semio-plugin-retained-command = { path = "../../🧵️retained-command/📦️p
 semio-plugin-retained-command-operation = { path = "../../🧵️retained-command/🔄️full-operation/🧱️owner/📦️packages/🦀️rust"}
 semio-plugin-reactor-app = { path = "../../⚛️reactor/🔌️app/📦️packages/🦀️rust" }
 semio-plugin-decl-registry = { path = "../../📜️declaration/📦️packages/🦀️rust" }
+semio-plugin-original-job-ownership = { path = "../../📜️declaration/👷️job/🧱️ownership/📦️packages/🦀️rust" }
+semio-plugin-decl-media-export-retirement = { path = "../../📜️declaration/🧩️app/🛬️lifted/🎬️media-export/♻️retirement/📦️packages/🦀️rust" }
+semio-plugin-decl-tool-records = { path = "../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
+semio-plugin-decl-viewer-actions = { path = "../../📜️declaration/🧩️app/🛡️viewer-actions-and-transaction-outcomes/📦️packages/🦀️rust" }
+semio-plugin-decl-original-read = { path = "../../📜️declaration/👷️job/📖️original-read/📦️packages/🦀️rust" }
 semio-plugin-time-travel-panel = { path = "../../⏪️time-travel/🪟️panel/📦️packages/🦀️rust" }
 semio-plugin-plugin-program = { path = "../../🏗️builder/🔌️program/📦️packages/🦀️rust" }
 semio-plugin-time-travel = { path = "../../⏪️time-travel/📦️packages/🦀️rust" }

@@ -26,7 +26,7 @@ function useControlHotkeyInlineVisible(allowInline: boolean): boolean {
 }
 
 /** ⌨️ Shared inline control-hotkey presentation. */
-const controlHotkeyShortcutClassName = "ms-auto shrink-0 text-xs tracking-widest text-muted-foreground font-mono";
+const controlHotkeyShortcutClassName = "ms-auto shrink-0 text-xs tracking-widest text-muted-foreground";
 
 /** 🪪️ Inline kbd badge for a chrome control. */
 export function ControlHotkeyBadge({ id, allowInline }: ControlHotkeyBadgeProps) {

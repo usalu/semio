@@ -115,8 +115,10 @@ export interface CardGridProps extends Omit<React.HTMLAttributes<HTMLElement>, "
   readonly as?: "div" | "main" | "section" | "ul" | "ol";
   /** 🔳️ `grid-template-columns` (default: as many columns of at least `minColumn` as fit). */
   readonly columns?: string;
-  /** 🔳️ `grid-template-rows` (default: as high as the tallest card of the row). */
+  /** 🔳️ `grid-template-rows` (default: as high as the tallest card of the row, rows share the grid's height); `"auto"` sizes every row to its tallest card's content and leaves any spare height unused. */
   readonly rows?: string;
+  /** 🔳️ `"start"` keeps the last row's cards as wide as the others instead of stretching them over the free tracks. */
+  readonly align?: "stretch" | "start";
   /** 📏️ Narrowest a default column gets (any CSS length). */
   readonly minColumn?: string;
   readonly children?: React.ReactNode;
@@ -128,7 +130,7 @@ export interface CardGridProps extends Omit<React.HTMLAttributes<HTMLElement>, "
  * those of a {@link CardStack} (see {@link useCardInterlock}).
  *
  * @see ../🃏️OverviewCard/🟦️.tsx */
-export const CardGrid = React.forwardRef<HTMLElement, CardGridProps>(function CardGrid({ as: Tag = "div", columns, rows, minColumn, className, style, children, ...rest }, forwarded) {
+export const CardGrid = React.forwardRef<HTMLElement, CardGridProps>(function CardGrid({ as: Tag = "div", columns, rows, align, minColumn, className, style, children, ...rest }, forwarded) {
   const [inner, setInner] = React.useState<HTMLElement | null>(null);
   const ref = React.useCallback((node: HTMLElement | null) => {
     setInner(node);
@@ -137,9 +139,10 @@ export const CardGrid = React.forwardRef<HTMLElement, CardGridProps>(function Ca
   }, [forwarded]);
   useCardInterlock(inner);
   const Element = Tag as React.ElementType;
-  const vars = { "--card-grid-columns": columns, "--card-grid-rows": rows, "--card-grid-min-column": minColumn } as React.CSSProperties;
+  const contentRows = rows === "auto";
+  const vars = { "--card-grid-columns": columns, "--card-grid-rows": contentRows ? undefined : rows, "--card-grid-min-column": minColumn } as React.CSSProperties;
   return (
-    <Element ref={ref} data-slot="card-grid" data-card-grid="" className={cn("relative", className)} style={{ ...vars, ...style }} {...rest}>
+    <Element ref={ref} data-slot="card-grid" data-card-grid="" data-card-grid-rows={contentRows ? "auto" : undefined} data-card-grid-align={align === "start" ? "start" : undefined} className={cn("relative", className)} style={{ ...vars, ...style }} {...rest}>
       {children}
     </Element>
   );

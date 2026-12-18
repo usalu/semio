@@ -6,8 +6,9 @@ import type { ActorUiPatchReceipt } from "../../../../../../🔨️modules/🎭�
 import { parseColdDocumentPairLifetime, type ColdPairIngressStatus, type ColdDocumentPairCursor, coldDocumentPairCursorEquals, parseWitColdPairIngressStatus } from "@semio-tech/framework-actor/cold-pair";
 import { type ActorInstanceOpenRequest, type ActorInstanceLifecycleReceipt, actorInstanceCapturedReceiptMatches, type ActorInstanceCloseRequest, actorInstanceCloseReceiptMatches, type ActorInstanceLifetime, actorInstanceLifetimeEquals } from "../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/🚪️lifetime/🟦️.ts";
 import { boundChildText, measureChildValue, BROWSER_ACTOR_CHILD_LIMITS, type CommandIngressKindV1, COMMAND_INGRESS_KINDS } from "@semio-tech/framework/browser-bundle/child/schema";
+import type { ShardCommandPageCursor } from "@semio-tech/framework-actor/shard-client/wire";
 import type { PackValue } from "../../../../🟦️";
-import type { BrowserActorActionRequestV1, BrowserActorActionCommitReceiptV1, BrowserActorActionResultV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import { parseBrowserActorMountedDownloadReceiptV1, type BrowserActorMountedDownloadReceiptV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorActionRequestV1, type BrowserActorActionCommitReceiptV1, type BrowserActorActionResultV1, type BrowserActorOperationStartV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { EXECUTION_TARGET_DIAGNOSTIC_MAX_BYTES } from "../⚙️constants/🟦️.ts";
 
 export function documentRuntimeKeyForConfig(config: ArtifactActorConfig): string {
@@ -280,10 +281,8 @@ function browserActorOwnedText(value: PackValue | undefined, expected: string | 
   return value;
 }
 
-/** 🎛️ Admits one canonical app command against the verified target and names the window it was issued in: any window
- * kind of the verified app, addressed at its base instance, with a view state bound to that same window. A command
- * addressed by id (no window in its address) is issued in the view state's active window, or the lease window. */
-export function browserActorAppCommandV1(request: BrowserActorActionRequestV1, fields: DocumentExecutionTargetLeaseFieldsV1, windowKeys: ReadonlySet<string>): Readonly<{ bytes: Uint8Array; surfaceKey: string; actionId: string | undefined }> {
+/** 🎛️ Parses a canonical app command and its verified app address; secondary windows still require the reservation's paint admission. */
+export function browserActorAppCommandV1(request: BrowserActorActionRequestV1, fields: DocumentExecutionTargetLeaseFieldsV1, windowKeys: ReadonlySet<string>): Readonly<{ bytes: Uint8Array; surfaceKey: string; actionId: string | undefined; secondaryKind?: string }> {
   if (request.payload.kind !== "app-command") throw new Error("document browser actor: invalid command payload");
   const bytes = Uint8Array.from(request.payload.bytes),
     command = decodeAppCommand(bytes);
@@ -292,25 +291,31 @@ export function browserActorAppCommandV1(request: BrowserActorActionRequestV1, f
   if (canonical.byteLength !== bytes.byteLength || canonical.some((byte, index) => byte !== bytes[index])) throw new Error("document browser actor: noncanonical command");
   const invocationBytes = Uint8Array.from(command.Command.command),
     viewStateBytes = Uint8Array.from(command.Command.view_state),
-    invocation = browserActorExactRecord(decodePackValue(invocationBytes), ["address", "arguments"], "document browser actor: invalid command invocation"),
-    rawAddress = browserActorPackRecord(invocation.address, "document browser actor: invalid command address"),
-    address = browserActorExactRecord(rawAddress, Object.hasOwn(rawAddress, "pluginId") ? ["actionId", "appId", "modeId", "pluginId", "windowInstanceId", "windowKindId"] : ["commandId", "owner"], "document browser actor: invalid command address"),
+    rawInvocation = browserActorPackRecord(decodePackValue(invocationBytes), "document browser actor: invalid command invocation"),
+    rawAddress = browserActorPackRecord(rawInvocation.address, "document browser actor: invalid command address"),
+    isAction = Object.hasOwn(rawAddress, "pluginId"),
+    hasRevision = Object.hasOwn(rawInvocation, "expectedDocumentRevision"),
+    invocation = browserActorExactRecord(rawInvocation, isAction && hasRevision ? ["address", "arguments", "expectedDocumentRevision"] : ["address", "arguments"], "document browser actor: invalid command invocation"),
+    address = browserActorExactRecord(rawAddress, isAction ? ["actionId", "appId", "modeId", "pluginId", "windowInstanceId", "windowKindId"] : ["commandId", "owner"], "document browser actor: invalid command address"),
     viewState = browserActorPackRecord(decodePackValue(viewStateBytes), "document browser actor: invalid command view state"),
     invocationCanonical = encodePackValue(invocation),
     viewStateCanonical = encodePackValue(viewState);
+  const revision = invocation.expectedDocumentRevision;
+  if (hasRevision && (typeof revision !== "string" || revision.length !== 64 || !/^[0-9a-f]{64}$/u.test(revision))) throw new Error("document browser actor: invalid expected document revision");
   validateBrowserActorUiValues([invocation.arguments, viewState]);
   if (invocationCanonical.byteLength !== invocationBytes.byteLength || invocationCanonical.some((byte, index) => byte !== invocationBytes[index]) || viewStateCanonical.byteLength !== viewStateBytes.byteLength || viewStateCanonical.some((byte, index) => byte !== viewStateBytes[index])) throw new Error("document browser actor: noncanonical command values");
   const pluginId = fields.package.pluginId,
     appId = fields.surface.appId,
     activeWindowKindId = viewState.activeWindowKindId;
   let windowKindId = typeof activeWindowKindId === "string" ? activeWindowKindId : fields.surface.windowKindId;
+  let windowInstanceId = windowKindId;
   let actionId: string | undefined;
   if ("pluginId" in address) {
     browserActorOwnedText(address.pluginId, pluginId, "document browser actor: command owner mismatch");
     browserActorOwnedText(address.appId, appId, "document browser actor: command owner mismatch");
     browserActorOwnedText(address.modeId, null, "document browser actor: invalid command mode");
     windowKindId = browserActorOwnedText(address.windowKindId, null, "document browser actor: command owner mismatch");
-    browserActorOwnedText(address.windowInstanceId, windowKindId, "document browser actor: command owner mismatch");
+    windowInstanceId = browserActorOwnedText(address.windowInstanceId, null, "document browser actor: command owner mismatch");
     actionId = browserActorOwnedText(address.actionId, null, "document browser actor: invalid command action");
   } else {
     browserActorOwnedText(address.commandId, null, "document browser actor: invalid command id");
@@ -328,11 +333,13 @@ export function browserActorAppCommandV1(request: BrowserActorActionRequestV1, f
   }
   if (!windowKeys.has(windowKindId)) throw new Error("document browser actor: command owner mismatch");
   if (activeWindowKindId !== undefined && activeWindowKindId !== windowKindId) throw new Error("document browser actor: command view owner mismatch");
-  if (viewState.windowId !== undefined && viewState.windowId !== windowKindId) throw new Error("document browser actor: command view owner mismatch");
-  return { bytes, surfaceKey: windowKindId, actionId };
+  if (viewState.windowId !== undefined && viewState.windowId !== windowInstanceId) throw new Error("document browser actor: command view owner mismatch");
+  const secondary = windowInstanceId !== windowKindId;
+  if (secondary && (activeWindowKindId !== windowKindId || viewState.windowId !== windowInstanceId)) throw new Error("document browser actor: command view owner mismatch");
+  return { bytes, surfaceKey: windowInstanceId, actionId, ...(secondary ? {secondaryKind:windowKindId} : {}) };
 }
 
-export function browserActorActionDisposition(request: BrowserActorActionRequestV1, outcome: "guest-applied" | "rejected", mutationCount: number, commit: BrowserActorActionCommitReceiptV1 | null, hostEffects: readonly (readonly number[])[] = [], reason?: string, historyPatches: readonly (readonly number[])[] = []): BrowserActorActionResultV1 {
+export function browserActorActionDisposition(request: BrowserActorActionRequestV1, outcome: "guest-applied" | "rejected", mutationCount: number, commit: BrowserActorActionCommitReceiptV1 | null, hostEffects: readonly (readonly number[])[] = [], reason?: string, historyPatches: readonly (readonly number[])[] = [], started?: BrowserActorOperationStartV1): BrowserActorActionResultV1 {
   return {
     kind: "browser-actor-action-result",
     scope: { ...request.scope },
@@ -348,10 +355,11 @@ export function browserActorActionDisposition(request: BrowserActorActionRequest
     hostEffects,
     historyPatches,
     ...(reason === undefined ? {} : { reason }),
+    ...(outcome === "guest-applied" && started !== undefined ? { started } : {}),
   };
 }
 
-export type BrowserActorActionPublication = { readonly kind: "ui-intent" | "app-command"; readonly sequence: number; frames: number; commit: BrowserActorActionCommitReceiptV1 | null; readonly refusals: string[]; readonly hostEffects: (readonly number[])[]; readonly historyPatches: (readonly number[])[] };
+export type BrowserActorActionPublication = { readonly selectionRequested?: boolean; readonly kind: "ui-intent" | "app-command"; readonly sequence: number; frames: number; started?: BrowserActorOperationStartV1; claimedDownload?: true; commit: BrowserActorActionCommitReceiptV1 | null; readonly refusals: string[]; readonly hostEffects: (readonly number[])[]; readonly historyPatches: (readonly number[])[] };
 
 /** 🚫️ The guest refused the action (a typed-operation fault page or its `AppFrame::Error` reply) — raised only after the
  * whole turn was answered, so the actor stays open; `detail` is the guest's first fault as the shell displays it. */
@@ -368,6 +376,34 @@ export function browserActorCommandIngressStatus(value: BrowserActorChildValue):
     tag = typeof ingress.kind === "number" ? COMMAND_INGRESS_KINDS[ingress.kind] : undefined;
   if (tag === undefined) throw new Error("document browser actor: invalid command ingress");
   return tag;
+}
+
+/** 📬️ Accepts only a mounted download reply for the exact issued native control. */
+export function browserActorMountedDownloadAckV1(ingress: unknown, control: BrowserActorMountedDownloadRequestV1 & { instance: number; activationGeneration: bigint }): BrowserActorMountedDownloadReceiptV1 | undefined {
+  const status = browserActorRecord(ingress as BrowserActorChildValue, "mounted-download: invalid ingress");
+  const raw = unwrapBrowserActorOption(status.mountedDownloadAck);
+  if (raw === undefined) return;
+  const ack = browserActorRecord(raw, "mounted-download: invalid native receipt");
+  if (Object.entries(control).some(([field, value]) => ack[field] !== value)) throw new Error("mounted-download: native receipt owner mismatch");
+  const rawChunk = unwrapBrowserActorOption(ack.chunk);
+  let page: { offset: BrowserActorChildValue | undefined; bytes: number[] | null; outputClosed: BrowserActorChildValue | undefined } | null = null;
+  if (rawChunk !== undefined) {
+    const chunk = browserActorRecord(rawChunk, "mounted-download: invalid native page");
+    const bytes = chunk.bytes instanceof Uint8Array || Array.isArray(chunk.bytes) ? chunk.bytes : unwrapBrowserActorOption(chunk.bytes);
+    page = { offset: chunk.offset, bytes: bytes == null ? null : Array.from(browserActorBytes(bytes, "mounted-download: invalid native page bytes")), outputClosed: chunk.outputClosed };
+  }
+  const { operationId, generation, offset, action, length } = control;
+  return parseBrowserActorMountedDownloadReceiptV1({ operationId, generation, offset, action, length, chunk: page, acknowledged: ack.acknowledged, sourceClosed: ack.sourceClosed });
+}
+
+/** 🔒️ Admits a revision conflict only after the guest retired the exact command cursor. */
+export function browserActorSettledRevisionRefusalV1(value: BrowserActorChildValue, lastPage: ShardCommandPageCursor): boolean {
+  const ingress = browserActorRecord(browserActorTurnResult(value).commandIngress, "document browser actor: invalid command ingress");
+  if (typeof ingress.kind !== "number" || COMMAND_INGRESS_KINDS[ingress.kind] !== "fault" || !(ingress.fault instanceof Uint8Array)) return false;
+  const fault = new TextEncoder().encode("staging.document-revision");
+  if (ingress.fault.length !== fault.length || ingress.fault.some((byte, index) => byte !== fault[index])) return false;
+  const cursor = browserActorRecord(ingress.cursor, "document browser actor: invalid command fault cursor");
+  return Object.entries({ ...lastPage, pageIndex: lastPage.pageIndex + 1 }).every(([field, expected]) => cursor[field] === expected);
 }
 
 /** 🧵️ One `spawn-job` a guest turn handed back; every framework reserved tool verb (`clearSelection`, `interactionSelect`, …) arrives as one. */

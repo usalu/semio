@@ -4,7 +4,8 @@
   "maximumControlBytes": 8388608,
   "hostFloor": {
     "minimumBytes": 17179869184,
-    "volumePercent": 10
+    "volumePercent": 10,
+    "maximumBytes": 34359738368
   },
   "budget": {
     "meter": "native-directory",
@@ -20,7 +21,9 @@
       "directory": ".cache/b/r",
       "essential": true,
       "capacityBytes": 103080263680,
-      "maximumLogicalBytes": 103079215104
+      "maximumLogicalBytes": 103079215104,
+      "hostSharePercent": 40,
+      "needBytes": {"darwin": 25769803776, "linux": 25769803776, "win32": 25769803776}
     },
     "tools": {
       "directory": ".cache/b/t",

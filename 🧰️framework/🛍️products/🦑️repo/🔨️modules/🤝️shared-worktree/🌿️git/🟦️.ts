@@ -59,6 +59,9 @@ export const INDEX_BASE_V1=".cache/f/index-base";
 /** 🗂️ The prefix of the entry registers: `<prefix><worktree path>`, `link` target `<mode> <oid>` or `delete`. */
 export const INDEX_PREFIX_V1=".cache/f/index/";
 
+/** 🛒️ Tells whether a replica path changes the checkout: it lies neither below `.git/` nor in the virtual index realm (twin of `checkout_path`). */
+export const checkoutPathV1=(path:string):boolean=>!path.startsWith(".git/")&&!indexRealmV1(path);
+
 /** 🧭 Tells whether a replica path belongs to the virtual index realm. */
 export const indexRealmV1=(path:string):boolean=>path===INDEX_BASE_V1||path.startsWith(INDEX_PREFIX_V1);
 

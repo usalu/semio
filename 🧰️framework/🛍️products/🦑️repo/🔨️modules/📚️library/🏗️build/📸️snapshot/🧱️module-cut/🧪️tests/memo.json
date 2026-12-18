@@ -1,0 +1,86 @@
+{
+ "description": "EN: Module files of a cut and the relative imports whose target the cut lacks (independent oracle: a pattern over the same texts and a file system check). DE: Modul-Dateien eines Schnitts und die relativen Importe, deren Ziel dem Schnitt fehlt.",
+ "cases": [
+  {
+   "id": "every relative import resolves",
+   "files": {
+    "a/🟦️.ts": "import {x} from \"./b.ts\";\nexport {y} from \"../c/🟦️.ts\";\n",
+    "a/b.ts": "export const x=1;\n",
+    "c/🟦️.ts": "export const y=2;\n"
+   },
+   "expected": []
+  },
+  {
+   "id": "a missing target is named once per file",
+   "files": {
+    "a/🟦️.ts": "import {x} from \"./nope.ts\";\nimport {z} from \"./nope.ts\";\nimport {w} from \"./also.ts\";\n"
+   },
+   "expected": [
+    {
+     "path": "a/🟦️.ts",
+     "import": "./nope.ts"
+    },
+    {
+     "path": "a/🟦️.ts",
+     "import": "./also.ts"
+    }
+   ]
+  },
+  {
+   "id": "a dynamic import counts",
+   "files": {
+    "a/🟦️.ts": "const m=await import(\"./gone.ts\");\n"
+   },
+   "expected": [
+    {
+     "path": "a/🟦️.ts",
+     "import": "./gone.ts"
+    }
+   ]
+  },
+  {
+   "id": "packages and node modules are not relative",
+   "files": {
+    "a/🟦️.ts": "import fs from \"node:fs\";\nimport p from \"pkg\";\nimport {q} from \"@scope/q\";\n"
+   },
+   "expected": []
+  },
+  {
+   "id": "a bare side effect import counts",
+   "files": {
+    "a/🟦️.ts": "import \"./side.ts\";\n"
+   },
+   "expected": [
+    {
+     "path": "a/🟦️.ts",
+     "import": "./side.ts"
+    }
+   ]
+  },
+  {
+   "id": "a folder target resolves when the folder exists",
+   "files": {
+    "a/🟦️.ts": "import {k} from \"./dir\";\n",
+    "a/dir/index.ts": "export const k=1;\n"
+   },
+   "expected": []
+  },
+  {
+   "id": "files are read in path order and every file reports its own",
+   "files": {
+    "b/🟦️.ts": "import \"./x.ts\";\n",
+    "a/🟦️.ts": "import \"./y.ts\";\n"
+   },
+   "expected": [
+    {
+     "path": "a/🟦️.ts",
+     "import": "./y.ts"
+    },
+    {
+     "path": "b/🟦️.ts",
+     "import": "./x.ts"
+    }
+   ]
+  }
+ ]
+}

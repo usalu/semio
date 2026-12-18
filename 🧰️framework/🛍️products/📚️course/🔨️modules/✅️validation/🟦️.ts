@@ -373,7 +373,8 @@ function questionPool(task: Json, path: string, report: Report): void {
       used.add(id as string);
     });
   }) : undefined;
-  const distributed = Object.hasOwn(pool, "distribution") && distribution(pool.distribution, at(base, "distribution"), report);
+  const distributed = Object.hasOwn(pool, "distribution");
+  if (distributed) distribution(pool.distribution, at(base, "distribution"), report);
   if (slots && (distributed ? typeof task.draw !== "number" || task.draw >= slots.length : task.draw !== slots.length)) report(at(path, "draw"), "value-invalid");
   if ([...known].some(id => !used.has(id))) report(at(base, "slots"), "value-invalid");
 }

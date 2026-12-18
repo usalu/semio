@@ -34,6 +34,12 @@ export function isToolsSetupAllV1(args:readonly string[]):boolean{
  return args[0]==="tools"&&args[1]==="setup"&&args[2]==="all"&&(args.length===3||args.length===4&&isToolRoleV1(args[3]!));
 }
 
+/** 🪢️ Admits the dependency commands that demand the case-sensitive Darwin compiler lane and may birth it. @see ./🧬️schema/🔣️.json */
+export function isCompilerLaneDemandV1(args:readonly string[]):boolean{
+ const demand=schema.definitions.CompilerLaneDemand.const;
+ return args[0]===demand.command&&demand.modes.includes(args[1]!);
+}
+
 /** 🌱️ Selects the original commands authorized to prepare the dedicated Rust partition. */
 export function isRustPartitionSetupV1(args:readonly string[]):boolean{
  const exact=schema.definitions.RustPartitionSetup.const;

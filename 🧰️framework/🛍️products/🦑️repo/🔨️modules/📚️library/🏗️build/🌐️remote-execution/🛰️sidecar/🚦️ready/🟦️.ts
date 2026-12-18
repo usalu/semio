@@ -52,6 +52,7 @@ import{launcherVerdictV1,probeLauncherBinaryV1}from"../../../../../🚀️launch
 import{mkdir,rename as renameFileV1,rm as removeFileV1,writeFile}from"node:fs/promises";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import{READY_NATIVE_SOURCE_POLICY_V1,readyNativeSourcePathsV1}from"./🦀️native-source/🟦️.ts";
+import{READY_SOURCE_ROOT_POLICY_V1,readySourceRootPathsV1}from"./📂️source-roots/🟦️.ts";
 import{nativeRepoLayoutV1}from"../../../../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
 import staleBinaryContract from "../../../🌡️host-capacity/⌨️command/🏃️run/📖️texts/stale-contract.json" with {type:"json"};
 import nativeBootstrap from"../../../../../🔩️native/🥾️bootstrap/🧬️schema/🔣️.json"with{type:"json"};
@@ -74,6 +75,7 @@ import{readBuildCountersV1,unitLedgerV1,type UnitCountKindV1,type UnitLedgerV1}f
 import{javascriptPublishedLockInputsV1}from"../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/📋️inputs/🟦️.ts";
 import{READY_CONTAINMENT_POLICY_V1,readyContainmentLineV1,readyContainmentStatusV1,readyHeirsV1,readyKillRecorderV1,readyOwnerTokenV1,readyReapOrphansV1,readyRegistryEntriesV1,readyRegistryRootV1,readySharedPidsV1,readySampleDelayV1,readyStopV1,readyStoppedWindowsV1,readySweepRostersV1,type ReadyKillReasonV1,type ReadyContainmentResultV1,type ReadyContainmentV1,type ReadyPersonV1,type ReadyReapedV1,type ReadyWindowV1}from"./🌲️process-tree/🧹️containment/🟦️.ts";
 import { resolveLanguageV1 } from "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
+import {createRealReadyBlockerReporterV1,type ReadyBlockerOccurrenceV1} from "./📣️blocker-report/🟦️.ts";
 import {readyDegradedV1,readyWithheldOfV1,type ReadyDegradedV1,type ReadyDegradedVerdictV1} from "./🩹️degraded/🟦️.ts";
 import { CATALOG_LANGUAGES_V1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 
@@ -110,9 +112,9 @@ export function readyForegroundBusyOfStoreV1(store:string|undefined,origin:strin
 }
 const P=READY_POLICY_V1,ZERO="0".repeat(64),sha=(text:string|Uint8Array):string=>createHash("sha256").update(text).digest("hex");
 
-export type ReadyStageV1=Readonly<{name:string;kind:"bootstrap"|"repo";arguments:readonly string[];timeoutMilliseconds:number;inputs:readonly string[];bootstrapInput:boolean;dependencyInputs?:true;nativeSourceInputs?:true;installsBinary?:true;greenSource?:true;capacityPriority?:"speculative"}>;
+export type ReadyStageV1=Readonly<{name:string;kind:"bootstrap"|"repo";arguments:readonly string[];timeoutMilliseconds:number;inputs:readonly string[];bootstrapInput:boolean;dependencyInputs?:true;nativeSourceInputs?:true;sourceRoots?:readonly string[];installsBinary?:true;greenSource?:true;capacityPriority?:"speculative"}>;
 export type ReadyPlatformV1="linux"|"macos"|"windows";
-export type ReadyCodeV1="case-capability"|"human-running"|"lease-held"|"memory-low"|"stage-failed"|"provider-missing"|"tooling-compiler"|"stage-timeout"|"stage-stalled"|"stage-stall-exhausted"|"stage-code-changed"|"stage-code-stale"|"stage-code-stale-waiting"|"stage-step-overdue"|"stage-holder-silent"|"store-full"|"source-transient"|"disk-short"|"disk-unmeasured"|"disk-collecting"|"disk-consumers"|"disk-unfit"|"loop-failed"|"status-invalid"|"spawn-failed"|"interrupted"|"memory-cancelled"|"disk-guard"|"server"|"release-build-running"|"fleet-building"|"plan-grant-wait"|"plan-fleet-wait"|"plan-fleet-unfundable"|"stale-launcher"|"plan-busy"|"replica-catching-up"|"replica-stalled"|"consent-blocked";
+export type ReadyCodeV1="case-capability"|"human-running"|"lease-held"|"memory-low"|"stage-failed"|"provider-missing"|"tooling-compiler"|"stage-timeout"|"stage-stalled"|"stage-stall-exhausted"|"stage-code-changed"|"stage-code-stale"|"stage-code-stale-waiting"|"supervisor-code-stale"|"stage-step-overdue"|"stage-holder-silent"|"store-full"|"source-transient"|"disk-short"|"disk-unmeasured"|"disk-collecting"|"disk-consumers"|"disk-unfit"|"loop-failed"|"status-invalid"|"spawn-failed"|"interrupted"|"memory-cancelled"|"disk-guard"|"server"|"release-build-running"|"fleet-building"|"plan-grant-wait"|"plan-fleet-wait"|"plan-fleet-unfundable"|"stale-launcher"|"plan-busy"|"replica-catching-up"|"replica-stalled"|"consent-blocked";
 export type ReadyReasonCodeV1="first-run"|"inputs-changed"|"previous-failed"|"stalled"|"code-changed"|"code-stale"|"code-stale-waiting"|"step-overdue"|"holder-silent"|"adopted"|"binary-missing"|"refreshing"|"refresh-exhausted";
 export type ReadyReasonV1=Readonly<{code:ReadyReasonCodeV1;en:string;de:string}>;
 export type ReadyRefusalV1=Readonly<{code:ReadyCodeV1;en:string;de:string}>;
@@ -474,14 +476,14 @@ export function readyDecideV1(input:ReadyDecisionInputV1):ReadyDecisionV1{
  return act("run",index,null,0);
 }
 
-/** 🔁️ How many fleet events the replica of this machine has queued and not yet applied, read from the fresh attestation it publishes (`replicaAttestationFreshMilliseconds`): `null` when the replica is off, the record is missing, unreadable or stale, since a stage then has nothing to wait for. A machine that joined or was offline holds an incomplete checkout until the backlog is applied, so a stage that reads the checkout waits until the queue is empty (any queued event, since a half-applied tree is torn: new files beside old ones) instead of failing on files that are merely not there yet; `replicaBacklogEvents` is only the level from which the backlog counts as large (progress and information).
+/** 🔁️ How many fleet events the replica of this machine has queued and not yet applied, read from the fresh attestation it publishes (`replicaAttestationFreshMilliseconds`): `null` when the replica is off, the record is missing, unreadable, stale or a plain record without a queue, since a stage then has nothing to wait for; a replica that is not in sync yet (`sync` false, a machine that just restarted or was rebaselined) with a queue is behind all the more, so its backlog counts too. Only `queue.checkout` counts, the queued events outside `.git/`: git objects are content-addressed and never block a checkout, so a backlog of them holds no stage. A machine that joined or was offline holds an incomplete checkout until the backlog is applied, so a stage that reads the checkout waits until the queue is empty (any queued event, since a half-applied tree is torn: new files beside old ones) instead of failing on files that are merely not there yet; `replicaBacklogEvents` is only the level from which the backlog counts as large (progress and information).
  * @see readyDecideV1 */
 export function readyReplicaBacklogV1(record:string|undefined,now:number=Date.now()):number|null{
  if(record===undefined)return null;
  try{
-  const value=JSON.parse(record) as {sync?:unknown;wallMs?:unknown;queue?:{incoming?:unknown}};
-  const incoming=value.queue?.incoming;
-  if(value.sync!==true||typeof value.wallMs!=="number"||now-value.wallMs>P.replicaAttestationFreshMilliseconds||typeof incoming!=="number"||!Number.isFinite(incoming))return null;
+  const value=JSON.parse(record) as {sync?:unknown;wallMs?:unknown;queue?:{checkout?:unknown}};
+  const incoming=value.queue?.checkout;
+  if(typeof value.wallMs!=="number"||now-value.wallMs>P.replicaAttestationFreshMilliseconds||typeof incoming!=="number"||!Number.isFinite(incoming))return null;
   return incoming>0?incoming:null;
  }catch{return null;}
 }
@@ -692,7 +694,7 @@ export function readyHumanActiveV1(directory:string,now:number=Date.now(),probe:
 export const emptyReadyStateV1=():ReadyLocalStateV1=>({version:1,stages:{},failure:null,attempts:0,peakMegabytes:null,readyMs:null,adopted:false});
 
 /** 📊️ Publishes validated Ready receipts on state changes and coalesces ordinary updates. Explicit heartbeats renew running or retry evidence at the slower heartbeat interval. */
-export function createReadyStatusV1(input:Readonly<{store:string|undefined;origin:string;platform?:ReadyPlatformV1;now?:()=>number;rename?:(from:string,to:string)=>void;writer?:ReadyStoreWriterV1;report?:(line:string)=>void}>):Readonly<{update(patch:Partial<ReadyStatusV1>):void;heartbeat():void;current():ReadyStatusV1}>{
+export function createReadyStatusV1(input:Readonly<{store:string|undefined;origin:string;platform?:ReadyPlatformV1;now?:()=>number;rename?:(from:string,to:string)=>void;writer?:ReadyStoreWriterV1;report?:(line:string)=>void}>):Readonly<{update(patch:Partial<ReadyStatusV1>):void;heartbeat():void;flush():void;current():ReadyStatusV1}>{
  const now=input.now??Date.now,startedMs=now();
  let doc:ReadyStatusV1={version:1,origin:input.origin,host:hostname(),platform:input.platform??readyPlatformV1(),pid:process.pid,state:"waiting",digest:ZERO,ready:false,stage:null,stageIndex:0,stageCount:READY_STAGES_V1.length,attempts:0,exit:null,refusal:null,reason:null,peakMegabytes:null,tail:[],nextAttemptMs:null,readyMs:null,startedMs,updatedMs:startedMs},written=0,timer:ReturnType<typeof setTimeout>|undefined,good:ReadyStatusV1|undefined,said="",pending=false;
  const write=():void=>{
@@ -729,6 +731,7 @@ export function createReadyStatusV1(input:Readonly<{store:string|undefined;origi
    const owes=doc.refreshing===true||!doc.ready&&(doc.state==="running"||doc.state==="backoff"||doc.state==="waiting");
    if(pending||owes&&now()-written>=P.statusHeartbeatMilliseconds)write();
   },
+  flush(){write();},
   current:()=>doc,
  });
 }
@@ -746,8 +749,8 @@ export type ReadyPortsV1=Readonly<{
  run(stage:ReadyStageV1,options:Readonly<{signal:AbortSignal;jobs:number;onLine(line:string):void;onStage?(stage:string,adopted:boolean):void;onActivity?():void;mirror?:ReadyLogMirrorV1}>):Promise<ReadyRunResultV1>;
  heal?(request:Readonly<{stage:string;signal:AbortSignal;report(line:string):void}>):Promise<ReadyHealV1>;
  tree?():string|null;root?:string;consent?():Promise<ConsentBlockedFaultV1|undefined>;
- status:Readonly<{update(patch:Partial<ReadyStatusV1>):void;heartbeat?():void;current?():ReadyStatusV1}>;
- mirror?:ReadyLogMirrorV1;timing?(run:ReadyTimingV1):void;
+ status:Readonly<{update(patch:Partial<ReadyStatusV1>):void;heartbeat?():void;flush?():void;current?():ReadyStatusV1}>;supervisor?:Readonly<{started:string;current():string;startedMs:number;reload():void}>;
+ mirror?:ReadyLogMirrorV1;blocker?(occurrence:ReadyBlockerOccurrenceV1):void;timing?(run:ReadyTimingV1):void;
  say(line:string):void;busy?(busy:boolean):void;steps?(delta:1|-1):void;draining?():boolean;drainGate?(atGate:boolean):void;
 }>;
 
@@ -758,6 +761,16 @@ export function startReadyLivenessV1(status:Readonly<{heartbeat?():void}>,interv
  const timer=setTimer(()=>{try{status.heartbeat?.();}catch{}},intervalMilliseconds);
  (timer as {unref?():void}|undefined)?.unref?.();
  return Object.freeze({stop(){clearTimer(timer);}});
+}
+
+/** 🔄️ When the supervisor reloads itself onto the code of the tree: at a boundary between two stages it compares the digest of its code now with the one it started with; a difference that stayed unchanged for `quietMilliseconds` (a tree still being edited is not loaded half-written), or that lasted `maximumDeferralMilliseconds`, makes it end with the restart exit status of its launcher, which starts it again from the tree; never sooner than `minimumIntervalMilliseconds` after its own start, so a tree that keeps changing cannot loop it. A pure function; `seen` is what the caller keeps between two looks.
+ * @see ./🧪️tests/🔄️supervisor-reload/🟦️.ts, ./🧪️tests/🔄️supervisor-reload/🐍️.py the independent oracle */
+export function readySupervisorReloadV1(input:Readonly<{started:string;current:string;seen:Readonly<{digest:string;sinceMs:number;firstMs:number}>|undefined;startedMs:number;nowMs:number;policy?:typeof P.supervisorReload}>):Readonly<{action:"same"|"settling"|"waiting"|"reload";seen:Readonly<{digest:string;sinceMs:number;firstMs:number}>|undefined}>{
+ const policy=input.policy??P.supervisorReload;
+ if(input.current===input.started)return{action:"same",seen:undefined};
+ const seen=input.seen===undefined?{digest:input.current,sinceMs:input.nowMs,firstMs:input.nowMs}:input.seen.digest===input.current?input.seen:{digest:input.current,sinceMs:input.nowMs,firstMs:input.seen.firstMs};
+ if(input.nowMs-input.startedMs<policy.minimumIntervalMilliseconds)return{action:"waiting",seen};
+ return{action:input.nowMs-seen.sinceMs>=policy.quietMilliseconds||input.nowMs-seen.firstMs>=policy.maximumDeferralMilliseconds?"reload":"settling",seen};
 }
 
 /** 🔁️ The readiness loop that does not die: it runs the loop (`runReadyLoopV1`) and, when it throws (a store that cannot be written, a port that fails), says so in `ready.json` (refusal `loop-failed`, state `backoff`), waits the back-off of the failures in a row (they start again from one after a run that lasted `loopStableMilliseconds`) and starts the loop again, for as long as the signal does not abort. The state of the stages is on disk, so nothing is lost by the restart.
@@ -792,7 +805,7 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
  const discardDependencies=async(digest:string,why:Readonly<{key:string;en:string;de:string}>):Promise<void>=>{const key=`${why.key}:${digest}`;if(discarded.has(key)||ports.discardDependencies===undefined)return;discarded.add(key);try{const gone=await ports.discardDependencies();ports.say(`the dependency store verified current but ${why.en}: ${gone.receipts} synchronization receipt(s) and ${gone.generations} ready marker(s) discarded, the next dependencies stage rebuilds them / der Abhängigkeitsspeicher galt als aktuell, ${why.de}: ${gone.receipts} Synchronisationsbeleg(e) und ${gone.generations} Fertigmarkierung(en) verworfen, die nächste Stufe dependencies baut sie neu`);}catch{discarded.delete(key);}};
  const compilerWhy={key:"compiler",en:"lacks the tooling compiler",de:"es fehlt aber der Werkzeug-Compiler"},providerWhy={key:"provider",en:"lacks a package that a declared dependency edge needs",de:"es fehlt aber ein Paket, das eine deklarierte Abhängigkeitskante braucht"};
  let memoryLowSince:number|undefined,memoryWaitSaid=false,yieldSaid=false,foregroundSaid=false,foregroundKey="",foregroundSince=undefined as number|undefined,refreshStage:string|null=null,treeSeen=null as Readonly<{stamp:string;changedMs:number}>|null;
- let degradedNow:ReadyDegradedVerdictV1|null=null;
+ let degradedNow:ReadyDegradedVerdictV1|null=null,codeSeen:Parameters<typeof readySupervisorReloadV1>[0]["seen"];
  const status={update:(patch:Partial<ReadyStatusV1>):void=>{ports.status.update(readyDegradedPatchV1(readyRefreshingPatchV1(patch,refreshStage),degradedNow));}};
  const step=<T>(work:Promise<T>):Promise<T>=>{ports.steps?.(1);return work.finally(()=>{ports.steps?.(-1);});};
  let renew:ReturnType<typeof setInterval>|undefined,stalledStage:string|undefined,stalledReason:ReadyReasonCodeV1="stalled",lastContainment:ReadyContainmentV1|null=null;
@@ -802,6 +815,17 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
    while(ports.draining?.()===true&&!signal.aborted){ports.drainGate?.(true);await ports.sleep(P.pollMilliseconds*4,signal);}
    ports.drainGate?.(false);
    if(signal.aborted)break;
+   if(ports.supervisor!==undefined){
+    const look=readySupervisorReloadV1({started:ports.supervisor.started,current:ports.supervisor.current(),seen:codeSeen,startedMs:ports.supervisor.startedMs,nowMs:ports.now()});
+    codeSeen=look.seen;
+    if(look.action==="reload"){
+     const minutes=Math.round((ports.now()-look.seen!.firstMs)/60000);
+     ports.status.update({refusal:readyRefusalV1("supervisor-code-stale",{minutes})});ports.status.flush?.();
+     ports.say(`the supervisor runs older code than the tree and ends between two stages, its launcher starts it again with the current code / der Aufseher führt älteren Code aus als der Baum und endet zwischen zwei Stufen, sein Starter startet ihn mit dem aktuellen Code neu`);
+     ports.supervisor.reload();
+     return;
+    }
+   }
    const {digest,stages}=await ports.digests(),binaryName=(ports.stages??READY_STAGES_V1).find(stage=>stage.installsBinary===true)?.name,installedNow=ports.generation?.(),stored=ports.state.read(),marker=ports.marker.exists(),repo=ports.repoPresent(),now=ports.now(),stamp=ports.tree?.()??null;
    if(stamp!==null&&treeSeen?.stamp!==stamp)treeSeen={stamp,changedMs:now};
    let state=stored,done:Record<string,string>=Object.fromEntries(Object.entries(stored.stages).map(([name,row])=>[name,row.digest]));
@@ -824,6 +848,7 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
     }}
    refreshStage=readyRefreshV1({stages,done,doneMs:Object.fromEntries(Object.entries(state.stages).map(([name,row])=>[name,row.doneMs])),now,marker,repo,readyMs:state.readyMs,failure:state.failure})?.[0]??null;
    degradedNow=readyDegradedV1({stages:stages.map(stage=>({name:stage.name,current:done[stage.name]===stage.digest})),failure:state.failure===null||!readyFailureAppliesV1(state.failure,digest,state.failure.stage)?null:{stage:state.failure.stage,code:state.failure.code,nextAttemptMs:state.failure.nextAttemptMs,fault:state.failure.fault??null},attempts:state.attempts,repoVerified:repo,now});
+   if(degradedNow!==null&&state.failure!==null)try{ports.blocker?.({stage:degradedNow.record.stage,state:"degraded",code:state.failure.code,attempts:degradedNow.record.attempts,exit:state.failure.exit,lines:[...degradedNow.record.fault===null?[]:[degradedNow.record.fault],...state.failure.tail]});}catch{}
    const degradedHeld=degradedNow!==null&&!degradedNow.retryDue;
    if(degradedHeld)for(const name of degradedNow!.blocked)done[name]=stages[names.indexOf(name)]!.digest;
    const memory=ports.memory(names[readyStaleIndexV1(stages,done,repo)]),lease=ports.lease.peek();
@@ -1064,6 +1089,7 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
     if(wrong!==null)await discardDependencies(digest,compilerWhy);
     if(refetch)await discardDependencies(digest,providerWhy);
     ports.mirror?.(`${row.name}-failed`,wrong!==null?next.tail:result.failure??next.tail);
+    try{ports.blocker?.({stage:row.name,state:"failed",code:settled.code,attempts,exit:result.exit,lines:[...result.fault===undefined?[]:[result.fault],...wrong!==null?next.tail:[...result.failure??[],...failedTail]]});}catch{}
     ports.say(`stage ${row.name} failed (${code}, ${readyEndingV1(result.exit,result.signal).en}), next attempt in ${Math.round((retryAt-at)/1000)} s / Stufe ${row.name} fehlgeschlagen (${readyEndingV1(result.exit,result.signal).de}), nächster Versuch in ${Math.round((retryAt-at)/1000)} s`);
     leave();
     continue;
@@ -1464,11 +1490,13 @@ export type ReadyOrphanPortsV1=Readonly<{registryRoot:string;windows():readonly 
 
 /** 🧬️ The digest of the code this supervisor runs: the sha256 over every source and schema file below this module directory (tests excluded, sorted by path), read once per process. A stage records it at its start (`code` of its in-flight record); a stage whose record differs, or carries none while another supervisor adopted it, runs older code than the supervisor that watches it. */
 let moduleCodeV1:string|undefined;
-export function readyModuleCodeV1():string{
- if(moduleCodeV1!==undefined)return moduleCodeV1;
+export function readyModuleCodeV1():string{return moduleCodeV1??=readyModuleCodeNowV1();}
+
+/** 🧬️ The digest of the code below this module directory as the tree holds it now (not cached): the supervisor compares it with `readyModuleCodeV1`, the digest it started with, between two stages. */
+export function readyModuleCodeNowV1():string{
  const hash=createHash("sha256"),walk=(directory:string,prefix:string):void=>{for(const entry of readdirSync(directory,{withFileTypes:true}).sort((left,right)=>left.name<right.name?-1:1)){if(entry.name==="🧪️tests")continue;const path=prefix+entry.name;if(entry.isDirectory())walk(join(directory,entry.name),path+"/");else if(/\.(?:ts|json|mjs)$/u.test(entry.name))try{const data=readFileSync(join(directory,entry.name));hash.update(`${path}\0${data.length}\0`);hash.update(data);}catch{}}};
  try{walk(import.meta.dir,"");}catch{}
- return moduleCodeV1=hash.digest("hex").slice(0,12);
+ return hash.digest("hex").slice(0,12);
 }
 
 type ReadyStageInputV1=Readonly<{origin?:string;code?:string;completion?:ReadyStageCompletionV1;root:string;environment:Readonly<Record<string,string|undefined>>;stage:ReadyStageV1;signal:AbortSignal;jobs:number;home?:string;onLine(line:string):void;onStage?(stage:string,adopted:boolean):void;onActivity?():void;mirror?:ReadyLogMirrorV1;facts?:(path:string)=>ReadyFilesystemFactsV1|null;tree?:typeof READY_TREE_POLICY_V1;orphans?:ReadyOrphanPortsV1;containment?:typeof READY_CONTAINMENT_POLICY_V1;speed?:number;table?:(root:number)=>Promise<string|null>;now?:()=>number}>;
@@ -1914,7 +1942,7 @@ export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;fac
  const superseded=new Set<string>(),greenInstalled=greenInstalledV1,inputHashes=new Map<string,{stamp:string;hash:string}>(),dependencyHashes=new Map<string,{stamp:string;hash:string}>(),nativeHashes=new Map<string,{stamp:string;hash:string}>();
  const stamp=(row:BigIntStats)=>[row.dev,row.ino,row.mode,row.size,row.mtimeNs,row.ctimeNs].join(":");
  const hashOf=(path:string,stage:ReadyStageV1):string|undefined=>{
-   const absolute=join(input.root,...path.split("/")),dependencies=stage.dependencyInputs===true,native=stage.nativeSourceInputs===true,hashes=dependencies?dependencyHashes:native?nativeHashes:inputHashes;
+   const absolute=join(input.root,...path.split("/")),dependencies=stage.dependencyInputs===true,native=stage.nativeSourceInputs===true||stage.sourceRoots!==undefined,hashes=dependencies?dependencyHashes:native?nativeHashes:inputHashes;
    let fd:number|undefined;
   try{
     const row=statSync(absolute,{bigint:true}),before=stamp(row),cached=hashes.get(path);
@@ -1937,6 +1965,7 @@ export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;fac
   let lastSliceOwner:string|undefined,lastSliceReport:string|undefined;
  const plan=input.stages??await readyStagesForRootV1(READY_STAGES_V1,input.root,readyToolsRoleV1(input.origin,input.group),input.signal),platform=readyPlatformV1(),home=input.home??homedir(),lease=createReadyLeaseV1({directory,owner});
  let native:Readonly<{atMs:number;paths:readonly string[]}>|undefined;
+ const rooted=new Map<string,Readonly<{atMs:number;paths:readonly string[]}>>();
  const measure=(stages:readonly ReadyStageV1[])=>{
   const measured=stages.map(stage=>{
    if(stage.nativeSourceInputs===true){
@@ -1947,6 +1976,11 @@ export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;fac
      native={atMs:now,paths};
     }
     return {...stage,inputs:[...new Set([...stage.inputs,...native.paths])].sort()};
+   }
+   if(stage.sourceRoots!==undefined){
+    const now=Date.now(),seen=rooted.get(stage.name);
+    if(seen===undefined||now-seen.atMs>=READY_SOURCE_ROOT_POLICY_V1.listingMilliseconds)rooted.set(stage.name,{atMs:now,paths:readySourceRootPathsV1(input.root,stage.sourceRoots)});
+    return {...stage,inputs:[...new Set([...stage.inputs,...rooted.get(stage.name)!.paths])].sort()};
    }
    if(!stage.dependencyInputs)return stage;
    const {manifest,lock}=schema.definitions.DependencyInputs.const;
@@ -2046,6 +2080,7 @@ export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;fac
  memory:stage=>{const reading=fleetHostReadingV1({environment:input.environment}),free=reading.availableMegabytes,floor=readyMemoryFloorMegabytesV1(reading.hostMegabytes,readyMemorySignalsNowV1()),learned=stage===undefined||reading.hostMegabytes<=0?0:readyStageNeedLearnedMegabytesV1({totalMegabytes:reading.hostMegabytes,stage,runs:recentRuns(),hintMegabytes:cargoLargestPeakHintV1(hostCapacityDirectoryV1(input.environment))}),need=readyStageNeedClampV1(learned,reading.hostMegabytes),held=(()=>{try{const state=readHostWardenStateV1(undefined,Date.now());return state!==null&&hostWardenHoldsV1(HOST_WARDEN_POLICY_V1,state,floor,Date.now(),"run");}catch{return false;}})();return{availableMegabytes:free,ok:(free===null||free>=floor+need)&&!held,floorMegabytes:floor+need,needMegabytes:need,learnedNeedMegabytes:learned,heldByWarden:held};},
   run:(stage,options)=>runReadyStageV1({completion,origin:input.origin,root:input.root,environment:input.environment,stage,...input.home===undefined?{}:{home:input.home},...input.facts===undefined?{}:{facts:input.facts},orphans:{registryRoot:readyRegistryRootV1(input.environment,process.platform,input.home??homedir()),windows:()=>{try{return readyStoppedWindowsV1(recentRuns().filter(run=>run.attempts!==null));}catch{return[];}},human:()=>{try{return readyHumanRecordV1(readFileSync(join(directory,P.humanName),"utf8"));}catch{return null;}}},...options}),
   status,say:input.say,
+   blocker:createRealReadyBlockerReporterV1({root:input.root,origin:input.origin,say:input.say}),
    mirror:(stage,lines,owner)=>{
    if(input.environment.SEMIO_FLEET_STORE_ROOT===undefined||input.environment.SEMIO_FLEET_STORE_ROOT==="")return;
    try{
@@ -2103,6 +2138,7 @@ export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;fac
   },
   draining:()=>input.drain?.aborted===true,
   drainGate:atGate=>{if(input.work!==undefined)input.work.drainGate=atGate;},
+  supervisor:{started:readyModuleCodeV1(),current:readyModuleCodeNowV1,startedMs:Date.now(),reload:()=>{if(input.work!==undefined)input.work.reload=true;}},
  };
 }
 

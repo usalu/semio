@@ -70,7 +70,7 @@ export function registerLearnerSChoiceTests(): void {
       const onChange = vi.fn();
       render(<PreferencesPanel preferences={PREFERENCES} locale="en" text={courseText("en")} onChange={onChange} />);
       const row = screen.getByRole("group", { name: "Pets" });
-      const others = [...screen.getAllByRole("button"), ...screen.getAllByRole("checkbox")].filter((control) => !row.contains(control));
+      const others = [...screen.getAllByRole("button"), ...screen.getAllByRole("switch")].filter((control) => !row.contains(control));
       expect(others.length).toBeGreaterThanOrEqual(14);
       for (const control of others) {
         fireEvent.click(control);
@@ -101,7 +101,7 @@ export function registerLearnerSChoiceTests(): void {
       }
     });
 
-    it("has a switch for every screen: a checkbox named in both languages that the keyboard operates, and none on a site without pets", () => {
+    it("has a switch for every screen: a pressed-state button named in both languages with its short word, which the keyboard operates, and none on a site without pets", () => {
       const names = { en: "Show pets", de: "Tierchen anzeigen" };
       for (const locale of COURSE_LOCALES) {
         expect(courseText(locale)("course.preferences.petsShown")).toBe(names[locale]);
@@ -109,13 +109,13 @@ export function registerLearnerSChoiceTests(): void {
           const onChange = vi.fn();
           const { unmount } = render(
             <CoursePetsProvider source={fakeSource()} stage={fakeStage().stage} choice="off" chosen={false} play mischief state={at({ screen: "home" })} locale={locale}>
-              <PetsSwitch shown={shown} label={names[locale]} onChange={onChange} />
+              <PetsSwitch shown={shown} label={names[locale]} short={courseText(locale)("course.preferences.pets")} onChange={onChange} />
             </CoursePetsProvider>,
           );
-          const box = screen.getByRole("checkbox", { name: names[locale] }) as HTMLInputElement;
-          expect(box.checked).toBe(shown);
+          const box = screen.getByRole("button", { name: names[locale] });
+          expect(box.getAttribute("aria-pressed")).toBe(String(shown));
           expect(box.tabIndex).toBe(0);
-          expect(box.closest("label")?.textContent).toBe(names[locale]);
+          expect(box.textContent).toBe(courseText(locale)("course.preferences.pets"));
           fireEvent.click(box);
           expect(onChange).toHaveBeenLastCalledWith(!shown);
           unmount();
@@ -123,11 +123,11 @@ export function registerLearnerSChoiceTests(): void {
       }
       const { container } = render(
         <CoursePetsProvider source={undefined} choice="calm" chosen={false} play mischief state={at({ screen: "home" })} locale="en">
-          <PetsSwitch shown label="Show pets" onChange={() => undefined} />
+          <PetsSwitch shown label="Show pets" short="Pets" onChange={() => undefined} />
         </CoursePetsProvider>,
       );
       expect(container.innerHTML).toBe("");
-      expect(render(<PetsSwitch shown label="Show pets" onChange={() => undefined} />).container.innerHTML).toBe("");
+      expect(render(<PetsSwitch shown label="Show pets" short="Pets" onChange={() => undefined} />).container.innerHTML).toBe("");
     });
   });
 }

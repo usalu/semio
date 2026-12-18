@@ -1,0 +1,9 @@
+[
+ {"name":"stale verification recovers","immutable":false,"results":["stale","ok","stale","ok","ok"],"calls":["probe","update","probe","update","probe"],"outcome":"refreshed"},
+ {"name":"second stale refuses","immutable":false,"results":["stale","ok","stale","ok","stale"],"calls":["probe","update","probe","update","probe"],"outcome":"refused"},
+ {"name":"other verification failure refuses","immutable":false,"results":["stale","ok","error"],"calls":["probe","update","probe"],"outcome":"refused"},
+ {"name":"interrupted verification refuses","immutable":false,"results":["stale","ok","cancelled"],"calls":["probe","update","probe"],"outcome":"refused"},
+ {"name":"interrupted recovery refuses","immutable":false,"results":["stale","ok","stale","cancelled"],"calls":["probe","update","probe","update"],"outcome":"refused"},
+ {"name":"immutable stale refuses","immutable":true,"results":["stale"],"calls":["probe"],"outcome":"refused"},
+ {"name":"normal refresh","immutable":false,"results":["stale","ok","ok"],"calls":["probe","update","probe"],"outcome":"refreshed"}
+]

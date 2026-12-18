@@ -37,7 +37,7 @@ const length = (text: string): number => [...text].length;
 
 describe("architecture course", () => {
   it("releases Energy and leaves every other topic awaiting its authored date", () => {
-    expect(course.unlocks).toEqual({ energy: 0, parametric: null, grasshopper: null, excel: null, bim: null, optimization: null });
+    expect(course.unlocks).toEqual({ energy: 0, parametric: null, grasshopper: null, excel: null, bim: null, optimization: null, ai: null });
     expect(courseView(course, quizzes.map(({ quiz }) => quiz)).unlocks).toEqual(course.unlocks);
   });
   it("shares valid proctor fixtures with the Rust unit and HTTP suites", () => {
@@ -71,7 +71,7 @@ describe("architecture course", () => {
     expect(quizzes.map(({ quiz }) => quiz.id)).toEqual(courseContract.quizzes);
     expect(validCourse(course) ? [] : validCourse.errors).toEqual([]);
   });
-  it("declares Energy and all five authored subject quizzes in the same order in authored material and the read model", () => {
+  it("declares Energy, all five authored subject quizzes and the quizless AI placeholder in the same order in authored material and the read model", () => {
     expect(course.topics).toEqual(topicFixture.topics);
     expect(courseView(course, quizzes.map(({ quiz }) => quiz)).topics).toEqual(topicFixture.topics);
     expect(validCourse(course) ? [] : validCourse.errors).toEqual([]);

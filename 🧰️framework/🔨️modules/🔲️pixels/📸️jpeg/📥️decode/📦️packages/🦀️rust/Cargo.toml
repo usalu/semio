@@ -19,7 +19,7 @@ maxActiveLines = 4000
 workspace = true
 
 [lib]
-path = "../../🦀️.rs"
+path = "🦀️.rs"
 
 [dependencies]
 semio-framework-pixels-raster = { path = "../../../../🖼️image/🧱️raster/📦️packages/🦀️rust" }

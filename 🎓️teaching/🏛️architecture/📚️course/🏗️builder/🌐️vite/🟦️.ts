@@ -1,4 +1,6 @@
 import { courseAssignmentPdfsVitePlugin } from "./📖️assignments/🟦️.ts";
+import { courseChromeNamespacesVitePlugin } from "./✂️chrome-namespaces/🟦️.ts";
+import { courseIconCatalogPruneVitePlugin } from "./✂️icon-catalog/🟦️.ts";
 import { canonicalWasmBuildVitePlugin } from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/⚡️caching/🌐️vite/🕸️wasm/🟦️.ts";
 import { viteCacheDirectory } from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/⚡️caching/🌐️vite/📂️paths/🟦️.ts";
 import { buildModePolicy, readBuildMode } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
@@ -62,7 +64,7 @@ function coursePresenceContractVitePlugin(): OwnedBuildPlugin {
 
 /** 🛡️ The Content-Security-Policy of a release document: everything from the site's own origin, the inline boot scripts
  * and boot style of `html` by their SHA-256 (nothing else inline runs), frames from the site's own origin alone (the
- * assignment PDFs the course shows in its pages), and connections to `proctorOrigin` alone, over HTTPS and its WebSocket twin. A `meta` policy cannot carry `frame-ancestors`; `_headers` adds it for CDNs that send
+ * assignment PDFs the course shows in its pages), and connections to `proctorOrigin` alone, over HTTPS and its WebSocket twin. A `meta` policy cannot carry `frame-ancestors` (nor can GitHub Pages send it); `_headers` adds it for CDNs that send
  * headers. */
 export function courseContentSecurityPolicy(html: string, proctorOrigin: string): string {
   const hashes = (tag: string): string[] => [...html.matchAll(new RegExp(`<${tag}(?![^>]*\\ssrc=)[^>]*>([\\s\\S]*?)</${tag}>`, "gu"))].map((block) => `'sha256-${createHash("sha256").update(block[1]!).digest("base64")}'`);
@@ -93,6 +95,7 @@ function courseReleaseDocumentVitePlugin(proctorOrigin: string): OwnedBuildPlugi
   const attribute = (text: string): string => text.replace(/&/gu, "&amp;").replace(/"/gu, "&quot;").replace(/</gu, "&lt;");
   const head = [
     ...Object.entries(course.introduction.paragraphs[0]!).map(([language, text]) => `<meta name="description" lang="${language}" content="${attribute(text)}" />`),
+    `<meta name="referrer" content="no-referrer" />`,
     `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f3e3" />`,
     `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#001117" />`,
     `<link rel="manifest" href="/manifest.webmanifest" />`,
@@ -175,6 +178,8 @@ export default defineOwnedBuildConfigFactory(({ command, mode }) => ({
     courseReleaseDocumentVitePlugin(proctorOrigin),
     courseMaterialPreloadVitePlugin(),
     courseAssignmentPdfsVitePlugin(),
+    courseChromeNamespacesVitePlugin(),
+    courseIconCatalogPruneVitePlugin(),
   ],
   build: playgroundStaticSiteBuildOptions({ ...semioViteBuild(undefined, buildModePolicy(readBuildMode(mode))), outDir: resolve(bundleRoot, "dist", readBuildMode(mode)) }),
   define: { "import.meta.vitest": "undefined", ...(command === "build" ? { "import.meta.env.VITE_PROCTOR_URL": JSON.stringify(proctorOrigin) } : {}) },

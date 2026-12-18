@@ -1,0 +1,5 @@
+# CLI tool registry observation
+
+Installer compilation found `tools/🚀️exec/🦀️.rs` calling nonexistent `registry_is_newer`. The tools owner already has `observe_registry`, backed by the registry owner's `ExecutionObservation`: `Trusted` carries the authenticated compiled declaration, `Changed` identifies a parseable declaration that differs, and `Unavailable` covers missing or malformed input. The executor now matches that single observation: trusted input proceeds, changed input takes the existing marked stale-contract refusal and reinstall path, and unavailable input takes the existing tool-registry refusal. This avoids a second inconsistent read and preserves the refusal boundary.
+
+The existing owner tests exercise trusted, changed, unreadable and missing observations; no heavy native build was launched. The edited Rust file parsed successfully with the installed nightly rustfmt (exit 0). That is not a type-check or execution verdict. The live tool launcher separately reported a missing `requireNativeDirectoryFoldFreePartitionTreeV1` export in native-build storage; the cache owner was informed.

@@ -4,9 +4,9 @@
 Feature: Wherever a bordered thing lies against its parent's edge or a sibling, one owner draws one hairline
   The course renderer draws no border twice. A flush card has no body padding and its content is a vertical
   shared-border group of cells; a row list is a group (flush) or a frame (framed) of cells that carry no outline of
-  their own; a segmented choice is a frame whose buttons are cells, or a flush row; a row button, a problem note of
+  their own; a segmented choice is a group of buttons sized to its content, or a cell when flush; a row button, a problem note of
   a flush card, the select of a classification row and the units of a numeric guess are cells without a border
-  utility; a plain body button is a framed box, a link and a details summary borderless boxes, and no control gives
+  utility; a plain body button is a card action drawn by the stylesheet, a details summary a borderless box, and no control gives
   itself a focus ring, outline, underline or border in a class. The stylesheet draws no border on a row of a shared
   list, no dashed guess, no state line outside the compositor and no hand-rolled divider on a cell, and every divider
   of a histogram is the one baseline of its plot. The compositor resolves every divider and every hover, focus and
@@ -40,11 +40,10 @@ Feature: Wherever a bordered thing lies against its parent's edge or a sibling, 
   @id-segments
   @level-fundamental
   @mode-conformance
-  Scenario: A segmented choice is a frame of cells or a flush row of cells
-    Given a choice of two options rendered framed and flush
-    When the choices are rendered
-    Then the framed choice is a frame of two cells without a border class
-    And the flush choice is a group and a cell of two cells that wraps and has no outline
+  Scenario: A segmented choice is a framed radio group of toggle cells
+    Given a choice of two options
+    When the choice is rendered
+    Then the choice is a frame of two radio cells with one checked and has no border class
 
   @id-numeric-guess
   @level-fundamental
@@ -66,10 +65,10 @@ Feature: Wherever a bordered thing lies against its parent's edge or a sibling, 
   @id-controls-as-boxes
   @level-fundamental
   @mode-conformance
-  Scenario: Controls outside a row are boxes of the compositor
+  Scenario: Controls outside a row are the framework's framed buttons
     Given a plain body button, a tile button in a tile group, a link and a problem note with a detail
     When they are rendered
-    Then the plain button is a frame, the tile a cell, the link and the summary borderless frames
+    Then the plain button is a secondary framed button, the tile a row cell, the summary a borderless frame
     And no button or link gives itself a focus ring, outline, underline or border in a class
 
   @id-classification-cells

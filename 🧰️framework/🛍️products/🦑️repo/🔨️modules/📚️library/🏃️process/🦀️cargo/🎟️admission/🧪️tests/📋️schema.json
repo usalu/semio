@@ -4,7 +4,8 @@
   "additionalProperties": false,
   "required": [
     "version",
-    "receiverCallbacks"
+    "receiverCallbacks",
+    "profileOwners"
   ],
   "properties": {
     "version": {
@@ -12,6 +13,30 @@
     },
     "receiverCallbacks": {
       "const": 3
+    },
+    "profileOwners": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "manifest",
+          "owner",
+          "repository"
+        ],
+        "properties": {
+          "manifest": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "boolean"
+          }
+        }
+      }
     }
   }
 }

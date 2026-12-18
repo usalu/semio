@@ -2,6 +2,7 @@ import { verifyEnergyAssignmentContentV1 } from "../../../⚡️energy/📝️as
 import "../../../📐️parametric/📝️assignment/🧪️quality/🟦️.ts";
 import { verifyParametrizationAssignmentContentV1 } from "../../../📐️parametric/📝️assignment/🧪️tests/🟦️.ts";
 import { verifyTypologyAssignmentContentV1 } from "../../../🏙️typology/📝️assignment/🧪️tests/🟦️.ts";
+import { verifyHighriseAssignmentContentV1 } from "../../../🌆️highrise/📝️assignment/🧪️tests/🟦️.ts";
 import { courseAssignmentPdfDocumentsV1 } from "../../🏗️builder/🌐️vite/📃️documents/🟦️.ts";
 import Ajv from "ajv";
 import fixture from "./🧫️cases.json";
@@ -106,5 +107,6 @@ for (const row of fixture.publications) test(row.name, () => {
 
 test("course assignment semantics agree with independent schema, D3 and arithmetic oracles", () => verifyParametrizationAssignmentContentV1());
 test("typology assignment semantics agree with independent schema, D3 and arithmetic oracles", () => verifyTypologyAssignmentContentV1());
+test("high-rise assignment semantics agree with independent schema, D3 and arithmetic oracles", () => verifyHighriseAssignmentContentV1());
 
 test("energy assignment semantics agree with independent schema and arithmetic oracles", () => verifyEnergyAssignmentContentV1());

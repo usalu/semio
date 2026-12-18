@@ -27,9 +27,9 @@ import type { CompareHint, Hint, MatchingAnswer, SheetDimension, SheetMatchingTa
 import { ItemMockup } from "../🖥️mockup/🟦️.tsx";
 import { localized } from "../🌐️i18n/🟦️.ts";
 import { formatQuantity } from "../📏️quantity/🟦️.ts";
-import { DragGrip, GuessField, HintNote, ICON_BUTTON_CLASS, LockedNote, SELECT_ANNOUNCEMENT_DELAY_MS, SELECT_CLASS, compareText, describedBy, elementId, hintName, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
+import { DragGrip, GuessField, Zone, HintNote, ICON_BUTTON_CLASS, LockedNote, SELECT_ANNOUNCEMENT_DELAY_MS, SELECT_CLASS, compareText, describedBy, elementId, hintName, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
-import { CELL, CardIcon, CardSection, GROUP, IconLabel, LiveRegion, ROW, RowList, useAnnouncement } from "../🪟️chrome/🟦️.tsx";
+import { Aside, CELL, CardIcon, GROUP, IconLabel, LiveRegion, Rows, useAnnouncement } from "../🪟️chrome/🟦️.tsx";
 import { petProp, usePetTopic } from "../🐾️pets/🟦️.tsx";
 import { useGradualCount } from "../🧱️gradual-items/🟦️.ts";
 
@@ -91,10 +91,10 @@ export function MatchingTaskView(props: TaskViewProps<SheetMatchingTask, Matchin
 
   return (
     <>
-      <CardSection className="gap-single">
-        <p className="course-prose m-0 text-sm leading-normal">{text(shown ? "course.matching.hint" : "course.matching.guessHint")}</p>
-        {hidden.length === 0 ? null : <p className="m-0 text-xs text-muted-foreground tabular-nums">{text("course.matching.guessCount", { done: guessed, total: hidden.length * task.items.length })}</p>}
-      </CardSection>
+      <Aside>
+        <p className="course-notice-line">{text(shown ? "course.matching.hint" : "course.matching.guessHint")}</p>
+        {hidden.length === 0 ? null : <p className="course-notice-line tabular-nums">{text("course.matching.guessCount", { done: guessed, total: hidden.length * task.items.length })}</p>}
+      </Aside>
       {task.dimensions.map((dimension) => {
         const cards = dimension.cards;
         const current = assignments[dimension.id] ?? {};
@@ -108,41 +108,41 @@ export function MatchingTaskView(props: TaskViewProps<SheetMatchingTask, Matchin
             if (zone.startsWith(SLOT_ZONE) && target === dimension.id && held !== undefined) set(dimension, held, card);
           };
         return (
-          <section key={dimension.id} {...GROUP} {...CELL} className="course-match" data-keys={cards === undefined ? "hidden" : undefined} aria-labelledby={elementId(scope, dimension.id)}>
-            <h3 data-icon-host="" id={elementId(scope, dimension.id)} {...CELL} className="m-0 p-double text-sm font-semibold">
+          <Zone key={dimension.id} className="course-match" data-flush="" data-keys={cards === undefined ? "hidden" : undefined} aria-labelledby={elementId(scope, dimension.id)}>
+            <h3 {...CELL} data-icon-host="" id={elementId(scope, dimension.id)}>
               <IconLabel icon={dimension.icon}>{quantity}</IconLabel>
             </h3>
             {cards === undefined ? null : (
               <div {...GROUP} {...CELL} className="course-cards-cell">
-              <RowList className="course-cards" aria-label={text("course.matching.cards", { quantity })}>
+              <Rows className="course-cards" aria-label={text("course.matching.cards", { quantity })}>
                 {cards.map((_, index) => {
                   const holder = holders.get(index);
                   const state = holder === undefined ? text("course.matching.free") : text("course.matching.used", { item: itemLabel(holder) });
                   return (
-                    <li key={index} data-icon-host="" {...CELL} className="course-value py-single pe-double ps-single data-[used]:bg-hover-interactive-fill" data-course-drag="" data-used={holder === undefined ? undefined : ""}>
+                    <li key={index} {...GROUP} data-orientation="horizontal" data-icon-host="" className="course-value" data-course-drag="" data-used={holder === undefined ? undefined : ""}>
                       <DragGrip title={text("course.matching.drag", { value: cardText(dimension, index) })} locked={locked} onDrop={drop(index)} />
-                      <span className="min-w-0 text-sm font-semibold tabular-nums">
+                      <span {...CELL} className="course-row-title course-num">
                         <IconLabel icon={dimension.icon}>
                           {cardText(dimension, index)}
                         </IconLabel>
                       </span>
-                      <span className="course-value-state text-xs text-muted-foreground" title={state}>
+                      <span {...CELL} className="course-value-state" title={state}>
                         {state}
                       </span>
                   </li>
                   );
                 })}
-              </RowList>
+              </Rows>
               </div>
             )}
-            <RowList className="course-rows course-slots text-sm" aria-busy={shownCount < task.items.length ? true : undefined} aria-labelledby={elementId(scope, dimension.id)}>
+            <Rows className="course-rows course-slots" aria-busy={shownCount < task.items.length ? true : undefined} aria-labelledby={elementId(scope, dimension.id)}>
               {task.items.slice(0, shownCount).map((item) => {
                 const card = current[item.id];
                 const hint = far.get(`${dimension.id}:${item.id}`);
                 const hintId = hint === undefined ? undefined : elementId(scope, dimension.id, item.id, "hint");
                 return (
-                  <li key={item.id} data-icon-host="" {...ROW} className="course-slot" data-course-drop={cards === undefined ? undefined : `${SLOT_ZONE}${dimension.id}:${item.id}`} data-presence-anchor={PRESENCE_ANCHORS.item(item.id)} data-pet-prop={petProp(topic, item.id)}>
-                    <span className="course-slot-label course-row-label min-w-0 font-semibold">
+                  <li key={item.id} {...GROUP} data-orientation="horizontal" data-icon-host="" className="course-slot" data-course-drop={cards === undefined ? undefined : `${SLOT_ZONE}${dimension.id}:${item.id}`} data-presence-anchor={PRESENCE_ANCHORS.item(item.id)} data-pet-prop={petProp(topic, item.id)}>
+                    <span {...CELL} className="course-slot-label course-row-label">
                       <IconLabel icon={item.icon}>
                         {itemLabel(item.id)}
                       </IconLabel>
@@ -196,8 +196,8 @@ export function MatchingTaskView(props: TaskViewProps<SheetMatchingTask, Matchin
                   </li>
                 );
               })}
-            </RowList>
-          </section>
+            </Rows>
+          </Zone>
         );
       })}
       {lockedId === undefined ? null : <LockedNote id={lockedId} text={text} />}

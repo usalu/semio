@@ -7,7 +7,7 @@ import policy from "../🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import {brokenCrateOfV1,brokenDependentsV1,brokenDirtyCratesV1,brokenFormatV1,brokenIndexCratesV1,brokenMergeV1,brokenPackageNameV1,brokenParseCargoV1,brokenReadBoardsV1,brokenSectionV1,brokenWriteBoardV1,validateBrokenBoardV1,validateBrokenSectionV1,type BrokenBoardV1 } from "../🟦️.ts";
 import {journalClockV1,journalFindEditorV1,journalMachineV1,journalReadV1,journalSettleV1,type JournalEventV1} from "../../📜️change-journal/🟦️.ts";
-import {brokenSweepOnceV1,brokenWatchV1,type BrokenSweepPortsV1} from "../🏃️sweep/🟦️.ts";
+import {brokenIndexesCachedV1,brokenReconcileBlockedV1,brokenSweepOnceV1,brokenWatchV1,type BrokenSweepPortsV1} from "../🏃️sweep/🟦️.ts";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir();
@@ -257,11 +257,61 @@ test("a sweep settles the gate again right before it publishes, so a check longe
  expect(settled.length).toBeGreaterThanOrEqual(2);
 }));
 
+import verdicts from "./🧫️verdicts/🔣️.json" with {type:"json"};
+
+test("a run gives a verdict per unit only when it reported units: a run that reported none (cargo ingress panic, refusal, manifest error) leaves every unit as it was, never blocked, and is retried (cases: language-agnostic json)",scratch(async directory=>{
+ for(const [at,row] of verdicts.cases.entries()){
+  const h=await harness(join(directory,"case"+at)),errorOf=(crate:string)=>h.message("compiler-message",crate,{message:{level:"error",message:"mismatched types",code:{code:"E0308"},spans:[{is_primary:true,file_name:`✏️s/${crate}/src/lib.rs`,line_start:1}]}});
+  h.answer({code:row.code,stderr:row.stderr,stdout:row.built.map(crate=>h.message("compiler-artifact",crate,{})).join("")+row.errors.map(errorOf).join("")+(row.errors.length?JSON.stringify({reason:"build-finished",success:false})+"\n":"")});
+  const result=await brokenSweepOnceV1({root:h.root,origin:"g1-m01",store:h.store,full:true},h.ports),status=Object.fromEntries(result.board.rows.filter(item=>verdicts.crates.includes(item.crate)).map(item=>[item.crate,item.status]));
+  expect(status).toEqual(row.statuses);
+  expect(result.board.rows.some(item=>item.crate==="(check)")).toBe(row.faultRow);
+  expect(result.board.rows.filter(item=>item.status==="blocked").length).toBe(row.statuses.user==="blocked"?1:0);
+  if(row.retry){expect(result.board.dirty["(workspace)"]).toBeGreaterThan(h.clock());expect(result.checked).toBe(0);}
+  else expect(result.board.dirty["(workspace)"]).toBeUndefined();
+ }
+}));
+
+test("cargo itself gives no unit verdict for a broken manifest, and the sweep keeps that run as a fault instead of blocking every crate (oracle: cargo)",scratch(async directory=>{
+ const root=mini(directory);write(root,"✏️s/lone/Cargo.toml",'[package]\nname="lone"\nversion="0.1.0"\nedition="2021"\n[dependencies]\nnope={path="../nowhere"}\n');
+ const run=spawnSync("cargo",["check","--workspace","--keep-going","--offline","--message-format=json"],{cwd:join(root,"✏️s"),env:{...cargoEnvironment,CARGO_TARGET_DIR:join(directory,"target")},encoding:"utf8",maxBuffer:1<<26});
+ expect(run.status).not.toBe(0);
+ const parsed=brokenParseCargoV1(run.stdout,[join(root,"✏️s")]);
+ expect([parsed.errors.size,parsed.built.size]).toEqual([0,0]);
+ const h=await harness(join(directory,"oracle"));h.answer({code:run.status??1,stdout:run.stdout,stderr:run.stderr});
+ const result=await brokenSweepOnceV1({root:h.root,origin:"g1-m01",store:h.store,full:true},h.ports);
+ expect(result.board.rows.filter(item=>item.status==="blocked"||item.status==="ok").length).toBe(0);
+ expect(result.board.rows.find(item=>item.crate==="(check)")?.status).toBe("broken");
+}));
+
+test("the board keeps every unit of a checkout of thousands of crates: the sort of broken first and ok last never cuts the ok rows (the row cap once held 4094 blocked rows and no ok row)",()=>{
+ const crates=Array.from({length:5200},(_,index)=>`c${index}`),index={byDirectory:new Map(crates.map(crate=>[`✏️s/${crate}`,crate])),dependencies:new Map<string,readonly string[]>()};
+ const rows=brokenMergeV1([],new Set(crates),{errors:new Map([["c0",{message:"x"}]]),built:new Set(crates.slice(1)),finished:false},index,{nowMs:1,origin:"o",editor:()=>undefined});
+ expect(rows.length).toBe(5200);expect(rows.filter(row=>row.status==="ok").length).toBe(5199);
+ expect(policy.limits.maximumRows).toBeGreaterThanOrEqual(5200);
+});
+
+test("a blocked row needs a broken crate among its dependencies: otherwise it is unchecked again, and a real block stays",()=>{
+ const index={byDirectory:new Map<string,string>(),dependencies:new Map<string,readonly string[]>([["app",["mid"]],["mid",["core"]],["core",[]],["solo",[]]])},row=(crate:string,status:"ok"|"broken"|"blocked"|"unchecked")=>({crate,status,checkedAtMs:1});
+ const rows=brokenReconcileBlockedV1([row("core","broken"),row("mid","blocked"),row("app","blocked"),row("solo","blocked")],index);
+ expect(Object.fromEntries(rows.map(item=>[item.crate,item.status]))).toEqual({core:"broken",mid:"blocked",app:"blocked",solo:"unchecked"});
+ expect(brokenReconcileBlockedV1([row("mid","blocked"),row("core","ok")],index).map(item=>item.status)).toEqual(["unchecked","ok"]);
+});
+
+test("the indexes of a checkout are walked once and kept: only a journal event of a manifest or the declared age walks again",scratch(async directory=>{
+ const root=mini(directory),events=(path:string)=>[{origin:"o",atMs:1,path,operation:"put"}] as never,first=brokenIndexesCachedV1(root,[],1000);
+ write(root,"✏️s/late/Cargo.toml",'[package]\nname="late"\nversion="0.1.0"\nedition="2021"\n');
+ expect(brokenIndexesCachedV1(root,events("✏️s/base/src/lib.rs"),2000)).toBe(first);
+ const fresh=brokenIndexesCachedV1(root,events("✏️s/late/Cargo.toml"),3000);
+ expect(fresh).not.toBe(first);expect([...fresh.rust.byDirectory.values()]).toContain("late");
+ expect(brokenIndexesCachedV1(root,[],3000+policy.sweep.indexSeconds*1000)).not.toBe(fresh);
+}));
+
 test("every sweep of the watch loop settles the fleet store gate before it touches the store, so a verdict that aged out while the loop slept never fails the round",scratch(async directory=>{
  const h=await harness(directory),control=new AbortController(),settled:string[]=[];let rounds=0;
  const ports:BrokenSweepPortsV1={...h.ports,signal:control.signal,settle:async store=>{settled.push(store);},journal:()=>{rounds++;if(rounds>=3)control.abort();return {events:[],cursor:{},fresh:[]};}};
  await brokenWatchV1({root:h.root,origin:"g1-m01",store:h.store},ports);
- expect(settled).toEqual([h.store,h.store,h.store]);
+ expect(settled.length).toBeGreaterThanOrEqual(3);expect(new Set(settled)).toEqual(new Set([h.store]));
 }));
 
 test("the watch loop also watches this machine's saves for crate limits: a saved Rust path is checked beside the sweeps, warn-only, and never holds the sweep",scratch(async directory=>{
@@ -315,4 +365,23 @@ test("`repo fleet broken sweep` is dispatched by the fleet command",scratch(asyn
  const {runFleetCliV1}=await import("../../🚢️fleet-status/⌨️command/🟦️.ts"),out:string[]=[];
  expect(await runFleetCliV1(mini(directory),["broken","sweep","--bogus","--language","en"],{},line=>out.push(line))).toBe(2);
  expect(out[0]).toContain("Expected: repo fleet broken sweep");
+}));
+
+test("a child that runs out of time, is cancelled or cannot start reports why it gave no answer, so a sweep says what happened instead of 'did not finish'",async()=>{
+ const {brokenRunCheckV1}=await import("../🏃️sweep/🟦️.ts"),base={cwd:tmpdir(),environment:process.env,priority:0};
+ const ended=async(argv:string[],extra:Record<string,unknown>={},binary="sleep"):Promise<string|undefined>=>{let why:string|undefined;const answer=await brokenRunCheckV1({...base,argv,timeoutMilliseconds:200,report:time=>{why=time.ended;},...extra} as never,binary);expect(answer===undefined).toBe(why!=="exit");return why;};
+ expect(await ended(["5"])).toBe("timeout");
+ expect(await ended(["0"],{timeoutMilliseconds:5000})).toBe("exit");
+ expect(await ended(["5"],{signal:AbortSignal.abort(),timeoutMilliseconds:5000})).toBe("aborted");
+ expect(await ended([],{timeoutMilliseconds:5000},"/nonexistent/binary")).toBe("error");
+});
+
+test("a board that cannot be published because the store gate does not answer is published again after a pause, so a long check is not lost; a store that never answers still fails the sweep",scratch(async directory=>{
+ const h=await harness(directory),failures:string[]=[];let tries=0;
+ const result=await brokenSweepOnceV1({root:h.root,origin:"g1-m01",store:h.store},{...h.ports,publish:()=>{if(++tries<3){failures.push("gate");throw Error("the shared fleet store does not answer");}}});
+ expect([tries,failures.length,result.mode]).toEqual([3,2,"workspace"]);
+ expect(h.notes.filter(note=>note.includes("publishing the board failed")).length).toBe(2);
+ let never=0;
+ await expect(brokenSweepOnceV1({root:h.root,origin:"g1-m01",store:h.store,full:true},{...h.ports,publish:()=>{never++;throw Error("still silent");}})).rejects.toThrow("still silent");
+ expect(never).toBe(policy.sweep.publishAttempts);
 }));

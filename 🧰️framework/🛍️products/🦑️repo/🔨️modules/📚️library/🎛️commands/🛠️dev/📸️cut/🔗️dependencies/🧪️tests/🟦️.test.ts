@@ -3,9 +3,9 @@ import {tmpdir} from "node:os";
 import {test,expect} from "bun:test";
 import Ajv from "ajv";
 import {createRequire} from "node:module";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,readlinkSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
-import {landBindDependenciesV1} from "../../../../../🏗️build/🚉️land/🪟️overlay/🟦️.ts";
+import {landBindDependenciesV1,type LandBindingMutationV1} from "../../../../../🏗️build/🚉️land/🪟️overlay/🟦️.ts";
 import {requireBoundedWorkspaceBindingPathsV1,requirePinnedWorkspaceBindingsV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
@@ -16,6 +16,7 @@ import {createNativeBuildCallerCapabilitiesV1} from "../../../../../🏗️build
 import {createRequestedIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "@semio-tech/process/routing";
 import ts from "typescript";
 import {Database} from "bun:sqlite";
+import inventoryFixture from "./inventory.json" with {type:"json"};
 import generatedFixture from "./🔣️generated.json" with {type:"json"};
 import stateFixture from "./🔣️state.json" with {type:"json"};
 
@@ -36,7 +37,7 @@ test("overlay production retains the land workspace while its body runs",()=>{
 
 test("copied source overlay resolves a captured package and cleans up",async()=>{
  const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),overlay=join(directory,"overlay"),argv=["dev","playground","s","react","prototype","--source-cut"];
- try{mkdirSync(join(live,"packages","one"),{recursive:true});mkdirSync(join(live,"node_modules","@fixture"),{recursive:true});writeFileSync(join(live,"packages","one","package.json"),'{"name":"@fixture/one","main":"index.js"}');writeFileSync(join(live,"packages","one","index.js"),"module.exports='captured'");symlinkSync(join(live,"packages","one"),join(live,"node_modules","@fixture","one"),"junction");const capabilities=createNativeBuildCallerCapabilitiesV1(live,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:cut-copy",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async original=>withOwnedPlaygroundSourceCutV1(live,original,argv,async(cut,control)=>{writeFileSync(join(live,"packages","one","index.js"),"module.exports='live'");await materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,overlay,control);const independent=createRequire(import.meta.url)("resolve") as {sync:(name:string,options:{basedir:string})=>string};expect(readFileSync(independent.sync("@fixture/one",{basedir:overlay}),"utf8")).toBe("module.exports='captured'");const stop=new AbortController(),cancelled=createRequestedIssuedResourceControlV1(control,0,stop.signal),reason=Error("overlay cancelled"),second=join(directory,"cancelled");stop.abort(reason);await expect(materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,second,cancelled)).rejects.toBe(reason);expect(existsSync(second)).toBe(false);}));}finally{rmSync(directory,{recursive:true,force:true});}expect(existsSync(overlay)).toBe(false);
+ try{mkdirSync(join(live,"packages","one"),{recursive:true});mkdirSync(join(live,"node_modules","@fixture"),{recursive:true});writeFileSync(join(live,"packages","one","package.json"),'{"name":"@fixture/one","main":"index.js"}');writeFileSync(join(live,"packages","one","index.js"),"module.exports='captured'");symlinkSync(join(live,"packages","one"),join(live,"node_modules","@fixture","one"),"junction");const capabilities=createNativeBuildCallerCapabilitiesV1(live,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:cut-copy",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async original=>withOwnedPlaygroundSourceCutV1(live,original,argv,async(cut,control)=>{writeFileSync(join(live,"packages","one","index.js"),"module.exports='live'");const inventory:LandBindingMutationV1[]=[];await materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,overlay,control,inventory);expect(new Set(inventory.map(item=>item.path)).size).toBe(inventory.length);for(const item of inventory)if(item.kind==="link")expect(readlinkSync(join(overlay,item.path))).toBe(item.target);const independent=createRequire(import.meta.url)("resolve") as {sync:(name:string,options:{basedir:string})=>string};expect(readFileSync(independent.sync("@fixture/one",{basedir:overlay}),"utf8")).toBe("module.exports='captured'");const stop=new AbortController(),cancelled=createRequestedIssuedResourceControlV1(control,0,stop.signal),reason=Error("overlay cancelled"),second=join(directory,"cancelled");stop.abort(reason);await expect(materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,second,cancelled)).rejects.toBe(reason);expect(existsSync(second)).toBe(false);}));}finally{rmSync(directory,{recursive:true,force:true});}expect(existsSync(overlay)).toBe(false);
 });
 
 test("captured cut excludes encoded administrative junk and reports actual overlong destination",async()=>{
@@ -96,3 +97,9 @@ test("generated Vite cache is private while package links remain pinned",()=>{
 
 
 
+
+ test("binding inventory describes its exact directory and link writes",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"inventory-")),live=join(directory,"live"),overlay=join(directory,"overlay"),inventory:LandBindingMutationV1[]=[];
+ try{mkdirSync(join(live,"node_modules","@scope","package"),{recursive:true});mkdirSync(overlay);landBindDependenciesV1(live,overlay,undefined,"",undefined,inventory);expect(inventory.map(item=>({kind:item.kind,path:item.path}))).toEqual(inventoryFixture);for(const item of inventory)if(item.kind==="link")expect(readlinkSync(join(overlay,item.path))).toBe(item.target);}
+ finally{rmSync(directory,{recursive:true,force:true});}
+});

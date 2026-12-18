@@ -11,7 +11,7 @@ import{appendFileSync,existsSync,mkdirSync,readFileSync,readdirSync,rmSync,statS
 import{join,resolve}from"node:path";
 import{availableParallelism,loadavg}from"node:os";
 import{sealedCommandBudgetMillisecondsV1,sealedLoadBudgetMillisecondsV1,sealedMovedActionV1,sealedMovedRefusalV1,sealedPeerChangesV1,sealedTreesEqualV1,type SealedMovedRefusalV1}from"../✅️verification/🟦️.ts";
-import{readLiveFileV1,sealedRestampV1,readSealedLoaderV1,sealedBlockedOfV1,sealedPointerOfV1,sealedChangesV1,sealedHashV1,sealedLanguagesV1,sealedPolicyV1,sealedRelativeV1,sealedTextV1,sealedTreeDriftV1,sealedTreeOfCaptureV1,readSealedBlockedV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,writeSealedFileV1,type SealedBlockedV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1,type SealedReceiptV1,type SealedRowV1,type SealedStructureV1,type SealedTreeV1}from"../🟦️.ts";
+import{readLiveFileV1,sealedFileIdentityV1,sealedSnapshotTrustedV1,trustSealedSnapshotV1,trustWrittenSealedSnapshotV1,sealedRestampV1,readSealedLoaderV1,sealedBlockedOfV1,sealedPointerOfV1,sealedChangesV1,sealedHashV1,sealedLanguagesV1,sealedPolicyV1,sealedRelativeV1,sealedTextV1,sealedTreeDriftV1,sealedTreeOfCaptureV1,readSealedBlockedV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,writeSealedFileV1,type SealedBlockedV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1,type SealedReceiptV1,type SealedRowV1,type SealedStructureV1,type SealedTreeV1}from"../🟦️.ts";
 
 /** 📸️ The snapshot a capture produced: the closed record the loader runs (`version`, `root`, `entry`, `files`) and what the capture remembered about the tree it read. */
 /** 🧷️ The row a failed capture is blocked with: the file that required the missing source (the importer the capture recorded on the error) names the finding, the request and the code lead the message, so a missing path is never an anonymous `(capture)` row; without a recorded origin the row is `(capture)` as before. */
@@ -223,7 +223,7 @@ export function writeLoadVerdictV1(entry:SealedEntryV1,key:string,milliseconds:n
  }catch{}
 }
 /** 🧼️ The environment of a candidate's canary and self-check children: a promotion runs without an invocation envelope, so the partition pin and door digest of the process that promotes name a reader of some other store (a captured run root has none) and would make the candidate door adopt a pin that cannot exist. */
-export const promotionChildEnvironmentV1=(environment:Readonly<Record<string,string|undefined>>):Readonly<Record<string,string|undefined>>=>Object.fromEntries(Object.entries(environment).filter(([name])=>name!=="SEMIO_SEALED_PARTITION_PIN"&&name!==partitionRootVariableV1&&name!==partitionDigestVariableV1&&name!=="SEMIO_SEALED_DOOR_DIGEST"));
+export const promotionChildEnvironmentV1=(environment:Readonly<Record<string,string|undefined>>):Readonly<Record<string,string|undefined>>=>Object.fromEntries(Object.entries(environment).filter(([name])=>name!=="SEMIO_SEALED_PARTITION_PIN"&&name!==partitionRootVariableV1&&name!==partitionDigestVariableV1&&name!=="SEMIO_SEALED_DOOR_DIGEST"&&name!=="SEMIO_SEALED_PARTITION_OWNER"));
 /** 🩺️ A failed self-check command: the place that failed and whether the failure says nothing about the candidate (the command did not end within its budget on a loaded host, was cancelled or was killed by a signal), so the promotion is retried instead of the tree being refused. */
 type SealedSelfCheckV1=Readonly<{row:SealedRowV1;transient:boolean}>;
 /** 🩺️ Runs one declared command line through the candidate's own front door (a light command: it needs no capacity and no graph) and answers the place that failed when it did not end with status 0: the candidate must be able to do something real, not only to load. */
@@ -414,7 +414,20 @@ function mismatchedV1(workspace:string,tree:SealedTreeV1,candidate:SealedCandida
  return moved;
 }
 /** 🧬️ Tells whether a stored snapshot still holds the bytes its name promises, so a snapshot that was damaged after its promotion is written again by the next promotion instead of being trusted for ever. */
-function snapshotIntactV1(path:string,digest:string):boolean{try{return sealedHashV1(readFileSync(path,"utf8"))===digest;}catch{return false;}}
+function snapshotIntactV1(entry:SealedEntryV1,digest:string):boolean{
+ try{
+  const path=entry.snapshot(digest),identity=sealedFileIdentityV1(statSync(path,{bigint:true}));
+  if(sealedSnapshotTrustedV1(entry,digest,identity))return true;
+  const intact=sealedHashV1(readFileSync(path,"utf8"))===digest;
+  if(intact&&sealedFileIdentityV1(statSync(path,{bigint:true}))===identity)trustSealedSnapshotV1(entry,digest,identity);
+  return intact;
+ }catch{return false;}
+}
+/** 🧮️ Whether a candidate still holds every file of the snapshot it replaces. It is judged on the fingerprints of both trees: the declared stamped files (a lock file that no snapshot holds) are part of both, so they never read as a removal. Only then is it enough to check the changed files and their importers; any removal checks every file.
+ * @see ../🧪️tests/🧾️verified-identity/🟦️.ts */
+export function candidateKeepsEveryFileV1(previous:SealedTreeV1|null|undefined,tree:SealedTreeV1|null|undefined):boolean{
+ return previous!=null&&tree!=null&&sealedChangesV1({digest:"",files:previous.files.map(row=>[row[0],row[1]] as const)},tree.files.map(row=>[row[0],row[1]] as const),0).removed===0;
+}
 
 /** 🏛️ Resolves the snapshot one command runs from. A fresh stored snapshot is used as it is (a stat fingerprint, no file read). A drifted tree is promoted under the entry lock: re-check after the lock (a peer may have promoted it), refuse a tree already known to be blocked, capture until the tree holds still, parse every file, boot the candidate, publish snapshot, receipt and pointer in that order, collect. Anything that fails keeps the current pointer, prints in both languages which place blocks the promotion and runs the last good snapshot; without one, the failure is the refusal. */
 export async function resolveSealedImplementationV1(workspace:string,entry:SealedEntryV1,dependencies:SealedDepsV1):Promise<SealedResolutionV1>{
@@ -471,12 +484,12 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
    await sleep(Math.max(1,policy.settleMilliseconds),signal);
   }
   if(!stable||!candidate){const files=moving.slice(0,policy.shownBlockedRows).join(", ")||"-";if(!current)return block([{path:moving[0]??"(capture)",line:0,column:0,message:"the tree kept changing while it was captured"}],null);say("unstable",{files,digest:shortDigest(current.pointer.digest)});return result("unstable",current,[],captures);}
-  let same=current?.pointer.digest===digest,receiptOfDigest=readSealedReceiptV1(entry,digest),stored=receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader))&&snapshotIntactV1(entry.snapshot(digest),digest);
+  let same=current?.pointer.digest===digest,receiptOfDigest=readSealedReceiptV1(entry,digest),stored=receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader))&&snapshotIntactV1(entry,digest);
   let loaderText=dependencies.loader??"";
   let syntaxMilliseconds=receiptOfDigest?.validation.syntaxMilliseconds??0,syntaxFiles=receiptOfDigest?.validation.syntaxFiles??0,loadMilliseconds:number|null=receiptOfDigest?.validation.loadMilliseconds??null;
   if(!same&&!stored){
    await step("validate");signal.throwIfAborted();
-   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=current?.receipt?.tree!==undefined&&current.receipt.tree!==null&&candidate.snapshot.files.length>=proven.size&&[...proven.keys()].every(path=>candidate!.snapshot.files.some(file=>file.path===path)),parsed=now(),rows=syntaxRowsOfSnapshotV1(fresher,policy);syntaxMilliseconds=now()-parsed;syntaxFiles=candidate.snapshot.files.length;
+   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=candidateKeepsEveryFileV1(current?.receipt?.tree,tree),parsed=now(),rows=syntaxRowsOfSnapshotV1(fresher,policy);syntaxMilliseconds=now()-parsed;syntaxFiles=candidate.snapshot.files.length;
    const refused=rows.length>0?rows:[...unresolvedImportRowsOfSnapshotV1(workspace,candidate.snapshot.files,policy,nothingRemoved?fresher:candidate.snapshot.files),...schemaRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files),...missingExportRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files)];
    const heldByCapture=candidate.held??[],heldCaptureRows=heldByCapture.length>0?syntaxRowsOfSnapshotV1(heldByCapture,policy):[];
    if(heldByCapture.length>0){
@@ -487,26 +500,26 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
     let provenFiles:SealedCandidateV1["snapshot"]["files"]|undefined;try{provenFiles=current?(JSON.parse(current.text) as SealedCandidateV1["snapshot"]).files:undefined;}catch{}
     const settled=provenFiles&&tree?lastProvenFallbackV1(candidate.snapshot.files,provenFiles,(files,changed)=>{
      const syntax=syntaxRowsOfSnapshotV1(changed,policy);if(syntax.length)return syntax;
-     const intact=files.length>=proven.size&&[...proven.keys()].every(path=>files.some(file=>file.path===path)),affected=intact?affectedFilesOfSnapshotV1(files,new Set(changed.map(file=>file.path))):files;
+     const intact=nothingRemoved&&files.length>=candidate!.snapshot.files.length,affected=intact?affectedFilesOfSnapshotV1(files,new Set(changed.map(file=>file.path))):files;
      return[...unresolvedImportRowsOfSnapshotV1(workspace,files,policy,intact?changed:files).filter(row=>files.some(file=>file.path===row.path)),...schemaRowsOfSnapshotV1(files,policy,affected),...missingExportRowsOfSnapshotV1(files,policy,affected)];
     }):undefined;
     if(!settled||settled.held.length===0){if(round<policy.captureRounds&&tree!==null&&!sealedTreeDriftV1(workspace,tree).fresh)return promotionRetryV1;return block(refused,tree,rows.length===0);}
     const heldSet=new Set(settled.held);
     tree=Object.freeze({...tree!,files:tree!.files.map(row=>heldSet.has(row[0])?[row[0],provenFiles!.find(file=>file.path===row[0])?.sha256??sealedHashV1("held:"+row[0]+":"+row[1]),row[2]] as const:row)});
     candidate={...candidate,snapshot:{...candidate.snapshot,files:Object.freeze(settled.files as SealedCandidateV1["snapshot"]["files"][number][])}};
-    text=JSON.stringify(candidate.snapshot);digest=sealedHashV1(text);same=current?.pointer.digest===digest;receiptOfDigest=readSealedReceiptV1(entry,digest);stored=receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader))&&snapshotIntactV1(entry.snapshot(digest),digest);
+    text=JSON.stringify(candidate.snapshot);digest=sealedHashV1(text);same=current?.pointer.digest===digest;receiptOfDigest=readSealedReceiptV1(entry,digest);stored=receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader))&&snapshotIntactV1(entry,digest);
     syntaxFiles=candidate.snapshot.files.length;
     say("heldBack",{files:settled.held.slice(0,policy.shownBlockedRows).join(", ")+(settled.held.length>policy.shownBlockedRows?" +"+(settled.held.length-policy.shownBlockedRows):""),count:settled.held.length});
     for(const line of heldBackDiagnosticLinesV1(refused,policy)){notices.push(line);dependencies.write?.(line+"\n");}
    }
-   if(!same&&!stored&&(dependencies.loader!==undefined||dependencies.load!==undefined)){await step("load");signal.throwIfAborted();const verdictKey=loadVerdictKeyV1(digest,dependencies.loader??"",policy),known=readLoadVerdictV1(entry,verdictKey),placed=dependencies.load===undefined&&!known&&!snapshotIntactV1(entry.snapshot(digest),digest),candidateFile=dependencies.load===undefined&&!known?entry.snapshot(digest):undefined;const leased=candidateFile!==undefined&&!dependencies.stage&&!known;if(candidateFile!==undefined){leaseStagedSealedV1(entry,digest,dependencies.loader??"",current?.pointer.digest??null,now());stagedLease=dependencies.stage===true;}if(placed)writeSealedFileV1(entry.snapshot(digest),text,0o444);const loaded=known?{ok:true as const,milliseconds:0}:await Promise.resolve(dependencies.load?.(text,digest,signal)??loadCheckOfSnapshotV1(workspace,text,digest,dependencies.loader!,environment,policy,signal,current?.receipt?.validation.loadMilliseconds??null,candidateFile)).finally(()=>{if(candidateFile!==undefined&&(leased||signal.aborted)){releaseStagedSealedV1(entry,digest);stagedLease=false;}});if(!loaded.ok&&placed&&!stored)try{rmSync(entry.snapshot(digest),{force:true});}catch{}if(!loaded.ok){if(loaded.loadTimeout!==undefined&&current){say("loadTimeout",{milliseconds:loaded.loadTimeout.milliseconds,attempts:loaded.loadTimeout.attempts,digest:shortDigest(current.pointer.digest)});return result("load-timeout",current,[],captures);}if(round<policy.captureRounds&&tree!==null&&!sealedTreeDriftV1(workspace,tree).fresh)return promotionRetryV1;return block(loaded.rows,tree,loaded.transient===true);}if(!known&&loaded.loader===undefined)writeLoadVerdictV1(entry,verdictKey,loaded.milliseconds,policy);loadMilliseconds=loaded.milliseconds;loaderText=loaded.loader??loaderText;}
+   if(!same&&!stored&&(dependencies.loader!==undefined||dependencies.load!==undefined)){await step("load");signal.throwIfAborted();const verdictKey=loadVerdictKeyV1(digest,dependencies.loader??"",policy),known=readLoadVerdictV1(entry,verdictKey),placed=dependencies.load===undefined&&!known&&!snapshotIntactV1(entry,digest),candidateFile=dependencies.load===undefined&&!known?entry.snapshot(digest):undefined;const leased=candidateFile!==undefined&&!dependencies.stage&&!known;if(candidateFile!==undefined){leaseStagedSealedV1(entry,digest,dependencies.loader??"",current?.pointer.digest??null,now());stagedLease=dependencies.stage===true;}if(placed){writeSealedFileV1(entry.snapshot(digest),text,0o444);trustWrittenSealedSnapshotV1(entry,digest,policy);}const loaded=known?{ok:true as const,milliseconds:0}:await Promise.resolve(dependencies.load?.(text,digest,signal)??loadCheckOfSnapshotV1(workspace,text,digest,dependencies.loader!,environment,policy,signal,current?.receipt?.validation.loadMilliseconds??null,candidateFile)).finally(()=>{if(candidateFile!==undefined&&(leased||signal.aborted)){releaseStagedSealedV1(entry,digest);stagedLease=false;}});if(!loaded.ok&&placed&&!stored)try{rmSync(entry.snapshot(digest),{force:true});}catch{}if(!loaded.ok){if(loaded.loadTimeout!==undefined&&current){say("loadTimeout",{milliseconds:loaded.loadTimeout.milliseconds,attempts:loaded.loadTimeout.attempts,digest:shortDigest(current.pointer.digest)});return result("load-timeout",current,[],captures);}if(round<policy.captureRounds&&tree!==null&&!sealedTreeDriftV1(workspace,tree).fresh)return promotionRetryV1;return block(loaded.rows,tree,loaded.transient===true);}if(!known&&loaded.loader===undefined)writeLoadVerdictV1(entry,verdictKey,loaded.milliseconds,policy);loadMilliseconds=loaded.milliseconds;loaderText=loaded.loader??loaderText;}
   }
   try{await step("publish-snapshot");signal.throwIfAborted();}catch(error){if(stagedLease)releaseStagedSealedV1(entry,digest);throw error;}
   const loaderDigest=stored&&receiptOfDigest?receiptOfDigest.loader:sealedHashV1(loaderText);
   if(dependencies.stage&&!same){leaseStagedSealedV1(entry,digest,loaderDigest,current?.pointer.digest??null,now());stagedLease=true;}
   if(!existsSync(entry.loader(loaderDigest)))writeSealedFileV1(entry.loader(loaderDigest),loaderText,0o444);
   loaderText=readFileSync(entry.loader(loaderDigest),"utf8");
-  if(!stored&&!same&&!snapshotIntactV1(entry.snapshot(digest),digest))writeSealedFileV1(entry.snapshot(digest),text,0o444);
+  if(!stored&&!same&&!snapshotIntactV1(entry,digest)){writeSealedFileV1(entry.snapshot(digest),text,0o444);trustWrittenSealedSnapshotV1(entry,digest,policy);}
   const previousReceipt=current?.receipt,changes=sealedChangesV1(previousReceipt?.tree&&current?{digest:current.pointer.digest,files:previousReceipt.tree.files.map(row=>[row[0],row[1]] as const)}:current?{digest:current.pointer.digest,files:[]}:undefined,(tree?tree.files.map(row=>[row[0],row[1]] as const):candidate.snapshot.files.map(file=>[file.path,file.sha256] as const))),receipt:SealedReceiptV1=receiptOfDigest&&same?{...receiptOfDigest,tree,capturedAtMs}:{version:1,entry:entry.entry,digest,loader:loaderDigest,createdAtMs:now(),capturedAtMs,changes:same&&receiptOfDigest?receiptOfDigest.changes:changes,validation:{syntaxFiles,syntaxMilliseconds,loadMilliseconds},tree};
   writeSealedFileV1(entry.receipt(digest),JSON.stringify(receipt));
   try{await step("publish-pointer");signal.throwIfAborted();}catch(error){if(stagedLease)releaseStagedSealedV1(entry,digest);throw error;}
@@ -534,7 +547,7 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
 export async function commitStagedSealedV1<T extends SealedStagedV1>(workspace:string,entry:SealedEntryV1,staged:T,dependencies:Pick<SealedDepsV1,"policy"|"environment"|"signal"|"now"|"sleep"|"write"|"step"|"pid">&Readonly<{tested?:Readonly<Record<string,unknown>>|null}>={}):Promise<SealedCommittedV1<T>>{
  const policy=dependencies.policy??sealedPolicyV1,environment=dependencies.environment??process.env,languages=sealedLanguagesV1(environment,policy),signal=dependencies.signal??never,now=dependencies.now??Date.now,step=dependencies.step??(()=>{});
  const outcome=await withPromotionLockV1<SealedResolutionV1>(entry,{policy,signal,sleep:dependencies.sleep??naps,now,step,served:()=>false,waiting:()=>{},demanding:true},async()=>{
-  const current=readSealedPointerV1(entry),loaderStored=existsSync(entry.loader(staged.pointer.loader)),snapshotStored=snapshotIntactV1(entry.snapshot(staged.pointer.digest),staged.pointer.digest);
+  const current=readSealedPointerV1(entry),loaderStored=existsSync(entry.loader(staged.pointer.loader)),snapshotStored=snapshotIntactV1(entry,staged.pointer.digest);
   if(!loaderStored||!snapshotStored)return Object.freeze({...staged,status:"unstaged" as const});
   let pointer:SealedPointerV1={...staged.pointer,promotedAtMs:now()};
   if((current?.digest??null)!==(staged.basedOn??null)){

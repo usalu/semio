@@ -1,6 +1,6 @@
 import {spawn,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {accessSync,constants,existsSync,lstatSync,mkdirSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {accessSync,constants,existsSync,lstatSync,mkdirSync,readdirSync,readFileSync,realpathSync,renameSync,rmdirSync,rmSync,writeFileSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
 import {basename,dirname,isAbsolute,join,normalize,sep} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -49,6 +49,20 @@ const systemMachineImagePortsV1:MachineImagePortsV1={
  }
 };
 
+/** 🩹️ Settles the bare mount point of a partition that has no image at all (the leftover of a birth that quarantined its stray root, or of a writer that created it): an empty one is removed, content moves whole into the sibling `<partition>-stranded-<ms>` and is never deleted, so the partition is exactly as on a fresh machine and its birth can run; answers whether the mount point is gone.
+ * @see ../../📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🌱️birth/🟦️.ts */
+function imagelessMountSettledV1(directory:string,mount:string):boolean{
+ try{
+  if(readdirSync(mount).length){
+   const stranded=join(dirname(directory),basename(directory)+"-stranded-"+Date.now());
+   renameSync(mount,stranded);
+   const texts=schema.definitions.Texts.const;
+   for(const language of ["en","de"] as const)process.stderr.write(texts[language].stranded.replace("{partition}",basename(directory)).replace("{stranded}",stranded)+(language==="en"?" / ":"\n"));
+  }else rmdirSync(mount);
+  return true;
+ }catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT";}
+}
+
 /** 🚧️ Opens a path below the mount point of a cache image (`.cache/b/<partition>/m/<more>`): while the image is not mounted there (the partition directory holds its `fixed.dmg` but the mount point is missing or on the device of its parent, as after a reboot) the one opener of the fixed images attaches that partition first, with its own checks (the image is the recorded one, the mount directory is empty), and says so in both languages on the error stream; a write would otherwise land on the host volume under a bare mount point and be hidden by the next mount. Only a checkout whose state is not moved attaches (the opener finds the images below `<root>/.cache`). The mount point itself, partitions without an image and every other path pass. When the image is still not mounted after that, the refusal carries the code `image-not-mounted` and a bilingual message.
  * @see ../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🟦️.ts
  * @see ../../../../🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🟨️.mjs */
@@ -60,6 +74,7 @@ export function requireMachineImageMountedBelowV1(path:string,segments:readonly 
  try{lstatSync(join(directory,"fixed.dmg"));}catch{
   const bare=process.platform==="darwin"&&!existsSync(join(directory,"fixed.dir"))&&ports.mounted(mount,directory)===false&&(()=>{try{return lstatSync(mount).isDirectory();}catch{return false;}})();
   if(!bare)return;
+  if(imagelessMountSettledV1(directory,mount))return;
   throw Object.assign(new Error(`Refusing to write below ${mount}: the image ${join(directory,"fixed.dmg")} does not exist, so nothing can be mounted there / Schreiben unterhalb von ${mount} abgelehnt: das Abbild ${join(directory,"fixed.dmg")} existiert nicht, daher kann dort nichts eingehängt werden`),{code:"image-not-mounted",mountPoint:mount});
  }
  const cache=dirname(dirname(directory)),own=basename(cache)===".cache"&&basename(dirname(directory))==="b";

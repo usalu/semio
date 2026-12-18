@@ -1,0 +1,5 @@
+# Warden Danger Reclaim
+
+The previous safety decision allowed one action per tick unless the compressed or swapped stock grew, even under sustained high swap-out; a pause consumed that action while freeing no memory. The emergency path now requires critical OS pressure, available memory below the existing guard, sustained swap-out at the authored churn rate and a measured managed nonresident share. It considers only eligible granted nonforeign subjects, preserves control-plane and service exclusions, counts pending termination toward the bounded deficit and terminates rather than suspending the selected subjects. Normal guard and unknown or unmanaged pressure behavior remains governed by the existing law.
+
+The language-neutral fixture covers an already stopped subject, a critical subject, pending termination and protected services. The independent Python oracle and all stored expectations agree. Focused test run 20261217T032250563Z-69987-igfd4v passed 8 tests and 760 assertions. No high-pressure workload or service mutation was performed.

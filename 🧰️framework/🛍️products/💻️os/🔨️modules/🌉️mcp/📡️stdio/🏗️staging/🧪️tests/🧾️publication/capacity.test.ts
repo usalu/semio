@@ -29,7 +29,6 @@ test("a cancelled startup keeps its reheated grant until its claimed child settl
   awaitMcpServiceCapacityV1: async () => {},
   mcpStagingTargetV1,
   createMcpServingCapacityV1,
-  scriptInvocationServiceCapacityV1: () => port,
   withAdmittedPublishedCargoExecutableV1: async (...args: [string, string, string, string, unknown, unknown, (artifact: {path:string}) => Promise<void>]) => args[6]({path:"fixture-executable"}),
   withMcpComponentEnvironmentV1: noModels,
   readBuildMode: (mode: string) => mode,
@@ -39,7 +38,7 @@ test("a cancelled startup keeps its reheated grant until its claimed child settl
    await launch.stage(() => {}, stage.signal, () => {});
    const current = new AbortController();
    const currentClaim = launch.onChildBegin!(await launch.command(current.signal), current.signal);
-   launch.onChildProtocolReady!(currentClaim, 1);
+   launch.onChildProtocolReady!(currentClaim);
    await turn();
    const queued = new AbortController();
    await launch.command(queued.signal);
@@ -70,7 +69,7 @@ test("a cancelled startup keeps its reheated grant until its claimed child settl
   MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_MODELS",
   process: {platform:"linux", stdin:new PassThrough(), stdout:new PassThrough()},
  });
- expect(await actual("repo", [], {}, {}, {}, undefined, async () => 0)).toBe(0);
+ expect(await actual("repo", [], {}, {}, {}, undefined, async () => 0, undefined, undefined, undefined, undefined, port)).toBe(0);
 });
 
 test("queued service keeps warm initialize available and drains on EOF", async()=>{

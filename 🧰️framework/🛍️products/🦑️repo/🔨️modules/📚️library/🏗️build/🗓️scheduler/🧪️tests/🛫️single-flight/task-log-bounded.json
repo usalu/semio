@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "id": "ascii-within",
+      "unit": "a",
+      "count": 16384,
+      "extra": "",
+      "truncated": false
+    },
+    {
+      "id": "ascii-over",
+      "unit": "a",
+      "count": 16384,
+      "extra": "z",
+      "truncated": true
+    },
+    {
+      "id": "unicode-within",
+      "unit": "😀",
+      "count": 4096,
+      "extra": "",
+      "truncated": false
+    },
+    {
+      "id": "unicode-over",
+      "unit": "😀",
+      "count": 4096,
+      "extra": "€",
+      "truncated": true
+    },
+    {
+      "id": "unicode-crosses-cap",
+      "unit": "a",
+      "count": 16382,
+      "extra": "€",
+      "truncated": true
+    },
+    {
+      "id": "crlf-at-cap",
+      "unit": "a",
+      "count": 16384,
+      "extra": "\r",
+      "truncated": false
+    }
+  ]
+}

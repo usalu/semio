@@ -29,5 +29,7 @@ pub(super) fn plan(tag:u8,index:usize)->Result<Atom,OriginalTurnFailure>{use Ato
  30=>match index{0=>Number(0),1=>Handle,2=>Bytes(0),3=>Byte(0),_=>Finish},
  31=>match index{0|1=>Number(index),2=>Identity,3=>Number(2),_=>Finish},
  32=>match index{0=>Number(0),1=>List(5),_=>Finish},
+ 33=>match index{0|1=>Number(index),2=>Byte(0),3|4=>Number(index-1),5|6=>Bytes(index-5),_=>Finish},
+ 34=>match index{0..=2=>Number(index),3=>Bytes(0),4=>Byte(0),_=>Finish},
  _=>return Err(invalid("AppFrame tag is outside its authored binary schema"))
 })}

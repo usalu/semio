@@ -250,7 +250,7 @@ export function healEnrolledV1(storeRoot,nowMs=Date.now(),mesh=meshPolicyV1){
  return rows;
 }
 
-/** 🕳️ The enrolled origins the mesh cannot reach: without a usable roster entry (`no-roster-entry`) or with one whose own sidecar stopped refreshing it for `entryStaleMilliseconds` (`stale-entry`; a live sidecar refreshes at least every ten provisioning rounds). A pure function. */
+/** 🕳️ The enrolled origins the mesh cannot reach: without a usable roster entry (`no-roster-entry`) or with one whose own sidecar stopped refreshing it for `entryStaleMilliseconds` (`stale-entry`; a live sidecar refreshes at least every `entryRefreshMilliseconds` of the mesh policy). A pure function. */
 export function healUnmeshedV1(enrolled,roster,nowMs,policy=healPolicyV1){
  const entries=new Map(roster.map(entry=>[entry.originId,entry])),limit=policy.actions["direct-restart"].entryStaleMilliseconds,rows=[];
  for(const row of enrolled){

@@ -1,13 +1,34 @@
 import {AsyncLocalStorage} from "node:async_hooks";
+import {mkdir,stat} from "node:fs/promises";
+import {join} from "node:path";
 import schema from "./🧬️schema/🔣️.json";
 import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
 import {readScriptProcessJsonV1} from "@semio-tech/process/routing/invocation/process/json";
 import type {LocalProfile} from "../🛂authentication/🟦️.ts";
 const policy=Object.freeze({...schema.definitions.Policy.const});
+const adminAssets=schema.definitions.AdminAssets.const;
 export type LocalHubStartDataV1=Readonly<{port?:number;capture?:boolean;credentialSignIn?:boolean;traceLevel?:"off"|"error"|"warn"|"info"|"debug"|"trace";adminSubjects?:readonly string[];isolatedSecuritySmoke?:boolean;adminToken?:string;inferenceCheckpointControl?:boolean}>;
 export type LocalHubHostEventV1="run-start"|"run-close"|"accept"|"settle"|"stop"|"close";
 export type LocalHubHostStateV1=Readonly<{phase:"open"|"closing"|"closed";runs:number;pending:number;births:number}>;
 export type LocalHubRetainedSourceV1=Readonly<{root:string;digest:string}>;
+/** 🛡️ Selects private fixture storage for a headless local Host with no admin asset directory. */
+export function localHubAdminDirectoryV1(environment:Readonly<Record<string,string|undefined>>,dataRoot:string,defaultPresent:boolean):string|undefined{
+ return environment[adminAssets.environment]||defaultPresent?undefined:join(dataRoot,adminAssets.directory);
+}
+/** 📂️ Resolves the admin asset directory of this workspace. */
+export function localHubAdminDefaultV1(workspace:string):string{return join(workspace,adminAssets.default);}
+/** 🧰️ Provides a private asset directory for a local Host fixture before it starts. */
+export async function provisionLocalHubAdminDirectoryV1(environment:Record<string,string|undefined>,dataRoot:string,workspace:string):Promise<void>{
+ if(environment[adminAssets.environment])return;
+ const defaults=await stat(localHubAdminDefaultV1(workspace)).catch(error=>{
+  if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;
+  throw error;
+ });
+ const directory=localHubAdminDirectoryV1(environment,dataRoot,defaults?.isDirectory()===true);
+ if(directory===undefined)return;
+ await mkdir(directory,{recursive:true});
+ environment[adminAssets.environment]=directory;
+}
 /** 🗃️ Restricts a private Host to its schema-declared SQLite backend. */
 export function isolatedLocalHubEnvironmentV1(backend:unknown,environment:Readonly<Record<string,string|undefined>>):Record<string,string|undefined>{if(validateJsonSchemaSubset(schema.definitions.IsolatedBackend,backend,schema).length)throw Error("Closed isolated Hub backend required");const policy=schema.definitions.IsolatedSqliteEnvironment.const,result={...environment};for(const key of Object.keys(result))if(policy.removed.includes(key)||policy.prefixes.some(prefix=>key.startsWith(prefix)))delete result[key];result.OS_HUB_STORAGE_BACKEND=policy.storage;result.OS_HUB_DIRECTORY_BACKEND=policy.directory;return result;}
 /** 🧾️ Captures source identity DATA without issuing Host or snapshot authority. */

@@ -24,6 +24,7 @@ function shardTurnCarriesNothing(result) {
   if (result.nextWake !== null && result.nextWake !== undefined) return false;
   if (result.lifecycleReceipt !== undefined && result.lifecycleReceipt !== null) return false;
   if (result.uiPatchReceipt !== undefined && result.uiPatchReceipt !== null) return false;
+  if (result.surfaceViewReceipt !== undefined && result.surfaceViewReceipt !== null) return false;
   if (!result.commandIngress || result.commandIngress.tag !== "idle") return false;
   if (!result.coldPairIngress || result.coldPairIngress.tag !== "idle") return false;
   return true;

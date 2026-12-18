@@ -1,3 +1,4 @@
+import{captureNativeBackingIdentityV1,sameNativeBackingIdentityV1}from"../../🪪️backing/🔐️identity/🟦️.ts";
 import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{lstatSync}from"node:fs";
 import {nativeStatfsSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
@@ -8,7 +9,7 @@ import{join}from"node:path";
 import{createHash}from"node:crypto";
 import{nativeStorageBackendOfDirectoryV1,nativeStorageMountedAtV1,nativeStoragePublicationReceiptViolationsV1,nativeStoragePublicationV1}from"../../🔌️backends/📋️contract/🟦️.ts";
 import{nativeImageRootV1,nativeImageAttachedV1}from"../../🌐️platform/📋️contract/🟦️.ts";
-import{nativeImageBackingAllocatedBytesV1}from"../../🪶️extent/🟦️.ts";
+import{nativeImageBackingAllocatedBytesV1,nativeImageBackingPhysicalBytesV1}from"../../🪶️extent/🟦️.ts";
 import{readNativeImageRetirementFileV1}from"../../📄️retirement-file/🟦️.ts";
 import{readNativeImagePublicationRequestV1}from"../🟦️.ts";
 import type{NativeImagePublicationOptionsV1}from"../🎛️owner/🟦️.ts";
@@ -19,30 +20,30 @@ function readObservedNativeImagePublicationV1(options:ObservationOptions,check:(
  const directory=lstatSync(options.directory,{bigint:true});
  const image=join(options.directory,nativeStorageBackendOfDirectoryV1(options.directory).backingFilename);
  const backing=lstatSync(image,{bigint:true}),rootPath=nativeImageRootV1(options.directory),root=lstatSync(rootPath,{bigint:true});
- const allocated=nativeImageBackingAllocatedBytesV1(backing),receiptPath=join(options.directory,"image.json");
+ const receiptPath=join(options.directory,"image.json");
  const record=readNativeImageRetirementFileV1(receiptPath,4096);check();
  const mountedBackend=nativeStorageMountedAtV1(options.directory);
- const receipt=JSON.parse(record.bytes.toString());
+ const receipt=JSON.parse(record.bytes.toString()),asif=mountedBackend&&receipt.format==="asif",identity=asif?captureNativeBackingIdentityV1(image):undefined,allocated=(asif?nativeImageBackingPhysicalBytesV1(backing):nativeImageBackingAllocatedBytesV1(backing));
  if(nativeStoragePublicationReceiptViolationsV1(options.directory,receipt).length||
   !directory.isDirectory()||directory.isSymbolicLink()||!root.isDirectory()||root.isSymbolicLink()||
   !backing.isFile()||backing.isSymbolicLink()||backing.nlink!==1n||backing.dev!==directory.dev||
   (!(mountedBackend&&bindMounted)&&String(receipt.dev)!==String(backing.dev))||
-  String(receipt.ino)!==String(backing.ino)||BigInt(receipt.size)!==backing.size||backing.size<1n||
-  allocated<1n||backing.size>BigInt(options.maximumPhysicalBytes)||allocated>BigInt(options.maximumPhysicalBytes))
+  String(receipt.ino)!==String(backing.ino)||(!asif&&BigInt(receipt.size)!==backing.size)||(asif&&(identity?.format!=="asif"||identity.dev!==String(backing.dev)||identity.ino!==String(backing.ino)))||backing.size<1n||
+  allocated<1n||(!asif&&backing.size>BigInt(options.maximumPhysicalBytes))||allocated>BigInt(options.maximumPhysicalBytes))
   throw refuseNativeBuildV1("invalid","storage.exact-bounded-current-published-backing-required");
  const initialState=nativeImageAttachedV1(image,rootPath)?"mounted":"inactive";check();
  const request=readNativeImagePublicationRequestV1({version:1,purpose:"current-exact-publication",initialState,
   receiptSha256:createHash("sha256").update(record.bytes).digest("hex"),
   directory:{dev:String(directory.dev),ino:String(directory.ino)},
-  backing:{dev:String(backing.dev),ino:String(backing.ino),size:Number(backing.size),allocatedBytes:Number(allocated)},
+  backing:{dev:String(backing.dev),ino:String(backing.ino),size:Number(backing.size),allocatedBytes:Number(allocated),...asif?{format:"asif" as const}:{}},
   root:{dev:String(root.dev),ino:String(root.ino)}});
  const verify=()=>{
   check();
   const afterDirectory=lstatSync(options.directory,{bigint:true}),afterBacking=lstatSync(image,{bigint:true}),afterRoot=lstatSync(rootPath,{bigint:true});
   const afterRecord=readNativeImageRetirementFileV1(receiptPath,4096);
   if(afterDirectory.dev!==directory.dev||afterDirectory.ino!==directory.ino||afterBacking.dev!==backing.dev||
-   afterBacking.ino!==backing.ino||afterBacking.size!==backing.size||afterBacking.nlink!==1n||
-   nativeImageBackingAllocatedBytesV1(afterBacking)!==allocated||afterRoot.dev!==root.dev||afterRoot.ino!==root.ino||
+   afterBacking.ino!==backing.ino||afterBacking.nlink!==1n||
+   (asif?!sameNativeBackingIdentityV1(identity!,captureNativeBackingIdentityV1(image))||nativeImageBackingPhysicalBytesV1(afterBacking)>BigInt(options.maximumPhysicalBytes):afterBacking.size!==backing.size||nativeImageBackingAllocatedBytesV1(afterBacking)!==allocated)||afterRoot.dev!==root.dev||afterRoot.ino!==root.ino||
    afterRecord.stamp!==record.stamp||!afterRecord.bytes.equals(record.bytes))
    throw refuseNativeBuildV1("failed","storage.observed-publication-facts-changed-under-custody");
   check();

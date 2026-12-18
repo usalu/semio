@@ -86,6 +86,23 @@ def closes_cycle(rows, current, target):
         seen.append(target)
 
 
+def roll_up(rows):
+    shares = []
+    for identifier in sorted(rows):
+        row = rows[identifier]
+        if row["status"] != "duplicate":
+            continue
+        target = canonical(rows, row)
+        if target["id"] != row["id"] and target["status"] != "duplicate":
+            shares.append((target["id"], 1 + row["confirmations"], list(row["reporters"]), list(row["origins"]), row["lastAt"]))
+    for target, occurrences, reporters, origins, last_at in shares:
+        row = rows[target]
+        row["confirmations"] += occurrences
+        row["reporters"] += [r for r in reporters if r not in row["reporters"]]
+        row["origins"] += [o for o in origins if o not in row["origins"]]
+        row["lastAt"] = max(row["lastAt"], last_at)
+
+
 def judge(event):
     """Why a replayed line is not applied, decided by jsonschema and the stream rules, or None."""
     origin, kind, data = event["origin"], event["kind"], event["data"]
@@ -159,6 +176,7 @@ def fold(events, now):
         elif kind == "blocker.resolve":
             row["status"] = "resolved"
             row["resolution"] = data["resolution"]
+    roll_up(rows)
     for row in rows.values():
         row["score"] = score(row, now)
     return list(rows.values()), sorted(warnings)

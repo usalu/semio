@@ -20,7 +20,7 @@ import {detectWorkerCheckoutTestsV1} from "../../🚀️offload/🔬️checkout-
 import {remoteExecutionWorkerWhyV1} from "../../🌡️load/🔎️why/🟦️.ts";
 import {checkRemoteExecutionAgentReadinessV1} from "../../🛰️agent/🩺️readiness/🟦️.ts";
 import {readRemoteExecutionPolicyV1,type RemoteExecutionSandboxV1} from "../../🟦️.ts";
-import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1,remoteExecutionWorkerApiV1} from "../🧰️shared/🟦️.ts";
+import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1,remoteExecutionWorkerApiV1,settleSidecarSuccessorV1} from "../🧰️shared/🟦️.ts";
 import {resolveRemoteExecutionEndpointV1} from "../../🧭️endpoint/🟦️.ts";
 import {readySidecarSilenceV1,readySilenceChildWatchV1,readySilencePolicyV1,readySilenceStatusFileV1} from "../🚦️ready/💔️silence/🟦️.ts";
 import {endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1} from "../🚦️ready/💓️beat/🟦️.ts";
@@ -94,6 +94,7 @@ export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<
  const policy=readRemoteExecutionPolicyV1(),environment:Record<string,string|undefined>={...context.environment,SEMIO_WORKSPACE_ROOT:context.root},say=context.write,code=remoteExecutionSidecarWatchV1("agent").baseline.slice(0,16);
  const graph=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts")),pool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"pool"),spool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"spool");
  const ready=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"ready");
+ context.drain?.addEventListener("abort",()=>{void Promise.all([graph.stop(),pool.stop(),spool.stop()]);},{once:true});
  await syncFleetIdentityV1({root:context.root}).then(result=>{if(result.error!==undefined)say(`fleet identity: ${result.error}`);},()=>undefined);
  const own=readFleetMachineV1(context.root),addressStop=new AbortController(),addressWatch=own?.storeRoot===undefined?Promise.resolve():watchFleetAddressSetV1({storeRoot:own.storeRoot,origin:own.originId,hostname:hostname(),interfaces:networkInterfaces,signal:AbortSignal.any([context.signal,addressStop.signal]),language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],context.environment).language,report:say});
  const language=context.environment.SEMIO_LANGUAGE==="de"?"de" as const:"en" as const;
@@ -124,7 +125,9 @@ export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<
   let directory=machinePathV1(context.root,".cache"),detached:Error|undefined;
   try{directory=cacheAreaHomeV1(context.root,"remote-execution-worker").directory;}catch(error){if((error as Error).name!=="CacheAreaDetachedError")throw error;detached=error as Error;}
   const why=detached!==undefined?remoteExecutionWorkerWhyV1("partition-detached",detached.message.split(" / ")[0]):checkRemoteExecutionAgentReadinessV1({root:context.root,policy:policy.worker})??(rustc===undefined?remoteExecutionWorkerWhyV1("no-toolchain","no rustc answers in the checkout"):undefined);
+  const serving=():void=>{if(context.environment.SEMIO_SIDECAR_SUCCESSOR!=="1")return;try{process.send?.({type:"listening"});}catch{}settleSidecarSuccessorV1(context.environment);settleSidecarSuccessorV1(process.env);};
   say(`joining ${scheduler}${why!==undefined?` without a worker: ${why.en}`:` offering rustc for ${rustc!.toolchain.targets.length} target(s)`}`);
+  if(why!==undefined)serving();
   const recheck=why===undefined?undefined:setTimeout(()=>{controller.abort();},15_000);
   const compilerReady=createCompilerWatchV1(rustc,{detect:()=>detectWorkerRustcV1(context.root,{...environment,PATH:[environment.PATH,join(homedir(),".cargo","bin")].filter(Boolean).join(delimiter)}),changed:()=>{say("the compiler of this machine changed, joining again");controller.abort();}});
   try{
@@ -132,7 +135,7 @@ export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<
     root:context.root,code,environment,scheduler,token,cacheToken:token,fetch:schedulerCall,cacheFetch:cacheCall,actions:policy.worker.actions as "rustc"|"any"|"none",concurrency:policy.worker.concurrency===0?availableParallelism():policy.worker.concurrency,
     directory,sandbox:policy.worker.sandbox as "auto"|RemoteExecutionSandboxV1,materialize:policy.worker.materialize as "clone"|"copy",maximumBlobBytes:policy.worker.maximumBlobBytes,inlineOutputBytes:policy.worker.inlineOutputBytes,
     network:policy.worker.network as "deny"|"allow",confinement:policy.worker.confinement as "required"|"best-effort",loadIntervalSeconds:policy.worker.loadIntervalSeconds,extraProperties:[...rustc?.properties??[],...commands.properties,...checkoutTests?.properties??[]],...rustc?{tools:rustc.tools}:{},commands:commands.tools,...checkoutTests?{checkoutTests}:{},worker:why===undefined,ready:compilerReady,disk:policy.worker.disk,...why===undefined?{retryWorkerSeconds:30}:{why},signal:controller.signal,...context.drain?{drain:context.drain}:{},...context.work?{onRunning:running=>{context.work!.busy=running>0;context.work!.running=running;}}:{},
-    onEvent:event=>{say(`worker ${event.stage}: ${event.detail}`);},onReport:event=>{say(`load report ${event.stage}: ${event.detail}`);},
+    onEvent:event=>{say(`worker ${event.stage}: ${event.detail}`);if(event.stage==="registered")serving();},onReport:event=>{say(`load report ${event.stage}: ${event.detail}`);},
    });
   }finally{clearInterval(watch);if(recheck!==undefined)clearTimeout(recheck);context.signal.removeEventListener("abort",stop);}
   if(context.drain?.aborted)break;

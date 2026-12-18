@@ -29,12 +29,12 @@ test("the used sources of cargo equal the independent walk of the path dependenc
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("the edit health proof of a cargo command is unchanged by the shared selection: the crate directories of both lanes",()=>{
+test("the edit health proof of a cargo command is the shared selection: the crate directories of both lanes, with the test dependencies of every crate Cargo loads",()=>{
  const root=realpathSync(mkdtempSync(join(tmpdir(),"semio-cargo-health-")));
  try{
   for(const [path,text] of Object.entries(fixture.files)){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),text);}
   const scope=snapshotEditHealthScopeV1({root,cwd:join(root,"✏️s"),operation:["cargo","check","-p","a"]});
-  expect(scope).toEqual({version:1,proof:"cargo-packages",lanes:{typescript:{files:[],directories:["✏️s/a","✏️s/b"],above:false},rust:{files:[],directories:["✏️s/a","✏️s/b"]}}});
+  expect(scope).toEqual({version:1,proof:"cargo-packages",lanes:{typescript:{files:[],directories:["ext/d","✏️s/a","✏️s/b"],above:false},rust:{files:[],directories:["ext/d","✏️s/a","✏️s/b"]}}});
   expect(snapshotEditHealthScopeV1({root,cwd:join(root,"✏️s"),operation:["cargo","check"]})).toBeUndefined();
  }finally{rmSync(root,{recursive:true,force:true});}
 });
@@ -53,6 +53,7 @@ test("a named-tests edit-health scope stays exact for a resolved closure and wid
   const exact=scopeOf("exact");
   expect(exact?.proof).toBe("named-tests");
   expect(exact?.lanes.typescript?.directories).toEqual(["pkg/a"]);
+  expect(exact?.lanes.rust).toEqual({files:[],directories:[],above:false});
   for(const name of["missing","dynamic"]){
    const widened=scopeOf(name);
    expect(widened?.proof,name).toBe("named-tests-widened");
@@ -60,6 +61,12 @@ test("a named-tests edit-health scope stays exact for a resolved closure and wid
    expect(widened?.lanes.typescript?.files,name).toContain("pkg/a/lib.ts");
   }
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a typecheck is proven to read nothing of the Rust lane, so a broken crate of a peer never makes it wait, and never hides a TypeScript lane",()=>{
+ const scope=snapshotEditHealthScopeV1({root:"/nowhere",cwd:"/nowhere",operation:["typecheck","a.ts"]});
+ expect(scope).toEqual({version:1,proof:"typescript-only",lanes:{rust:{files:[],directories:[],above:false}}});
+ expect(scope?.lanes.typescript).toBeUndefined();
 });
 
 test("the used sources of a test file include the Vitest configs that may own it with their imports and project files",()=>{

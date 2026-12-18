@@ -35,7 +35,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { useMediaQuery } from "@semio-tech/ui-react/chrome";
-import { ToggleCell } from "../🪟️chrome/🟦️.tsx";
+import { BarCell } from "../📚️app/🔘️cells/🟦️.tsx";
 import type { Menagerie, Slug } from "@semio-tech/pets";
 import type { PetLayerHandle } from "@semio-tech/pets-react";
 import type { CourseLocale, CourseText } from "../🌐️i18n/🟦️.ts";
@@ -100,6 +100,51 @@ export function usePetTopic(): string | undefined {
 //#endregion 🗺️Topics
 
 //#region 🚚️Loading
+/** ⏳️ The longest the pets wait for a calm main thread before they come anyway. */
+export const PETS_IDLE_TIMEOUT_MS = 12000;
+
+/** 🤫️ How long the main thread must have been free of long tasks before the pets come: the first paint and the first interactions are done by then. */
+export const PETS_QUIET_MS = 1500;
+
+type IdleView = Pick<Window, "document" | "addEventListener" | "removeEventListener" | "performance"> & { readonly PerformanceObserver?: typeof PerformanceObserver };
+
+/** 🛋️ Runs `run` once the page has loaded and the main thread stayed free of long tasks for {@link PETS_QUIET_MS} (or {@link PETS_IDLE_TIMEOUT_MS} passed): the menagerie, the render target and the glue are a quarter of a megabyte of script that must never compete with the first paint, the first interactions and the chunks they wait for. A browser that reports no long tasks lets the next task do it. Returns the function that cancels the wait. */
+export function whenIdle(run: () => void, view: IdleView = window): () => void {
+  let cancelled = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let lastBusy = 0;
+  let observer: PerformanceObserver | undefined;
+  const busy = (entries: PerformanceEntryList): void => { for (const entry of entries) lastBusy = Math.max(lastBusy, entry.startTime + entry.duration); };
+  try {
+    observer = view.PerformanceObserver === undefined ? undefined : new view.PerformanceObserver((list) => busy(list.getEntries()));
+    observer?.observe({ type: "longtask", buffered: true });
+  } catch {
+    observer = undefined;
+  }
+  const deadline = view.performance.now() + PETS_IDLE_TIMEOUT_MS;
+  const poll = (): void => {
+    if (cancelled) return;
+    if (observer !== undefined) busy(observer.takeRecords());
+    const now = view.performance.now();
+    const quiet = now - lastBusy;
+    if (observer === undefined || quiet >= PETS_QUIET_MS || now >= deadline) {
+      observer?.disconnect();
+      run();
+    } else timer = setTimeout(poll, PETS_QUIET_MS - quiet);
+  };
+  const start = (): void => {
+    if (!cancelled) poll();
+  };
+  if (view.document.readyState === "complete") start();
+  else view.addEventListener("load", start, { once: true });
+  return () => {
+    cancelled = true;
+    observer?.disconnect();
+    view.removeEventListener("load", start);
+    if (timer !== undefined) clearTimeout(timer);
+  };
+}
+
 /** 🎪️ Where a site's menagerie comes from: called at most once per mounted attempt (a development build that mounts
  * twice asks twice and drops the first answer), and only when pets are wanted. */
 export type CoursePetsSource = () => Promise<Menagerie>;
@@ -183,7 +228,8 @@ export function CoursePetsProvider(props: {
   useEffect(() => {
     if (!wanted || source === undefined) return;
     let dropped = false;
-    Promise.resolve()
+    let cancel = (): void => undefined;
+    new Promise<void>((resolve) => { cancel = whenIdle(resolve); })
       .then(() => Promise.all([source(), stage(), courseHalf()]))
       .then(
         ([menagerie, target, half]) => {
@@ -193,6 +239,7 @@ export function CoursePetsProvider(props: {
       );
     return () => {
       dropped = true;
+      cancel();
     };
   }, [wanted, source, stage]);
   const currentRun = state.step.screen === "run" ? state.step.run : undefined;
@@ -241,19 +288,26 @@ export function usePetsReduced(): boolean {
 export function usePetsForced(): boolean {
   return useContext(CoursePetsContext).forced;
 }
+
+/** 🛤️ Whether the pets' layer stands on the footer line right now: the screens keep that strip of the page clear. */
+export function usePetsOnStage(): boolean {
+  return useContext(CoursePetsContext).shown !== undefined;
+}
 //#endregion 🚚️Loading
 
 //#region 🔘️Switch
 /** 🔘️ The switch that shows and hides the pets, for every screen on which they move (WCAG 2.2.2, pause, stop, hide):
- * a native checkbox with its label, so the keyboard operates it and its name is the label's. Nothing on a site
- * without pets. The client puts it on its footer line and stores what it says with the preferences. */
-export function PetsSwitch(props: { readonly shown: boolean; readonly label: string; readonly onChange: (shown: boolean) => void }): ReactElement | null {
+ * one cell of the footer row, a button with `aria-pressed` — an icon and its short word (`short`), named in full by `label` —
+ * whose pressed state is the active border and a tint, never a coloured block. Nothing on a site without pets. The client
+ * puts it on its footer line and stores what it says with the preferences.
+ * @see https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html */
+export function PetsSwitch(props: { readonly shown: boolean; readonly label: string; readonly short: string; readonly onChange: (shown: boolean) => void }): ReactElement | null {
   const { offered } = useContext(CoursePetsContext);
   if (!offered) return null;
   return (
-    <ToggleCell icon="smile" className="w-fit self-stretch text-xs" data={{ "data-pets-switch": "" }} checked={props.shown} onChange={props.onChange}>
-      {props.label}
-    </ToggleCell>
+    <BarCell data-pets-switch="" data-state={props.shown ? "on" : "off"} icon="smile" label={props.label} word="always" aria-pressed={props.shown} onClick={() => props.onChange(!props.shown)}>
+      {props.short}
+    </BarCell>
   );
 }
 //#endregion 🔘️Switch

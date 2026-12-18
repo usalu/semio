@@ -11,9 +11,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
 import { transform } from "lightningcss";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
-import { overviewCardChipClass } from "@semio-tech/ui-react/chrome";
 import type { SheetClassificationTask } from "@semio-tech/course";
-import { BodyButton, CELL, CardLink, CardSection, ClassificationTaskView, CourseCard, GROUP, GuessField, ProblemNote, RowList, Segments, courseText } from "@semio-tech/course-react";
+import { BodyButton, CELL, BodyLink, CardSection, ClassificationTaskView, CourseCard, GROUP, GuessField, ProblemNote, RowList, courseText } from "@semio-tech/course-react";
+import { ToggleGroup } from "@semio-tech/ui-react/chrome";
 import { quizStylesheet as stylesheet } from "@semio-tech/course-react/stylesheet";
 import { LoadFallback } from "../../🎯️targets/⚛️react/🔨️modules/📚️app/🛟️load-fallback/🟦️.tsx";
 
@@ -120,23 +120,18 @@ export default defineTestAdapter({
     },
     segments: {
       subject: () => {
-        const options = [
-          { value: "a", label: "A" },
-          { value: "b", label: "B" },
+        const items = [
+          { value: "a", icon: "globe" as const, text: "A" },
+          { value: "b", icon: "globe" as const, text: "B" },
         ];
-        const framed = rendered(h(Segments, { label: "framed", options, value: "a", onChange: noop })).querySelector('[aria-label="framed"]')!;
-        ok(framed.hasAttribute("data-shared-border-frame"));
-        doesNotMatch(framed.className, BORDER);
-        equal(cells(framed).length, 2);
-        const flush = rendered(h(Segments, { flush: true, label: "flush", options, value: "a", onChange: noop })).querySelector('[aria-label="flush"]')!;
-        ok(flush.hasAttribute("data-shared-border-group"));
-        ok(flush.hasAttribute("data-shared-border-cell"));
-        doesNotMatch(flush.className, BORDER);
-        equal(cells(flush).length, 2);
-        ok(flush.className.split(" ").includes("flex-wrap"));
-        ok(flush.hasAttribute("data-shared-border-wrap"));
-        ok(framed.hasAttribute("data-shared-border-wrap"));
-        return { projection: { framedCells: cells(framed).length, flushCells: cells(flush).length } };
+        const group = rendered(h(ToggleGroup, { kind: "single", semantics: "radio", "aria-label": "choice", items, value: "a" })).querySelector('[aria-label="choice"]')!;
+        equal(group.getAttribute("role"), "radiogroup");
+        ok(group.hasAttribute("data-shared-border-frame"));
+        doesNotMatch(group.className, BORDER);
+        const cellsOfGroup = [...group.querySelectorAll("[data-shared-border-cell]")];
+        equal(group.querySelectorAll('[role="radio"]').length, 2);
+        equal(group.querySelectorAll('[aria-checked="true"]').length, 1);
+        return { projection: { framedCells: cellsOfGroup.length, flushCells: group.querySelectorAll("button").length } };
       },
     },
     "numeric-guess": {
@@ -171,25 +166,23 @@ export default defineTestAdapter({
             null,
             h(BodyButton, { icon: "arrow-right", onClick: noop }, "Plain"),
             h("div", { ...GROUP, className: "course-tiles" }, h(BodyButton, { row: true, icon: "arrow-right", onClick: noop }, "Tile")),
-            h(CardLink, { icon: "arrow-right", href: "#x" }, "Link"),
+            h(BodyLink, { icon: "arrow-right", href: "#x" }, "Link"),
             h(ProblemNote, { problem: { message: "Broken", detail: "why" }, text }),
-            h(Segments, { label: "choice", options: [{ value: "a", label: "A" }], value: "a", onChange: noop }),
-          ),
+                      ),
         );
         const buttons = [...document.querySelectorAll("button")];
         const plain = buttons.find((button) => (button.textContent ?? "").includes("Plain"))!;
-        ok(plain.hasAttribute("data-shared-border-frame"));
-        ok(!plain.hasAttribute("data-shared-border-edges"));
+        equal(plain.getAttribute("data-slot"), "button-group-item");
+        equal(plain.getAttribute("data-variant"), "secondary");
+        ok(plain.closest("[data-shared-border-frame]") !== null);
         const tile = buttons.find((button) => (button.textContent ?? "").includes("Tile"))!;
-        ok(tile.hasAttribute("data-shared-border-cell"));
-        ok(!tile.hasAttribute("data-shared-border-frame"));
-        for (const borderless of [document.querySelector("a")!, document.querySelector("summary")!]) {
-          ok(borderless.hasAttribute("data-shared-border-frame"));
-          equal(borderless.getAttribute("data-shared-border-edges"), "");
-        }
-        const owned = new Set(overviewCardChipClass.split(/\s+/u));
-        for (const control of document.querySelectorAll("button, a")) doesNotMatch(control.className.split(/\s+/u).filter((token) => !owned.has(token)).join(" "), /(?:^|\s)focus(?:-visible|-within)?:(?:ring|outline|border|underline)/u);
-        return { projection: { plain: "frame", tile: "cell", link: "borderless", summary: "borderless" } };
+        ok(tile.closest("[data-slot=button-group]")!.hasAttribute("data-shared-border-cell"));
+        equal(tile.getAttribute("data-layout"), "row");
+        const summary = document.querySelector("summary")!;
+        ok(summary.hasAttribute("data-shared-border-frame"));
+        equal(summary.getAttribute("data-shared-border-edges"), "");
+        for (const control of document.querySelectorAll("button, a")) doesNotMatch(control.className, /(?:^|\s)focus(?:-visible|-within)?:(?:ring|outline|border|underline)/u);
+        return { projection: { plain: "action", tile: "cell", summary: "borderless" } };
       },
     },
     "classification-cells": {
@@ -226,7 +219,8 @@ export default defineTestAdapter({
         ok(/\.course-cell \{[^}]*align-self: stretch;[^}]*border: 0;[^}]*border-radius: 0;[^}]*\}/u.test(stylesheet));
         doesNotMatch(stylesheet, /\.course-cell \{[^}]*border-inline/u);
         doesNotMatch(stylesheet, /\.course-cell:focus/u);
-        doesNotMatch(stylesheet, /:focus-visible[^{]*\{[^}]*(?:outline|border-color|box-shadow)/u);
+        doesNotMatch(stylesheet, /:focus-visible[^{]*\{[^}]*(?:border-color|box-shadow)/u);
+        match(stylesheet, /:focus-visible[^{]*\{[^}]*outline: 2px solid var\(--course-focus\)/u);
         doesNotMatch(stylesheet, /\.course-skip-link:focus/u);
         doesNotMatch(stylesheet, /:hover[^{]*\{[^}]*border-color/u);
         for (const row of [".course-slot", ".course-step", ".course-steps"]) deepStrictEqual(borders(declared, row), []);
@@ -265,8 +259,8 @@ export default defineTestAdapter({
           equal(cells(group).length, 2);
         }
         const quizPage = source("📖️quiz-page/🟦️.tsx");
-        doesNotMatch(quizPage, /CardAction[^>]*border-e/u);
-        equal(quizPage.match(/<CardAction[^>]*\{\.\.\.CELL\}/gu)?.length, 3);
+        doesNotMatch(quizPage, /OverviewCardAction[^>]*border-e/u);
+        equal(quizPage.match(/<OverviewCardAction/gu)?.length, 3);
         match(source("🏁️results/🟦️.tsx"), /className="course-results flex flex-col"/u);
         const run = source("▶️run/🟦️.tsx");
         doesNotMatch(run, /<CardSection>\s*<ClockWatch/u);

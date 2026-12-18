@@ -174,7 +174,9 @@ export function createCachePolicyTests(dependencies: Record<string, any>, testSo
       }
       for (const prerequisite of row.prerequisites) assert.ok(target.dependsOn.includes(prerequisite), `${row.project}:${row.target} needs ${prerequisite}`);
       const generators = new Set(Object.values(JSON.parse(readFileSync(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json"), "utf8")).generatorContracts ?? {}).map((contract: any) => contract.target));
-      assert.ok(target.dependsOn.every((dependency: string) => row.prerequisites.includes(dependency) || generators.has(dependency)), `${row.project}:${row.target} depends on generators and prerequisites only: ${target.dependsOn.filter((dependency: string) => !row.prerequisites.includes(dependency) && !generators.has(dependency)).join(", ")}`);
+      const tasks = new Set<string>([...target.metadata.semio.release.jobs.flatMap((job: any) => job.task ?? []), ...(target.metadata.semio.release.passes ?? []).map((pass: any) => pass.task)]);
+      for (const task of tasks) assert.ok(target.dependsOn.includes(task), `${row.project}:${row.target} needs the task of its release job or pass ${task}`);
+      assert.ok(target.dependsOn.every((dependency: string) => row.prerequisites.includes(dependency) || generators.has(dependency) || tasks.has(dependency)), `${row.project}:${row.target} depends on generators, prerequisites, release job tasks and release pass tasks only: ${target.dependsOn.filter((dependency: string) => !row.prerequisites.includes(dependency) && !generators.has(dependency) && !tasks.has(dependency)).join(", ")}`);
     }
     assert.ok(componentPackages > 0, "Component metadata must discover plugin producers");
     const fontProject = contracts.find((project) => project.name === vectors.fontAssets.project)!;

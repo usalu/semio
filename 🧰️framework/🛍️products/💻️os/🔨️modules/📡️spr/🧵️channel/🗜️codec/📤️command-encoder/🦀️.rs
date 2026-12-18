@@ -273,6 +273,31 @@ pub async fn encode_app_command(command: &AppCommand) -> Result<PagedCommand, se
             out.byte(42)?;
             out.varint(*seq)?;
         }
+        AppCommand::BeginProjectionCapture { seq, receipt, maximum_bytes } => {
+            out.byte(44)?;
+            out.varint(*seq)?;
+            for word in crate::projection::projection_receipt_words(receipt) { out.varint(word)?; }
+            out.varint(*maximum_bytes)?;
+        }
+        AppCommand::PollProjectionCapture { seq, operation } | AppCommand::CancelProjectionCapture { seq, operation } | AppCommand::AcknowledgeProjectionCapture { seq, operation } => {
+            out.byte(match command {
+                AppCommand::PollProjectionCapture { .. } => 45,
+                AppCommand::CancelProjectionCapture { .. } => 47,
+                _ => 48,
+            })?;
+            out.varint(*seq)?;
+            out.varint(*operation)?;
+        }
+        AppCommand::ReadProjectionCapturePage { seq, operation, offset, maximum_bytes } => {
+            if !(1..=crate::projection::PROJECTION_CAPTURE_PAGE_MAXIMUM_BYTES).contains(maximum_bytes) {
+                return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.projection-capture-page"), "projection capture page size is outside its exact 1..=65536 bound"));
+            }
+            out.byte(46)?;
+            out.varint(*seq)?;
+            out.varint(*operation)?;
+            out.varint(*offset)?;
+            out.varint(u64::from(*maximum_bytes))?;
+        }
         AppCommand::Presence { .. } => unreachable!(),
     }
     out.finish()

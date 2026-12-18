@@ -7,6 +7,7 @@
 //! | `rebuild` | drops and refolds every read model from the event log, with progress; Ctrl+C stops between batches and the next start resumes | a stopped proctor |
 //! | `health` | exits 0 exactly when the listener of this environment answers `GET /instance` with `200`, asked as the TLS-terminating proxy asks | `PROCTOR_BIND`, `PROCTOR_PORT` |
 //! | `backup <directory/\|file\|->` | writes a whole, consistent, verified copy of the database while a proctor serves it: into a directory (an existing one, or a path ending in `/`) as `proctor-<UTC time>.sqlite`, to a file that does not exist yet, or to stdout; prints the path; never overwrites; progress on stderr, Ctrl+C removes the partial copy | `PROCTOR_DATA` |
+//! | `backup-schedule <directory/> --every <age> --keep <count>` | takes a `backup` into the directory at once and then every age (`90m`, `6h`, `1d`), keeps the newest count `proctor-<UTC time>.sqlite` copies and removes the older ones, until Ctrl+C or `SIGTERM`; a failed copy is logged and the next interval tries again | `PROCTOR_DATA` |
 //! | `restore <file\|->` | replaces the database of a stopped proctor with such a copy (a file, or stdin) after verifying it | `PROCTOR_DATA`, a stopped proctor |
 //! | `erase (--handle <handle>\|--tag <tag>\|--learner <id>) [--dry-run]` | removes one learner on request: its stream, the stream of every handle it holds, their receipts, outbox rows and snapshots, and every read model; `--dry-run` prints what would go and changes nothing | `PROCTOR_DATA`, a stopped proctor |
 //! | `prune --older-than <age> [--dry-run]` | removes the registrations nobody played under: every learner that never submitted a run and registered longer ago than the age (`90m`, `36h`, `7d`, `2w`) with the handles it holds, and every handle claimed that long ago beside the identity of its learner — by the rules of `erase`, in batches, with progress; Ctrl+C stops between batches; `--dry-run` counts and changes nothing | `PROCTOR_DATA`, a stopped proctor |
@@ -40,7 +41,7 @@ use teaching_proctor_domain::projections::{CatchUp, Progress};
 use teaching_proctor_base::storage::{Database, Erasure, Removed, SqliteAuthorityStore, DATABASE_FILE};
 
 /// 📖️ The one-line usage.
-pub const USAGE: &str = "usage: proctor serve | proctor check <course 🔣️.json> | proctor rebuild | proctor health | proctor backup <directory/|file|-> | proctor restore <file|-> | proctor erase (--handle <handle>|--tag <tag>|--learner <id>) [--dry-run] | proctor prune --older-than <age: 90m|36h|7d|2w> [--dry-run]";
+pub const USAGE: &str = "usage: proctor serve | proctor check <course 🔣️.json> | proctor rebuild | proctor health | proctor backup <directory/|file|-> | proctor backup-schedule <directory/> --every <age> --keep <count> | proctor restore <file|-> | proctor erase (--handle <handle>|--tag <tag>|--learner <id>) [--dry-run] | proctor prune --older-than <age: 90m|36h|7d|2w> [--dry-run]";
 
 /// 🧺️ The learners one transaction of a `prune` removes: what an interrupt waits for at most.
 pub const PRUNE_BATCH: usize = 512;
@@ -59,6 +60,13 @@ pub async fn run(arguments: &[String], environment: impl Fn(&str) -> Option<Stri
         ["rebuild"] => rebuild(&environment).await,
         ["health"] => health(&environment),
         ["backup", target] => backup(&environment, target).await,
+        ["backup-schedule", request @ ..] => match Schedule::parse(request) {
+            Some(schedule) => backup_schedule(&environment, &schedule).await,
+            None => {
+                eprintln!("{USAGE}");
+                return ExitCode::from(2);
+            }
+        },
         ["restore", source] => restore(&environment, source),
         ["erase", selection @ ..] => match Selector::parse(selection) {
             Some((selector, dry_run)) => erase(&environment, &selector, dry_run).await,
@@ -230,6 +238,82 @@ async fn backup(environment: &impl Fn(&str) -> Option<String>, target: &str) -> 
         }
     };
     eprintln!("[INFO] backup: {bytes} bytes, {} events up to position {}, verified", inspection.events, inspection.head);
+    Ok(ExitCode::SUCCESS)
+}
+
+/// 🗓️ The request of `backup-schedule`: where the copies go, how often one is taken and how many stay.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Schedule {
+    pub directory: String,
+    pub every: Duration,
+    pub keep: usize,
+}
+
+impl Schedule {
+    /// 🧷️ The request from the arguments after `backup-schedule`: a directory (a path ending in a separator), exactly one `--every <age>` and exactly one `--keep <count>` of at least one, in any order.
+    pub fn parse(arguments: &[&str]) -> Option<Self> {
+        let [directory, rest @ ..] = arguments else { return None };
+        let (mut every, mut keep) = (None, None);
+        let mut options = rest.iter();
+        while let Some(option) = options.next() {
+            match (*option, options.next()) {
+                ("--every", Some(value)) if every.is_none() => every = age(value).filter(|age| !age.is_zero()),
+                ("--keep", Some(value)) if keep.is_none() => keep = value.parse::<usize>().ok().filter(|count| *count > 0),
+                _ => return None,
+            }
+        }
+        directory.ends_with(['/', '\\']).then_some(())?;
+        Some(Self { directory: (*directory).to_string(), every: every?, keep: keep? })
+    }
+}
+
+/// 🧹️ Remove every backup of `directory` beyond the newest `keep` (the timestamped names sort by time) and answer the
+/// names removed; files that are not backups stay.
+pub fn rotate(directory: &Path, keep: usize) -> std::io::Result<Vec<String>> {
+    let is_backup = |name: &str| name.len() == "proctor-YYYYMMDDTHHMMSSZ.sqlite".len() && name.starts_with("proctor-") && name.ends_with("Z.sqlite") && name.as_bytes()[16] == b'T';
+    let mut names: Vec<String> = std::fs::read_dir(directory)?.filter_map(Result::ok).map(|entry| entry.file_name().to_string_lossy().into_owned()).filter(|name| is_backup(name)).collect();
+    names.sort();
+    let surplus = names.len().saturating_sub(keep);
+    let removed: Vec<String> = names.drain(..surplus).collect();
+    for name in &removed {
+        std::fs::remove_file(directory.join(name))?;
+    }
+    Ok(removed)
+}
+
+/// ⏰️ Take a backup now and then every interval, rotating, until an interrupt or termination request.
+async fn backup_schedule(environment: &impl Fn(&str) -> Option<String>, schedule: &Schedule) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let data = ProctorConfig::data_directory(environment)?;
+    scheduled(&data, schedule, &interrupt()).await
+}
+
+/// 🔁️ The loop of [`backup_schedule`] until `cancel` fires.
+pub async fn scheduled(data: &Path, schedule: &Schedule, cancel: &CancelToken) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    while !cancel.is_cancelled_now() {
+        let file = backup_file(&schedule.directory, SystemTime::now())?;
+        let (source, destination, token) = (data.to_path_buf(), file.clone(), cancel.clone());
+        let copy = tokio::task::spawn_blocking(move || {
+            let mut reported = 0;
+            Database::snapshot(&source, &destination, &token, |written, size| announce_bytes(written, size, &mut reported))
+        });
+        match copy.await? {
+            Ok(Some(inspection)) => {
+                eprintln!("[INFO] backup-schedule: {} with {} events up to position {}, verified", file.display(), inspection.events, inspection.head);
+                match rotate(Path::new(&schedule.directory), schedule.keep) {
+                    Ok(removed) if !removed.is_empty() => eprintln!("[INFO] backup-schedule: removed {} older backup(s), keeping {}", removed.len(), schedule.keep),
+                    Ok(_) => {}
+                    Err(error) => eprintln!("[ERROR] backup-schedule: rotation failed: {error}"),
+                }
+            }
+            Ok(None) => break,
+            Err(error) => eprintln!("[ERROR] backup-schedule: {error}; the next try is in {}s", schedule.every.as_secs()),
+        }
+        let due = std::time::Instant::now() + schedule.every;
+        while !cancel.is_cancelled_now() && std::time::Instant::now() < due {
+            tokio::time::sleep(Duration::from_millis(500).min(due.saturating_duration_since(std::time::Instant::now()))).await;
+        }
+    }
+    eprintln!("[INFO] backup-schedule stopped");
     Ok(ExitCode::SUCCESS)
 }
 
@@ -665,7 +749,7 @@ fn interrupt() -> CancelToken {
     token
 }
 
-/// 🐧️ Ctrl+C or `SIGTERM` (what `docker stop` sends through tini).
+/// 🐧️ Ctrl+C or `SIGTERM` (what `docker stop` sends the proctor, which runs as the container's first process).
 #[cfg(unix)]
 async fn termination() -> std::io::Result<&'static str> {
     let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;

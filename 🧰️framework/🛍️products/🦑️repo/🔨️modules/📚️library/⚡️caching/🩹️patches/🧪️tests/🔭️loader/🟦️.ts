@@ -66,3 +66,11 @@ test("every broken state fails closed",()=>{
 });
 
 test("cleanup",()=>{rmSync(scratch,{recursive:true,force:true});});
+
+test("owned Nx entry keeps its authenticated generation while version discovery remains local",async()=>{
+ const start=patch.indexOf("diff --git a/dist/bin/nx.js "),section=patch.slice(start,patch.indexOf("\ndiff --git ",start+1)+1),rows=Array.from({length:109},()=>"// fixture");
+ rows.splice(29,6,"const isTsExt = (0, path_1.extname)(__filename).endsWith('.ts');","const pathToPkgJson = isTsExt ? '../package.json' : '../../package.json';","async function main() {","    // Tab-completion fast path. Bare env-var read so nothing runs before","    // the try/catch — a throw here would splice a stack trace into the","    // user's command line.");
+ rows.splice(101,6,"        let localNx;","        try {","            localNx = workspace && resolveNx(workspace);","        }","        catch {","            localNx = null;");
+ const output=Buffer.from(applyToolingPatchImagesV1(new Map([["dist/bin/nx.js",Buffer.from(rows.join("\n")+"\n")]]),section).get("dist/bin/nx.js")!).toString(),line=output.split("\n").find(row=>row.includes("localNx = process.argv[2]"));expect(line).toBeDefined();
+ const choose=new Function("process","workspace","resolveNx","let localNx; "+line!.trim()+" return localNx;"),{Database}=await import("bun:sqlite"),db=new Database(":memory:");try{for(const command of ["run","--version"]){const actual=choose({argv:["bun","nx",command]},"workspace",(root:unknown)=>root??"owned"),oracle=db.query("select case when ?1='--version' then 'workspace' else 'owned' end as target").get(command) as {target:string};expect(actual).toBe(oracle.target);}}finally{db.close();}
+});

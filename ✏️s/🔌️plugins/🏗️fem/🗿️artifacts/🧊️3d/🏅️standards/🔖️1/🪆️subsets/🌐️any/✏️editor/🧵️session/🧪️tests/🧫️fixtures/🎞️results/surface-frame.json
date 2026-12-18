@@ -1,0 +1,1 @@
+[{"case":"exact published","ready":true,"done":true,"visualMatches":true,"accept":true},{"case":"mesh pending","ready":false,"done":true,"visualMatches":true,"accept":false},{"case":"publication pending","ready":true,"done":false,"visualMatches":true,"accept":false},{"case":"wrong visual generation","ready":true,"done":true,"visualMatches":false,"accept":false}]

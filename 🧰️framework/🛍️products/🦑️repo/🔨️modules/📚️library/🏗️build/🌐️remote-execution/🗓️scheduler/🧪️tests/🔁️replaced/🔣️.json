@@ -1,0 +1,29 @@
+{
+ "graceMs": 30000,
+ "cases": [
+  {
+   "name": "idle older worker is dropped",
+   "running": 0,
+   "ageMs": 1000,
+   "expect": "drop"
+  },
+  {
+   "name": "running and heard from keeps draining",
+   "running": 3,
+   "ageMs": 5000,
+   "expect": "drain"
+  },
+  {
+   "name": "running at the grace boundary still drains",
+   "running": 1,
+   "ageMs": 30000,
+   "expect": "drain"
+  },
+  {
+   "name": "running but silent is dropped",
+   "running": 2,
+   "ageMs": 30001,
+   "expect": "drop"
+  }
+ ]
+}

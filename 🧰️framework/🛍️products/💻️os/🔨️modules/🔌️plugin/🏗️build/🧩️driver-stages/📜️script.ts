@@ -6,8 +6,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { BundleScript, ScriptRouter, receiveScriptProcessInvocation, runScriptMain } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import { buildComponentClosureV1 } from "./🟦️.ts";
-import { componentInvocationArgumentsV1 } from "./📋️contract/🟦️.ts";
+import { buildComponentClosureV1, buildComponentPassV1 } from "./🟦️.ts";
+import { componentInvocationArgumentsV1, componentPassInvocationArgumentsV1 } from "./📋️contract/🟦️.ts";
 import { descriptorEmitterPinArgumentsV1 } from "../../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
 import { isMainModuleV1 } from "../../../../../../🔨️modules/⚙️runtime/🏁️main/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../🔨️modules/⚙️runtime/📄️parse/🟦️.ts";
@@ -25,5 +25,16 @@ class ComponentScript extends BundleScript {
   console.log(`[component] ${metadata}: built, described and materialized; report ${outcome.report}`);
  }
 }
-const router=new ScriptRouter(import.meta.dirname).register("component",ComponentScript);
+
+/** 🧩️ Compiles and publishes one release pass: the plugin components of one Cargo workspace in one Cargo invocation, through their original caller. It is the command of the graph task that realises the pass (`metadata.semio.release.passes[].task`). */
+class ComponentPassScript extends BundleScript {
+ async run(args:string[]):Promise<void>{
+  const pass=componentPassInvocationArgumentsV1(args);
+  const authority=readNativeCallerAuthorityV1(this.invocation.capabilities);
+  if(authority.sourceRoot!==this.repoRoot)await requireCheckoutSnapshotRootV1(authority.sourceRoot,this.repoRoot);
+  const outcome=await buildComponentPassV1(this.repoRoot,pass,{facet:"browser",invocation:this.invocation,network:repositoryCargoNetworkV1(this.invocation,this.repoRoot),control:scriptCompilerAdmissionControlV1(this.invocation,"component:pass",0)});
+  console.log(`[component-pass] ${pass.workspace}: ${outcome.staged.length} components built, described and materialized; report ${outcome.report}`);
+ }
+}
+const router=new ScriptRouter(import.meta.dirname).register("component",ComponentScript).register("pass",ComponentPassScript);
 if(isMainModuleV1(import.meta.url))await receiveScriptProcessInvocation(process.env,original=>runScriptMain(router,{invocation:original}));

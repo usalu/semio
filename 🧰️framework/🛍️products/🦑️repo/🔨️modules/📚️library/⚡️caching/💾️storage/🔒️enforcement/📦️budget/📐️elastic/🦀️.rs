@@ -42,6 +42,13 @@ pub fn host_share_capacity(declared: f64, host_share_percent: f64, host_free: f6
     declared.min(67108864.0).max(declared.min(share.max(need)))
 }
 
+/// 🪶️ The capacity a new image is born with on a host that holds only `host_free` bytes: the free bytes less the initial extent of the creation (aligned down to whole MiB), never below 64 MiB or the capacity when that is smaller. `hdiutil resize` refuses any size beyond the free bytes of the host volume although the backing stays sparse.
+pub fn host_fit_capacity(capacity: f64, host_free: f64, initial: f64) -> f64 {
+    const MIB: f64 = 1048576.0;
+    let room = ((host_free - initial).max(0.0) / MIB).floor() * MIB;
+    capacity.min(67108864.0).max(capacity.min(room))
+}
+
 /// 🔔️ The free bytes of the mounted image below which an automatic elastic partition counts as pressed, by partition id.
 pub fn pressure(policy: &Json, id: &str) -> Option<f64> {
     let rule = policy.get("elastic")?.get(id)?;

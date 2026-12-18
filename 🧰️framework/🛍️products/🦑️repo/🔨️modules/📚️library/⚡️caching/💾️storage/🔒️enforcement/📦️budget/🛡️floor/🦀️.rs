@@ -1,8 +1,8 @@
 //! 🛡️ The host floor, budget admission, ENOSPC relief and lane admission of the repository cache budget; the twin of `🟦️.ts`, proven by the same fixtures.
 
-/// 🛡️ `max(minimum, volume_percent of the volume)`, the free bytes the host always keeps.
-pub fn host_floor_bytes(volume_bytes: u64, minimum_bytes: u64, volume_percent: u64) -> u64 {
-    minimum_bytes.max((u128::from(volume_bytes) * u128::from(volume_percent)).div_ceil(100) as u64)
+/// 🛡️ `max(minimum, min(maximum, volume_percent of the volume))`, the free bytes the host always keeps.
+pub fn host_floor_bytes(volume_bytes: u64, minimum_bytes: u64, volume_percent: u64, maximum_bytes: u64) -> u64 {
+    minimum_bytes.max(maximum_bytes.min((u128::from(volume_bytes) * u128::from(volume_percent)).div_ceil(100) as u64))
 }
 
 /// 🛡️ Admits a write when it leaves the host at or above the floor (judged first) and the partition within its budget.

@@ -1,0 +1,7 @@
+{"cases":[
+{"platform":"darwin","available":8192,"compressed":4096,"expected":8192},
+{"platform":"linux","available":8192,"compressed":4096,"expected":10240},
+{"platform":"win32","available":8192,"compressed":4096,"expected":10240},
+{"platform":"linux","available":12000,"compressed":8000,"expected":16000},
+{"platform":"linux","available":15000,"compressed":8000,"expected":16384}
+]}

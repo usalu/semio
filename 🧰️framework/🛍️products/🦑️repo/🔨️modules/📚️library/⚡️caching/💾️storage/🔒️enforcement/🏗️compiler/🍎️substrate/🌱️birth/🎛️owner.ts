@@ -24,6 +24,9 @@ function readStage(path:string):ReturnType<typeof readNativeImageRetirementFileV
  return lstatSync(path,{throwIfNoEntry:false})===undefined?undefined:readNativeImageRetirementFileV1(path,DARWIN_RUST_SUBSTRATE_RECEIPT_V1.maximumReceiptBytes);
 }
 
+/** ⚖️ Whether the host ledger holds this stage's own charge: the charge of an image is its request cost, which never exceeds the image envelope, so the held total must cover the request cost and not the whole envelope. Pure. @see ./🧪️tests/funding.json */
+export function darwinStageFundingHeldV1(input:Readonly<{heldBytes:number;commitmentBytes:number;maximumPhysicalBytes:number}>):boolean{return input.heldBytes>=input.commitmentBytes&&input.commitmentBytes<=input.maximumPhysicalBytes;}
+
 /** 🌱️ Runs only the authored seeded create and grow inside the original mounted-child staging owner. */
 export function createFundedDarwinCompilerBirthPortV1(proof:DarwinHostCommitmentV1,checkWriter:()=>void):DarwinFundedRustSubstrateBirthPortV1{
  return Object.freeze<DarwinFundedRustSubstrateBirthPortV1>({async withReservation(request,control,body){
@@ -39,7 +42,7 @@ export function createFundedDarwinCompilerBirthPortV1(proof:DarwinHostCommitment
    check();
    const fs=statfsSync(dirname(request.directory),{bigint:true});
    const free=fs.bavail*fs.bsize;
-   if(free<0n||free>BigInt(Number.MAX_SAFE_INTEGER)||reserved.heldBytes<request.maximumPhysicalBytes||request.commitmentBytes>request.maximumPhysicalBytes)throw Error("Original bounded Darwin stage funding required");
+   if(free<0n||free>BigInt(Number.MAX_SAFE_INTEGER)||!darwinStageFundingHeldV1({heldBytes:reserved.heldBytes,commitmentBytes:request.commitmentBytes,maximumPhysicalBytes:request.maximumPhysicalBytes}))throw Error("Original bounded Darwin stage funding required");
    const hostFreeBytes=Number(free);
    return Object.freeze({hostFreeBytes,ceilingBytes:Math.max(0,hostFreeBytes-reserved.floorBytes),committedBytes:reserved.heldBytes-request.commitmentBytes});
   };

@@ -78,6 +78,23 @@ score = severityWeight × (1 + confirmations) × distinctOrigins × scopeFactor 
 - `scopeFactor`: fleet 1.5, local 1.
 - `decay`: half-life of 72 h, based on the last occurrence.
 
+### Duplicate roll-up
+
+A blocker's displayed history includes every blocker whose duplicate chain ends in it, so folding many
+duplicates into one canonical blocker keeps their fleet impact.
+
+- For every row D with status `duplicate`, let C be the end of its `duplicateOf` chain (cycle-safe,
+  as for confirmation forwarding). When C is not D and not itself a duplicate, C takes D's **own**
+  history: `confirmations += 1 + D.confirmations`, `reporters` and `origins` gain D's (set union, own
+  first, then in id byte order), `lastAt = max(C.lastAt, D.lastAt)`.
+- Shares are taken from the own counts before any roll-up, so a chain B→C→A adds B and C once each to
+  A, and C itself keeps its own counts (it does not include B).
+- B stays listed with status `duplicate` and its own counts. `firstAt`, the score formula, ranking and
+  the stored events are unchanged; the roll-up is a projection-only step before scoring.
+- A later `blocker.triage` of B with another decision (re-triage is allowed) clears `duplicateOf`, so
+  B's history leaves A on the next fold. Resolved blockers roll up too; a resolved row ignores new
+  events but its history stays.
+
 `list` orders by status (open, then accepted, then deferred), then by priority when triaged, then by
 score descending. Each row shows the reporters, origins, last seen time, suggestion and linked
 ticket.

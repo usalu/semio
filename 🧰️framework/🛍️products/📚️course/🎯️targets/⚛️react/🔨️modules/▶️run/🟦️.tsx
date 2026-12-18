@@ -33,8 +33,9 @@ import { TASK_KIND_LABELS, localized, type CourseLabelKey, type CourseLocale, ty
 import { ClassificationTaskView } from "../🗂️classification/🟦️.tsx";
 import { SortingTaskView } from "../↕️sorting/🟦️.tsx";
 import { MatchingTaskView } from "../🃏️matching/🟦️.tsx";
+import { Progress, Scrollable, SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react/chrome";
 import { failureProblem, thrownProblem } from "../🪪️identity/🟦️.tsx";
-import { BodyButton, CELL, CardAction, CardIcon, CardSection, Dialog, GROUP, Glyph, IconLabel, LiveRegion, Mark, ProblemNote, CourseCard, TaskGlyph, cn, useAnnouncement, type Problem } from "../🪟️chrome/🟦️.tsx";
+import { BodyButton, CELL, CardIcon, Dialog, GROUP, Glyph, IconLabel, LiveRegion, Mark, Notice, ProblemNote, Rows, Tag, TaskGlyph, useAnnouncement, type Problem } from "../🪟️chrome/🟦️.tsx";
 import type { CourseSession } from "../🧭️session/🟦️.ts";
 import type { CourseState } from "../🧭️session/🧮️state/🟦️.ts";
 import type { SessionFailure, SubmissionPhase } from "../🧭️session/📋️session-model/🟦️.ts";
@@ -185,28 +186,27 @@ export function TaskClock(props: {
   return (
     <>
       {stage === "closed" ? (
-        <div {...GROUP} {...CELL} className="course-clock flex flex-col" data-clock={stage}>
-          <CardSection className="gap-single">
-            <p className="course-prose m-0 text-sm leading-normal">{text("course.run.clockIntro")}</p>
-            <p className="m-0 text-sm font-semibold tabular-nums">{text("course.run.clockAllowed", { time: formatCountdown(seconds * 1000) })}</p>
-          </CardSection>
-          <BodyButton icon="play" row primary onClick={start}>
-            {text("course.run.clockStart")}
-          </BodyButton>
+        <SharedBorderRow as="div" orientation="vertical" framed={false} {...CELL} className="course-clock" data-clock={stage}>
+          <SharedBorderRowCell as="div" className="course-prose course-task-prompt">{text("course.run.clockIntro")}</SharedBorderRowCell>
+          <SharedBorderRowCell as="div" className="course-clock-allowed">{text("course.run.clockAllowed", { time: formatCountdown(seconds * 1000) })}</SharedBorderRowCell>
+          <SharedBorderRow framed={false} wrap orientation="horizontal" className="course-actions">
+            <BodyButton icon="play" primary onClick={start}>
+              {text("course.run.clockStart")}
+            </BodyButton>
+            {starting === undefined ? null : (
+              <BodyButton icon="x" onClick={() => starting.abort()}>{text("course.run.cancel")}</BodyButton>
+            )}
+          </SharedBorderRow>
           {starting === undefined ? null : (
-            <>
-              <CardSection className="gap-single">
-                <progress aria-label={text("course.run.clockStarting")} className="course-progress" />
-                <span className="text-sm">{text("course.run.clockStarting")}</span>
-              </CardSection>
-              <BodyButton icon="x" row onClick={() => starting.abort()}>{text("course.run.cancel")}</BodyButton>
-            </>
+            <SharedBorderRow framed={false} orientation="horizontal" className="course-pending">
+              <Progress label={text("course.run.clockStarting")} valueText={text("course.run.clockStarting")} />
+            </SharedBorderRow>
           )}
-          {problem === undefined ? null : <ProblemNote cell problem={problem} text={text} />}
-        </div>
+          {problem === undefined ? null : <ProblemNote problem={problem} text={text} cell />}
+        </SharedBorderRow>
       ) : (
-        <p {...CELL} className="course-clock m-0 flex flex-col gap-single text-sm" data-clock={stage} role="timer">
-          <span className="font-semibold tabular-nums">
+        <p {...CELL} className="course-clock" data-clock={stage} role="timer">
+          <span className="course-clock-time">
             <Mark symbol={CLOCK_SYMBOLS[stage]} />
             {stage === "up" ? (
               text("course.run.clockUp")
@@ -218,7 +218,7 @@ export function TaskClock(props: {
             )}
           </span>
           <span className="course-clock-bar" aria-hidden="true" style={{ "--course-clock-share": String(Math.min(1, (left ?? 0) / (seconds * 1000))) } as CSSProperties} />
-          {stage === "up" ? <span className="text-xs text-muted-foreground">{text("course.task.locked")}</span> : null}
+          {stage === "up" ? <span className="course-block-caption">{text("course.task.locked")}</span> : null}
         </p>
       )}
     </>
@@ -307,7 +307,7 @@ type Submission = { readonly stage: "confirming" } | { readonly stage: "working"
  * as an answer when the lock comes; the polite status says that the time is up — after the clock's own announcements —
  * and whether something was lost, and the loss also shows under the clock. The interaction lies in the pets' topic of
  * the task (`<quiz>/<task>`), so its items mark themselves for the pets of their topic. */
-function TaskBody(props: { readonly lead: ReactNode; readonly session: CourseSession; readonly view: RunView; readonly task: SheetTask; readonly now: () => number; readonly onStarted: () => void; readonly text: CourseText; readonly locale: CourseLocale; readonly readOnly?: boolean }): ReactElement {
+function TaskBody(props: { readonly session: CourseSession; readonly view: RunView; readonly task: SheetTask; readonly now: () => number; readonly onStarted: () => void; readonly text: CourseText; readonly locale: CourseLocale; readonly readOnly?: boolean }): ReactElement {
   const { session, view, task, now, text, locale } = props;
   const opened = view.opened?.[task.id];
   const deadline = task.seconds === undefined || opened === undefined ? undefined : opened + task.seconds * 1000;
@@ -340,16 +340,13 @@ function TaskBody(props: { readonly lead: ReactNode; readonly session: CourseSes
       {task.seconds === undefined ? null : (
         <>
           <TaskClock seconds={task.seconds} deadline={deadline} now={now} onStart={(signal) => session.openTask(view.run, task.id, signal)} onStarted={props.onStarted} announce={announce} text={text} locale={locale} />
-          {dropped ? <CardSection><p className="m-0 text-xs text-muted-foreground">{text("course.task.dropped")}</p></CardSection> : null}
+          {dropped ? <Notice cell tone="warning">{text("course.task.dropped")}</Notice> : null}
           <LiveRegion announcement={announcement} />
         </>
       )}
-      {task.seconds !== undefined && opened === undefined ? <CardSection>{props.lead}</CardSection> : (
+      {task.seconds !== undefined && opened === undefined ? null : (
         <>
-          <CardSection>
-            {props.lead}
-            <p className="course-prose m-0 text-sm leading-normal">{localized(task.prompt, locale)}</p>
-          </CardSection>
+          <p {...CELL} className="course-prose course-task-prompt">{localized(task.prompt, locale)}</p>
           <div {...GROUP} {...CELL} className="course-task">
             <PetTopic topic={petProp(view.quiz, task.id)}>
               <SteadyTaskView task={task} answer={view.answers[task.id]} onAnswer={answer} onDropped={drop} hints={view.hints?.[task.id]} locked={locked} text={text} locale={locale} />
@@ -365,7 +362,7 @@ function TaskBody(props: { readonly lead: ReactNode; readonly session: CourseSes
 export function RunScreen(props: { readonly session: CourseSession; readonly state: CourseState; readonly run: Id; readonly text: CourseText; readonly locale: CourseLocale; readonly others?: OthersChoice; readonly readOnly?: boolean }): ReactElement | null {
   const { session, state, run, text, locale } = props;
   const scope = useId();
-  const at = useReleaseClock(state.course);
+    const at = useReleaseClock(state.course);
   const now = useCallback(() => session.now(), [session]);
   const [current, setCurrent] = useState(0);
   const followed = usePresenceFollow();
@@ -431,178 +428,158 @@ export function RunScreen(props: { readonly session: CourseSession; readonly sta
       });
   };
   const emoji = state.course?.quizzes.find((quiz) => quiz.id === view.quiz)?.emoji;
+  const allDone = done === tasks.length;
+  const submitButton = (
+    <button type="button" {...CELL} className="course-action course-target" data-layout="cell" data-variant={allDone && ready ? "primary" : "secondary"} aria-disabled={!ready} aria-describedby={ready ? undefined : `${scope}-hint`} onClick={() => (ready ? setSubmission({ stage: "confirming" }) : undefined)}>
+      <CardIcon icon="check-circle-2" />
+      <span className="course-action-label">{text("course.run.submit")}</span>
+    </button>
+  );
+  const taskName = (entry: SheetTask): string => localized(entry.title, locale);
 
   return (
     <AccessGate course={state.course} page={view.quiz} at={at} locale={locale} text={text}>
-    <div className="course-run flex flex-col">
-      <CourseCard
-        flush
-        id={`${scope}-title`}
-        card="run"
-        anchor={PRESENCE_ANCHORS.run}
-        headingLevel={1}
-        focusableHeading
-        icon={emoji === undefined ? <CardIcon icon="list" /> : <Glyph emoji={emoji} className="text-sm" />}
-        title={localized(view.sheet.title, locale)}
-        footerRight={
-          <CardAction icon="check-circle-2" primary aria-disabled={!ready} aria-describedby={ready ? undefined : `${scope}-hint`} className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50" onClick={() => ready && setSubmission({ stage: "confirming" })}>
-            {text("course.run.submit")}
-          </CardAction>
-        }
-      >
-        <CardSection>
-          <p className="course-prose m-0 text-sm leading-normal text-muted-foreground">{localized(view.sheet.description, locale)}</p>
-          <p className="m-0 text-sm font-semibold">{text("course.run.challenge", { challenge: text(CHALLENGE_LABELS[view.sheet.challenge]) })}</p>
-        </CardSection>
-        <nav aria-label={text("course.run.tasks")} {...CELL} className="min-w-0">
-          <ol role="list" {...GROUP} className="course-steps m-0 list-none p-0">
-            {tasks.map((entry, position) => (
-              <li key={entry.id} {...CELL} data-active={position === index ? "true" : undefined}>
-                <AccessGate course={state.course} page={view.quiz} task={entry.id} at={at} locale={locale} text={text}>
+      <SharedBorderRow as="section" orientation="vertical" aria-labelledby={`${scope}-title`} className="course-run" data-card="run" data-presence-anchor={PRESENCE_ANCHORS.run}>
+        <SharedBorderRow framed={false} orientation="vertical" className="course-run-top">
+          <SharedBorderRow framed={false} wrap orientation="horizontal" className="course-run-head">
+            <SharedBorderRowCell className="course-run-title gap-single">
+              {emoji === undefined ? <CardIcon icon="list" /> : <Glyph emoji={emoji} className="course-run-glyph" />}
+              <h1 id={`${scope}-title`} className="course-run-name">{localized(view.sheet.title, locale)}</h1>
+              <Tag>{text("course.run.challenge", { challenge: text(CHALLENGE_LABELS[view.sheet.challenge]) })}</Tag>
+            </SharedBorderRowCell>
+            <Progress className="course-run-progress" label={text("course.run.progress", { done, total: tasks.length })} value={done} max={Math.max(1, tasks.length)} valueText={text("course.run.progress", { done, total: tasks.length })} />
+            {timed && view.status === "open" ? <ClockWatch tasks={tasks} opened={view.opened} shown={task?.id} now={now} text={text} /> : null}
+          </SharedBorderRow>
+          <Scrollable orientation="horizontal" {...CELL} className="course-steps-scroll" viewportClassName="w-max min-w-full">
+            <SharedBorderRow as="nav" framed={false} orientation="horizontal" aria-label={text("course.run.tasks")} className="course-steps">
+              {tasks.map((entry, position) => (
+                <AccessGate key={entry.id} course={state.course} page={view.quiz} task={entry.id} at={at} locale={locale} text={text}>
                   <button
                     type="button"
+                    {...CELL}
+                    data-run-step=""
                     data-icon-host=""
+                    data-active={position === index ? "true" : undefined}
                     aria-current={position === index ? "step" : undefined}
                     disabled={!clientAccess(state.course, view.quiz, at, entry.id)}
                     onClick={() => go(position)}
-                    className={cn(
-                      "course-step course-target min-w-0 cursor-pointer px-double py-single text-left text-sm transition-colors",
-                      position === index ? "bg-active-base text-active-foreground" : "text-foreground hover:bg-hover-interactive-fill",
-                    )}
+                    title={taskName(entry)}
+                    className="course-step"
                   >
-                    <span className="min-w-0 font-semibold">
-                      <IconLabel icon={entry.icon}>
-                        {position + 1}. {localized(entry.title, locale)}
-                      </IconLabel>
+                    <span className="course-step-mark" data-complete={complete[position] ? "" : undefined}>
+                      <Mark symbol={complete[position] ? "✓" : "□"} />
                     </span>
-                    <span className="course-step-state text-xs" data-complete={complete[position] ? "" : undefined}>
-                      <Mark symbol={complete[position] ? "✓" : "○"} />
-                      {complete[position] ? text("course.run.complete") : text("course.run.incomplete")}
-                      {entry.seconds === undefined ? null : <> · {clockOf(entry)}</>}
+                    <span className="course-step-text">
+                      <span className="course-step-title">
+                        <IconLabel icon={entry.icon}>
+                          {position + 1}. {taskName(entry)}
+                        </IconLabel>
+                      </span>
+                      <span className="course-step-state">
+                        {complete[position] ? text("course.run.complete") : text("course.run.incomplete")}
+                        {entry.seconds === undefined ? null : <> · {clockOf(entry)}</>}
+                      </span>
                     </span>
                   </button>
                 </AccessGate>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        <CardSection className="course-run-progress flex-row items-center text-sm">
-          <progress max={tasks.length} value={done} aria-labelledby={`${scope}-progress`} className="course-progress" />
-          <span id={`${scope}-progress`}>{text("course.run.progress", { done, total: tasks.length })}</span>
-          {timed && view.status === "open" ? <ClockWatch tasks={tasks} opened={view.opened} shown={task?.id} now={now} text={text} /> : null}
-        </CardSection>
-        {ready ? null : (
-          <CardSection>
-            <p id={`${scope}-hint`} className="m-0 text-xs text-muted-foreground">
-              {text("course.run.submitHint")}
-            </p>
-          </CardSection>
+              ))}
+            </SharedBorderRow>
+          </Scrollable>
+        </SharedBorderRow>
+        {ready ? null : <SharedBorderRowCell as="div" id={`${scope}-hint`} className="course-block-caption course-run-hint">{text("course.run.submitHint")}</SharedBorderRowCell>}
+        {problem === undefined ? null : <ProblemNote problem={problem} text={text} cell />}
+        {task === undefined ? null : (
+          <AccessGate course={state.course} page={view.quiz} task={task.id} at={at} locale={locale} text={text}>
+            <SharedBorderRow as="section" orientation="vertical" framed={false} {...CELL} data-card="task" data-presence-anchor={PRESENCE_ANCHORS.task(task.id)} aria-labelledby={`${scope}-task`} className="course-task-card">
+              <SharedBorderRowCell as="header" className="course-task-header" data-slot="course-card-title-chip" data-icon-host="">
+                <TaskGlyph task={task} />
+                <div className="course-task-heading">
+                  <h2 id={`${scope}-task`} ref={taskHeading} tabIndex={-1} className="course-task-title">{taskName(task)}</h2>
+                  <p className="course-task-caption">{`${text("course.run.task", { index: index + 1, total: tasks.length })} · ${text(TASK_KIND_LABELS[task.kind])} · ${complete[index] ? text("course.run.complete") : text("course.run.incomplete")}`}</p>
+                </div>
+              </SharedBorderRowCell>
+              <TaskBody key={task.id} session={session} view={view} task={task} now={now} onStarted={() => taskHeading.current?.focus()} text={text} locale={locale} readOnly={props.readOnly} />
+              <CrowdDoor gate={gate} onAsk={() => session.askCrowd(view.quiz)} onUnask={() => session.unaskCrowd(view.quiz)} text={text} />
+              {crowdShown(gate) ? (
+                <SharedBorderRowCell className="course-task-crowd">
+                  <TaskFigures task={task} title={taskName(task)} crowd={state.crowds[view.quiz]} thinking={state.course === undefined ? [] : thinking.get(thinkingScope(state.course.id, view.quiz))} answer={view.answers[task.id]} text={text} locale={locale} />
+                </SharedBorderRowCell>
+              ) : null}
+            </SharedBorderRow>
+          </AccessGate>
         )}
-        {problem === undefined ? null : <ProblemNote cell problem={problem} text={text} />}
-      </CourseCard>
-      {task === undefined ? null : (
-        <AccessGate course={state.course} page={view.quiz} task={task.id} at={at} locale={locale} text={text}>
-        <CourseCard
-          flush
-          id={`${scope}-task`}
-          card="task"
-          anchor={PRESENCE_ANCHORS.task(task.id)}
-          headingRef={taskHeading}
-          focusableHeading
-          icon={<TaskGlyph task={task} />}
-          title={localized(task.title, locale)}
-          footerLeft={
-            <CardAction icon="arrow-left" disabled={index === 0} onClick={() => go(index - 1)}>
-              {text("course.run.previous")}
-            </CardAction>
-          }
-          footerRight={
-            <CardAction icon="arrow-right" primary disabled={index === tasks.length - 1} onClick={() => go(index + 1)}>
-              {text("course.run.next")}
-            </CardAction>
-          }
-        >
-          <TaskBody
-            lead={
-              <p className="m-0 text-xs text-muted-foreground">
-                {text("course.run.task", { index: index + 1, total: tasks.length })} · {text(TASK_KIND_LABELS[task.kind])} · {complete[index] ? text("course.run.complete") : text("course.run.incomplete")}
-              </p>
+        <SharedBorderRow framed={false} wrap orientation="horizontal" className="course-task-nav">
+          <BodyButton icon="arrow-left" disabled={index === 0} onClick={() => go(index - 1)}>
+            {text("course.run.previousTask")}
+          </BodyButton>
+          <BodyButton icon="arrow-right" disabled={index === tasks.length - 1} onClick={() => go(index + 1)}>
+            {text("course.run.nextTask")}
+          </BodyButton>
+          {submitButton}
+        </SharedBorderRow>
+        {submission === undefined ? null : (
+          <Dialog
+            id={`${scope}-dialog`}
+            role="alertdialog"
+            observed={props.readOnly}
+            locale={locale}
+            icon={<CardIcon icon="info" />}
+            title={text(submission.stage === "confirming" ? "course.run.confirmTitle" : "course.run.submitting")}
+            describedBy={`${scope}-dialog-body`}
+            focusKey={submission.stage}
+            onEscape={() => (submission.stage === "working" ? submission.controller.abort() : close())}
+            footerLeft={
+              submission.stage === "confirming" ? (
+                <BodyButton icon="pencil" disabled={props.readOnly} onClick={close}>{text("course.run.keepWorking")}</BodyButton>
+              ) : (
+                <BodyButton icon="x" autofocus disabled={props.readOnly} onClick={() => submission.controller.abort()}>
+                  {text("course.run.cancel")}
+                </BodyButton>
+              )
             }
-            key={task.id} session={session} view={view} task={task} now={now} onStarted={() => taskHeading.current?.focus()} text={text} locale={locale} readOnly={props.readOnly}
-          />
-          <CrowdDoor gate={gate} onAsk={() => session.askCrowd(view.quiz)} onUnask={() => session.unaskCrowd(view.quiz)} text={text} />
-          {crowdShown(gate) ? (
-            <CardSection>
-              <TaskFigures task={task} title={localized(task.title, locale)} crowd={state.crowds[view.quiz]} thinking={state.course === undefined ? [] : thinking.get(thinkingScope(state.course.id, view.quiz))} answer={view.answers[task.id]} text={text} locale={locale} />
-            </CardSection>
-          ) : null}
-        </CourseCard>
-        </AccessGate>
-      )}
-      {submission === undefined ? null : (
-        <Dialog
-          id={`${scope}-dialog`}
-          role="alertdialog"
-          observed={props.readOnly}
-          locale={locale}
-          icon={<CardIcon icon="info" />}
-          title={text(submission.stage === "confirming" ? "course.run.confirmTitle" : "course.run.submitting")}
-          describedBy={`${scope}-dialog-body`}
-          focusKey={submission.stage}
-          onEscape={() => (submission.stage === "working" ? submission.controller.abort() : close())}
-          footerLeft={
-            submission.stage === "confirming" ? (
-              <CardAction icon="pencil" disabled={props.readOnly} onClick={close}>{text("course.run.keepWorking")}</CardAction>
-            ) : (
-              <CardAction icon="x" data-autofocus="" disabled={props.readOnly} onClick={() => submission.controller.abort()}>
-                {text("course.run.cancel")}
-              </CardAction>
-            )
-          }
-          footerRight={
-            submission.stage === "confirming" ? (
-              <CardAction icon="check" primary data-autofocus="" disabled={props.readOnly} onClick={submit}>
-                {text("course.run.confirm")}
-              </CardAction>
-            ) : undefined
-          }
-        >
-          {submission.stage === "confirming" ? (
-            <div id={`${scope}-dialog-body`} className="flex flex-col gap-single text-sm leading-normal">
-              <p className="m-0">{text("course.run.confirmBody")}</p>
-              {open.length === 0 ? null : (
-                <>
-                  <p className="m-0 font-semibold">{text("course.run.confirmOpen")}</p>
-                  <ul role="list" className="m-0 flex list-none flex-col gap-single p-0">
-                    {open.map(({ task: entry, position }) => (
-                      <li key={entry.id}>
-                        <Mark symbol="○" />
-                        {position + 1}. {localized(entry.title, locale)}
-                        {entry.seconds === undefined ? null : <> · {clockOf(entry)}</>}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          ) : (
-            <>
-              <div id={`${scope}-dialog-body`} aria-live="off" className="flex flex-wrap items-center gap-double text-sm">
-                {submission.phase.phase === "saving" && submission.phase.total > 0 ? (
-                  <progress max={submission.phase.total} value={submission.phase.done} aria-label={text("course.run.progressLabel")} className="course-progress" />
-                ) : (
-                  <progress aria-label={text("course.run.progressLabel")} className="course-progress" />
+            footerRight={
+              submission.stage === "confirming" ? (
+                <BodyButton icon="check" primary autofocus disabled={props.readOnly} onClick={submit}>
+                  {text("course.run.confirm")}
+                </BodyButton>
+              ) : undefined
+            }
+          >
+            {submission.stage === "confirming" ? (
+              <div id={`${scope}-dialog-body`} className="course-confirm">
+                <p className="course-block-caption">{text("course.run.confirmBody")}</p>
+                {open.length === 0 ? null : (
+                  <>
+                    <p className="course-row-title">{text("course.run.confirmOpen")}</p>
+                    <Rows>
+                      {open.map(({ task: entry, position }) => (
+                        <li key={entry.id} className="course-row">
+                          <Mark symbol="○" />
+                          {position + 1}. {localized(entry.title, locale)}
+                          {entry.seconds === undefined ? null : <> · {clockOf(entry)}</>}
+                        </li>
+                      ))}
+                    </Rows>
+                  </>
                 )}
-                <span>{phaseText(submission.phase, text)}</span>
               </div>
-              <p role="status" className="sr-only">
-                {text(PHASE_SPOKEN[submission.phase.phase])}
-              </p>
-            </>
-          )}
-        </Dialog>
-      )}
-    </div>
+            ) : (
+              <>
+                <SharedBorderRow framed={false} orientation="horizontal" id={`${scope}-dialog-body`} aria-live="off" className="course-pending">
+                  {submission.phase.phase === "saving" && submission.phase.total > 0 ? (
+                    <Progress max={submission.phase.total} value={submission.phase.done} label={text("course.run.progressLabel")} valueText={phaseText(submission.phase, text)} />
+                  ) : (
+                    <Progress label={text("course.run.progressLabel")} valueText={phaseText(submission.phase, text)} />
+                  )}
+                </SharedBorderRow>
+                <p role="status" className="sr-only">
+                  {text(PHASE_SPOKEN[submission.phase.phase])}
+                </p>
+              </>
+            )}
+          </Dialog>
+        )}
+      </SharedBorderRow>
     </AccessGate>
   );
 }

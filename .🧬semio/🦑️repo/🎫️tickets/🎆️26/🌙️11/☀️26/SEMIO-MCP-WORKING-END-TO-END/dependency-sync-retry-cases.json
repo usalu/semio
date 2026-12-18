@@ -1,0 +1,25 @@
+[
+  {
+    "name": "relative parent",
+    "role": "parent",
+    "leaf": "packages",
+    "descriptor": {
+      "role": "parent",
+      "leaf": "packages"
+    }
+  },
+  {
+    "name": "relative child",
+    "role": "child",
+    "leaf": "unsafe/name\\leaf",
+    "descriptor": {
+      "role": "child",
+      "leaf": "unsafe?name?leaf"
+    }
+  },
+  {
+    "name": "ordinary refusal",
+    "message": "Dependency preparation failed",
+    "descriptor": null
+  }
+]

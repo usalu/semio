@@ -15,13 +15,13 @@
  */
 
 import { useEffect, useId, useState, type ReactElement } from "react";
-import { Icon, overviewCardChipClass, type IconName, sharedBorderlessBoxProps } from "@semio-tech/ui-react/chrome";
+import { Icon, Scrollable, SharedBorderRow, SharedBorderRowCell, ToggleGroup, type IconName } from "@semio-tech/ui-react/chrome";
 import { LEADERBOARD_PERIODS, learnerTag, roomScope, type CourseView, type Leaderboard, type LeaderboardPeriod, type LeaderboardRow, type Slug } from "@semio-tech/course";
 import { localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { formatClock, formatInstant, formatPoints } from "../📏️quantity/🟦️.ts";
 import { CHALLENGE_LABELS } from "../⛰️challenge/🏷️labels/🟦️.ts";
 import { learnerName } from "../🪪️identity/🟦️.tsx";
-import { CARD_CHIP_WRAP, CardIcon, CardSection, Missing, PageFrame, CourseCard, Records, Segments, TABLE, cn, textPresentation, type PaneView, type Segment } from "../🪟️chrome/🟦️.tsx";
+import { Block, BodyButton, CourseCard, EmptyState, Missing, PageFrame, PageHeader, Records, TABLE, Tag, cn, textPresentation, useMeasuredDevice, type PaneView } from "../🪟️chrome/🟦️.tsx";
 import { HOME_PAGES, shownLeaderboard, type HeldLeaderboard, type CourseState } from "../🧭️session/🧮️state/🟦️.ts";
 import { type CourseSession } from "../🧭️session/🟦️.ts";
 import { type RefreshOutcome } from "../🧭️session/📋️session-model/🟦️.ts";
@@ -183,43 +183,51 @@ const PERIOD_ICONS = { daily: "sun", weekly: "calendar-days", monthly: "calendar
 /** 🗂️ The choice of every quiz among the categories; no quiz id can be it. */
 const EVERY_QUIZ = "*";
 
-const CELL = "px-single py-single align-top";
-const NUMBER = "course-nowrap tabular-nums";
-const EDGE = "border-b border-normal px-single py-single text-left align-top";
+const NUMBER = "course-num";
 
 /** 🔖️ The name of a category: the emoji and title of its quiz. */
 function categoryLabel(quiz: CourseView["quizzes"][number], locale: CourseLocale): string {
   return `${textPresentation(quiz.emoji)} ${localized(quiz.title, locale)}`;
 }
 
-/** 👀️ The choice of the leaderboard to look at: its period and — with `categories` — its category, every quiz or one. */
-function BoardChoices(props: { readonly session: CourseSession; readonly state: CourseState; readonly text: CourseText; readonly locale: CourseLocale; readonly categories?: boolean; readonly flush?: boolean }): ReactElement {
+/** 👀️ The choice of the leaderboard to look at, one row of cells on shared hairlines: its period as a segmented choice, then its category — every quiz or one — as a select cell below tablet width and as a segmented choice in a horizontal `Scrollable` from there. */
+function BoardChoices(props: { readonly session: CourseSession; readonly state: CourseState; readonly text: CourseText; readonly locale: CourseLocale; readonly updated?: ReactElement | null }): ReactElement {
   const { session, state, text, locale } = props;
   const { board } = state;
-  const periods: readonly Segment<LeaderboardPeriod>[] = LEADERBOARD_PERIODS.map((period) => ({ value: period, label: text(PERIOD_TEXT[period]), icon: PERIOD_ICONS[period] }));
-  const quizzes: readonly Segment<string>[] = [{ value: EVERY_QUIZ, label: text("course.leaderboard.everyQuiz"), icon: "layout-grid" }, ...(state.course?.quizzes ?? []).map((quiz) => ({ value: quiz.id, label: localized(quiz.title, locale), glyph: quiz.emoji }))];
-  if (props.flush) return <Segments flush label={text("course.leaderboard.period")} options={periods} value={board.period} onChange={(period) => session.chooseBoard({ ...board, period })} />;
+  const topic = useId();
+  const mobile = useMeasuredDevice() === "mobile";
+  const periods = LEADERBOARD_PERIODS.map((period) => ({ value: period, text: text(PERIOD_TEXT[period]), icon: PERIOD_ICONS[period] }));
+  const topics = [{ value: EVERY_QUIZ, text: text("course.leaderboard.everyQuiz"), icon: "layers" as const }, ...(state.course?.quizzes ?? []).map((quiz) => ({ value: quiz.id as string, text: categoryLabel(quiz, locale), icon: "book-open" as const }))];
+  const choose = (quiz: string): void => session.chooseBoard(quiz === EVERY_QUIZ ? { period: board.period } : { period: board.period, quiz });
   return (
-    <>
-      <Segments flush label={text("course.leaderboard.period")} options={periods} value={board.period} onChange={(period) => session.chooseBoard({ ...board, period })} />
-      {props.categories ? <Segments flush label={text("course.leaderboard.category")} options={quizzes} value={board.quiz ?? EVERY_QUIZ} onChange={(quiz) => session.chooseBoard(quiz === EVERY_QUIZ ? { period: board.period } : { period: board.period, quiz })} /> : null}
-    </>
+    <SharedBorderRow framed wrap orientation="horizontal" className="course-board-choices">
+      <ToggleGroup kind="single" semantics="radio" wrap aria-label={text("course.leaderboard.period")} items={periods} value={board.period} onValueChange={(period) => session.chooseBoard({ ...board, period: period as LeaderboardPeriod })} />
+      {mobile ? (
+        <SharedBorderRowCell className="course-board-topic gap-single">
+          <label htmlFor={topic} className="shrink-0">{text("course.board.topic")}</label>
+          <select id={topic} className="course-select min-w-0 flex-1" value={board.quiz ?? EVERY_QUIZ} onChange={(event) => choose(event.target.value)}>
+            {topics.map((entry) => (
+              <option key={entry.value} value={entry.value}>{entry.text}</option>
+            ))}
+          </select>
+        </SharedBorderRowCell>
+      ) : (
+        <Scrollable orientation="horizontal" data-shared-border-cell="" className="course-board-topics w-auto min-w-0 flex-1" viewportClassName="w-max min-w-full">
+          <ToggleGroup kind="single" semantics="radio" aria-label={text("course.board.topic")} items={topics} value={board.quiz ?? EVERY_QUIZ} onValueChange={choose} />
+        </Scrollable>
+      )}
+      {props.updated === null || props.updated === undefined ? null : <SharedBorderRowCell className="course-board-updated">{props.updated}</SharedBorderRowCell>}
+    </SharedBorderRow>
   );
 }
 
 /** 🔘️ The heading of a column: a button that puts the table in its order, and the other way round when chosen again. */
-function SortHeading(props: { readonly column: LeaderboardColumn; readonly sort: LeaderboardSort; readonly onSort: (key: LeaderboardKey) => void; readonly text: CourseText; readonly className: string; readonly quiet?: boolean; readonly end?: boolean }): ReactElement {
+function SortHeading(props: { readonly column: LeaderboardColumn; readonly sort: LeaderboardSort; readonly onSort: (key: LeaderboardKey) => void; readonly text: CourseText; readonly className?: string }): ReactElement {
   const { column, sort } = props;
   const chosen = sort.key === column.key;
   return (
     <th {...TABLE.column} aria-sort={chosen ? sort.direction : undefined} className={props.className}>
-      <button
-        type="button"
-        {...sharedBorderlessBoxProps}
-        className={cn("course-target inline-flex cursor-pointer items-center gap-single border-0 bg-transparent p-0 text-left", props.quiet ? "font-medium text-inherit" : "font-semibold text-foreground", props.end && "flex-row-reverse")}
-        onClick={() => props.onSort(column.key)}
-        title={props.text("course.leaderboard.sort", { column: column.label })}
-      >
+      <button type="button" className="course-sort-heading" onClick={() => props.onSort(column.key)} title={props.text("course.leaderboard.sort", { column: column.label })}>
         {column.label}
         <Icon icon={!chosen ? "chevrons-up-down" : sort.direction === "ascending" ? "chevron-up" : "chevron-down"} size="small" className={cn("shrink-0", !chosen && "text-muted-foreground")} />
       </button>
@@ -233,7 +241,7 @@ function Updated(props: { readonly board: HeldLeaderboard; readonly text: Course
   const { board, text } = props;
   const time = props.long ? formatInstant(board.at, props.locale) : formatClock(board.at, props.locale);
   return (
-    <span data-board-local={board.local ? "" : undefined} className={cn(overviewCardChipClass, CARD_CHIP_WRAP, "text-muted-foreground")}>
+    <span data-board-local={board.local ? "" : undefined} className="course-updated">
       {board.local ? text("course.leaderboard.local") : text("course.leaderboard.updated", { time })}
     </span>
   );
@@ -241,171 +249,171 @@ function Updated(props: { readonly board: HeldLeaderboard; readonly text: Course
 
 function Gap(props: { readonly span: number }): ReactElement {
   return (
-    <tr aria-hidden="true" className="border-t border-normal text-muted-foreground">
-      <td colSpan={props.span} data-cell="note" className={cn(CELL, "text-center")}>
+    <tr aria-hidden="true">
+      <td colSpan={props.span} data-cell="note" className="course-gap-cell">
         ⋯
       </td>
     </tr>
   );
 }
 
-function BoardRow(props: { readonly row: LeaderboardRow; readonly mine: boolean; readonly name: string; readonly online: number | undefined; readonly text: CourseText; readonly locale: CourseLocale }): ReactElement {
-  const { row, mine, name, online, text, locale } = props;
+/** 🙋️ The mark of the learner's own row: the tag "You". */
+function You(props: { readonly text: CourseText }): ReactElement {
+  return <Tag className="course-you">{props.text("course.results.you")}</Tag>;
+}
+
+/** 🏅️ The best 3 rows and the own row of the chosen leaderboard as the rows of the overview's tile: rank, name and points; the own row is a fourth line in the accent tint. */
+function TopRows(props: { readonly top: readonly LeaderboardRow[]; readonly own: LeaderboardRow | undefined; readonly mine: string | undefined; readonly total: number; readonly name: (row: LeaderboardRow) => string; readonly text: CourseText; readonly locale: CourseLocale }): ReactElement {
+  const { top, own, mine, name, text, locale } = props;
   return (
-    <tr {...TABLE.row} className={cn("border-t border-normal", mine && "course-me")} aria-current={mine ? "true" : undefined}>
-      <td {...TABLE.cell} data-cell="lead" className={cn(CELL, NUMBER)}>
-        {row.rank}
-      </td>
-      <th {...TABLE.name} data-cell="name" className={cn(CELL, "course-name text-left", mine ? "font-semibold" : "font-normal")}>
-        {name}
-        {mine ? <span className="font-normal text-muted-foreground"> ({text("course.leaderboard.you")})</span> : null}
-        {online === undefined ? null : <OnlineMark colour={online} text={text} />}
-      </th>
-      <td {...TABLE.cell} data-cell="lead" className={cn(CELL, NUMBER, "text-right")}>
-        {formatPoints(row.total, locale)}
-      </td>
-      <td {...TABLE.cell} data-label={text("course.leaderboard.badges")} className={cn(CELL, NUMBER, "text-right")}>
-        {row.badges.length}
-      </td>
-    </tr>
+    <SharedBorderRow as="ol" orientation="vertical" framed={false} aria-label={text("course.leaderboard.topCaption")} className="course-board-top">
+      {top.map((row) => (
+        <SharedBorderRowCell as="li" key={row.tag} data-active={row.tag === mine ? "true" : undefined} data-me={row.tag === mine ? "" : undefined} className="course-board-line">
+          <span className="course-num course-board-rank">{row.rank}</span>
+          <span className="course-board-name">{name(row)}</span>
+          <span className="course-num">{formatPoints(row.total, locale)}</span>
+        </SharedBorderRowCell>
+      ))}
+      {own === undefined ? null : (
+        <SharedBorderRowCell as="li" data-active="true" data-me="" className="course-board-line course-board-own">
+          <span className="course-board-name">{text("course.results.you")}: {text("course.home.rank", { rank: own.rank, total: props.total })}</span>
+          <span className="course-num">{formatPoints(own.total, locale)}</span>
+        </SharedBorderRowCell>
+      )}
+    </SharedBorderRow>
   );
 }
 
-/** 💳️ The leaderboard card at the centre of the overview: the choice of the period, then the top rows of the chosen
- * leaderboard — in the order of the column heading chosen last — a gap, and the own row; the category chosen on the
- * page is named. Its heading opens the leaderboard page (`#board`). */
+/** 💳️ The leaderboard tile of the overview: the best three of the chosen leaderboard with their points and, for a
+ * signed-in learner ranked lower, a fourth line with the own rank; its title opens the leaderboard page (`#board`). */
 export function LeaderboardCard(props: { readonly session: CourseSession; readonly state: CourseState; readonly text: CourseText; readonly locale: CourseLocale; readonly revealed: boolean; readonly onOpen: () => void }): ReactElement {
-  const { session, state, text, locale, revealed, onOpen } = props;
+  const { state, text, locale, revealed, onOpen } = props;
   const id = useId();
-  const [localSort, setSort] = useState<LeaderboardSort>(RANK_ORDER);
-  const follow = usePresenceFollow();
-  const sort = (follow.following === undefined ? localSort : follow.presentation?.sort ?? RANK_ORDER) as LeaderboardSort;
   const board = shownLeaderboard(state);
   const mine = usePresenceFollow().following ?? (state.learner === undefined ? undefined : learnerTag(state.learner.id));
-  const { top, own } = boardExcerpt(board?.board ?? { rows: [] }, mine);
+  const { top, own } = boardExcerpt(board?.board ?? { rows: [] }, mine, 3);
+  const named = ownRow(board?.board ?? { rows: [] }, mine);
   const name = (row: LeaderboardRow): string => learnerName(row.identity, row.tag, text);
-  const head = cn(CELL, "course-nowrap");
-  const category = state.course?.quizzes.find((quiz) => quiz.id === state.board.quiz);
-  const shown: readonly (LeaderboardColumn & { readonly end?: boolean })[] = [
-    { key: "rank", label: text("course.leaderboard.rank") },
-    { key: "learner", label: text("course.leaderboard.learner") },
-    { key: "total", label: text(category === undefined ? "course.leaderboard.total" : "course.leaderboard.points"), end: true },
-    { key: "badges", label: text("course.leaderboard.badges"), end: true },
-  ];
-  const { colours } = usePresenceView();
   return (
     <CourseCard
-      flush
       id={id}
       card="board"
       anchor={PRESENCE_ANCHORS.home("board")}
       href={`#${HOME_PAGES.leaderboard}`}
       onOpen={onOpen}
       revealed={revealed}
-      icon={<CardIcon icon="list-ordered" />}
+      icon="list-ordered"
       title={text("course.leaderboard.title")}
-      footerLeft={board === undefined ? undefined : <Updated board={board} text={text} locale={locale} />}
+      status={board === undefined ? undefined : <Updated board={board} text={text} locale={locale} />}
+      span="wide"
     >
-      <BoardChoices flush session={session} state={state} text={text} locale={locale} />
-      {category === undefined ? null : (
-        <CardSection>
-          <p data-board-category="" className="m-0 text-xs text-muted-foreground">
-            {text("course.leaderboard.category")}: {categoryLabel(category, locale)}
-          </p>
-        </CardSection>
-      )}
       {board === undefined ? (
-        <CardSection>
-          <p className="m-0 text-xs text-muted-foreground">{text("course.app.fetching")}</p>
-        </CardSection>
+        <p className="course-block-caption">{text("course.app.fetching")}</p>
       ) : top.length === 0 ? (
-        <CardSection>
-          <p className="m-0 text-xs text-muted-foreground">{text(state.board.period === "all-time" && state.board.quiz === undefined ? "course.leaderboard.empty" : "course.leaderboard.emptyScope")}</p>
-        </CardSection>
+        <p className="course-block-caption">{text(state.board.period === "all-time" && state.board.quiz === undefined ? "course.leaderboard.empty" : "course.leaderboard.emptyScope")}</p>
       ) : (
-        <Records fold={19} className="min-h-0 flex-1">
-          <table {...TABLE.table} data-head="sort" className="course-fold w-full border-collapse text-sm">
-            <caption className="sr-only">{text("course.leaderboard.topCaption")}</caption>
-            <thead {...TABLE.group}>
-              <tr {...TABLE.row} className="text-left text-muted-foreground">
-                {shown.map((column) => (
-                  <SortHeading key={column.key} column={column} sort={sort} onSort={(key) => { const next = nextSort(sort, key); setSort(next); follow.onSort(next); }} text={text} className={cn(head, column.end && "text-right")} quiet end={column.end} />
-                ))}
-              </tr>
-            </thead>
-            <tbody {...TABLE.group}>
-              {sortLeaderboard(top, sort, name, locale).map((row) => (
-                <BoardRow key={row.tag} row={row} mine={row.tag === mine} name={name(row)} online={colours.get(row.tag)} text={text} locale={locale} />
-              ))}
-              {own === undefined ? null : (
-                <>
-                  <Gap span={4} />
-                  <BoardRow row={own} mine name={name(own)} online={colours.get(own.tag)} text={text} locale={locale} />
-                </>
-              )}
-            </tbody>
-          </table>
-        </Records>
+        <TopRows top={top} own={own ?? (named !== undefined && !top.some((row) => row.tag === named.tag) ? named : undefined)} mine={mine} total={board.board.learners} name={name} text={text} locale={locale} />
       )}
     </CourseCard>
   );
 }
 
-function PageRow(props: { readonly row: LeaderboardRow; readonly mine: boolean; readonly state: CourseState; readonly bests: boolean; readonly online: number | undefined; readonly text: CourseText; readonly locale: CourseLocale }): ReactElement {
-  const { row, mine, state, online, text, locale } = props;
+function PageRow(props: { readonly row: LeaderboardRow; readonly mine: boolean; readonly state: CourseState; readonly bests: boolean; readonly compact: boolean; readonly span: number; readonly online: number | undefined; readonly text: CourseText; readonly locale: CourseLocale }): ReactElement {
+  const { row, mine, state, online, compact, text, locale } = props;
   const badgeLabel = (id: string): string => {
     const badge = state.course?.badges.find((candidate) => candidate.id === id);
     return badge === undefined ? id : `${textPresentation(badge.emoji)} ${localized(badge.label, locale)}`;
   };
+  const quizzes = props.bests ? (state.course?.quizzes ?? []) : [];
+  const name = (
+    <>
+      {learnerName(row.identity, row.tag, text)}
+      {mine ? <> <You text={text} /></> : null}
+      {online === undefined ? null : <OnlineMark colour={online} text={text} />}
+    </>
+  );
+  if (compact)
+    return (
+      <>
+        <tr {...TABLE.row} className={mine ? "course-me" : undefined} aria-current={mine ? "true" : undefined}>
+          <td {...TABLE.cell} data-cell="lead" className={NUMBER}>{row.rank}</td>
+          <th {...TABLE.name} data-cell="name" className="course-name">{name}</th>
+          <td {...TABLE.cell} data-cell="lead" className={cn(NUMBER, "course-board-total")}>{formatPoints(row.total, locale)}</td>
+          <td {...TABLE.cell} data-label={text("course.leaderboard.badges")} className={NUMBER}>{row.badges.length}</td>
+        </tr>
+        <tr {...TABLE.row} className={mine ? "course-me course-detail-row" : "course-detail-row"}>
+          <td {...TABLE.cell} colSpan={props.span}>
+            <details className="course-details">
+              <summary>{text("course.board.details")}</summary>
+              <dl className="course-detail-list">
+                {quizzes.map((quiz) => {
+                  const best = row.best[quiz.id];
+                  return (
+                    <div key={quiz.id}>
+                      <dt>{localized(quiz.title, locale)}</dt>
+                      <dd>{best === undefined ? <Missing label={text("course.leaderboard.noBest")} /> : text("course.leaderboard.best", { points: formatPoints(best.points, locale), challenge: text(CHALLENGE_LABELS[best.challenge]) })}</dd>
+                    </div>
+                  );
+                })}
+                <div><dt>{text("course.leaderboard.badges")}</dt><dd>{row.badges.length === 0 ? <Missing label={text("course.leaderboard.noBest")} /> : row.badges.map(badgeLabel).join(", ")}</dd></div>
+                <div><dt>{text("course.leaderboard.runs")}</dt><dd className={NUMBER}>{row.runs}</dd></div>
+                <div><dt>{text("course.leaderboard.lastActivity")}</dt><dd>{formatInstant(row.lastActivity, locale)}</dd></div>
+              </dl>
+            </details>
+          </td>
+        </tr>
+      </>
+    );
   return (
     <tr {...TABLE.row} className={mine ? "course-me" : undefined} aria-current={mine ? "true" : undefined}>
-      <td {...TABLE.cell} data-cell="lead" className={cn(EDGE, NUMBER)}>
+      <td {...TABLE.cell} data-cell="lead" className={NUMBER}>
         {row.rank}
       </td>
-      <th {...TABLE.name} data-cell="name" className={cn(EDGE, "course-name", mine ? "font-semibold" : "font-normal")}>
-        {learnerName(row.identity, row.tag, text)}
-        {mine ? <span className="font-normal text-muted-foreground"> ({text("course.leaderboard.you")})</span> : null}
-        {online === undefined ? null : <OnlineMark colour={online} text={text} />}
+      <th {...TABLE.name} data-cell="name" className="course-name">
+        {name}
       </th>
-      <td {...TABLE.cell} data-cell="lead" className={cn(EDGE, NUMBER, "course-board-total")}>
+      <td {...TABLE.cell} data-cell="lead" className={cn(NUMBER, "course-board-total")}>
         {formatPoints(row.total, locale)}
       </td>
-      {(props.bests ? (state.course?.quizzes ?? []) : []).map((quiz) => {
+      {quizzes.map((quiz) => {
         const best = row.best[quiz.id];
         return (
-          <td key={quiz.id} {...TABLE.cell} data-label={localized(quiz.title, locale)} className={cn(EDGE, NUMBER)}>
+          <td key={quiz.id} {...TABLE.cell} data-label={localized(quiz.title, locale)} className={NUMBER}>
             {best === undefined ? <Missing label={text("course.leaderboard.noBest")} /> : text("course.leaderboard.best", { points: formatPoints(best.points, locale), challenge: text(CHALLENGE_LABELS[best.challenge]) })}
           </td>
         );
       })}
-      <td {...TABLE.cell} data-label={text("course.leaderboard.badges")} className={EDGE}>
+      <td {...TABLE.cell} data-label={text("course.leaderboard.badges")}>
         <span className="course-nowrap tabular-nums">{row.badges.length}</span>
-        {row.badges.length === 0 ? null : <span className="text-muted-foreground"> {row.badges.map(badgeLabel).join(", ")}</span>}
+        {row.badges.length === 0 ? null : <span className="course-badge-names"> {row.badges.map(badgeLabel).join(", ")}</span>}
       </td>
-      <td {...TABLE.cell} data-label={text("course.leaderboard.runs")} className={cn(EDGE, NUMBER)}>
+      <td {...TABLE.cell} data-label={text("course.leaderboard.runs")} className={NUMBER}>
         {row.runs}
       </td>
-      <td {...TABLE.cell} data-label={text("course.leaderboard.lastActivity")} className={cn(EDGE, "course-nowrap")}>
+      <td {...TABLE.cell} data-label={text("course.leaderboard.lastActivity")} className="course-nowrap">
         {formatInstant(row.lastActivity, locale)}
       </td>
     </tr>
   );
 }
 
-/** 📃️ The leaderboard page behind the centre card: the choice of the period and the category, then the chosen
- * leaderboard — what it counts, the number of ranked learners, the top learners in one table that sorts by the column
- * heading chosen last, the own row below it when it ranks lower — kept up to date by home's polling, with the others on
- * this page inside it. A column the chosen leaderboard does not show orders nothing: the table is by rank then. */
+/** 📃️ The leaderboard page behind the tile: the choice of the period and the category, then the chosen leaderboard —
+ * what it counts, the number of ranked learners, the top learners in one table that sorts by the column heading chosen
+ * last, the own row below it when it ranks lower — kept up to date by home's polling, with the others on this page
+ * inside it. Where the room is a phone's the table has four columns and the rest of a learner's row is a disclosure
+ * under it. A column the chosen leaderboard does not show orders nothing: the table is by rank then. */
 export function LeaderboardPage(props: { readonly session: CourseSession; readonly state: CourseState; readonly text: CourseText; readonly locale: CourseLocale; readonly view: PaneView }): ReactElement {
   const { session, state, text, locale, view } = props;
   const scope = useId();
+  const compact = useMeasuredDevice() === "mobile";
   const [chosen, setSort] = useState<LeaderboardSort>(RANK_ORDER);
   const follow = usePresenceFollow();
   const presented = (follow.following === undefined ? chosen : follow.presentation?.sort ?? RANK_ORDER) as LeaderboardSort;
   const mine = usePresenceFollow().following ?? (state.learner === undefined ? undefined : learnerTag(state.learner.id));
   const name = (row: LeaderboardRow): string => learnerName(row.identity, row.tag, text);
   const board = shownLeaderboard(state);
-  const shown = leaderboardColumns(state.course, text, locale, state.board.quiz);
+  const all = leaderboardColumns(state.course, text, locale, state.board.quiz);
+  const shown = compact ? all.filter((column) => column.key === "rank" || column.key === "learner" || column.key === "total" || column.key === "badges") : all;
   const sort = shown.some((column) => column.key === presented.key) ? presented : RANK_ORDER;
   const { colours } = usePresenceView();
   const rows = board?.board.rows ?? [];
@@ -413,82 +421,64 @@ export function LeaderboardPage(props: { readonly session: CourseSession; readon
   const apart = own !== undefined && !rows.some((row) => row.tag === own.tag) ? own : undefined;
   const counted = board?.board.window;
   const bests = state.board.quiz === undefined;
+  const onSort = (key: LeaderboardKey): void => {
+    const next = nextSort(sort, key);
+    setSort(next);
+    follow.onSort(next);
+  };
 
   return (
     <PageFrame page={HOME_PAGES.leaderboard} overlay={<PanePeers scope={state.course === undefined ? undefined : roomScope(state.course.id, { screen: "leaderboard" })} opened={view.opened} />}>
-      <CourseCard
-        flush
-        id={`${scope}-title`}
-        card="leaderboard"
-        anchor={PRESENCE_ANCHORS.leaderboard}
-        icon={<CardIcon icon="list-ordered" />}
-        title={text("course.leaderboard.title")}
-        footerLeft={board === undefined ? undefined : <Updated board={board} text={text} locale={locale} long />}
-      >
-        <BoardChoices session={session} state={state} text={text} locale={locale} categories />
-        {counted === undefined ? null : (
-          <CardSection>
-            <p data-board-window="" className="m-0 text-sm text-muted-foreground">
-              {text("course.leaderboard.window", { from: formatInstant(counted.from, locale), until: formatInstant(counted.until, locale) })}
-            </p>
-          </CardSection>
-        )}
-        {board === undefined ? (
-          <CardSection>
-            <p role={view.opened ? "status" : undefined} className="m-0 text-sm">
-              {text("course.app.fetching")}
-            </p>
-          </CardSection>
-        ) : rows.length === 0 ? (
-          <CardSection>
-            <p data-board-empty="" className="m-0 text-sm">
-              {text(state.board.period === "all-time" && bests ? "course.leaderboard.empty" : "course.leaderboard.emptyScope")}
-            </p>
-          </CardSection>
-        ) : (
-          <>
-            <CardSection className="gap-single">
-              <p id={`${scope}-description`} className="m-0 text-sm text-muted-foreground">
-                {text("course.leaderboard.caption")}
-              </p>
-              <p data-board-count="" className="m-0 flex flex-wrap gap-x-double text-sm">
-                <span className="course-nowrap">{text("course.leaderboard.learners", { count: board.board.learners })}</span>
-                {board.board.learners > rows.length ? <span className="course-nowrap text-muted-foreground">{text("course.leaderboard.shown", { count: rows.length })}</span> : null}
-              </p>
-            </CardSection>
-            <div data-board-table="" role="region" aria-labelledby={`${scope}-title`} aria-describedby={`${scope}-description`} tabIndex={0} className="course-table-scroll">
-              <table {...TABLE.table} data-head="sort" className="course-table text-sm" aria-labelledby={`${scope}-title`} aria-describedby={`${scope}-description`}>
-                <thead {...TABLE.group}>
-                  <tr {...TABLE.row}>
-                    {shown.map((column) => (
-                      <SortHeading key={column.key} column={column} sort={sort} onSort={(key) => { const next = nextSort(sort, key); setSort(next); follow.onSort(next); }} text={text} className={cn(EDGE, "course-nowrap border-b")} />
-                    ))}
-                  </tr>
-                </thead>
-                <tbody {...TABLE.group}>
-                  {sortLeaderboard(rows, sort, name, locale).map((row) => (
-                    <PageRow key={row.tag} row={row} mine={row.tag === mine} state={state} bests={bests} online={colours.get(row.tag)} text={text} locale={locale} />
+      <div data-card="leaderboard" data-presence-anchor={PRESENCE_ANCHORS.leaderboard}>
+        <PageHeader id={`${scope}-title`} icon="list-ordered" title={text("course.leaderboard.title")} caption={text("course.leaderboard.caption")} />
+      </div>
+      <BoardChoices session={session} state={state} text={text} locale={locale} updated={board === undefined ? null : <Updated board={board} text={text} locale={locale} long />} />
+      {counted === undefined ? null : (
+        <p data-board-window="" className="course-block-caption">
+          {text("course.leaderboard.window", { from: formatInstant(counted.from, locale), until: formatInstant(counted.until, locale) })}
+        </p>
+      )}
+      {board === undefined ? (
+        <p role={view.opened ? "status" : undefined} className="course-block-caption">
+          {text("course.app.fetching")}
+        </p>
+      ) : rows.length === 0 ? (
+        <div data-board-empty="">
+          <EmptyState icon="list-ordered" title={text(state.board.period === "all-time" && bests ? "course.leaderboard.empty" : "course.leaderboard.emptyScope")} action={<BodyButton icon="list" onClick={() => session.open({ screen: "home", page: HOME_PAGES.quizzes })}>{text("course.board.toQuizzes")}</BodyButton>} />
+        </div>
+      ) : (
+        <Block id={`${scope}-table`} title={<span data-board-count=""><span>{text("course.leaderboard.learners", { count: board.board.learners })}</span>{board.board.learners > rows.length ? <span className="course-block-caption">{text("course.leaderboard.shown", { count: rows.length })}</span> : null}</span>} icon="users" flush data-block="board">
+          <p id={`${scope}-description`} className="sr-only">{text("course.leaderboard.caption")}</p>
+          <Scrollable orientation="both" data-board-table="" role="region" aria-labelledby={`${scope}-title`} aria-describedby={`${scope}-description`} tabIndex={0} className="course-table-scroll" viewportClassName="w-max min-w-full">
+            <table {...TABLE.table} data-head="sort" className="course-table" aria-labelledby={`${scope}-title`} aria-describedby={`${scope}-description`}>
+              <thead {...TABLE.group}>
+                <tr {...TABLE.row}>
+                  {shown.map((column) => (
+                    <SortHeading key={column.key} column={column} sort={sort} onSort={onSort} text={text} className="course-nowrap" />
                   ))}
+                </tr>
+              </thead>
+              <tbody {...TABLE.group}>
+                {sortLeaderboard(rows, sort, name, locale).map((row) => (
+                  <PageRow key={row.tag} row={row} mine={row.tag === mine} state={state} bests={bests} compact={compact} span={shown.length} online={colours.get(row.tag)} text={text} locale={locale} />
+                ))}
+              </tbody>
+              {apart === undefined ? null : (
+                <tbody {...TABLE.group} data-board-own="">
+                  <Gap span={shown.length} />
+                  <tr {...TABLE.row}>
+                    <th role="rowheader" scope="rowgroup" colSpan={shown.length} data-cell="note" className="course-own-head">
+                      {text("course.leaderboard.own")}
+                    </th>
+                  </tr>
+                  <PageRow row={apart} mine state={state} bests={bests} compact={compact} span={shown.length} online={colours.get(apart.tag)} text={text} locale={locale} />
                 </tbody>
-                {apart === undefined ? null : (
-                  <tbody {...TABLE.group} data-board-own="">
-                    <Gap span={shown.length} />
-                    <tr {...TABLE.row}>
-                      <th role="rowheader" scope="rowgroup" colSpan={shown.length} data-cell="note" className={cn(EDGE, "text-xs font-semibold text-muted-foreground")}>
-                        {text("course.leaderboard.own")}
-                      </th>
-                    </tr>
-                    <PageRow row={apart} mine state={state} bests={bests} online={colours.get(apart.tag)} text={text} locale={locale} />
-                  </tbody>
-                )}
-              </table>
-            </div>
-            <CardSection>
-              <p className="m-0 text-xs text-muted-foreground">{text("course.leaderboard.forFun")}</p>
-            </CardSection>
-          </>
-        )}
-      </CourseCard>
+              )}
+            </table>
+          </Scrollable>
+        </Block>
+      )}
+      {rows.length === 0 ? null : <p className="course-block-caption">{text("course.leaderboard.forFun")}</p>}
     </PageFrame>
   );
 }

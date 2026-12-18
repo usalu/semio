@@ -1,6 +1,6 @@
 # 🐾️ Pets — the architecture menagerie
 
-The thirty-nine pets of **architektur-und-technologie.de**: small animated companions that stand on the cards of the
+The forty-three pets of **architektur-und-technologie.de**: small animated companions that stand on the cards of the
 course site, look at the pointer, blink, wander a little and meet each other. Every pet is the likeness of a thing the quiz
 items or teaching topics are about. Home offers the complete menagerie, topic pages show their concepts, quiz pages
 show their quiz troupe, and running questions show companions grounded in their public subject.
@@ -20,7 +20,7 @@ is fetched at run time (the release document's Content-Security-Policy admits co
 
 ## Roster
 
-The owner's nine come first, followed by eleven more energy companions and nineteen authored topic concepts. Sizes
+The owner's nine come first, followed by eleven more energy companions and twenty-three authored topic concepts. Sizes
 are CSS pixels at scale 1 (width × height). Grounds are `<quiz>`, `<quiz>/<task>`, `<quiz>/<task>/<item>` from quiz
 files, or `topic/<topic>` from the course. Question casts use explicit task or item grounds.
 
@@ -54,6 +54,7 @@ files, or `topic/<topic>` from the course. Question casts use explicit task or i
 | Parametrics | `double-curved-surface`, `continuous-parameter`, `discrete-parameter` | flexing saddle grid; smoothly travelling value; stepped integer positions |
 | BIM | `execution-plan`, `model-3d`, `plan-2d`, `quantities` | clipboard and checks; isometric cube; flat floor-plan walls and door swing; quantity-table highlight |
 | Optimization | `pareto`, `heatmap`, `minimized-surface`, `bar-chart` | frontier and candidate point; coloured matrix; bowl-shaped surface and minimum; independently growing bar |
+| AI | `robot`, `prompt`, `neural-network`, `token` | pulsing antenna bulb; blinking caret in a speech bubble; signal travelling along a node chain; sliding sub-word chip |
 
 Each new species has bilingual names, an animated `concept` bone, a `rest` state and an `exploring` state returning
 after 12 seconds. Clicking or circling demonstrates its concept; circling back or shaking resets it. All have hand
@@ -112,6 +113,10 @@ to this fixture and the independent gl-matrix oracle.
 | `heatmap` | Heatmap tile mosaic / Heatmap-Kachelmosaik |
 | `minimized-surface` | Minimum-surface saddle mesh / Minimalflächen-Sattelnetz |
 | `bar-chart` | Column-chart skyline / Säulendiagramm-Silhouette |
+| `robot` | Robot antenna dome with panel seams / Roboterantennenkuppel mit Plattenfugen |
+| `prompt` | Speech-bubble dome with text lines and caret / Sprechblasenkuppel mit Textzeilen und Schreibmarke |
+| `neural-network` | Layered network graph of nodes and links / Geschichteter Netzgraph aus Knoten und Verbindungen |
+| `token` | Text-snippet tile with folded corner / Textschnipselkachel mit umgeknickter Ecke |
 
 ## Casts
 
@@ -136,9 +141,9 @@ the first three are core and remaining concepts rotate. The eleven question cast
 and correctness in `🔣️.json` and asserted against `../📚️course/🧫️fixtures/🐾️context-casts/🔣️.json`. For example,
 air-change rates offers only venty and windowy; U-values offers waly, windowy and insuly with roofy, radiatory and shady.
 
-The five additional domain reactions R65–R69 connect adjacent concepts: exploring Rhino invites Hopper's
+The six additional domain reactions R65–R70 connect adjacent concepts: exploring Rhino invites Hopper's
 demonstration, Workbook invites Worksheet, Double Curved Surface invites Continuous Parameter, Execution Plan invites
-3D Model, and Pareto invites Heatmap. Each pair reacts within 90 px once per 18 seconds, with curiosity and rapport.
+3D Model, Pareto invites Heatmap, and Robot invites Prompt (with Neural Network inviting Token as its second pair). Each pair reacts within 90 px once per 18 seconds, with curiosity and rapport.
 
 Every species in the cast of a quiz carries at least one ground in that quiz, every species is in the cast of `home`,
 and the core of every quiz holds at least one pair with a bond, so there is always somebody to like or to bicker with.
@@ -451,7 +456,7 @@ the switch holds on every device.
 
 | Suite | What |
 |---|---|
-| `../📚️course/🧪️tests/🐾️pet-cast/🟦️.ts` (vitest) | AJV and owned schema validation of all 39 species and the assembled menagerie; static imports equal documents; quiz and topic grounds exist; exact fixture topic and question casts; home includes every species; bilingual concept names, distinct silhouettes and animated details; unique canopy paths for every species; bonds, reachable states, tricks, hand and gear clips; R01–R69 except R06 and G1, G3–G6; bounded, executable chemistry in every scene |
+| `../📚️course/🧪️tests/🐾️pet-cast/🟦️.ts` (vitest) | AJV and owned schema validation of all 43 species and the assembled menagerie; static imports equal documents; quiz and topic grounds exist; exact fixture topic and question casts; home includes every species; bilingual concept names, distinct silhouettes and animated details; unique canopy paths for every species; bonds, reachable states, tricks, hand and gear clips; R01–R69 except R06 and G1, G3–G6; bounded, executable chemistry in every scene |
 | `../📚️course/🧪️tests/🐕️pet-walk/🟦️.ts` (Playwright, end-to-end gate, project `pets`) | authored browser regressions for decorative placement, click escalation, hanging and parachutes, pointer circles, collision avoidance, controls beneath pets, all eight keyboard deeds and focus retention |
 | `../📚️course/🧪️tests/🐕️pet-walk/🧭️cast-and-choices/🟦️.ts` | authored browser regressions for context casts, liveliness, still/off, reduced motion and forced colours |
 | `../📚️course/🧪️tests/🐕️pet-walk/🪜️mischief-ladder-and-phone/🟦️.ts` | authored browser regressions for lifted copies and immediate reclamation, ladder and grapple routes, and phone placement |

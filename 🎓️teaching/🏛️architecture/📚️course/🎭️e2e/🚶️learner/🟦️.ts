@@ -216,6 +216,7 @@ function watch(page: Page, problems: Problems, tolerated: { on: boolean; seen: n
   page.on("websocket", (socket) => socket.on("socketerror", (error) => report(`socket error: ${socket.url()} ${error}`)));
 }
 
+/** 🔋️ Opens a device of the gate as it is: the verdict of the quiz's device-power module follows the memory, cores, link and sustained frame times of the browser, never one slow cold load. */
 async function openDevice(browser: Browser, options: Parameters<Browser["newContext"]>[0], locale: Locale, language: string): Promise<Device> {
   const context = await browser.newContext({ ...options, locale: language });
   const problems: Problems = [];
@@ -270,6 +271,11 @@ export { expect };
 /** 🃏️ The card of `id` on the overview (`learner`, a quiz id, `intro`, `board`, `badges`, `prefs`). */
 export function card(page: Page, id: string): Locator {
   return activeOverview(page).locator(`[data-layered-card="${id}"]`).and(page.locator(":not([inert] *)"));
+}
+
+/** 🔗️ The title link of the overview card of `id`: the way into the page of a card that has no action of its own (`board`, `badges`). */
+export function titleLink(page: Page, id: string): Locator {
+  return card(page, id).locator(`a[href="#${id}"]`);
 }
 
 /** 🪆️ The overview accepting input, excluding the live grids inside inert previews. */

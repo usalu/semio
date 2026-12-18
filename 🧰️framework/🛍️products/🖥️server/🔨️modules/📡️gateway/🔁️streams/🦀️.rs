@@ -3,6 +3,12 @@
 use super::*;
 
 //#region 🔖️EventStream
+/// 🏓️ How often the server pings a durable-lane or document socket, so a client behind a dead NAT or a sleeping phone is noticed.
+pub const STREAM_KEEPALIVE: Duration = Duration::from_secs(20);
+
+/// 💤️ How long such a socket may stay silent (no frame, no pong) before the server closes it and frees its socket permit.
+pub const STREAM_IDLE: Duration = Duration::from_secs(60);
+
 /// 🪡️ The replay/live seam. Everything with a sequence at or below the high-water mark has already
 /// been delivered, so a frame arriving twice — once from the replay, once from the live lane —
 /// is admitted exactly once.
@@ -42,16 +48,36 @@ pub async fn pump_events<I: ServerInstance, S>(state: &ServerState<I>, actor: &A
 where
     S: Sink<Message> + Unpin,
 {
+    pump_events_every(state, actor, since, live, sink, STREAM_KEEPALIVE).await
+}
+
+/// 🏓️ [`pump_events`] pinging the sink every `keepalive` while the lane is quiet.
+pub async fn pump_events_every<I: ServerInstance, S>(state: &ServerState<I>, actor: &ActorKey, since: u64, live: &mut Subscription, sink: &mut S, keepalive: Duration) -> Result<(), ServerError>
+where
+    S: Sink<Message> + Unpin,
+{
     let mut seam = EventSeam::new(since);
     for event in state.replay_events(actor, since).await? {
         if seam.admit(&event) && !deliver_event(sink, &event).await {
             return Ok(());
         }
     }
-    while let Some(bytes) = live.recv().await {
-        let Ok(event) = serde_json::from_slice::<EventRecord>(&bytes) else { continue };
-        if seam.admit(&event) && !deliver_event(sink, &event).await {
-            break;
+    let mut ticker = tokio::time::interval_at(Instant::now() + keepalive, keepalive);
+    ticker.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    loop {
+        tokio::select! {
+            received = live.recv() => {
+                let Some(bytes) = received else { break };
+                let Ok(event) = serde_json::from_slice::<EventRecord>(&bytes) else { continue };
+                if seam.admit(&event) && !deliver_event(sink, &event).await {
+                    break;
+                }
+            }
+            _ = ticker.tick() => {
+                if sink.send(Message::Ping(Vec::new().into())).await.is_err() {
+                    break;
+                }
+            }
         }
     }
     Ok(())
@@ -109,12 +135,16 @@ async fn handle_event_stream<I: ServerInstance>(socket: WebSocket, actor: ActorK
     let pump = pump_events(&state, &actor, since, &mut live, &mut sender);
     tokio::select! {
         _ = pump => {}
-        _ = drain_until_close(&mut receiver) => {}
+        _ = drain_until_idle(&mut receiver, STREAM_IDLE) => {}
     }
 }
 
-async fn drain_until_close(receiver: &mut futures::stream::SplitStream<WebSocket>) {
-    while let Some(Ok(message)) = receiver.next().await {
+/// 🧹️ Read the client until it closes, errs or stays silent for `idle`; every frame, a pong included, renews the patience.
+pub async fn drain_until_idle<R, E>(receiver: &mut R, idle: Duration)
+where
+    R: Stream<Item = Result<Message, E>> + Unpin,
+{
+    while let Ok(Some(Ok(message))) = tokio::time::timeout(idle, receiver.next()).await {
         if matches!(message, Message::Close(_)) {
             return;
         }
@@ -217,9 +247,13 @@ async fn handle_document<I: ServerInstance>(socket: WebSocket, scope: Scope, que
         }
     }
 
+    let mut keepalive = tokio::time::interval_at(Instant::now() + STREAM_KEEPALIVE, STREAM_KEEPALIVE);
+    keepalive.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    let mut last_seen = Instant::now();
     loop {
         tokio::select! {
             incoming = receiver.next() => {
+                last_seen = Instant::now();
                 match incoming {
                     Some(Ok(Message::Binary(payload))) => {
                         match documents.submit_frame(&scope, &actor, &principal, &payload).await {
@@ -260,6 +294,12 @@ async fn handle_document<I: ServerInstance>(socket: WebSocket, scope: Scope, que
                     break;
                 }
             }
+            _ = keepalive.tick() => {
+                if sender.send(Message::Ping(Vec::new().into())).await.is_err() {
+                    break;
+                }
+            }
+            _ = tokio::time::sleep_until(last_seen + STREAM_IDLE) => break,
             _ = state.kicks.kicked(&session) => break,
         }
     }

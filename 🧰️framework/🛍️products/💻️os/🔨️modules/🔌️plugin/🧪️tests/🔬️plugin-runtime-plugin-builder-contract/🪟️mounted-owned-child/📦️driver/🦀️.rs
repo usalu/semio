@@ -29,7 +29,7 @@ pub async fn test_mounted_original_owned_publication<A: ArtifactApp, M: Referenc
         drop(observer);
         completion.install_authoring_identity(identity,&lease).unwrap();
         let mut mounted = MountedTypedCommandFullOperation::<A> { reserved_construction: Default::default(),
-            source_identity:source_identity.unwrap(),
+            mounted_origin:None,source_identity:source_identity.unwrap(),
             original_emission_caller:None,original_emission_decoder:None,original_emission_body:None,
             verb: "compositeEdit".into(), meta, operation, canonical_revision: revision,
             artifact_generation: operation.generation.0, config_generation: 0, draft_generation: 0, presence_generation: 0, transient_generation: 0,

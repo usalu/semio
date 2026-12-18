@@ -13,10 +13,10 @@ const rows:Record<string,[string,string]>={parent:[fixture.image,fixture.root],c
 const plist=(names:readonly string[])=>'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>images</key><array>'+names.map(name=>entry(...rows[name]!)).join("")+"</array></dict></plist>\n";
 const render=(capture:unknown):string=>{
  if(Array.isArray(capture))return plist(capture);
- const row=capture as{raw?:string;noise?:boolean;noiseAfter?:boolean;images?:string[];exit?:boolean};
+ const row=capture as{raw?:string;noise?:boolean;noiseAfter?:boolean;deprecation?:boolean;deprecationAfter?:boolean;images?:string[];exit?:boolean};
  if(row.exit)throw Error(fixture.exit);
  if(row.raw!==undefined)return row.raw;
- return (row.noise?fixture.noise:"")+plist(row.images!)+(row.noiseAfter?fixture.noise:"");
+ return (row.noise?fixture.noise:"")+(row.deprecation?fixture.deprecation:"")+plist(row.images!)+(row.noiseAfter?fixture.noise:"")+(row.deprecationAfter?fixture.deprecation:"");
 };
 const accept=(information:Record<string,unknown>):number=>{
  const mounts:string[]=[];

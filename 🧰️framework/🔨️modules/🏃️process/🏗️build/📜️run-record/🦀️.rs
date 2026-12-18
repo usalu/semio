@@ -5,7 +5,7 @@ pub use semio_framework_process_owned_child::tool_streams as tee;
 use semio_framework_agent_sessions::{now, number, rows, text, Environment};
 #[cfg(not(windows))]
 use semio_framework_agent_sessions::atomic;
-use semio_framework_physical_lock::PhysicalLock;
+use semio_framework_physical_lock::{PhysicalLock, PhysicalLockMode};
 use semio_framework_runtime_language as language_text;
 use serde_json::{json, Value};
 use std::collections::hash_map::RandomState;
@@ -509,7 +509,7 @@ pub fn reap_with(runs: &Path, force: bool, seen: &dyn Fn(u64) -> Seen, at: u64, 
     if recent() { return Vec::new(); }
     let Ok(path) = std::path::absolute(runs.join(text(&policy["reapLockFile"]))) else { return Vec::new(); };
     let Ok(lock) = PhysicalLock::open(&path) else { return Vec::new(); };
-    if !lock.try_take().unwrap_or(false) || recent() { return Vec::new(); }
+    if !lock.try_take(PhysicalLockMode::Exclusive).unwrap_or(false) || recent() { return Vec::new(); }
     let Ok(entries) = fs::read_dir(runs) else { return Vec::new(); };
     let mut names: Vec<String> = entries.filter_map(Result::ok).filter(|entry| entry.path().is_dir()).filter_map(|entry| entry.file_name().into_string().ok()).collect();
     names.sort();

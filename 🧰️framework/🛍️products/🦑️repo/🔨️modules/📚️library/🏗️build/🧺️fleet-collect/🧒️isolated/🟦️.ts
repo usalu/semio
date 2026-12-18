@@ -12,9 +12,9 @@ export function isolatedFleetCollectorV1(input:Readonly<{spec:Omit<IsolatedColle
  return({dryRun,signal,report,advance})=>new Promise((resolve,reject)=>{
   signal.throwIfAborted();
   const child=spawn(input.program??process.execPath,[input.entry,JSON.stringify({...input.spec,dryRun})],{env:{...process.env,...input.environment},stdio:["ignore","pipe","inherit"],windowsHide:true});
-  let pending="",answer:FleetCollectClassOutcomeV1|undefined,failure:Error|undefined;
+  let pending="",answer:FleetCollectClassOutcomeV1|undefined,failure:Error|undefined,spawnFailure:Error|undefined;
   const stop=():void=>{child.kill("SIGTERM");};
-  signal.addEventListener("abort",stop,{once:true});
+  signal.addEventListener("abort",stop,{once:true});if(signal.aborted)stop();
   const take=(text:string):void=>{
    let line:IsolatedCollectLineV1;
    try{line=JSON.parse(text) as IsolatedCollectLineV1;}catch{return;}
@@ -26,12 +26,14 @@ export function isolatedFleetCollectorV1(input:Readonly<{spec:Omit<IsolatedColle
    }
   };
   child.stdout.on("data",(chunk:Buffer)=>{pending+=chunk.toString("utf8");let at=pending.indexOf("\n");while(at>=0){take(pending.slice(0,at));pending=pending.slice(at+1);at=pending.indexOf("\n");}});
-  child.on("error",error=>{signal.removeEventListener("abort",stop);reject(error);});
+  child.on("error",error=>{spawnFailure=error;});
   child.on("close",code=>{
    signal.removeEventListener("abort",stop);if(pending!=="")take(pending);
    if(signal.aborted)reject(signal.reason instanceof Error?signal.reason:new Error("collection cancelled / Sammlung abgebrochen"));
-   else if(answer!==undefined)resolve(answer);
-   else reject(failure??new Error(`the collection child ended with ${code} without an answer / das Sammlungs-Kind endete mit ${code} ohne Antwort`));
+   else if(spawnFailure!==undefined)reject(spawnFailure);
+   else if(failure!==undefined)reject(failure);
+   else if(code===0&&answer!==undefined)resolve(answer);
+   else reject(new Error(`the collection child ended with ${code} without an answer or a successful exit / das Sammlungs-Kind endete mit ${code} ohne Antwort oder erfolgreichen Abschluss`));
   });
  });
 }

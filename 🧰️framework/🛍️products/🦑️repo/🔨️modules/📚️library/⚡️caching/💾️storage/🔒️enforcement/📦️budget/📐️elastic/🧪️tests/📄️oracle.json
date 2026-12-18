@@ -79,5 +79,43 @@
    "need": 0,
    "expected": 41943040
   }
+ ],
+ "fit": [
+  {
+   "capacity": 103079215104,
+   "hostFree": 16106127360,
+   "initial": 67108864,
+   "expected": 16039018496
+  },
+  {
+   "capacity": 25769803776,
+   "hostFree": 107374182400,
+   "initial": 67108864,
+   "expected": 25769803776
+  },
+  {
+   "capacity": 2147483648,
+   "hostFree": 0,
+   "initial": 67108864,
+   "expected": 67108864
+  },
+  {
+   "capacity": 41943040,
+   "hostFree": 1073741824,
+   "initial": 67108864,
+   "expected": 41943040
+  },
+  {
+   "capacity": 25769803776,
+   "hostFree": 25770852352,
+   "initial": 67108864,
+   "expected": 25703743488
+  },
+  {
+   "capacity": 25769803776,
+   "hostFree": 25836912640,
+   "initial": 67108864,
+   "expected": 25769803776
+  }
  ]
 }

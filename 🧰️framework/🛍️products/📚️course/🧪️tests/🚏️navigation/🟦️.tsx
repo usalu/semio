@@ -222,7 +222,7 @@ function openAddress(page: string): void {
 }
 
 async function arrived(): Promise<void> {
-  await screen.findByRole("heading", { level: 1, name: "Course" });
+  await screen.findByRole("heading", { level: 1 });
   await act(async () => undefined);
 }
 //#endregion 🛂️Client
@@ -343,16 +343,16 @@ describe("🔗️ the address", () => {
 });
 
 describe("🚏️ the navbar", () => {
-  it("carries the overview, back, forward and up on its left, what the quizzes are about in its middle and the language on its right", async () => {
+  it("carries what the quizzes are about as its first cell, then the overview, back, forward and up, and the connection and the language on its right", async () => {
     render(app(device()));
     await arrived();
     const bar = navbar();
     const ways = within(bar).getByRole("group", { name: "Go to" });
     expect([...ways.querySelectorAll("button")].map((button) => button.dataset.courseNav)).toEqual([...NAVIGATION_WAYS]);
-    expect(within(bar).getAllByRole("button")).toEqual(["Course overview", "Back", "Forward", "Up", "Introduction", "English", "Deutsch"].map((name) => within(bar).getByRole("button", { name })));
+    expect(within(bar).getAllByRole("button")).toEqual(["Course overview", "Back", "Forward", "Up", "Introduction", /Connection: /u, "English", "Deutsch"].map((name) => within(bar).getByRole("button", { name })));
     const languageButtons = [...within(bar).getByRole("group", { name: "Language" }).querySelectorAll("button")];
-    expect(languageButtons.map((button) => button.querySelector("[data-icon]")?.getAttribute("data-icon"))).toEqual(["globe", "globe"]);
-    expect(languageButtons.map((button) => button.querySelector('span[class~="md:hidden"]')?.textContent)).toEqual(["EN", "DE"]);
+    expect(languageButtons.map((button) => button.textContent)).toEqual(["EN", "DE"]);
+    expect(languageButtons.map((button) => button.getAttribute("lang"))).toEqual(["en", "de"]);
     expect(NAVIGATION_WAYS.map((name) => way(name).textContent?.replace(/\s+/g, " ").trim())).toEqual(["Course overview", "Back", "Forward", "Up"]);
     expect(NAVIGATION_WAYS.map((name) => way(name).querySelector("[data-icon]")?.getAttribute("data-icon"))).toEqual(["layout-grid", "arrow-left", "arrow-right", "arrow-up"]);
     for (const name of NAVIGATION_WAYS) {
@@ -363,7 +363,9 @@ describe("🚏️ the navbar", () => {
     }
     const brand = bar.querySelector<HTMLElement>("[data-course-brand]")!;
     expect(brand.textContent).toBe("Ways course");
-    expect(brand.closest('[data-slot="navbar-centered"]')).not.toBeNull();
+    expect(brand.closest('[data-slot="navbar-centered"]')).toBeNull();
+    expect(brand.getAttribute("data-shared-border-cell")).toBe("");
+    expect(brand.compareDocumentPosition(ways) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(brand.closest("button, a")).toBeNull();
     expect(brand.querySelector("svg")?.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(ways.closest('[data-slot="navbar-centered"]')).toBeNull();
@@ -374,7 +376,7 @@ describe("🚏️ the navbar", () => {
 
   it("offers navigation before a learner is identified, and still says what the quizzes are about", async () => {
     render(app(device(false)));
-    await screen.findByRole("heading", { level: 1, name: "Course" });
+    await screen.findByRole("heading", { level: 1 });
     expect(navbar().querySelectorAll("[data-course-nav]")).toHaveLength(4);
     expect(within(navbar()).getByRole("group", { name: "Go to" })).toBeTruthy();
     expect(navbar().querySelector("[data-course-brand]")?.textContent).toBe("Ways course");
@@ -430,7 +432,7 @@ describe("🚏️ the navbar", () => {
     expect(leads("forward")).toEqual(["Forward: Quiz heating", true]);
 
     await user.click(way("overview"));
-    await screen.findByRole("heading", { level: 1, name: "Course" });
+    await screen.findByRole("heading", { level: 1 });
     expect(openedPage()).toBeNull();
     expect(leads("forward")).toEqual(["Forward", false]);
     openAddress("quizzes");

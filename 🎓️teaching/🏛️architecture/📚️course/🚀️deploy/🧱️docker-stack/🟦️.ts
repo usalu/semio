@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { connect } from "node:tls";
 import { type ScriptInvocation } from "@semio-tech/process/routing";
 import course from "../../🔣️.json" with { type: "json" };
-import { COURSE_DEPLOY_CLEANUP_MS, COURSE_IMAGE_DATABASE, COURSE_IMAGE_REPOSITORY, COURSE_STACK_CERTIFICATES, COURSE_STACK_FILES, type DockerAnswer, docker, dockerOk, dockerServerVersion, flag, interruption, pause, say } from "../🟦️.ts";
+import { COURSE_CLOCK_SKEW_MS, COURSE_DEPLOY_CLEANUP_MS, COURSE_IMAGE_DATABASE, COURSE_IMAGE_USER, COURSE_IMAGE_REPOSITORY, COURSE_STACK_CERTIFICATES, COURSE_STACK_FILES, type DockerAnswer, docker, dockerOk, dockerServerVersion, flag, interruption, pause, say } from "../🟦️.ts";
 import { type Door, checkBodyLimit, checkCrossOrigin, checkPresence, databaseEvents, extractCourseStack, identifyLearner, learnerKnown, probe } from "../🩺️docker-image-check/🟦️.ts";
 
 //#region 🧱️Stack
@@ -97,10 +97,24 @@ export async function checkCourseStack(segments: readonly string[], invocation: 
       if (service === "proctor" && Object.keys(host.PortBindings ?? {}).length > 0) throw new Error(`the proctor publishes ${JSON.stringify(host.PortBindings)} on the host`);
       say(`${service}: read-only root, capabilities dropped, no new privileges, ${host.Memory / 1024 ** 2} MiB, ${host.PidsLimit} pids, logs ${host.LogConfig.Config["max-file"]} × ${host.LogConfig.Config["max-size"]}, restart ${host.RestartPolicy.Name}`);
     }
+    const caddyUser = await dockerOk(["inspect", "--format", "{{.Config.User}}", `${project}-caddy-1`], { signal });
+    if (caddyUser !== COURSE_IMAGE_USER) throw new Error(`the caddy container runs as ${JSON.stringify(caddyUser)}, not as ${COURSE_IMAGE_USER}`);
+    say(`caddy: runs as ${caddyUser} and binds ports 80 and 443 without a capability`);
+    const taken = Date.now() + 90_000;
+    let scheduled = "";
+    while (!/backup-schedule: \S+ with \d+ events/u.test(scheduled)) {
+      if (Date.now() > taken) throw new Error(`the backup service took no verified backup within 90 s: ${scheduled.slice(-600)}`);
+      await pause(1_000, signal);
+      const logged = await composed(["logs", "--no-log-prefix", "backup"]);
+      scheduled = `${logged.stdout}\n${logged.stderr}`;
+    }
+    say(`backup service: ${/backup-schedule: \S+ with \d+ events[^\n]*/u.exec(scheduled)![0]}`);
     const instance = await probe(`${door.base}/instance`, { insecure: true }, signal);
     if (instance.status !== 200 || !instance.body.includes("teaching-proctor")) throw new Error(`GET ${door.base}/instance through Caddy answered ${instance.status}: ${instance.body.slice(0, 300)}`);
-    const sent = Object.fromEntries(["strict-transport-security", "x-content-type-options", "x-frame-options", "content-security-policy", "referrer-policy", "server", "via"].map((name) => [name, instance.headers.get(name)]));
-    if (!sent["strict-transport-security"] || sent["x-content-type-options"] !== "nosniff" || sent["x-frame-options"] !== "DENY" || !sent["content-security-policy"]?.includes("frame-ancestors 'none'") || !sent["referrer-policy"] || sent.server || sent.via) throw new Error(`GET /instance through Caddy carries the headers ${JSON.stringify(sent)}`);
+    const skew = Math.abs(Date.parse(instance.headers.get("date") ?? "") - Date.now());
+    if (!(skew <= COURSE_CLOCK_SKEW_MS)) throw new Error(`the clock of the stack differs from this machine's by ${Number.isNaN(skew) ? "an unknown time (no Date header)" : `${skew} ms`}, over ${COURSE_CLOCK_SKEW_MS} ms: unlock times and windows follow the host clock, keep it synchronised`);
+    const sent = Object.fromEntries(["strict-transport-security", "x-content-type-options", "x-frame-options", "content-security-policy", "referrer-policy", "cache-control", "server", "via"].map((name) => [name, instance.headers.get(name)]));
+    if (!sent["strict-transport-security"] || sent["x-content-type-options"] !== "nosniff" || sent["x-frame-options"] !== "DENY" || !sent["content-security-policy"]?.includes("frame-ancestors 'none'") || !sent["referrer-policy"] || sent["cache-control"] !== "no-store" || sent.server || sent.via) throw new Error(`GET /instance through Caddy carries the headers ${JSON.stringify(sent)}`);
     say(`GET ${door.base}/instance through Caddy: 200, ${Object.entries(sent).filter(([, value]) => value).map(([name, value]) => `${name}: ${value}`).join("; ")}`);
     const redirect = await probe(`http://localhost:${httpPort}/instance`, { headers: { "x-forwarded-proto": "https" } }, signal);
     if (redirect.status < 300 || redirect.status >= 400) throw new Error(`plain HTTP (claiming X-Forwarded-Proto: https) answered ${redirect.status} instead of redirecting to HTTPS`);
@@ -136,7 +150,7 @@ export async function checkCourseStack(segments: readonly string[], invocation: 
     const refused = await composed(["exec", "--no-TTY", "proctor", "proctor", "restore", "-"], backup.bytes);
     if (refused.code === 0) throw new Error("proctor restore replaced the database of a serving proctor");
     say(`restore while serving: refused (${refused.stderr.split("\n").at(-1)?.slice(0, 160)})`);
-    await compose(["stop", "proctor"]);
+    await compose(["stop", "proctor", "backup"]);
     const restored = await composed(["run", "--rm", "--no-TTY", "--no-deps", "proctor", "restore", "-"], backup.bytes);
     if (restored.code !== 0) throw new Error(`proctor restore - exited ${restored.code}: ${restored.stderr.slice(-600)}`);
     await compose(["up", "--detach", "--wait", "--wait-timeout", "180"]);
@@ -145,7 +159,7 @@ export async function checkCourseStack(segments: readonly string[], invocation: 
     const handle = `Deploy Check ${randomBytes(3).toString("hex")}`;
     const named = await identifyLearner(door, signal, handle);
     if (!(await learnerKnown(door, named, signal))) throw new Error(`the learner registered as ${handle} is unknown`);
-    await compose(["stop", "proctor"]);
+    await compose(["stop", "proctor", "backup"]);
     const erasure = ["run", "--rm", "--no-TTY", "--no-deps", "proctor", "erase", "--handle", handle];
     const [planned, erased] = [await composed([...erasure, "--dry-run"]), await composed(erasure)];
     if (planned.code !== 0 || erased.code !== 0) throw new Error(`proctor erase exited ${planned.code} (dry run) and ${erased.code}: ${(planned.stderr + erased.stderr).slice(-600)}`);

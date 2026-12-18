@@ -1,0 +1,26 @@
+[
+  {
+    "line": "[mcp registry] skipping plugin `note`: descriptor missing",
+    "refused": true
+  },
+  {
+    "line": "[mcp registry] catalog compile failed (incompatible window); falling back to gateway-only capabilities",
+    "refused": true
+  },
+  {
+    "line": "[mcp registry] discovery root /cut is not a directory — serving gateway-only capabilities",
+    "refused": true
+  },
+  {
+    "line": "[mcp registry] could not locate a repo/space root — serving gateway-only capabilities",
+    "refused": true
+  },
+  {
+    "line": "[semio-os-mcp] serving-publication {}",
+    "refused": false
+  },
+  {
+    "line": "[other] [mcp registry] skipping plugin `note`: quoted example",
+    "refused": false
+  }
+]

@@ -29,7 +29,6 @@ mod tool_contract {
  pub(crate) use semio_plugin_decl_app::tool_contract::*;
  pub(crate) use semio_plugin_decl_tool_records::*;
  pub(crate) use semio_plugin_decl_original_read::*;
- pub(crate) use semio_plugin_decl_reserved_work::*;
  pub(crate) use semio_plugin_decl_tool_contract::{ArtifactInstanceOperationOwner,ArtifactInstanceOperationOwnerHandle,EmptyArtifactInstanceOperationOwner};
 }
 mod app_emission {

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import { resolveBuildInputsV1 } from "../../../🏗️build/🕸️graph/🟦️.ts"; import type { BuildGraphV1 } from "../../../🏗️build/🕸️graph/📋️model/🟦️.ts";
 import { storeReceiptOutputV1 } from "../../../🏗️build/🧾️store-receipt/🟨️.mjs";
 import { CACHE_POLICY, slash } from "../../🔍️discovery/📂️source/🟦️.ts";
+import { parseTomlV1 } from "../../../../../../../🔨️modules/⚙️runtime/🪶️portable/📄️toml/🟦️.ts";
 import { GlobV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
 
 export type ArtifactPackageRecord = {
@@ -39,7 +39,7 @@ export function artifactPackageInventory(root: string, graph: BuildGraphV1): { s
       const rustRoot = `${owner}/📦️packages/🦀️rust`;
       const rustManifest = `${rustRoot}/Cargo.toml`;
       assert.ok(existsSync(join(root, rustManifest)), `Artifact source has no Rust package declaration: ${source}`);
-      const cargo = createRequire(import.meta.url)("@iarna/toml").parse(readFileSync(join(root, rustManifest), "utf8"));
+      const cargo = parseTomlV1(readFileSync(join(root, rustManifest), "utf8"));
       assert.equal(cargo.lib?.path, "../../🦀️.rs", `${rustManifest} must compile its taxonomy source directly`);
       const rustProject = projects.get(rustRoot);
       assert.ok(rustProject, `Build graph omitted ${rustRoot}`);

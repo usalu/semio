@@ -47,9 +47,16 @@ interface events {
   /// (26/08/20): UI intents use a dedicated event instead of the command ingress owner,
   /// which is what lets the host tell a genuine UI interaction from a channel command without
   /// decoding the payload.
+  /// 🧷️ Issued mounted action identity; absent for independently delivered UI intents.
+  record mounted-ui-action-origin {
+    activation-generation: u64,
+    action-sequence: u64,
+  }
+
   record ui-intent-event {
     instance: instance-id,
     intent: pack,
+    origin: option<mounted-ui-action-origin>,
   }
 
   record surface-visible-event {
@@ -195,10 +202,17 @@ interface events {
     name: string,
     media-type: string,
   }
+  /// 🧷️ The mounted action retained with an issued picker.
+  record picker-custody-identity {
+    activation-generation: u64,
+    action-sequence: u64,
+  }
   variant original-media-control {
     begin(original-media-begin),
     complete,
     cancel,
+    custody-page,
+    custody-ack(picker-custody-identity),
   }
   record original-media-control-event {
     loan: original-media-loan,
@@ -207,6 +221,23 @@ interface events {
     kind: u8,
     extent: u32,
     control: original-media-control,
+  }
+
+  /// 🪟️ Exact mounted operation selection-page ACK custody.
+  record window-selection-control-event {
+    instance: u32, activation-generation: u64, action-sequence: u64,
+    operation: u64, operation-generation: u64, page-generation: u64,
+    sequence: u32, attempt: u8, request-id: u64, phase: string,
+  }
+
+  record mounted-download-control-event {
+    instance: u32,
+    activation-generation: u64,
+    operation-id: string,
+    generation: string,
+    offset: string,
+    action: string,
+    length: u32,
   }
 
   record folder-archive-load-event {
@@ -242,5 +273,7 @@ interface events {
     natural-source-prepare(natural-source-prepare),
     natural-source-control(natural-source-control-event),
     folder-archive-load(folder-archive-load-event),
+    mounted-download-control(mounted-download-control-event),
+    window-selection-control(window-selection-control-event),
   }
 }

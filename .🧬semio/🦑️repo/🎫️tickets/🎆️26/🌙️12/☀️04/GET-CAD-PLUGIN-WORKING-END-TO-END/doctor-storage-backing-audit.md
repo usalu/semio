@@ -1,0 +1,7 @@
+# Doctor storage backing audit
+
+The six doctor findings on 17 December 2026 were false missing-image reports: the current physical stores have `fixed.dir` anchors and same-device `m` roots. The current native source observes these as directory bindings through `Workspace` physical identities; the running doctor binary predates that source.
+
+The current native source also checks `image.json` against the directory anchor alone. Its `published_backing_missing` consequently reports a valid `fixed.dmg` mounted backing missing. The native backend schema still declares both directory and mounted-image backends, and the mounted Rust and Products stores remain in use. The existing facts fixture encodes the incorrect image result; a regression should distinguish an authenticated image backing from a genuinely missing backing. The existing Rust tests refer to older image-specific row fields and APIs, whereas the current implementation returns a directory-only row, so the complete native test suite requires reconciliation before it can establish a correct image diagnosis. No production or fixture changes remain from this audit.
+
+Do not treat the mere presence of `fixed.dmg` as proof that an image is healthy or safe to open. Reuse the image owner's receipt and physical binding proof, retain the directory owner's same-volume proof, and make unknown or conflicting backing fail closed. No images, anchors, mounts, or store data were changed during this audit.

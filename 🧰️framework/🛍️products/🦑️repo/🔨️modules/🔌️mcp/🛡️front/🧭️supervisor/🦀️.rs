@@ -37,12 +37,12 @@ pub struct Config {
 }
 
 impl Config {
-    /// 🆕️ A configuration with the production bounds: 120 s wait, 90 s handshake, progress every 2 s, backoff 0.25 s to 5 s.
+    /// 🆕️ A configuration with the production bounds: 120 s wait, 90 s handshake, progress every 2 s, backoff 5 s to 60 s.
     pub fn new(name: impl Into<String>, backend: Spawner) -> Self {
         Config {
             server: String::new(), name: name.into(), backend, watch: Vec::new(), cache: None,
             wait: Duration::from_secs(120), handshake: Duration::from_secs(90), progress_every: Duration::from_secs(2),
-            tick: Duration::from_millis(100), backoff_first: Duration::from_millis(250), backoff_max: Duration::from_secs(5),
+            tick: Duration::from_millis(100), backoff_first: Duration::from_secs(5), backoff_max: Duration::from_secs(60),
             drain: Duration::from_secs(600),
         }
     }
@@ -63,6 +63,7 @@ struct Backend {
     handshake_sent: bool,
     handshake_since: Instant,
     ready: bool,
+    ready_since: Option<Instant>,
     initialized_sent: bool,
 }
 
@@ -87,6 +88,15 @@ struct Snapshot {
 
 fn replayable(method: &str) -> bool {
     method.ends_with("/list") || matches!(method, "resources/read" | "prompts/get" | "ping")
+}
+
+fn retry_delay(first: Duration, maximum: Duration, attempts: u32) -> Duration {
+    let exponent = attempts.saturating_sub(1).min(16);
+    first.saturating_mul(1u32 << exponent).min(maximum)
+}
+
+fn stable_ready(now: Instant, since: Option<Instant>, bound: Duration) -> bool {
+    since.is_some_and(|at| now.duration_since(at) >= bound)
 }
 
 fn trimmed(text: &str) -> String { text.chars().take(DETAIL_CHARS).collect() }
@@ -122,12 +132,14 @@ struct Front {
     cache: Snapshot,
     served_tools: Option<String>,
     failures: u32,
+    unstable_restarts: u32,
     restarts: u64,
     last_error: String,
     retry_at: Instant,
     stale: bool,
     watch_seen: Vec<Option<Vec<u8>>>,
     next_watch: Instant,
+    watch_retry_at: Option<Instant>,
     closed_at: Option<Instant>,
 }
 
@@ -166,13 +178,13 @@ impl Front {
     }
 
     fn backoff(&self) -> Duration {
-        let exponent = self.failures.saturating_sub(1).min(16);
-        self.config.backoff_first.saturating_mul(1u32 << exponent).min(self.config.backoff_max)
+        retry_delay(self.config.backoff_first, self.config.backoff_max, self.unstable_restarts)
     }
 
     fn broken(&mut self, detail: String) {
         self.last_error = trimmed(&detail);
-        self.failures += 1;
+        self.failures = self.failures.saturating_add(1);
+        self.unstable_restarts = self.unstable_restarts.saturating_add(1);
         self.retry_at = Instant::now() + self.backoff();
     }
 
@@ -196,6 +208,7 @@ impl Front {
     fn spawn(&mut self) {
         self.watch_seen = read_all(&self.config.watch);
         self.stale = false;
+        self.watch_retry_at = None;
         let mut command = match (self.config.backend)() {
             Ok(command) => command,
             Err(error) => return self.broken(format!("resolve: {error}")),
@@ -268,7 +281,7 @@ impl Front {
             }
             let _ = drained.send(());
         });
-        self.backend = Some(Backend { epoch, input: Some(input), child, tail, handshake_sent: false, handshake_since: Instant::now(), ready: false, initialized_sent: false });
+        self.backend = Some(Backend { epoch, input: Some(input), child, tail, handshake_sent: false, handshake_since: Instant::now(), ready: false, ready_since: None, initialized_sent: false });
         self.try_handshake();
     }
 
@@ -374,8 +387,7 @@ impl Front {
         };
         self.cache.initialize = Some(result.to_owned());
         self.persist();
-        if let Some(backend) = self.backend.as_mut() { backend.ready = true; }
-        self.failures = 0;
+        if let Some(backend) = self.backend.as_mut() { backend.ready = true; backend.ready_since = Some(Instant::now()); }
         self.restarts += 1;
         self.last_error.clear();
         self.announce_initialized();
@@ -425,7 +437,9 @@ impl Front {
             }
         }
         self.last_error = trimmed(&reason);
-        if ready { self.failures = 0; self.retry_at = now; } else { self.failures += 1; self.retry_at = now + self.backoff(); }
+        if !ready { self.failures = self.failures.saturating_add(1); }
+        self.unstable_restarts = self.unstable_restarts.saturating_add(1);
+        self.retry_at = now + self.backoff();
     }
 
     fn check_watch(&mut self) {
@@ -435,6 +449,7 @@ impl Front {
     fn tick(&mut self) {
         let now = Instant::now();
         if self.backend.is_none() && now >= self.retry_at && (!self.closing || !self.queue.is_empty()) { self.spawn(); }
+        if stable_ready(now, self.backend.as_ref().and_then(|backend| backend.ready_since), self.config.handshake) { self.failures = 0; self.unstable_restarts = 0; }
         let handshake = self.config.handshake;
         let stuck = self.backend.as_ref().is_some_and(|backend| !backend.ready && backend.handshake_sent && now.duration_since(backend.handshake_since) >= handshake);
         if stuck { self.kill("backend did not answer initialize within the handshake bound"); }
@@ -467,10 +482,15 @@ impl Front {
             self.next_watch = now + Duration::from_millis(500);
             self.check_watch();
         }
-        if self.stale && self.ready() && self.inflight.is_empty() {
-            if let Some(mut old) = self.backend.take() { retire(&mut old); }
-            self.failures = 0;
-            self.spawn();
+        if self.stale && self.ready() {
+            if self.watch_retry_at.is_none() {
+                self.unstable_restarts = self.unstable_restarts.saturating_add(1);
+                self.watch_retry_at = Some(now + self.backoff());
+            }
+            if self.inflight.is_empty() && self.watch_retry_at.is_some_and(|at| now >= at) {
+                if let Some(mut old) = self.backend.take() { retire(&mut old); }
+                self.spawn();
+            }
         }
     }
 
@@ -515,8 +535,8 @@ pub fn run(config: Config, input: impl Read + Send + 'static, output: impl Write
     let tick = config.tick;
     let mut front = Front {
         config, out: Box::new(output), events, backend: None, epoch: 0, client_init: None, client_initialized: false, closing: false, gone: false,
-        queue: VecDeque::new(), inflight: HashMap::new(), cache: Snapshot::default(), served_tools: None, failures: 0, restarts: 0,
-        last_error: String::new(), retry_at: now, stale: false, watch_seen: Vec::new(), next_watch: now, closed_at: None,
+        queue: VecDeque::new(), inflight: HashMap::new(), cache: Snapshot::default(), served_tools: None, failures: 0, unstable_restarts: 0, restarts: 0,
+        last_error: String::new(), retry_at: now, stale: false, watch_seen: Vec::new(), next_watch: now, watch_retry_at: None, closed_at: None,
     };
     front.load();
     front.watch_seen = read_all(&front.config.watch);
@@ -535,4 +555,28 @@ pub fn run(config: Config, input: impl Read + Send + 'static, output: impl Write
     }
     front.shutdown();
     0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retry_history_resets_only_after_the_ready_bound() {
+        let now = Instant::now();
+        let bound = Duration::from_secs(90);
+        assert!(!stable_ready(now, None, bound));
+        assert!(!stable_ready(now, Some(now - Duration::from_secs(89)), bound));
+        assert!(stable_ready(now, Some(now - bound), bound));
+    }
+
+    #[test]
+    fn retry_delays_follow_neutral_vectors() {
+        let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("backoff-vectors.json")).unwrap();
+        for row in rows {
+            let number = |name: &str| row[name].as_u64().unwrap();
+            let delay = retry_delay(Duration::from_millis(number("first")), Duration::from_millis(number("maximum")), number("attempts") as u32);
+            assert_eq!(delay, Duration::from_millis(number("delay")));
+        }
+    }
 }

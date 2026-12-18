@@ -41,6 +41,7 @@ import {laneFlavourV1} from "../../../🦀️cargo/🗃️unit-cache/🧵️lane
 import {withCompilerLaneViewV1,withCompilerProductViewV1,type CompilerLaneRequestV1} from "./🛤️lane/🟦️.ts";
 import {compilerProductKeyV1,compilerProductToolchainDigestV1} from "./🎯️product/🟦️.ts";
 import {refuseCachingV1} from "../../../📖️texts/🟦️.ts";
+import {compilerCloseEchoesFailureV1} from "./🪞️echo/🟦️.ts";
 
 /** 🏪️ Retains one charged shared compiler working set rather than minting a new allocation per invocation. */
 export interface RepositoryCompilerStoreV1 {readonly control:ResourceLeaseControl;readonly root:string;readonly buildDirectory:string;readonly captureDirectory:string;readonly storage:NativeStorageReservationV1;readonly sourceBoundary:CargoSourceBoundaryPolicyV1;readonly environment:Readonly<Record<string,string|undefined>>;readonly toolchain:RepositoryRustToolchainV1;readonly registerRecipeTarget?:(target:string)=>boolean}
@@ -60,8 +61,7 @@ export async function repositoryCompilerReservationV1(image:NativeImageStorageV1
 async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:string,mode:BuildMode,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(store:Omit<RepositoryCompilerStoreV1,"toolchain">,control:ResourceLeaseControl)=>Promise<T>,original:ScriptInvocation,producer:boolean):Promise<T>{
  requireIssuedResourceControlInvocationV1(control,original);mode=readBuildMode(mode);const declaration=repositoryStrictStorageV1(host);
  const mounted=process.platform===DARWIN_RUST_COMPILER_SUBSTRATE_V1.platform?await import("./🍎️substrate/📍️layout/⚓️active.ts"):undefined;
- const candidate=mounted?.repositoryFundedDarwinCompilerPlacementV1(host);
- const adopted=candidate&&mounted?.repositoryFundedDarwinCompilerPresentV1(candidate)?candidate:undefined;
+ const adopted=mounted?.repositoryAdoptableDarwinCompilerPlacementV1(host);
  type SelectedCompilerImageV1=Readonly<{root:string;maximumPhysicalBytes:number;recheck:()=>Promise<void>;image:NativeImageStorageV1;control:ResourceLeaseControl}>;
  const retained=(image:NativeImageStorageV1,actual:ResourceLeaseControl):SelectedCompilerImageV1=>({root:image.root,maximumPhysicalBytes:image.maximumPhysicalBytes,recheck:()=>image.recheck(actual),image,control:actual});
  return withRequestedIssuedResourceControlV1(control,0,async imageControl=>{
@@ -72,7 +72,7 @@ async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:strin
   let failed=false,failure:unknown;
   try{
    await withRepositoryPartitionOperationV1(image,imageControl,async(canonical,phase)=>{
-    if(nativePlatformImageBackendV1(canonical)!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.backend)throw Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);
+    if(nativePlatformImageBackendV1(canonical)!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.directoryBackend)throw Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);
     await canonical.recheck(phase);
     const mode=nativeDirectoryCaseModeV1(dirname(canonical.image));
     await canonical.recheck(phase);
@@ -83,7 +83,7 @@ async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:strin
    return await consume(retained(image,imageControl));
   }
   catch(error){failed=true;failure=error;throw error;}
-  finally{try{await image.close();}catch(error){if(failed&&!Object.is(failure,error))throw new AggregateError([failure,error],"Compiler body and image reader close failed");throw error;}}
+  finally{try{await image.close();}catch(error){if(failed&&compilerCloseEchoesFailureV1(failure,error))throw failure;if(failed&&!Object.is(failure,error))throw new AggregateError([failure,error],"Compiler body and image reader close failed");throw error;}}
  };
  const consume=async({image:opened,control:ownedControl}:SelectedCompilerImageV1)=>{
  const policy={version:1 as const,root:opened.root,leaseDirectory:declaration.leaseDirectory,capacityBytes:opened.maximumPhysicalBytes,maximumWorkspaceBytes:declaration.maximumWorkspaceBytes,maximumArtifactBytes:declaration.maximumArtifactBytes};

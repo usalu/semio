@@ -12,7 +12,8 @@
 
 import { clientAccess, useReleaseClock } from "../🔓️access/🟦️.tsx";
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactElement } from "react";
-import { Icon, cn, overviewCardChipClass, type IconName } from "@semio-tech/ui-react/chrome";
+import type { IconName } from "@semio-tech/ui-react/chrome";
+import { BarCell } from "../📚️app/🔘️cells/🟦️.tsx";
 import { localized, type CourseLabelKey, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { CHALLENGE_LABELS } from "../⛰️challenge/🏷️labels/🟦️.ts";
 import { addressPages, pageLabel } from "../🏠️home/🗺️pages/🟦️.ts";
@@ -57,7 +58,7 @@ export function navigationWays(state: CourseState, at = Date.now()): { readonly 
   return { overview: atOverview ? undefined : { screen: "home" }, back: allowed(stepBefore(state)), forward: allowed(stepAfter(state)), up: allowed(stepAbove(state)) };
 }
 
-/** 🎛️ The ways of the navbar as one group of buttons: each an icon and its word (Overview, Back, Forward, Up), and
+/** 🎛️ The ways of the navbar as one row of cells sharing a hairline: each an icon and its word (Overview, Back, Forward, Up), and
  * named — also for the pointer that rests on them — with the place it leads to. A way that leads nowhere stays in its
  * place and in the tab order and says that it is unavailable; Escape is named as Up's key while a home page is open. */
 export function NavigationControls(props: { readonly session: CourseSession; readonly state: CourseState; readonly locale: CourseLocale; readonly text: CourseText }): ReactElement {
@@ -73,23 +74,20 @@ export function NavigationControls(props: { readonly session: CourseSession; rea
     return place === undefined ? caption(way) : text(WAY_LABELS[way].to, { place });
   };
   return (
-    <div role="group" aria-label={text("course.nav.ways")} data-shared-border-frame="" data-shared-border-edges="top right bottom left" className="flex w-fit">
+    <div role="group" aria-label={text("course.nav.ways")} className="flex h-full">
       {NAVIGATION_WAYS.map((way) => (
-        <button
+        <BarCell
           key={way}
-          type="button"
           data-course-nav={way}
-          data-shared-border-cell=""
-          aria-label={label(way)}
-          title={label(way)}
+          icon={WAY_ICONS[way]}
+          label={label(way)}
+          word={way === "overview" || way === "back" ? "tablet" : "laptop"}
           aria-disabled={ways[way] === undefined}
           aria-keyshortcuts={way === "up" && state.step.screen === "home" && ways.up !== undefined ? "Escape" : undefined}
           onClick={() => ways[way] !== undefined && go[way]()}
-          className={cn(overviewCardChipClass, "course-target min-w-[1.5rem] cursor-pointer justify-center text-muted-foreground transition-colors hover:text-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:text-muted-foreground")}
         >
-          <Icon icon={WAY_ICONS[way]} size="small" />
-          <span className="whitespace-nowrap max-md:sr-only">{caption(way)}</span>
-        </button>
+          {caption(way)}
+        </BarCell>
       ))}
     </div>
   );
@@ -122,7 +120,7 @@ export function useAddress(session: CourseSession, state: CourseState): void {
   const { step } = state;
   useLayoutEffect(() => {
     if (pages === undefined) return;
-    const named = addressPage(window.location.hash, pages.filter(page => clientAccess(course, page, Date.now())));
+    const named = addressPage(window.location.hash, pages);
     const shown = session.getSnapshot().state.step;
     if (!arrived.current) {
       arrived.current = true;

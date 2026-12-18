@@ -1,0 +1,14 @@
+[
+  {
+    "id": "snapshot-child-uses-owning-store",
+    "root": "/snapshot",
+    "pinRoot": "/checkout",
+    "expected": "/checkout"
+  },
+  {
+    "id": "same-root",
+    "root": "/checkout",
+    "pinRoot": "/checkout",
+    "expected": "/checkout"
+  }
+]

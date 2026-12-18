@@ -1,0 +1,5 @@
+# UI Retirement Static Readiness
+
+The native graph rejected `#[retire_owned(always_ready)]` on `TextFace` because the derive parser accepted only `recursive`, despite documenting the acyclic readiness mode. The Canvas2d layer tests explicitly depend on this mode: a normal face makes a vector of layers statically ready, while a generic face whose readiness varies must not. Simply deleting the annotation would discard that proof and make vector readiness scan every element.
+
+The derive now recognizes `always_ready` as an acyclic field-graph declaration, rejects it together with `recursive` or a directly self-referential field, and computes the static answer from all field types. Runtime readiness still checks the actual fields when that proof is false. String, Option and fixed arrays now propagate their valid static readiness; Vec already did. The existing Canvas2d ready/unready tests remain in place and the fixture adds explicit container checks. Rustfmt parsed the derive and retirement owner. The native lane compiled the derive and `semio-ui-text` successfully; the Canvas2d focused tests remain queued, so no passing native test is claimed.

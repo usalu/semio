@@ -97,6 +97,7 @@ fn valid_control(control: &OriginalMediaControlEvent) -> bool {
             && !media_type.is_empty() && media_type.len() <= 255 && control.extent != 0,
         OriginalMediaWireControl::Complete => control.extent != 0,
         OriginalMediaWireControl::Cancel => true,
+        OriginalMediaWireControl::CustodyPage | OriginalMediaWireControl::CustodyAck(_) => false,
     };
     control.kind == ORIGINAL_MEDIA_COMMAND_KIND && control.owner != 0 && control.seq != 0
         && control.loan.instance_id != 0 && control.extent as usize <= COMMAND_MAXIMUM_BYTES

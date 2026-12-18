@@ -6,6 +6,7 @@ import {dirname,join} from "node:path";
 import {CargoManifestRefusedV1,cargoManifestGateV1,type CargoManifestPortV1} from "../🟦️.ts";
 import {reportBoundaryErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts";
 import cases from "./🧫️fixtures/🔣️cases.json" with {type:"json"};
+import scoped from "./🧫️fixtures/🔣️scoped.json" with {type:"json"};
 
 /** 🚧️ Contract: for every language-agnostic fixture case the gate's verdict equals the verdict of real `cargo metadata --no-deps --offline` (the third-party oracle), a failure names the offending manifest and Cargo's message in en and de, an unchanged manifest set skips Cargo through the stamp, and a transient failure is re-checked once after the settle pause. */
 const scratch:string[]=[];
@@ -48,6 +49,30 @@ for(const row of cases){
    expect(outcome.text).toContain("Cargo-Manifest abgelehnt: "+row.expect.manifest);
    expect(outcome.attempts).toBe(2);
   }
+ },60000);
+}
+
+/** 🎯️ Contract: a command is only refused for the Cargo closure it needs. For every scoped fixture the verdict equals the expectation, a TypeScript-only target never asks Cargo, a broken or missing member outside the closure is a notice (`held`, in both languages) and never a refusal, and real `cargo metadata` (the third-party oracle) accepts the tree without the held back members exactly when the gate passed and refuses the tree as it is exactly when the gate failed. */
+for(const row of scoped){
+ test("scoped: "+row.name,async()=>{
+  const {root,state}=make(row.files),sink=lines();scratch.push(state);let calls=0;
+  const counting:CargoManifestPortV1=async(args,cwd,signal)=>{calls++;return realPort(args,cwd,signal);};
+  const outcome=await cargoManifestGateV1({root,cwd:root,args:row.args,port:cargo===undefined?async()=>({status:0,stderr:""}):counting,sleep:noSleep,stateRoot:state,write:sink.write});
+  expect(outcome.state).toBe(row.expect.state as never);
+  if(cargo!==undefined)expect(calls).toBe(row.expect.cargoCalls);
+  if(row.expect.state==="skipped")expect(sink.rows).toEqual([]);
+  if("manifest" in row.expect)expect(outcome.manifest).toBe(row.expect.manifest);
+  if("held" in row.expect){
+   expect(outcome.held).toEqual(row.expect.held);
+   const notice=sink.rows.find(line=>line.includes("held back"));
+   expect(notice).toContain("Cargo workspace member(s)");expect(notice).toContain("Cargo-Workspace-Mitglied");expect(notice).toContain(dirname((row.expect as {held:string[]}).held[0]!));
+  }else expect(outcome.held).toBeUndefined();
+ },60000);
+ if(row.oracle!==null)real("scoped oracle: "+row.name,async()=>{
+  const reduced=make({...row.files,"Cargo.toml":row.files["Cargo.toml"]!.replace(/members = (\[.*\])/u,(_all,list:string)=>"members = "+JSON.stringify((JSON.parse(list) as string[]).filter(member=>!row.oracle!.without.includes(member))))});
+  const verdict=await realPort(["metadata","--no-deps","--offline","--format-version","1","--manifest-path",join(reduced.root,"Cargo.toml")],reduced.root);
+  expect(verdict.status===0).toBe(row.oracle!.passes);
+  expect(row.oracle!.passes).toBe(row.expect.state==="passed");
  },60000);
 }
 

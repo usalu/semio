@@ -13,8 +13,7 @@ export function machineStateDirectoryV1(environment=process.env){
 export function machinePathV1(root,...segments){
  const parts=join(".",...segments).split(sep),relative=parts.join("/"),live=process.env[P.shared.liveRootEnvironment];
  const inScope=prefix=>relative===prefix||relative.startsWith(prefix+"/");
- if(live!==undefined&&isAbsolute(live)&&normalize(live)===live&&[...P.shared.prefixes,...P.checkoutIdentity].some(inScope))root=live;
- if(P.checkoutIdentity.some(inScope))return join(root,...segments);
+ if(live!==undefined&&isAbsolute(live)&&normalize(live)===live&&P.shared.prefixes.some(inScope))root=live;
  const directory=machineStateDirectoryV1();
  if(directory===undefined)return join(root,...segments);
  const base=directory.replace(/[\\/]+$/,""),own=normalize(root);

@@ -1,0 +1,124 @@
+{
+  "cases": [
+    {
+      "name": "preview-one",
+      "mode": "preview",
+      "previews": 1,
+      "exports": 0,
+      "wires": 1,
+      "port": "solid",
+      "schema": "geometry",
+      "handle": "solid-1",
+      "expected": "selected",
+      "sameInput": true
+    },
+    {
+      "name": "export-one",
+      "mode": "export",
+      "previews": 0,
+      "exports": 1,
+      "wires": 1,
+      "port": "solid",
+      "schema": "geometry",
+      "handle": "solid-1",
+      "expected": "selected",
+      "sameInput": true
+    },
+    {
+      "name": "multiple-previews",
+      "mode": "preview",
+      "previews": 2,
+      "exports": 0,
+      "wires": 1,
+      "port": "solid",
+      "schema": "geometry",
+      "handle": "solid-1",
+      "expected": "fallback",
+      "sameInput": true
+    },
+    {
+      "name": "multiple-wires",
+      "mode": "preview",
+      "previews": 1,
+      "exports": 0,
+      "wires": 2,
+      "port": "solid",
+      "schema": "geometry",
+      "handle": "solid-1",
+      "expected": "fallback",
+      "sameInput": true
+    },
+    {
+      "name": "empty-port",
+      "mode": "preview",
+      "previews": 1,
+      "exports": 0,
+      "wires": 1,
+      "port": "",
+      "schema": "geometry",
+      "handle": "solid-1",
+      "expected": "fallback",
+      "sameInput": true
+    },
+    {
+      "name": "nested-list",
+      "mode": "preview",
+      "previews": 1,
+      "exports": 0,
+      "wires": 1,
+      "port": "solid",
+      "schema": "list",
+      "handle": "solid-1",
+      "expected": "fallback",
+      "sameInput": true
+    },
+    {
+      "name": "inline-point",
+      "mode": "preview",
+      "previews": 1,
+      "exports": 0,
+      "wires": 1,
+      "port": "solid",
+      "schema": "point",
+      "handle": "",
+      "expected": "fallback",
+      "sameInput": true
+    },
+    {
+      "name": "no-preview",
+      "mode": "preview",
+      "previews": 0,
+      "exports": 0,
+      "wires": 1,
+      "port": "solid",
+      "schema": "geometry",
+      "handle": "solid-1",
+      "expected": "fallback",
+      "sameInput": true
+    },
+    {
+      "name": "missing-handle",
+      "mode": "preview",
+      "previews": 1,
+      "exports": 0,
+      "wires": 1,
+      "port": "solid",
+      "schema": "geometry",
+      "handle": "",
+      "expected": "fallback",
+      "sameInput": true
+    },
+    {
+      "name": "input-replaced",
+      "mode": "preview",
+      "previews": 1,
+      "exports": 0,
+      "wires": 1,
+      "port": "solid",
+      "schema": "geometry",
+      "handle": "solid-1",
+      "sameInput": false,
+      "expected": "fallback"
+    }
+  ]
+}

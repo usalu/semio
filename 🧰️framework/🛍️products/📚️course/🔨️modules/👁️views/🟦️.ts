@@ -40,8 +40,9 @@ import {
   type TaskResult,
   type Timestamp,
 } from "../../🧬️schema/🟦️.ts";
-import { challengeRules, hintsOf } from "../⛰️challenge/🟦️.ts";
-import { fnv1a32 } from "../🎲️randomness/🟦️.ts";
+import { challengeRules } from "../⛰️challenge/🟦️.ts";
+import { hintsOf } from "../💡️hints/🟦️.ts";
+import { learnerTag, valueKey } from "../🏷️keys/🟦️.ts";
 import { scaled } from "../📏️scoring/🟦️.ts";
 import { iconOf, sheetOf } from "../🃏️sheet/🟦️.ts";
 import type { LearnerState, LoadedQuiz, RunState } from "../🧾️lifecycle/🟦️.ts";
@@ -154,11 +155,6 @@ export function runView(state: LearnerState, run: string, quizzes: Readonly<Reco
   };
 }
 
-/** 🏷️ The public, non-reversible tag of a learner: FNV-1a of the id as 8 lowercase hex digits; a client finds its own leaderboard row by computing it from its own id. */
-export function learnerTag(learner: string): string {
-  return fnv1a32(learner).toString(16).padStart(8, "0");
-}
-
 /** 📃️ The transcript of a registered learner with a submitted run, `undefined` otherwise; it changes only when the learner submits a run, earns a badge or registers. A badge whose run is unknown is left out. */
 export function transcript(state: LearnerState): Transcript | undefined {
   const runs = submittedRuns(state);
@@ -252,11 +248,6 @@ export function leaderboard(transcripts: readonly Transcript[], course: CourseVi
     submissions: transcripts.reduce((sum, candidate) => sum + candidate.runs.length, 0),
     ...(own ? { own } : {}),
   };
-}
-
-/** 🔣️ The key of a value in crowd counts: its ECMAScript `Number::toString` text, the shortest round-trip JSON number (`0.12`, `250`, `1e+21`, `1e-7`; `-0` → `0`) — Rust `value_key`. */
-export function valueKey(value: number): string {
-  return String(value);
 }
 
 /** 🎟️ Counts per distinct key, keys ascending by code point (category ids and value keys alike, so `120` precedes `15`). */

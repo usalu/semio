@@ -58,6 +58,8 @@ pub struct PluginDescriptorExtras {
     pub quotas: QuotaSchema,
     pub assets: Vec<AssetDeclaration>,
     pub components: Vec<ComponentDeclaration>,
+    pub window_selection_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
+    pub picker_custody_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
 }
 /// 📖️ This plugin's deterministic `contributor.list-artifact-mutations` roster: every owner
 /// document app's `SemanticMutation::kinds()` (`"<document-schema>#<kebab-kind>"`, committed by

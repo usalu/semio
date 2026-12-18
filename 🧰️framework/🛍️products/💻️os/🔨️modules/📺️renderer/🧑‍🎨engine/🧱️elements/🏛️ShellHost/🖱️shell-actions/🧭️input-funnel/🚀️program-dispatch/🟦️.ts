@@ -167,7 +167,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       if (ownsEffects) {
         await applyHostEffects(response.requestedEffects ?? [], { ...targetSession, viewState: dispatchViewState }, resolveUiDirtyScope(response.uiScope), actionOwner);
       }
-      const completion = await awaitOperationSettle(targetSession.instanceId, startedOperation?.operation);
+      const completion = await awaitOperationSettle(plugin, targetSession.instanceId, startedOperation?.operation);
       if (needsHistoryRefresh) refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
       if (completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) {
         releaseSourceWork?.finish();

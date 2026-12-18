@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { freemem, totalmem } from "node:os";
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { ProctorClient, proctorTransport } from "../../../../../🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/📦️packages/🟦️typescript/🔨️modules/🛂️proctor/🟦️.ts";
-import { COURSE, PAR, QUIZZES, activeOverview, arrive, openQuizGrid, authorPreview, card, connection, count, expect, goHome, learnerId, way, openTask, answerTask, pane, playQuiz, primary, proctor, readIntroduction, scoredPoints, percent, screen, submitRun, test, PROCTOR_ORIGIN, type Challenge, type Device, type Locale, type SourceQuiz } from "../../🎭️e2e/🚶️learner/🟦️.ts";
+import { COURSE, PAR, QUIZZES, activeOverview, arrive, openQuizGrid, authorPreview, card, titleLink, connection, count, expect, goHome, learnerId, way, openTask, answerTask, pane, playQuiz, primary, proctor, readIntroduction, scoredPoints, percent, screen, submitRun, test, PROCTOR_ORIGIN, type Challenge, type Device, type Locale, type SourceQuiz } from "../../🎭️e2e/🚶️learner/🟦️.ts";
 import { learnerTag, rosterScope } from "../../../../../🧰️framework/🛍️products/📚️course/📦️packages/🟦️typescript/🟦️.ts";
 import { ghost, rosterAudit, type Vanish, ProtocolLearner } from "./🤖️protocol-learner/🟦️.ts";
 
@@ -529,7 +529,7 @@ const shuffledPlan = (ids: readonly string[]): SourceQuiz[] => ids.map((id) => Q
 /** 🏆️ What a browser shows of the learner's own leaderboard row. */
 async function boardTotal(learner: Chaotic): Promise<number> {
   await recoverToOverview(learner);
-  await primary(card(learner.page, "board")).click();
+  await titleLink(learner.page, "board").click();
   const board = pane(learner.page, "board");
   await expect(board).toHaveAttribute("data-opened", "");
   const own = board.locator('tr[aria-current="true"]').first();

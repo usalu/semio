@@ -53,14 +53,14 @@ const request=(extra:object={})=>({version:1 as const,kind:"operation" as const,
 const workerOf=(own:Partial<Parameters<typeof createRemoteOperationsV1>[0]>={})=>createRemoteOperationsV1({root:"/checkout",replica:replica({origin:"g1-m04"}),repo:"/bin/repo",environment:{PATH:"/bin",DROP:undefined},capabilities:["tools","graph"],available:async()=>20000,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),directory:temporary(),...own});
 
 test("the catalogue marks exactly the allowed operations remote, each with a record the schema accepts, and refuses every other one",()=>{
- expect([...table.keys()].sort()).toEqual(["cache gc","cargo check","doctor","fleet clean","graph","leases status","test-file","tools setup","tools verify","typecheck"]);
+ expect([...table.keys()].sort()).toEqual(["cache gc","cargo check","doctor","fleet clean","graph","leases status","run","test-file","tools setup","tools verify","typecheck"]);
  const valid=ajv.compile(operationsSchema as never);
  expect(valid(catalogue),JSON.stringify(valid.errors?.[0])).toBe(true);
  const broken=JSON.parse(JSON.stringify(catalogue)) as {operations:{name:string;remote?:{mode:string}}[]};
  broken.operations.find(row=>row.name==="graph")!.remote!.mode="denied";
  expect(valid(broken)).toBe(false);
  for(const row of table.values()){expect(row.spec.mode).toBe("allowed");expect(REMOTE_OPERATION_POLICY_V1.capabilities).toContain(row.spec.capability);}
- for(const refused of ["run","run-many","exec","land","service host","session","remote-execution","scheduler run","capacity run","cache clear","dependencies","cargo","tools exec","fleet status"])expect(table.has(refused),refused).toBe(false);
+ for(const refused of ["run-many","exec","land","service host","session","remote-execution","scheduler run","capacity run","cache clear","dependencies","cargo","tools exec","fleet status"])expect(table.has(refused),refused).toBe(false);
  expect(table.get("graph")!.spec.adopts).toBe("graph-generation");
 });
 
@@ -82,7 +82,7 @@ test("the wire records satisfy their closed schemas under Ajv, the in-repo valid
 });
 
 test("a worker refuses an operation the catalogue does not allow, an undeclared or mistyped argument and a shell string, with typed bilingual faults, and never builds a command line from the request",async()=>{
- for(const [id,args,code] of [["run",{},"refused-operation"],["tools exec",{},"refused-operation"],["tools setup",{shell:"x"},"refused-argument"],["tools setup",{targets:["a;b"]},"refused-argument"],["graph",{policy:"x"},"refused-argument"]] as const){
+ for(const [id,args,code] of [["run-many",{},"refused-operation"],["tools exec",{},"refused-operation"],["tools setup",{shell:"x"},"refused-argument"],["tools setup",{targets:["a;b"]},"refused-argument"],["graph",{policy:"x"},"refused-argument"]] as const){
   const begun=await workerOf().begin(request({operation:{id,arguments:args}}) as never,signal);
   expect(begun.kind,id).toBe("fail");
   const fault=remoteFaultOfLineV1((begun as {message:string}).message)!;

@@ -7,7 +7,7 @@ export interface ImplementationPortsV1{
  repo():string|undefined;
  errors?():readonly Readonly<{key:string;message:string}>[]|undefined;
  replica?():Readonly<{incoming:number;failures:readonly Readonly<{kind:string;count:number}>[]}>|undefined;
- start(program:string,args:readonly string[],environment:NodeJS.ProcessEnv,signal:AbortSignal):Promise<Readonly<{code:number|null;tail:string}>>;
+ start(program:string,args:readonly string[],environment:NodeJS.ProcessEnv,signal:AbortSignal,maximumMilliseconds?:number):Promise<Readonly<{code:number|null;tail:string}>>;
 }
 
 const PROGRESS=/^\[(?:implementation\] (?:Promoting the live tree|Waiting for the promotion|Promoted the sealed snapshot|The pointer moved while the candidate [^;]*(?:; (?:the files the peer changed are already in it .*committed behind the peer's snapshot|that snapshot is the result and nothing is moved|the tested candidate is newer and is committed behind it)))|capacity\])/u;
@@ -39,12 +39,13 @@ export async function collectImplementationV1(root:string,ports:ImplementationPo
 /** 🏭️ The real ports: the binary the caller found and a child that is killed with the signal. */
 export const realImplementationPortsV1=(repo:()=>string|undefined,root:string):ImplementationPortsV1=>Object.freeze<ImplementationPortsV1>({
  repo,
- start:(program,args,environment,signal)=>new Promise(done=>{
+ start:(program,args,environment,signal,maximumMilliseconds=P.implementation.maximumMilliseconds)=>new Promise(done=>{
   let tail="";
-  const child=spawn(program,[...args],{cwd:root,env:environment,windowsHide:true,stdio:["ignore","pipe","pipe"],signal,timeout:P.implementation.maximumMilliseconds});
+  const deadline=AbortSignal.timeout(maximumMilliseconds),stop=AbortSignal.any([signal,deadline]);
+  const child=spawn(program,[...args],{cwd:root,env:environment,windowsHide:true,stdio:["ignore","pipe","pipe"],signal:stop});
   const take=(chunk:Buffer)=>{tail=(tail+chunk.toString("utf8")).slice(-200000);};
   child.stdout.on("data",take);child.stderr.on("data",take);
-  child.on("error",error=>done({code:null,tail:tail+String(error.message)}));
-  child.on("close",code=>done({code,tail}));
+  child.on("error",error=>{tail+=String(error.message);});
+  child.on("close",code=>done({code:stop.aborted?null:code,tail}));
  }),
 });

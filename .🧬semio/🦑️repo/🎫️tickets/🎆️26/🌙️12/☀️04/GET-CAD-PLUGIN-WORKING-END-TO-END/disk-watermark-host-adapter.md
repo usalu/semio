@@ -1,0 +1,5 @@
+# Disk Watermark Host Adapter
+
+The real adapter imported diskHostBoundV1 and DiskImageFactsV1 and accessed policy.floor.sparseImages, although the current closed disk watermark policy has no floor or sparseImages and its controller has only host facts. That path could not load and, if its imports were faked, would access an absent policy field. The obsolete sparse-image marking and measurement functions and unconsumed controller options were removed. The existing measureDiskWatermarkFactsV1 now supplies the controller directly from the configured CAS, workspace and machine-state paths, selecting the least measured free space and the least known inode count. This is not a backing-image identity proof. No native image or custody path was changed.
+
+The obsolete sparse-image fixture was replaced by schema-backed host-facts vectors and an independent Python minimum oracle. The targeted repo test failed before and after the edit because the unrelated unavailableHostSampleV1 export is absent, most recently run 20261217T034736993Z-18319-k1sdbw. No test verdict is claimed.

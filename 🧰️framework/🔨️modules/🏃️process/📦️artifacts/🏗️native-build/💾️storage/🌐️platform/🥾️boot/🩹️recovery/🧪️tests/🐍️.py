@@ -5,7 +5,7 @@ import json,re,sys,datetime
 doc=json.load(open(sys.argv[1],encoding="utf8"))
 schema=json.load(open(sys.argv[2],encoding="utf8")) if len(sys.argv)>2 else None
 TOL=5000
-PHASE={"lease-ticket":10,"lease-claims":20,"publication-residue":30,"directory-swap":40,"tool-server":50}
+PHASE={"lease-ticket":10,"lease-claims":20,"publication-residue":30,"directory-swap":40,"tool-server":50,"leaked-image":60}
 
 def publication(f):
     p=".publication"
@@ -49,6 +49,14 @@ def verdict(f,boot):
         if f["sidecar"]=="absent":return "keep","settled",[]
         if f["binding"]=="mismatch":return "refuse","identity-mismatch",[]
         return "keep",("settled" if f["binding"]=="not-applicable" else "owner-retires-rebound" if f["binding"]=="rebound" else "owner-retires"),[]
+    if fam=="leaked-image":
+        detach=[("detach-image",f["key"])]
+        if f["backing"]=="absent":return "act","backing-removed",detach
+        stale=f["location"]=="workspace" and "attachment" in f
+        if f["location"]!="scratch" and not stale:return "keep","owned",[]
+        if not f["idle"]:return "keep","live",[]
+        if f["lease"]=="unavailable":return "keep","unleased",[]
+        return ("act","stale-attachment" if stale else "abandoned",detach) if f["lease"]=="free" else ("keep","live",[])
     if fam=="image-receipt":
         if f["state"]=="unreadable":return "refuse","unreadable-receipt",[]
         if f["state"]=="absent":return "keep","unpublished",[]

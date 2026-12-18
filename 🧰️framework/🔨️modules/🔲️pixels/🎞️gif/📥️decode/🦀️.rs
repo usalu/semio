@@ -1,5 +1,5 @@
 //! 🎞️ Incremental first-frame GIF reconstruction under caller-funded turns.
-use crate::RasterImage;
+use semio_framework_pixels_raster::RasterImage;
 use semio_framework_value::{RetainedAllocationEffect,retained_clone::RetainedCloneProgress};
 #[derive(semio_framework_value::RetireOwned)]
 pub struct GifDecodeInput{pub data:Vec<u8>,pub max_pixels:usize,pub max_bytes:usize,pub max_chunks:usize}

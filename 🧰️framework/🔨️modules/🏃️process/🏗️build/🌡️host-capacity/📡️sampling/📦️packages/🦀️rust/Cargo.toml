@@ -19,3 +19,6 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-capacity-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+semio-framework-capacity-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust", features = ["validation"] }

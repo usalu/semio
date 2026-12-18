@@ -25,6 +25,8 @@ import {
   decideHandle,
   decideLearner,
   emptyHandleState,
+  emptyLearnerState,
+  evolveLearner,
   fnv1a32,
   leaderboard,
   learnerView,
@@ -108,6 +110,12 @@ export class Deputy {
     this.quizzes = Object.fromEntries(material.quizzes.map((quiz) => [quiz.id, { quiz, revision: materialRevision(quiz) }]));
     this.limits = limits;
   }
+
+  /** 🐣️ A learner before any event. */
+  readonly empty = emptyLearnerState;
+
+  /** 🔁️ The learner once `event` happened. */
+  readonly evolve = evolveLearner;
 
   /** 🧑‍🎓️ The learner as the held views describe it: every run the learner view lists or a run view holds, in start
    * order — a closed status wins over an open one, a run without a run view counts with the score of its listing —

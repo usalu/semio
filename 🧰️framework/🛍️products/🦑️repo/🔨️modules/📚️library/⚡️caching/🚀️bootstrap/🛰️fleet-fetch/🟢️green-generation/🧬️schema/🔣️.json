@@ -26,6 +26,7 @@
         "sourceEnvironment": "SEMIO_REPO_INSTALL_SOURCE",
         "sourceGreen": "green",
         "sourceLive": "live",
+        "sourceAdopt": "adopt",
         "kind": "native-repo",
         "name": "repo-release",
         "timeDigits": 15,
@@ -206,6 +207,10 @@
     },
     "Texts": {
       "const": {
+        "adoptRefused": {
+          "en": "[green] the live tree could not be promoted and no green generation of {triple} could be adopted ({reason}); nothing is compiled from a tree that cannot be loaded",
+          "de": "[green] der Live-Baum ließ sich nicht befördern und keine grüne Generation von {triple} ließ sich übernehmen ({reason}); aus einem Baum, der sich nicht laden lässt, wird nichts kompiliert"
+        },
         "published": {
           "en": "[green] generation {generation} of {triple} published (source {closure})",
           "de": "[green] Generation {generation} von {triple} veröffentlicht (Quelle {closure})"

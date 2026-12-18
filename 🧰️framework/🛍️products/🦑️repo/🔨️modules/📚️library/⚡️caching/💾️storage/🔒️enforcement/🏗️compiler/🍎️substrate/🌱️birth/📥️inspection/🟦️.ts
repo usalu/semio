@@ -10,15 +10,15 @@ import nativeSchema from "../../../../../../../../../../../🔨️modules/🏃�
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 const limits=nativeSchema.definitions.ImageProtocol.const;
-const format=schema.definitions.Protocol.const.format;
+const format=schema.definitions.Protocol.const.format,resizeMapBytes=schema.definitions.Protocol.const.resizeMapBytes;
 type DetachedBackingV1=Readonly<{identity:string;format:typeof format;filesystemBytes:number;allocatedBytes:number}>;
 
 /** 📏️ Reads the virtual disk extent of the expected writable image, bounded to this creator's initial and final sizes. */
 export function requireDarwinDetachedCompilerExtentV1(value:Readonly<Record<string,unknown>>,initialBytes:number,filesystemBytes:number):number{
  const information=value["Size Information"];
  const bytes=information&&typeof information==="object"&&!Array.isArray(information)?(information as Record<string,unknown>)["Total Bytes"]:undefined;
- if(value.Format!==format||typeof bytes!=="number"||!Number.isSafeInteger(bytes)||bytes<=0||(bytes!==initialBytes&&bytes!==filesystemBytes))throw Error("Exact detached Darwin compiler extent required");
- return bytes;
+ if(value.Format!==format||typeof bytes!=="number"||!Number.isSafeInteger(bytes)||bytes<=0||(bytes!==initialBytes&&bytes!==filesystemBytes&&bytes!==filesystemBytes+resizeMapBytes))throw Error("Exact detached Darwin compiler extent required");
+ return bytes===filesystemBytes+resizeMapBytes?filesystemBytes:bytes;
 }
 
 function requireDetached(inventory:Readonly<Record<string,unknown>>,image:string,mount:string):void{

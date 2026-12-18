@@ -1,0 +1,7 @@
+{
+  "workScope": "retirement-work-demand",
+  "physicalScope": "retirement-physical-demand",
+  "repeatLimit": 256,
+  "bodyBytes": 65536,
+  "source": "denial quote"
+}

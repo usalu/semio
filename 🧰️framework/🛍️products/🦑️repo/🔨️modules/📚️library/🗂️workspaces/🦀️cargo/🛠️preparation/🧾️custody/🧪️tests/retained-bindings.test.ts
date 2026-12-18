@@ -7,8 +7,9 @@ import * as custody from "../🟦️.ts";
 test("the playground cut binds its actual overlay authority functions into the custody port",()=>{
  for(const name of fixture.names){expect(typeof (overlay as Record<string,unknown>)[name]).toBe("function");expect(typeof (custody as Record<string,unknown>)[name]).toBe("function");}
  const args=[] as unknown as Parameters<typeof custody.requireRetainedPlaygroundPreparationOverlayV1>;
- expect(()=>custody.bindRetainedPlaygroundPreparationOverlayPortV1({require:()=>undefined as never,recheck:async()=>undefined as never})).toThrow("already bound");
- custody.bindRetainedPlaygroundPreparationOverlayPortV1({require:overlay.requireRetainedPlaygroundPreparationOverlayV1,recheck:overlay.recheckRetainedPlaygroundPreparationOverlayV1});
+ expect(()=>custody.bindRetainedPlaygroundPreparationOverlayPortV1({require:()=>undefined as never,recheck:async()=>undefined as never,selection:()=>{}})).toThrow("already bound");
+ custody.bindRetainedPlaygroundPreparationOverlayPortV1({require:overlay.requireRetainedPlaygroundPreparationOverlayV1,recheck:overlay.recheckRetainedPlaygroundPreparationOverlayV1,selection:overlay.requireRetainedPlaygroundPreparationSelectionV1});
+ expect(()=>overlay.requireRetainedPlaygroundPreparationSelectionV1(...args,[])).toThrow("actual-held-playground-source-cut-required");
  expect(()=>custody.requireRetainedPlaygroundPreparationOverlayV1(...args)).toThrow("actual-held-playground-source-cut-required");
 });
 

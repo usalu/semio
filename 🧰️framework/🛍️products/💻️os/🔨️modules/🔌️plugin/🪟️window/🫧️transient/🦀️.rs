@@ -175,6 +175,16 @@ pub struct WindowTransientAuthority {
     retired_snapshots:semio_framework_value_retirement_queue::RetirementQueue,
 }
 
+/// 📌️ A borrowed operation-owned view of the exact accepted transient publication.
+pub struct WindowTransientCommittedRead<'a> {
+    pub operation: semio_framework_job::OperationId,
+    pub window_id: &'a str,
+    pub window_kind_id: &'static str,
+    pub document_generation: u64,
+    pub receipt: store::os_store::one_item::LaneItemReceipt,
+    pub snapshot: &'a store::os_store::snapshot_read::ErasedSnapshotRead,
+}
+
 #[doc(hidden)]
 pub trait ErasedWindowTransientPublication: Send {
     fn as_any_mut(&mut self) -> &mut dyn Any;
@@ -182,6 +192,8 @@ pub trait ErasedWindowTransientPublication: Send {
     fn document_generation(&self) -> u64;
     fn phase(&self) -> store::os_store::one_item_publication::ArtifactStoreOneItemPublicationPhase;
     fn accepted_receipt(&self)->Option<store::os_store::one_item::LaneItemReceipt>;
+    fn request_committed_read(&mut self) -> bool;
+    fn committed_read(&self) -> Option<WindowTransientCommittedRead<'_>>;
     fn fault(&self) -> Option<&str>;
     fn preparation_refusal(&self) -> Option<&ValueError>;
     fn acknowledge(&mut self) -> bool;
@@ -200,6 +212,9 @@ struct TypedWindowTransientPublication<O: WindowTransientOwner> {
     pub(crate) document_generation: u64,
     publication: store::ArtifactEphemeralOneItemPublication<O::State, O::Mutation>,
     ingress:ControlledRetirement<FactoryBoxedPublication<O::Mutation>>,
+    read_requested: bool,
+    committed_read: Option<store::os_store::snapshot_read::ErasedSnapshotRead>,
+    read_retirement: Option<ControlledRetirement<store::os_store::snapshot_read::ErasedSnapshotRead>>,
 }
 
 impl<O: WindowTransientOwner> ErasedWindowTransientPublication for TypedWindowTransientPublication<O> {
@@ -220,6 +235,14 @@ impl<O: WindowTransientOwner> ErasedWindowTransientPublication for TypedWindowTr
     }
 
     fn accepted_receipt(&self)->Option<store::os_store::one_item::LaneItemReceipt>{self.publication.accepted_receipt()}
+    fn request_committed_read(&mut self) -> bool {
+        if self.publication.published || self.publication.cancel_requested || self.publication.phase() == store::os_store::one_item_publication::ArtifactStoreOneItemPublicationPhase::Closing { return false; }
+        self.read_requested = true;
+        true
+    }
+    fn committed_read(&self) -> Option<WindowTransientCommittedRead<'_>> {
+        Some(WindowTransientCommittedRead { operation: self.publication.operation(), window_id: &self.window_id, window_kind_id: O::WINDOW_KIND_ID, document_generation: self.document_generation, receipt: self.publication.accepted_receipt()?, snapshot: self.committed_read.as_ref()? })
+    }
 
     fn fault(&self) -> Option<&str> {
         self.publication.fault()
@@ -241,6 +264,9 @@ impl<O: WindowTransientOwner> ErasedWindowTransientPublication for TypedWindowTr
     fn close_step(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{
         use semio_framework_value::RetirementPollExit as Exit;
         let result=(||->Result<semio_framework_value::RetainedCloneStep,Exit>{
+            if (self.committed_read.is_some() || self.read_retirement.is_some()) && !fits(effect.grant(),self.retirement_demands(body)?) { return Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())); }
+            if let Some(owner)=self.read_retirement.as_mut(){if owner.terminal_is_empty(){self.read_retirement=None;return Ok(semio_framework_value::RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<ControlledRetirement<store::os_store::snapshot_read::ErasedSnapshotRead>>>(),..Default::default()}));}return Ok(semio_framework_value::RetainedCloneStep::Progress(Exit::resume(owner.step(body,effect))?.progress()));}
+            if self.committed_read.is_some(){let demand=self.retirement_demands(body)?;if !fits(effect.grant(),demand){return Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default()));}let read=self.committed_read.take().expect("observed committed read");self.read_retirement=Some(ControlledRetirement::retain(read));return Ok(semio_framework_value::RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
             if !self.ingress.terminal_is_empty(){return Ok(semio_framework_value::RetainedCloneStep::Progress(Exit::resume(self.ingress.step(body,effect))?.progress()));}
             if self.publication.terminal_is_empty(){return crate::window_mutation::address_close(&mut self.window_id,&mut self.address_retirement,body,effect);}
             Exit::resume(self.publication.close_step(body,effect))
@@ -250,9 +276,9 @@ impl<O: WindowTransientOwner> ErasedWindowTransientPublication for TypedWindowTr
 
     fn ingress_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{Ok(self.ingress.next_demand(body)?)}
     fn close_ingress(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{self.ingress.step(body,effect)}
-    fn retirement_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.ingress.terminal_is_empty(){self.ingress_demands(body)}else if !self.publication.terminal_is_empty(){self.publication.retirement_demands(body)}else{crate::window_mutation::address_demands(&self.window_id,&self.address_retirement,body)}}
+    fn retirement_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if let Some(owner)=self.read_retirement.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<ControlledRetirement<store::os_store::snapshot_read::ErasedSnapshotRead>>>(),depth:1,..Default::default()})}else{owner.next_demand(body)};}if self.committed_read.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<store::os_store::snapshot_read::ErasedSnapshotRead>(),depth:1,..Default::default()});}if !self.ingress.terminal_is_empty(){self.ingress_demands(body)}else if !self.publication.terminal_is_empty(){self.publication.retirement_demands(body)}else{crate::window_mutation::address_demands(&self.window_id,&self.address_retirement,body)}}
     fn terminal_is_empty(&self) -> bool {
-        self.publication.terminal_is_empty()&&self.ingress.terminal_is_empty()&&crate::window_mutation::address_terminal(&self.window_id,&self.address_retirement)
+        self.committed_read.is_none()&&self.read_retirement.is_none()&&self.publication.terminal_is_empty()&&self.ingress.terminal_is_empty()&&crate::window_mutation::address_terminal(&self.window_id,&self.address_retirement)
     }
 }
 
@@ -379,7 +405,7 @@ impl<O: WindowTransientOwner> ErasedWindowTransientStoreOwner for TypedWindowTra
         let retirement = self.owners.as_ref().expect("live transient issuers remain").state_retirement.clone();
         let partition = self.partition(&window_id);
         match partition.store.begin_publish_one_leased(operation, expected_generation, typed, preparation.as_ref(), retirement) {
-            Ok(publication) => Ok(Box::new(TypedWindowTransientPublication::<O> { window_id, document_generation, publication,address_retirement:None,ingress:ControlledRetirement::new(ingress).map_err(|(error,_)|error).expect("typed ingress owns genuine facets") })),
+            Ok(publication) => Ok(Box::new(TypedWindowTransientPublication::<O> { window_id, document_generation, publication,address_retirement:None,read_requested:false,committed_read:None,read_retirement:None,ingress:ControlledRetirement::new(ingress).map_err(|(error,_)|error).expect("typed ingress owns genuine facets") })),
             Err(rejected) => {
                 let (reason, mutation) = rejected.into_owners();
                 let fault = Fault::new(FaultOrigin::Framework, FaultCode::new("window-transient.admission"), reason);
@@ -393,7 +419,8 @@ impl<O: WindowTransientOwner> ErasedWindowTransientStoreOwner for TypedWindowTra
             .as_any_mut()
             .downcast_mut::<TypedWindowTransientPublication<O>>()
             .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("window-transient.publication-type"), "window transient publication did not match its registered window owner"))?;
-        self.partition(&publication.window_id).store.advance_publish_one(&mut publication.publication, grant,receiving).map_err(Into::into)
+        let store=&mut self.partition(&publication.window_id).store;
+        if publication.read_requested { store.advance_publish_one_with_read(&mut publication.publication, grant, receiving, &mut publication.committed_read) } else { store.advance_publish_one(&mut publication.publication, grant, receiving) }.map_err(Into::into)
     }
 
     fn maintenance_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {

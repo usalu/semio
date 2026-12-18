@@ -1,11 +1,16 @@
 import type { ReservationSession } from "../🗃️state/🟦️.ts";
 import type { ReservationHub } from "../🧩️hub/🟦️.ts";
 import { createShardCommandIngressPages } from "@semio-tech/framework-actor/shard-client";
-import { parseBrowserActorHostEffectBytesV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, parseBrowserActorActionRequestV1, BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, parseBrowserActorHistoryPatchBytesV1, browserActorGuestRefusalReasonV1, browserActorAdmissionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import { parseBrowserActorHostEffectBytesV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, parseBrowserActorActionRequestV1, BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, parseBrowserActorHistoryPatchBytesV1, browserActorGuestRefusalReasonV1, browserActorAdmissionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { documentActorRecoveryStepV1 } from "../../🚑️actor-recovery/🟦️.ts";
-import { type BrowserActorActionPublication, BrowserActorGuestRefusalV1, browserActorActionDisposition, browserActorAppCommandV1, browserActorCommandIngressStatus, browserActorUiIntentV1 } from "../../🧩️actor-wire-helpers/🟦️.ts";
+import { browserActorTurnResult, type BrowserActorActionPublication, BrowserActorGuestRefusalV1, browserActorActionDisposition, browserActorAppCommandV1, browserActorCommandIngressStatus, browserActorMountedDownloadAckV1, browserActorSettledRevisionRefusalV1, browserActorUiIntentV1 } from "../../🧩️actor-wire-helpers/🟦️.ts";
 import { requestDocumentActorRecoveryV1 } from "../../📥️execution-target-read/🟦️.ts";
 import { documentCatchingUpV1 } from "../../🛰️hub-relay/🟦️.ts";
+import { decodeBrowserActorHostEffectsV1 } from "@semio-tech/framework/browser-bundle/action-handoff/publication";
+import { confirmWindowSelectionAckV1 } from "../📥️window-selection/🟦️.ts";
+import { registerPickerCustody } from "../📥️original-media/custody.ts";
+
+const WINDOW_SELECTION_RECEIPT_TRANSPORT_READY = false;
 
 declare module "../🧩️hub/🟦️.ts" {
   interface ReservationCollaborators { actions: ReservationActionDispatch }
@@ -28,12 +33,39 @@ export class ReservationActionDispatch {
     }
   }
 
+  /** 📦️ Drives one claimed source control, with the original child held until its exact receipt. */
+  private async crossMountedDownload(request: BrowserActorActionRequestV1, input: BrowserActorMountedDownloadRequestV1, child: NonNullable<ReservationSession["child"]>, entered: () => void): Promise<BrowserActorActionResultV1> {
+    this.session.claimedDownloads.require(child, input);
+    const current = () => {
+      this.hub.backbone.assertDocumentOwnerCurrent();
+      if (this.session.child !== child || this.session.closed) throw new Error("claimed-download-owner-retired");
+    };
+    const { operationId, generation, offset, action, length } = input;
+    const control = { operationId, generation, offset, action, length, instance: request.instanceId, activationGeneration: this.session.generation };
+    let receipt: ReturnType<typeof browserActorMountedDownloadAckV1>;
+    const observe = (value: unknown) => { receipt ??= browserActorMountedDownloadAckV1(value, control); };
+    for (let turn = 0; turn < 1_024; turn++) {
+      current();
+      entered();
+      const value = await this.hub.lanes.invokePoll(child, turn === 0 ? [{ tag: "mounted-download-control", val: control }] : [], null, current);
+      await this.hub.patches.reconcileUiPatches(value, child, current, null, undefined, observe);
+      current();
+      if (receipt !== undefined) {
+        if (receipt.sourceClosed) this.session.claimedDownloads.settle(child, input);
+        return { ...browserActorActionDisposition(request, "guest-applied", 0, null), mountedDownloadReceipt: receipt };
+      }
+    }
+    throw new Error("mounted-download-turn-stalled");
+  }
+
   /** 🎯️ Applies one authenticated action in issue order: the turn lane is the FIFO (L5 — an early input queues, it is
    * never refused as `action-busy`), a patch still being acknowledged is awaited rather than refused, and the
    * action is accepted against any revision this lifetime painted. */
   async dispatchAction(raw: BrowserActorActionRequestV1): Promise<BrowserActorActionResultV1> {
     const request = parseBrowserActorActionRequestV1(raw);
     let invoked = false;
+    const issuedPicker: {current:{child:object; sequence:number} | null} = {current:null};
+    const registeredPicker={current:false};
     try {
       await this.awaitUiQuiescence();
       return await this.hub.lanes.enqueueTurn(async () => {
@@ -44,7 +76,9 @@ export class ReservationActionDispatch {
         const intent = payload.kind === "ui-intent" ? browserActorUiIntentV1(request) : null;
         const command = payload.kind === "app-command" ? browserActorAppCommandV1(request, fields, this.session.windowKeys) : null;
         const surfaceKey = intent?.surfaceKey ?? command?.surfaceKey ?? fields.surface.windowKindId;
-        const painted = request.surfaceRevision >= 1 && request.surfaceRevision <= (this.session.renderedSurfaceRevisions.get(surfaceKey) ?? 0);
+        const painted = command?.secondaryKind !== undefined
+          ? this.session.admitsPaintedSecondaryWindow(surfaceKey, command.secondaryKind, request.surfaceRevision)
+          : request.surfaceRevision >= 1 && request.surfaceRevision <= (this.session.renderedSurfaceRevisions.get(surfaceKey) ?? 0);
         if (
           request.scope.spaceId !== fields.scope.spaceId ||
           request.scope.documentId !== fields.scope.documentId ||
@@ -56,7 +90,7 @@ export class ReservationActionDispatch {
           request.actionSequence <= this.session.lastActionSequence
         ) throw new Error("action-owner-mismatch");
         if (
-          payload.kind !== "segmented-download" && documentCatchingUpV1({
+          payload.kind !== "segmented-download" && payload.kind !== "mounted-download" && !(payload.kind === "original-media" && payload.frame.phase === "cancel") && documentCatchingUpV1({
             bound: this.session.documentBinding !== null,
             backboneReady: this.session.documentBackboneReady,
             bootstrap: this.session.artifact.artifactBootstrap !== null,
@@ -68,7 +102,28 @@ export class ReservationActionDispatch {
         ) throw new Error("action-catching-up");
         const child = this.session.child;
         if (child === null) throw new Error("action-child-unavailable");
+        if (request.commitWitness) throw new Error("action-witness-unavailable");
+        if (request.windowSelectionReceipt) {
+          if (!WINDOW_SELECTION_RECEIPT_TRANSPORT_READY || !command?.actionId || !this.session.windowSelectionReceiver().issue(child,request,{appId:fields.surface.appId,windowKindId:command.secondaryKind ?? command.surfaceKey,windowId:command.surfaceKey,actionId:command.actionId})) throw new Error("action-selection-receipt-unavailable");
+        }
+        if (command?.actionId) {
+          const windowKindId=command.secondaryKind ?? command.surfaceKey;
+          if (this.session.lease.browserActorPickerCustodyNegotiated(child,fields.surface.appId,windowKindId,command.actionId)) {
+            this.session.pickerActions.issue(child,{activationGeneration:this.session.generation,sequence:request.actionSequence,instanceId:request.instanceId,documentId:fields.scope.documentId,surfaceId:fields.surface.surfaceId,appId:fields.surface.appId,windowKindId,windowId:command.surfaceKey,actionId:command.actionId});
+            issuedPicker.current={child,sequence:request.actionSequence};
+          }
+        }
         this.session.lastActionSequence = request.actionSequence;
+        if (payload.kind === "original-media") {
+          const publication:BrowserActorActionPublication={kind:"ui-intent",sequence:request.actionSequence,frames:0,commit:null,refusals:[],hostEffects:[],historyPatches:[]};let mutations=0;
+          const current=()=>{this.hub.backbone.assertDocumentOwnerCurrent();if(this.session.child!==child||this.session.closed)throw new Error("picker-custody.owner-retired")};
+          const transferred=await this.session.originalMediaTransfer.advance(payload,async(crossing,observe)=>{current();invoked=true;const value=crossing?.page?await this.hub.lanes.invokeCommandPage(child,crossing.page,current):await this.hub.lanes.invokePoll(child,crossing?.events??[],null,current);mutations+=await this.hub.patches.driveTurnResult(value,child,current,publication,undefined,observe);current()});
+          if(publication.refusals.length)throw new BrowserActorGuestRefusalV1(publication.refusals[0]??null);
+          return {...browserActorActionDisposition(request,"guest-applied",mutations,transferred.commit,parseBrowserActorHostEffectBytesV1(publication.hostEffects),undefined,parseBrowserActorHistoryPatchBytesV1(publication.historyPatches)),originalMediaReceipt:transferred.receipt};
+        }
+        if (payload.kind === "mounted-download") {
+          return await this.crossMountedDownload(request, payload, child, () => { invoked = true; });
+        }
         if (payload.kind === "segmented-download") {
           const bytes = await this.hub.lanes.invokeSegmentedDownloadChunk(child, request.instanceId, BigInt(payload.operationId), () => this.hub.backbone.assertDocumentOwnerCurrent());
           return {
@@ -76,37 +131,65 @@ export class ReservationActionDispatch {
             downloadChunk: { operationId: payload.operationId, bytes: bytes === undefined ? null : Array.from(bytes) },
           };
         }
-        const publication: BrowserActorActionPublication = { kind: payload.kind, sequence: request.actionSequence, frames: 0, commit: null, refusals: [], hostEffects: [], historyPatches: [] };
+        const publication: BrowserActorActionPublication = { selectionRequested: !!request.windowSelectionReceipt, kind: payload.kind, sequence: request.actionSequence, frames: 0, commit: null, refusals: [], hostEffects: [], historyPatches: [] };
         let mutationCount = 0;
         if (intent !== null) {
           invoked = true;
-          const result = await this.hub.lanes.invokePoll(child, [{ tag: "ui-intent", val: { instance: 0, intent: intent.bytes } }], null, () => this.hub.backbone.assertDocumentOwnerCurrent());
+          const result = await this.hub.lanes.invokePoll(child, [{ tag: "ui-intent", val: { instance: 0, intent: intent.bytes, origin: { activationGeneration: this.session.generation, actionSequence: BigInt(request.actionSequence) } } }], null, () => this.hub.backbone.assertDocumentOwnerCurrent());
           mutationCount = await this.hub.patches.driveTurnResult(result, child, () => this.hub.backbone.assertDocumentOwnerCurrent(), publication);
         } else {
-          const pages = createShardCommandIngressPages({ owner: 0n, generation: this.session.generation, commandIndex: 0, commandCount: 1, instance: 0, seq: BigInt(request.actionSequence), command: command!.bytes });
+          const pages = createShardCommandIngressPages({ owner: 0n, generation: this.session.generation, commandIndex: 0, commandCount: 1, instance: 0, seq: BigInt(request.actionSequence), command: command!.bytes, ...(request.windowSelectionReceipt ? {windowSelectionReceipt:true as const} : {}) });
+          const lastPage = pages.at(-1)!.cursor;
+          const requireCommandIngress = (terminal: string, result: Parameters<typeof browserActorSettledRevisionRefusalV1>[0]) => {
+            if (terminal === "fault" && browserActorSettledRevisionRefusalV1(result, lastPage)) throw new BrowserActorGuestRefusalV1("staging.document-revision");
+            if (terminal === "backpressure" || terminal === "fault") throw new Error("action-command-ingress-refused");
+          };
           let terminal = "idle";
           for (const page of pages) {
             invoked = true;
             const result = await this.hub.lanes.invokeCommandPage(child, page, () => this.hub.backbone.assertDocumentOwnerCurrent());
             terminal = browserActorCommandIngressStatus(result);
             mutationCount += await this.hub.patches.driveTurnResult(result, child, () => this.hub.backbone.assertDocumentOwnerCurrent(), publication);
-            if (terminal === "backpressure" || terminal === "fault") throw new Error("action-command-ingress-refused");
+            requireCommandIngress(terminal, result);
           }
           for (let turn = 0; terminal !== "command-complete" && turn < 1_024; turn += 1) {
             const result = await this.hub.lanes.invokeCommandPage(child, null, () => this.hub.backbone.assertDocumentOwnerCurrent());
             terminal = browserActorCommandIngressStatus(result);
             mutationCount += await this.hub.patches.driveTurnResult(result, child, () => this.hub.backbone.assertDocumentOwnerCurrent(), publication);
-            if (terminal === "backpressure" || terminal === "fault") throw new Error("action-command-ingress-refused");
+            requireCommandIngress(terminal, result);
           }
           if (terminal !== "command-complete") throw new Error("action-command-ingress-unconfirmed");
         }
         if (publication.refusals.length !== 0) throw new BrowserActorGuestRefusalV1(publication.refusals[0] ?? null);
         if (publication.frames !== 1) throw new Error("action-publication-mismatch");
+        if (this.session.pickerActions.hasPending(child)) {
+          const current=()=>{this.hub.backbone.assertDocumentOwnerCurrent();if(this.session.child!==child||this.session.closed)throw new Error("picker-custody.owner-retired")};
+          for(const effect of decodeBrowserActorHostEffectsV1(publication.hostEffects)){
+            if(!("requestFileOpen" in effect))continue;
+            const args=effect.requestFileOpen.args;if(!args||typeof args!=="object"||Array.isArray(args)||!("originalMedia" in args))continue;
+            await registerPickerCustody(args.originalMedia,fields.scope.documentId,child,BigInt(request.actionSequence),this.session.pickerActions,this.session.originalMedia,async(event,observe)=>{current();const value=await this.hub.lanes.invokePoll(child,event?[event]:[],null,current);mutationCount+=await this.hub.patches.driveTurnResult(value,child,current,publication,undefined,observe);current()});
+            registeredPicker.current=true;
+          }
+        }
+        if (publication.frames !== 1) throw new Error("action-publication-mismatch");
+        let windowSelectionReceipt: readonly number[] | undefined;
+        if(request.windowSelectionReceipt){
+          const owner=this.session.windowSelectionReceiver();const current=()=>{try{this.hub.backbone.assertDocumentOwnerCurrent();return !this.session.closed&&!this.session.abort.signal.aborted&&this.session.child===child}catch{return false}};
+          if(publication.started===undefined||!owner.bindStarted(child,publication.started))throw new Error("selection: operation start unavailable");
+          for(let turn=0;owner.pending(child)===null&&turn<1024;turn++){if(!current())throw new Error("selection: owner retired");const value=await this.hub.lanes.invokePoll(child,[{tag:"wake"}],null,()=>this.hub.backbone.assertDocumentOwnerCurrent());mutationCount+=await this.hub.patches.driveTurnResult(value,child,()=>this.hub.backbone.assertDocumentOwnerCurrent(),publication)}
+          const pending=owner.pending(child);if(!pending)throw new Error("selection: page unavailable");
+          const receipt=await owner.settle(child,pending.page,async page=>confirmWindowSelectionAckV1(page,pending.receipt,current,async event=>{const value=await this.hub.lanes.invokePoll(child,[event as never],null,()=>this.hub.backbone.assertDocumentOwnerCurrent());const result=structuredClone(browserActorTurnResult(value).commandIngress);mutationCount+=await this.hub.patches.driveTurnResult(value,child,()=>this.hub.backbone.assertDocumentOwnerCurrent(),publication);return {commandIngress:result}}));
+          if(receipt===null)throw new Error("selection: acknowledgement unconfirmed");windowSelectionReceipt=Array.from(pending.page.payload);owner.close();
+        }
+        if (publication.started !== undefined) this.session.claimedDownloads.started(child, request, publication.started);
         await this.hub.surfaces.refreshDocumentSurfaces(child, () => this.hub.backbone.assertDocumentOwnerCurrent(), command !== null || mutationCount > 0);
         this.session.artifact.actorRecovery = documentActorRecoveryStepV1(this.session.artifact.actorRecovery, { kind: "applied", atMs: Date.now() }).memory;
-        return browserActorActionDisposition(request, "guest-applied", mutationCount, publication.commit, parseBrowserActorHostEffectBytesV1(publication.hostEffects), undefined, parseBrowserActorHistoryPatchBytesV1(publication.historyPatches));
+        return {...browserActorActionDisposition(request, "guest-applied", mutationCount, publication.commit, parseBrowserActorHostEffectBytesV1(publication.hostEffects), undefined, parseBrowserActorHistoryPatchBytesV1(publication.historyPatches), publication.started), ...(windowSelectionReceipt===undefined?{}:{windowSelectionReceipt})};
       });
     } catch (error) {
+      if (request.windowSelectionReceipt) this.session.closeWindowSelection();
+      if (registeredPicker.current) this.session.originalMedia.retire();
+      if (issuedPicker.current) this.session.pickerActions.revoke(issuedPicker.current.child,issuedPicker.current.sequence);
       const explicitRefusal = error instanceof BrowserActorGuestRefusalV1;
       if (invoked && !explicitRefusal) {
         this.hub.retirement.close();

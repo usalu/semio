@@ -132,10 +132,19 @@
         "priorityEnvironment": "SEMIO_HOST_CAPACITY_PRIORITY",
         "queuedSinceMaximumMilliseconds": 10800000,
         "priorityClasses": [
+          "background",
           "batch",
           "interactive",
           "speculative"
         ],
+        "classes": {
+          "top": {"holdsBack": ["speculative", "lent"], "raisesBarrier": true, "headsLine": true},
+          "interactive": {"holdsBack": ["speculative", "lent"], "raisesBarrier": true, "headsLine": true},
+          "batch": {"holdsBack": ["speculative", "lent"], "raisesBarrier": true, "headsLine": true},
+          "background": {"holdsBack": ["speculative"], "raisesBarrier": false, "headsLine": false},
+          "speculative": {"holdsBack": [], "raisesBarrier": true, "headsLine": false},
+          "lent": {"holdsBack": [], "raisesBarrier": true, "headsLine": false}
+        },
         "priorityOrder": {
           "top": 0,
           "interactive": 1,
@@ -1377,12 +1386,13 @@
         },
         "priority": {
           "enum": [
+            "background",
             "batch",
             "interactive",
             "lent",
             "speculative"
           ],
-          "description": "The class of a request. `interactive` is served before `batch`, and `batch` before `speculative` (work nobody waits for: a prefetch, a warm-up or a build started on a guess), which runs only beside what every other class waits for and may be paused or cancelled for it (`wait.classPreempt`); `lent` is work of another machine of the fleet running here: it is served after every request of this machine, never ages into a higher class, and is admitted only while no request of this machine waits, so a lent action takes only capacity the local user is not asking for."
+          "description": "The class of a request. `background` is work of this machine that nobody waits for and that only keeps its own tooling fresh (the publication of the sealed tooling by a detached promoter): it is served after `batch` and before `speculative`, never ages into a higher class and, while it waits for memory, holds back only the classes that `Protocol.classes` names for it (`speculative`, never `lent` and never the queue behind it: it reserves nothing against the work of the fleet and raises no queue barrier), so it queues behind the lent work running here and starts when memory is free. `interactive` is served before `batch`, and `batch` before `speculative` (work nobody waits for: a prefetch, a warm-up or a build started on a guess), which runs only beside what every other class waits for and may be paused or cancelled for it (`wait.classPreempt`); `lent` is work of another machine of the fleet running here: it is served after every request of this machine, never ages into a higher class, and is admitted only while no request of this machine waits, so a lent action takes only capacity the local user is not asking for."
         },
         "minimumJobs": {
           "type": "integer",

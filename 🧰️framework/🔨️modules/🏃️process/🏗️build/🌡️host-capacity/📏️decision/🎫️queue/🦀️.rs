@@ -26,7 +26,7 @@ impl<'a> Waiter<'a>{
     fn occupied_by_other(self,occupied:&HashMap<&str,&str>)->bool{
         self.request.named("exclusiveKey").and_then(|key|occupied.get(key)).is_some_and(|id|*id!=self.id)
     }
-    fn headable(self)->bool{self.priority!="lent"&&self.priority!="speculative"&&!self.request.yes("quiet")&&self.fresh()&&!self.row.has("rebuild")&&!self.growth}
+    fn headable(self)->bool{class_flag(self.priority,"headsLine")&&!self.request.yes("quiet")&&self.fresh()&&!self.row.has("rebuild")&&!self.growth}
     fn interactive(self)->bool{self.priority=="interactive"&&!self.aged}
     /// 🧎️ Whether the head yields its reservation: unreachable for at least `wait.unreachableYieldMilliseconds` (`unreachableSinceMs` of the waiter file), like `hostHeadYieldsV1`.
     fn yields(self,wait:&Value,now:Number)->bool{self.row.optional("unreachableSinceMs").zip(wait.optional("unreachableYieldMilliseconds")).is_some_and(|(since,bound)|now-since>=bound)}
@@ -34,6 +34,12 @@ impl<'a> Waiter<'a>{
 
 #[derive(Clone,Copy)]
 struct Grant<'a>{row:&'a Value,held:Number,unrealized:Number,committed:Number,fair_committed:Number}
+
+/// 🫥️ The classes a waiting request of `priority` holds back (`Protocol.classes` of the schema); a class the table does not name holds nothing back.
+fn class_holds_back(priority:&str)->Vec<&'static str>{protocol()["classes"][priority]["holdsBack"].as_array().into_iter().flatten().filter_map(Value::as_str).collect()}
+
+/// 🫥️ One flag of the class table (`raisesBarrier`, `headsLine`); absent is false.
+fn class_flag(priority:&str,name:&str)->bool{protocol()["classes"][priority][name].as_bool().unwrap_or(false)}
 
 fn service(waiter:Waiter<'_>)->bool{waiter.request.text("operation")=="interactive-service"&&waiter.request.text("priority")=="interactive"}
 
@@ -96,7 +102,7 @@ struct State<'a>{
     room_observed:Number, room_budget:Number, unmanaged:Number, load:Number, own:Number,
     active_rampers:i64,quiet_left:i64,soft_left:i64,
     admitted:usize, waits:bool, blocked:bool,reserved:bool,plan_barrier:bool,plan_growth_waits:bool,
-    local_waits:bool,local_need:Number,lent_taken:Number,heavy_taken:bool,
+    held_needs:HashMap<&'a str,Number>,lent_taken:Number,heavy_taken:bool,
     decisions:Vec<Value>, heads:Vec<usize>,sessions:HashSet<&'a str>, occupied:HashMap<&'a str,&'a str>,
     barrier:Option<Barrier>, managed_trees:HashMap<observation::Tree<'a>,Number>,
     easy_margin:Option<Number>, now:Number, pending:Vec<(Number,Number)>,
@@ -178,8 +184,8 @@ fn refuse<'a>(state:&mut State<'a>,turn:Turn<'a>,reason:&str,max_bypasses:usize)
 }
 
 fn wait_for_capacity<'a>(state:&mut State<'a>,turn:Turn<'a>,reason:&str){
-    if turn.waiter.priority!="lent"&&turn.waiter.priority!="speculative"&&turn.least<=turn.limit&&(turn.least<=turn.drained||!turn.yielding){state.local_waits=true;state.local_need+=turn.least.min(turn.cap);}
-    if !turn.grows&&!turn.elastic{state.waits=true;}
+    if turn.least<=turn.limit&&(turn.least<=turn.drained||!turn.yielding){for held in class_holds_back(turn.waiter.priority){*state.held_needs.entry(held).or_insert(0.)+=turn.least.min(turn.cap);}}
+    if !turn.grows&&!turn.elastic&&class_flag(turn.waiter.priority,"raisesBarrier"){state.waits=true;}
     state.decisions.push(json!({"id":turn.waiter.id,"verdict":"wait","jobs":0,"reservedMegabytes":0,"reason":reason}));
 }
 
@@ -408,14 +414,11 @@ pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],w
         if let Some(reason)=hard{
             refuse(&mut state,turn,if !rebuild&&replaced.is_none()&&!elastic&&!quiet&&infeasible&&past_starvation{"starved"}else{reason},max_bypasses);continue;
         }
-        if waiter.priority=="speculative"&&state.local_waits&&need>b.drain-state.local_need-state.lent_taken{
+        if state.held_needs.get(waiter.priority).is_some_and(|held|need>b.drain-held-state.lent_taken){
             refuse(&mut state,turn,"queue-order",max_bypasses);continue;
         }
         if heavy_blocked{
             wait_for_capacity(&mut state,turn,"queue-order");continue;
-        }
-        if waiter.priority=="lent"&&state.local_waits&&need>b.drain-state.local_need-state.lent_taken{
-            refuse(&mut state,turn,"queue-order",max_bypasses);continue;
         }
         let room=free_observed.min(free_budget);
         let easy=|state:&State<'_>,head:Number,head_waited:Number|{
@@ -523,7 +526,7 @@ pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],w
             admit(&mut state,turn,jobs,"override",need,max_bypasses);
         }else{
             refuse(&mut state,turn,reason,max_bypasses);
-            if matches!(reason,"memory"|"load")&&!quiet&&!elastic{
+            if matches!(reason,"memory"|"load")&&!quiet&&!elastic&&class_flag(waiter.priority,"raisesBarrier"){
                 let reservable=soft.is_none()&&!infeasible&&waiter.cpu(jobs)<=b.ceiling;
                 let drains=reservable&&need<=b.drain;
                 if drains&&waiter.measured{state.plan_growth_waits=true;}

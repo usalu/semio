@@ -1,0 +1,5 @@
+# MCP Cut Model Admission
+
+For a caller whose issued source root differs from its workspace, MCP model admission holds that managed checkout generation across catalog and model admission and the consumer lifetime. Each retained model's bounded source evidence is parsed, compared to the digest in its verified receipt and checked against the held checkout rows using the existing checkout provenance owner. Missing, invalid or differing evidence withholds only that model; cancellation still propagates. Both build modes use the same check, while live callers retain their existing policy.
+
+The focused admission fixture passed one test with 25 assertions over matching prototype and release models, differing or invalid provenance, live behavior and the cut holder lifetime. The existing actual provenance owner tests passed two tests with nine assertions, and the production module imported successfully. The admission fixture ports the model, snapshot and catalog owners; it is not a live gateway run. Selecting and validating the matching catalog is a separate gateway responsibility.

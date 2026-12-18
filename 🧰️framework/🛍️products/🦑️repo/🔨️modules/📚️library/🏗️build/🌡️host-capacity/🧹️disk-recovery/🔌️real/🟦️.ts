@@ -180,6 +180,11 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     await runLedgerCollectorV1(context.workspace,context.environment,signal,undefined,"dependencies",{...collectorMarks,[DISK_RECOVERY_POLICY_V1.environmentBunCache]:"1"});
     return 0;
    }};
+   case "retired-overlay-volume":return{...base,collect:async()=>{
+    if(process.platform!=="darwin")return 0;
+    const mesh="../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/",{emergencyPortsV1}=await import(mesh+"🚨️emergency/🟨️.mjs"),{reclaimOverlayVolumeV1,reclaimPortsV1}=await import(mesh+"🚨️emergency/🧽️reclaim/🟨️.mjs"),{meshPolicyV1}=await import(mesh+"🟨️.mjs"),policy=meshPolicyV1.disk.emergency;
+    return reclaimOverlayVolumeV1({policy,home:context.home,platform:process.platform,dryRun,deadline:Date.now()+policy.reclaimMilliseconds,cancelled:()=>false},reclaimPortsV1(emergencyPortsV1(policy,()=>freeSpaceSyncV1(context.workspace)?.availableBytes??null,context.environment),policy)).bytes;
+   }};
    case "source-snapshots":{
     const directory=async()=>{const {snapshotBaseV1}=await import("../../../📸️snapshot/🪨️lane-store/🟦️.ts");return snapshotBaseV1(context.environment.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT??context.workspace,context.environment,undefined,context.home);};
     return{...base,measure:async signal=>tree(await directory())(signal),describe:async()=>({root:await directory()}),collect:async({needBytes,signal})=>{
@@ -218,7 +223,7 @@ export async function relieveMachineVolumeV1(context:RealDiskContextV1,request:R
 /** 🧺️ Applies the in-process bounds of the machine (waves, footprint logs, read verdicts, staging and temporary directories, the files the replica overwrote) as `repo cache gc` does after the ledger: each bound answers the bytes it freed, or would free in a dry run, and the line that says so in the language asked for. */
 export async function collectMachineBoundsV1(context:RealDiskContextV1,language:"en"|"de",signal?:AbortSignal,progress?:(stage:string)=>Promise<void>):Promise<Readonly<{lines:readonly string[];freed:Readonly<Record<string,number>>}>>{
  const lines:string[]=[],freed:Record<string,number>={};
- for(const writer of realDiskWritersV1(context).filter(item=>(item.row.relief==="host"||item.row.collector==="native-shards")&&["age-prune","log-rotate","staging-sweep","native-shards"].includes(item.row.collector)&&item.collect!==undefined).sort((first,second)=>first.row.priority-second.row.priority)){
+ for(const writer of realDiskWritersV1(context).filter(item=>(item.row.relief==="host"||item.row.collector==="native-shards")&&["age-prune","log-rotate","staging-sweep","native-shards","retired-volume"].includes(item.row.collector)&&item.collect!==undefined).sort((first,second)=>first.row.priority-second.row.priority)){
   signal?.throwIfAborted();await progress?.("bound-"+writer.row.id);
   const bytes=await writer.collect!({needBytes:0,signal}).catch(()=>0);
   freed[writer.row.id]=bytes;lines.push(handleTextV1(DISK_RECOVERY_TEXTS_V1,context.dryRun===true?"bounds.dry":"bounds.freed",language,{id:writer.row.id,freed:formatDiskBytesV1(bytes)}));

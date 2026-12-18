@@ -4,7 +4,7 @@ import{createHash}from"node:crypto";
 import{chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,rmSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
 import{type ResourceLeaseControl}from"../../../../../../../../🔒️leases/🟦️.ts";
-import{healNativeProcessBootV1,settleNativePartitionPublicationV1,nativeBootLedgerDirectoryV1,type NativeBootHostV1}from"../../🩺️heal/🟦️.ts";
+import{healNativeLeakedImagesV1,healNativeProcessBootV1,settleNativePartitionPublicationV1,nativeBootLedgerDirectoryV1,type NativeBootHostV1}from"../../🩺️heal/🟦️.ts";
 import{nativeBootLedgerPathV1}from"../../🟦️.ts";
 
 const BOOT="1E4A0CBE-3710-481F-9614-F8F1FCBD61D0";
@@ -67,4 +67,59 @@ test("recovery failure retains bounded actual phase provenance",async()=>{
   expect(published).toContain("boot-recovery:failed:"+row.message+":phase:"+row.phase);
   if(row.failure==="roster")expect(existsSync(nativeBootLedgerPathV1(nativeBootLedgerDirectoryV1(leaseDirectory),leaseDirectory+"#images")+".stamp")).toBe(false);
  }finally{rmSync(root,{recursive:true,force:true});}}
+});
+
+
+test("image recovery observes plans and delegates an abandoned image without real detach",async()=>{
+ const {createNativeBootFsPortV1,createNativeBootLeaseEffectsV1}=await import("../../🧯️act/🟦️.ts");
+ const {planNativeBootRecoveryV1}=await import("../../📋️plan/🟦️.ts");
+ const root=scratch();try{
+  const path=join(root,"missing.dmg"),calls:string[]=[];
+  const target={kind:"images" as const,scope:"images",workspace:join(root,"workspace"),roots:[root],now:Date.now,roster:async()=>[{imagePath:path,device:"/dev/disk99",mounts:[]}],lease:async()=>"unavailable" as const};
+  const port=createNativeBootFsPortV1({clock:{bootSession:BOOT,bootEpochMs:Date.now()},targets:[target],effects:createNativeBootLeaseEffectsV1({directories:new Map(),control:control(),detach:async(scope,key)=>{calls.push(scope+":"+key);return "done";}})});
+  const plan=planNativeBootRecoveryV1(await port.observe());expect(plan.steps).toHaveLength(1);expect(plan.steps[0]!.action).toBe("detach-image");expect(await port.execute(plan.steps[0]!)).toBe("done");expect(calls).toEqual(["images:"+sha(path)]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the process boot image sweep completes and records a reusable sweep stamp",async()=>{
+ const root=scratch();try{
+  const leaseDirectory=join(root,".cache","b","c"),published:string[]=[];
+  mkdirSync(join(leaseDirectory,"claims"),{recursive:true});
+  const host={clock:async()=>({bootSession:BOOT,bootEpochMs:Date.now()}),capture:async()=>{throw Error("unexpected system command");}};
+  let rosterReads=0;
+  const roster=async()=>{rosterReads++;return [];};
+  const input={leaseDirectory,control:control(published),host,roster};
+  await healNativeProcessBootV1(input);
+  expect(published.some(row=>row.startsWith("boot-recovery:failed:"))).toBe(false);
+  expect(rosterReads).toBeGreaterThan(0);
+  const readsAfterSweep=rosterReads;
+  expect(await healNativeLeakedImagesV1(input)).toBe("recent");
+  expect(rosterReads).toBe(readsAfterSweep);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test("image decisions agree with an independent SQLite table",async()=>{
+ const {Database}=await import("bun:sqlite"),{planNativeBootRecoveryV1}=await import("../../📋️plan/🟦️.ts");
+ const cases=await Bun.file(new URL("./image-decisions.json",import.meta.url)).json() as {location:string;backing:string;idle:boolean;lease:string;attachment:string|null;detach:boolean}[];
+ const db=new Database(":memory:");try{
+  const query=db.query(`SELECT CASE WHEN ?1='other' OR ?4='held' OR ?5 IS NULL THEN 0 WHEN ?1='workspace' THEN ?2='absent' AND ?4='free' WHEN ?2='absent' THEN 1 ELSE ?3 AND ?4='free' END AS detach`);
+  for(const row of cases){
+   const oracle=query.get(row.location,row.backing,Number(row.idle),row.lease,row.attachment) as {detach:number};
+   const {detach,attachment,...facts}=row;
+   const observation={version:1,bootSession:BOOT,bootEpochMs:Date.now(),facts:[{family:"leaked-image",scope:"images",key:"a".repeat(64),...facts,...attachment?{attachment}:{}}]};
+   expect(!!oracle.detach).toBe(detach);expect(planNativeBootRecoveryV1(observation).steps.some(step=>step.action==="detach-image")).toBe(detach);
+  }
+ }finally{db.close();}
+});
+
+test("image recovery skips a detach if its lease becomes held on re-observation",async()=>{
+ const {createNativeBootFsPortV1,createNativeBootLeaseEffectsV1}=await import("../../🧯️act/🟦️.ts"),{recoverNativeBootV1}=await import("../../🟦️.ts");
+ const root=scratch();try{
+  let probes=0,detaches=0;
+  const target={kind:"images" as const,scope:"images",workspace:join(root,"workspace"),roots:[root],now:Date.now,roster:async()=>[{imagePath:join(root,"missing.dmg"),device:"/dev/disk99",mounts:[]}],lease:async()=>++probes===1?"free" as const:"held" as const};
+  const port=createNativeBootFsPortV1({clock:{bootSession:BOOT,bootEpochMs:Date.now()},targets:[target],effects:createNativeBootLeaseEffectsV1({directories:new Map(),control:control(),detach:async()=>{detaches++;return "done";}})});
+  const result=await recoverNativeBootV1({port,ledgerPath:nativeBootLedgerPathV1(join(root,"ledger"),"images"),now:Date.now});
+  expect(result.skipped).toBe(1);expect(result.done).toBe(0);expect(detaches).toBe(0);expect(probes).toBeGreaterThanOrEqual(2);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

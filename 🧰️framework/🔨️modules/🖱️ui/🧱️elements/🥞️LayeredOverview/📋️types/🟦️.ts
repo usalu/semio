@@ -95,6 +95,9 @@ export interface LayeredOverviewProps {
   readonly renderCard: (pane: LayeredPane, state: LayeredCardState) => React.ReactNode;
   readonly overlayClassName?: string;
   readonly overlayStyle?: React.CSSProperties;
+  /** 🏷️ What stands first in the card grid of a `strip` overview, across all its columns: the page header of the overview. */
+  readonly header?: React.ReactNode;
+  readonly headerClassName?: string;
   readonly renderChrome?: (state: LayeredChromeState) => React.ReactNode;
   readonly mode?: LayeredMode;
   readonly insets?: LayeredInsets;

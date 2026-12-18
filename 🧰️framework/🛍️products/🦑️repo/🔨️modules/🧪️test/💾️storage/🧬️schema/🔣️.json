@@ -83,7 +83,11 @@
         "bulkyChildren": [
           "cache",
           "hosts"
-        ]
+        ],
+        "sweepAttempts": 5,
+        "sweepRetryMilliseconds": 200,
+        "sweepRetryCodes": ["ENOTEMPTY", "EBUSY", "EACCES", "EPERM"],
+        "goFlags": "-modcacherw"
       }
     },
     "Messages": {

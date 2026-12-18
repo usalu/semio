@@ -29,12 +29,14 @@ export function meshTextV1(language:MeshCommandLanguageV1,key:string,values:Read
 /** 🔤️ Whether a cause or fix has a text of its own; an unknown word is shown as it is. */
 export const meshWordTextV1=(language:MeshCommandLanguageV1,kind:"cause"|"fix",word:string):string=>messages[`${kind}.${word}`]===undefined?word:meshTextV1(language,`${kind}.${word}`);
 
-/** 🧷️ Reads `reach|probe [--json]` and `call <origin> <verb> [args...] [--json]` (the global `--language` is consumed here); every other option, a missing word or an origin that is no origin id is refused with the key of its text. */
+/** 🧷️ Reads `reach|probe [--json]` and `call <origin> <verb> [args...] [--json]` (the global `--language` is consumed here; words after `--` are verb arguments whatever they look like); every other option, a missing word or an origin that is no origin id is refused with the key of its text. */
 export function meshArgumentsV1(args:readonly string[]):MeshArgumentsV1{
- const words:string[]=[];let json=false;
+ const words:string[]=[];let json=false,after=false;
  for(let at=0;at<args.length;at++){
   const word=args[at]!;
-  if(word==="--json"){if(json)throw Error("refuse.syntax");json=true;}
+  if(after)words.push(word);
+  else if(word==="--")after=true;
+  else if(word==="--json"){if(json)throw Error("refuse.syntax");json=true;}
   else if(word==="--language")at++;
   else if(word.startsWith("--language="))continue;
   else if(word.startsWith("-"))throw Error("refuse.syntax");

@@ -17,6 +17,15 @@ fn requires_both_entries_to_share_the_partition_volume() {
     }
 }
 
+#[test]
+fn names_a_data_root_on_another_volume_as_a_surviving_mount() {
+    let fixture = Json::parse(include_str!("🔣️facts.json")).expect("authored storage facts");
+    for case in fixture.g("mountCases").as_array() {
+        let volume = |name| case.g(name).compact().parse::<u64>().unwrap();
+        assert_eq!(identity::other_volume(volume("partition"), volume("root")), case.g("foreign").compact() == "true", "{}", case.compact());
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn refuses_symbolic_partition_entries() {

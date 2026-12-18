@@ -1,4 +1,5 @@
 import{execFile}from"node:child_process";
+import{nativeImageIsAsifFileV1}from"../../🪪️backing/🟦️.ts";
 import{refuseProcessV1}from"../../../../../📖️texts/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json" with {type:"json"};
 const protocol=schema.definitions.Protocol.const;
@@ -32,8 +33,8 @@ export function probeStorageKitSyncV1(run:(program:string,args:readonly string[]
 }
 /** 🧪️ Forgets the remembered verdicts (a test, or a host that was told the daemon restarted). */
 export const forgetStorageKitVerdictsV1=():void=>{verdicts.clear();};
-/** 🖼️ Whether the image is of the ASIF format, which `hdiutil` cannot attach: by its extension. */
-export const nativeImageIsAsifV1=(image:string):boolean=>protocol.asifExtensions.some((extension:string)=>image.endsWith(extension));
+/** 🖼️ Whether the image header identifies ASIF, which `hdiutil` cannot attach. */
+export const nativeImageIsAsifV1=(image:string):boolean=>nativeImageIsAsifFileV1(image);
 /** 🛑️ The typed bilingual refusal of an image that only `diskutil` can attach while StorageKit does not answer; it names the remedy. */
 export const refuseStorageKitWedgedV1=(image:string)=>refuseProcessV1("refused","nativeBuild.storagekit-wedged",{image,remedy:protocol.remedy,seconds:protocol.probeMilliseconds/1000});
 

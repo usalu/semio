@@ -1,0 +1,1 @@
+import{readFileSync}from'node:fs';const f='🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🛟️fallback/🔣️.json';const x=JSON.parse(readFileSync(f,'utf8'));console.log(Object.fromEntries(Object.entries(x.properties).map(([k,v])=>[k,(v as any).const])));

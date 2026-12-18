@@ -1,0 +1,55 @@
+[
+  {
+    "args": [
+      "run",
+      "--on=any",
+      "--seconds=180",
+      "--language=en",
+      "test-file",
+      "--",
+      "fixture/a.test.ts"
+    ],
+    "options": [
+      [
+        "target",
+        "any"
+      ],
+      [
+        "seconds",
+        "180"
+      ],
+      [
+        "language",
+        "en"
+      ]
+    ],
+    "operands": [
+      "test-file"
+    ],
+    "literal": [
+      "fixture/a.test.ts"
+    ]
+  },
+  {
+    "args": [
+      "run",
+      "--on",
+      "worker",
+      "test-file",
+      "--",
+      "--seconds=3"
+    ],
+    "options": [
+      [
+        "target",
+        "worker"
+      ]
+    ],
+    "operands": [
+      "test-file"
+    ],
+    "literal": [
+      "--seconds=3"
+    ]
+  }
+]

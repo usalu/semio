@@ -14,7 +14,7 @@ import {gateClosureRowsV1,gateClosureV1,healGateClosureV1,installGateClosureV1} 
 import {meshAddressUnionV1,meshBannerOkV1,meshClosureMissingPathsV1,meshConnectTimeoutV1,meshEnrolPlanV1,meshEntryAdmittedV1,meshEntryBodyV1,meshEntrySignV1,meshEntryVerifyV1,meshProbeNextV1,meshReachCauseV1,meshReachMatrixV1,meshSelfCheckStepV1,meshServicePriorityV1} from "./🧭️reach/🟨️.mjs";
 import {connect as netConnect} from "node:net";
 import {createHash,createPrivateKey,createPublicKey,randomBytes} from "node:crypto";
-import {appendFileSync,closeSync,constants as fsConstants,existsSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,rmdirSync,statSync,writeFileSync,chmodSync,ftruncateSync,writeSync} from "node:fs";
+import {appendFileSync,closeSync,constants as fsConstants,existsSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,rmdirSync,statSync,writeFileSync,chmodSync,ftruncateSync,truncateSync,writeSync} from "node:fs";
 import {homedir,loadavg,networkInterfaces,uptime,userInfo} from "node:os";
 import {basename,dirname,isAbsolute,join,normalize,sep} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
@@ -184,7 +184,7 @@ const writeAtomic=(file,text,mode)=>{
  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
 };
 /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
-export const meshGateVersionV1=29;
+export const meshGateVersionV1=31;
 
 /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
 export const meshGateVersionOfV1=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(typeof text==="string"?text:"");return match===null?0:Number(match[1]);};
@@ -440,7 +440,7 @@ export function meshProvisionV1(input){
  const strip=key=>({key:key.key,fingerprint:key.fingerprint,createdMs:key.createdMs,activeFromMs:key.activeFromMs,retiresMs:key.retiresMs});
  const interfaces=ipv4(),hardware=(input.hardwareAddress??meshDefaultRouteMacV1)(platform),body={version:1,originId:input.originId,platform,user:userInfo().username,port:policy.port,addresses:meshPublishedAddressesV1(networkInterfaces()).slice(0,8),macs:hardware!==null&&meshMacVerdictV1(hardware,policy)==="usable"?[hardware]:[],userKeys:user.keys.map(strip),hostKeys:host.keys.map(strip)};
  const previous=readJson(paths.entry(input.originId)),identityPaths=meshIdentityPathsV1(input.worktree,input.environment),identity=input.identityKey??meshIdentityKeyV1(input.worktree,input.environment,readJson(join(input.storeRoot,"v1","origins",input.originId,"fleet-auth.json"))?.origin),withoutSignature=previous===undefined?undefined:Object.fromEntries(Object.entries(previous).filter(([key])=>key!=="signature")),same=previous!==undefined&&JSON.stringify({...withoutSignature,sequence:0,wallMs:0})===JSON.stringify({...body,sequence:0,wallMs:0})&&(identity===undefined||previous.signature!==undefined);
- if(!same||nowMs-previous.wallMs>=policy.provisionMilliseconds*10){const entry={...body,sequence:same?previous.sequence:(previous?.sequence??0)+1,wallMs:nowMs};writeAtomic(paths.entry(input.originId),`${JSON.stringify(identity===undefined?entry:{...entry,signature:meshEntrySignV1(entry,identity)})}\n`);}
+ if(!same||nowMs-previous.wallMs>=policy.reach.entryRefreshMilliseconds){const entry={...body,sequence:same?previous.sequence:(previous?.sequence??0)+1,wallMs:nowMs};writeAtomic(paths.entry(input.originId),`${JSON.stringify(identity===undefined?entry:{...entry,signature:meshEntrySignV1(entry,identity)})}\n`);}
  if(!same&&body.macs.length===0){const reason=hardware===null?"none":meshMacVerdictV1(hardware,policy);notices.push(meshNoticeV1("mesh.mac-unusable",{mac:hardware??"-",origin:input.originId,reason:meshNoticeV1(`mac.${reason}`)}));}
  const after=meshReadStoreV1(input.storeRoot,input.validate),gateCommand=meshGateCommandV1(directory,platform);
  const authorized=meshAuthorizedKeysV1({roster:after.roster,revocations:after.revocations,originKeys:after.originKeys,nowMs,gateCommand,policy}),known=meshKnownHostsV1({roster:after.roster,revocations:after.revocations,originKeys:after.originKeys,nowMs,policy});
@@ -488,7 +488,7 @@ export function meshEnrolFactsV1(input){
  if(text!==undefined)try{const wanted=gateClosureV1(text,path=>readFileSync(join(directory,...path.split("/")),"utf8"));closureComplete=meshClosureMissingPathsV1(wanted,wanted.filter(path=>existsSync(join(directory,...path.split("/"))))).length===0;}catch{closureComplete=false;}
  const fingerprints=list=>(list??[]).map(key=>key.fingerprint).sort().join(","),current=(file,expected)=>{try{return readFileSync(join(directory,file),"utf8")===expected;}catch{return false;}};
  const gateCommand=meshGateCommandV1(directory,platform),roster={roster:store.roster,revocations:store.revocations,originKeys:store.originKeys,nowMs,policy};
- return {directoryReady:text!==undefined,closureComplete,keysReady:keys!==undefined&&keys.user?.length>0&&keys.host?.length>0,entryFresh:entry!==undefined&&nowMs-entry.wallMs<policy.provisionMilliseconds*10,entryMatchesKeys:entry!==undefined&&keys!==undefined&&fingerprints(entry.userKeys)===fingerprints(keys.user)&&fingerprints(entry.hostKeys)===fingerprints(keys.host),addressesMatch:entry!==undefined&&JSON.stringify(entry.addresses)===JSON.stringify(meshPublishedAddressesV1(networkInterfaces()).slice(0,8)),authorizedCurrent:current("authorized_keys",meshAuthorizedKeysV1({...roster,gateCommand})),knownHostsCurrent:current("known_hosts",meshKnownHostsV1(roster)),serviceRunning:meshServiceStateV1(platform)==="running",entrySigned:entry?.signature!==undefined||meshIdentityKeyV1(input.worktree)===undefined};
+ return {directoryReady:text!==undefined,closureComplete,keysReady:keys!==undefined&&keys.user?.length>0&&keys.host?.length>0,entryFresh:entry!==undefined&&nowMs-entry.wallMs<policy.reach.entryRefreshMilliseconds,entryMatchesKeys:entry!==undefined&&keys!==undefined&&fingerprints(entry.userKeys)===fingerprints(keys.user)&&fingerprints(entry.hostKeys)===fingerprints(keys.host),addressesMatch:entry!==undefined&&JSON.stringify(entry.addresses)===JSON.stringify(meshPublishedAddressesV1(networkInterfaces()).slice(0,8)),authorizedCurrent:current("authorized_keys",meshAuthorizedKeysV1({...roster,gateCommand})),knownHostsCurrent:current("known_hosts",meshKnownHostsV1(roster)),serviceRunning:meshServiceStateV1(platform)==="running",entrySigned:entry?.signature!==undefined||meshIdentityKeyV1(input.worktree)===undefined};
 }
 
 /** 🗺️ The reach matrix of `self` read from the store: the roster, the parked origins (`parked.json`), the age of every attestation, and the last probes of `self` (`mesh.json`), through `meshReachMatrixV1`. */
@@ -968,17 +968,25 @@ export function meshRegisterReplicaV1(platform=meshPlatformV1(),home=homedir()){
  return false;
 }
 
-/** 🔁️ Restarts the replica service of this account: `launchctl kickstart -k` (macOS), the end of the daemon process for systemd to start again (Linux), end and run of the logon task (Windows). */
-export function meshRestartReplicaV1(platform=meshPlatformV1()){
- const before=replicaPid(platform);
+/** 🔁️ Restarts the replica service of this account and answers its pid before and after: `launchctl kickstart -k` (macOS); on Linux the end of the daemon process for systemd to start again; on Windows the end of the logon task, the end of the daemon tree (it is no child of the task and outlives the end, so the new boot shim only found the live daemon holding the worktree lock, exit 74, and waited for it for ever) and the run of the task. Linux and Windows wait up to the confirm window of the policy for another pid. `ports` replaces the command runner, the pid reader, the kill and the sleep for tests.
+ * @see https://learn.microsoft.com/windows-server/administration/windows-commands/taskkill */
+export function meshRestartReplicaV1(platform=meshPlatformV1(),ports={}){
+ const execute=ports.run??run,pidOf=ports.pidOf??replicaPid,kill=ports.kill??((pid,signal)=>process.kill(pid,signal)),before=pidOf(platform);
  if(platform==="macos"){
   if(meshRegisterReplicaV1(platform)){meshReplicaChangedV1(before,platform);return {before,after:replicaPid(platform)};}
   const out=run("launchctl",["kickstart","-k",`gui/${userInfo().uid}/${meshPolicyV1.replica.macos}`],meshPolicyV1.restart.kickstartTimeoutMilliseconds);
   if(out.status!==0&&!meshReplicaChangedV1(before,platform))throw Error(meshCommandFailureV1(out,"launchctl kickstart"));
+  return {before,after:replicaPid(platform)};
  }
- else if(platform==="linux"){if(before===null)throw Error("no replica daemon pid / keine Replika-Daemon-PID");process.kill(before,"SIGTERM");}
- else{run("schtasks",["/End","/TN",meshPolicyV1.replica.windows]);const out=run("schtasks",["/Run","/TN",meshPolicyV1.replica.windows]);if(out.status!==0)throw Error(meshCommandFailureV1(out,"schtasks /Run"));}
- return {before,after:replicaPid(platform)};
+ if(platform==="linux"){if(before===null)throw Error("no replica daemon pid / keine Replika-Daemon-PID");kill(before,"SIGTERM");}
+ else{
+  execute("schtasks",["/End","/TN",meshPolicyV1.replica.windows]);
+  if(before!==null)execute("taskkill",["/PID",String(before),"/T","/F"]);
+  const out=execute("schtasks",["/Run","/TN",meshPolicyV1.replica.windows]);
+  if(out.status!==0)throw Error(meshCommandFailureV1(out,"schtasks /Run"));
+ }
+ meshReplicaChangedV1(before,platform,meshPolicyV1.restart,pidOf,ports.sleep);
+ return {before,after:pidOf(platform)};
 }
 
 /** 📦️ The adopt stream of a sealed code snapshot directory (`sealed.json` and `files/...`): per file one header line `F <bytes> <sha256> <base64url path>` and the bytes, then `E <digest>`. */
@@ -1131,6 +1139,19 @@ const meshImagePortsV1=(policy=meshPolicyV1.disk,environment=process.env)=>({
  detach:(mount,image)=>{const run=(program,args)=>{const ran=spawnSync(program,args,{encoding:"utf8",timeout:policy.imageDetachMilliseconds});return{status:ran.status,stdout:String(ran.stdout??""),message:String(ran.stderr||ran.error?.message||"").trim().split("\n")[0]??""};},expected=image??listDiskImagesV1({run})?.find(row=>row.mounts.includes(mount))?.image;return expected!==undefined&&detachDiskImageV1({image:expected,mount,force:"never"},{run}).detached;}
 });
 
+/** 🔓️ Lets go of the volume an image has mounted at `mount`, the one way every retirement takes: volumes mounted inside it (`ports.nested`, deepest first) are detached first, then the image itself, each only when no process has an open file on it (`ports.open`) and a plain, never forced detach is accepted. Answers `null` when the image is not mounted (any more), else the reason it stays as words for the notice.
+ * @see ./🛡️detach/🟨️.mjs */
+export function meshReleaseImageV1(mount,image,ports){
+ if(!ports.mounted(mount))return null;
+ for(const volume of ports.nested?.(mount)??[]){
+  const inside=ports.open(volume);
+  if(inside.length>0||!ports.detach(volume))return inside.some(pid=>pid>0)?`process ${inside.filter(pid=>pid>0).join(", ")} on the nested volume ${volume}`:`the nested volume ${volume} (${inside.length>0?"an unreadable holder":"detach refused"})`;
+ }
+ const holders=ports.open(mount);
+ if(holders.length>0)return holders.some(pid=>pid>0)?`process ${holders.filter(pid=>pid>0).join(", ")}`:"an unreadable holder";
+ return ports.detach(mount,image)?null:"the mounted volume (detach refused)";
+}
+
 /** 🖼️ Retires the build images (`.cache/b/<partition>/fixed.dmg`, caches that are rebuilt or fetched again) of this worktree while the free space is below the reclaim trigger (`meshReclaimV1`: the floor plus `reclaimTriggerMarginBytes`) and until it is back at the reclaim target (the floor plus `reclaimTargetMarginBytes`): least recently written first; an image written within `imageQuietMilliseconds`, one a process has open files on, or one that refuses a plain (never forced) detach is kept; volumes mounted inside an image (`ports.nested`, deepest first) are detached the same way first, because a parent image never detaches while a child volume is mounted on it. Each image takes the image, its record and its empty mount directory; every step is appended in both languages to `<mesh>/collect.jsonl`, the loop ends between images when `ports.cancelled()` (default: `<mesh>/collect.cancel` newer than the run) or `ports.spent()` says so, and the rows (`images` of `CollectResult`) carry the size and the bytes each freed. */
 export function meshRetireImagesV1(directory,category,floorBytes,nowMs,deadline,ports,policy=meshPolicyV1.disk){
  const rows=[],log=join(directory,"collect.jsonl"),started=Date.now();
@@ -1149,17 +1170,8 @@ export function meshRetireImagesV1(directory,category,floorBytes,nowMs,deadline,
   if(policy.repositoryOwnedImages.includes(row.name)){say(row,"held","mesh.image-repo-managed",{name:row.name,size});continue;}
   if(age<policy.imageQuietMilliseconds){say(row,"quiet","mesh.image-quiet",{name:row.name,size,age:Math.floor(age/60_000)});continue;}
   const base=dirname(row.image),mount=join(base,"m");
-  if(ports.mounted(mount)){
-   let inner=false;
-   for(const volume of ports.nested?.(mount)??[]){
-    const inside=ports.open(volume);
-    if(inside.length>0||!ports.detach(volume)){say(row,"held","mesh.image-held",{name:row.name,size,holder:inside.some(pid=>pid>0)?`process ${inside.filter(pid=>pid>0).join(", ")} on the nested volume ${volume}`:`the nested volume ${volume} (${inside.length>0?"an unreadable holder":"detach refused"})`});inner=true;break;}
-   }
-   if(inner)continue;
-   const holders=ports.open(mount);
-   if(holders.length>0){say(row,"held","mesh.image-held",{name:row.name,size,holder:holders.some(pid=>pid>0)?`process ${holders.filter(pid=>pid>0).join(", ")}`:"an unreadable holder"});continue;}
-   if(!ports.detach(mount,row.image)){say(row,"held","mesh.image-held",{name:row.name,size,holder:"the mounted volume (detach refused)"});continue;}
-  }
+  const holder=meshReleaseImageV1(mount,row.image,ports);
+  if(holder!==null){say(row,"held","mesh.image-held",{name:row.name,size,holder});continue;}
   appendLine(log,{atMs:Date.now(),name:row.name,state:"removing",bytes:row.bytes,...meshNoticeV1("mesh.image-removing",{name:row.name,size,age:Math.floor(age/3_600_000),free:gib(free()===Infinity?0:free()),floor:gib(trigger)})});
   try{rmSync(row.image,{force:true});rmSync(join(base,"image.json"),{force:true});try{rmdirSync(mount);}catch{}if(!existsSync(row.image)&&!existsSync(mount)&&readdirSync(base).every(name=>policy.imageRemnantNames.includes(name)))rmSync(base,{recursive:true,force:true});}catch(error){say(row,"failed","mesh.image-failed",{name:row.name,size,error:String(error?.code??error?.message??error)});continue;}
   if(existsSync(row.image)){say(row,"failed","mesh.image-failed",{name:row.name,size,error:"the image file is still there"});continue;}
@@ -1175,7 +1187,7 @@ export function meshReclaimV1(floorBytes=meshPolicyV1.disk.floorBytes,policy=mes
 export function meshLedgerTreesV1(worktree,ledger=meshPolicyV1.disk.cacheLedger){
  const policy=readJson(join(worktree,...ledger)),root=policy?.roots?.native?.directory;
  if(typeof root!=="string"||!Array.isArray(policy.areas))return [];
- return policy.areas.filter(area=>area.root==="native"&&area.kind==="tree"&&typeof area.directory==="string"&&area.collect!==undefined&&["quiet","pid"].includes(area.collect.custody)&&typeof area.collect.unusedAgeMs==="number"&&!["b","f"].includes(area.directory.split("/")[0])&&!area.directory.split("/").some(part=>part===""||part===".."||part===".")).map(area=>({id:area.id,directory:join(worktree,root,...area.directory.split("/")),...area.collect}));
+ return policy.areas.filter(area=>area.root==="native"&&area.kind==="tree"&&typeof area.directory==="string"&&area.collect!==undefined&&["quiet","pid"].includes(area.collect.custody)&&typeof area.collect.unusedAgeMs==="number"&&!["b","f"].includes(area.directory.split("/")[0])&&!area.directory.split("/").some(part=>part===""||part===".."||part===".")).map(area=>({id:area.id,directory:join(worktree,root,...area.directory.split("/")),budgetBytes:area.budget?.bytes,...area.collect}));
 }
 
 const meshPidAliveV1=pid=>{try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM";}};
@@ -1191,7 +1203,7 @@ const meshTouchedSinceV1=(path,cutoffMs,deadline)=>{
  return false;
 };
 
-/** 🗂️ Removes, from the ledger trees of the worktree cache (`meshLedgerTreesV1`), the entries that nothing holds and the cache rebuilds: an entry goes only when nothing inside it was written within the declared unused age and quiet time, its owner process is dead for a `pid` custody (an entry whose name carries no pid is kept), and it is no mounted volume or holds none for a `mounts` guard. Stops between entries when `cancelled()` says so or the deadline is passed; every removal is appended to `<mesh>/collect.jsonl`. */
+/** 🗂️ Removes, from the ledger trees of the worktree cache (`meshLedgerTreesV1`), the entries that nothing holds and the cache rebuilds: an entry goes only when nothing inside it was written within the declared unused age and quiet time, its owner process is dead for a `pid` custody (an entry whose name carries no pid is kept), and it is no mounted volume or holds none for a `mounts` guard. Stops between entries when `cancelled()` says so or the deadline is passed; every removal is appended to `<mesh>/collect.jsonl`. A file that alone exceeds the budget of its area (a runaway append-only file such as a file journal whose recorder still holds it open) is truncated to nothing in place, whatever its age, because only that frees the space while a process holds it. */
 export function meshCollectLedgerV1(directory,worktree,nowMs,deadline,ports,cancelled,emergency=false){
  const log=join(directory,"collect.jsonl"),alive=ports.alive??meshPidAliveV1,rule=meshPolicyV1.disk.emergency;let bytes=0,files=0,note;
  for(const area of meshLedgerTreesV1(worktree)){
@@ -1201,6 +1213,10 @@ export function meshCollectLedgerV1(directory,worktree,nowMs,deadline,ports,canc
    if(cancelled())return {bytes,files,note:"cancelled"};
    if(Date.now()>=deadline)return {bytes,files,note:"timed out"};
    const path=join(area.directory,item.name);
+   if(item.isFile()&&typeof area.budgetBytes==="number"){
+    let size=0;try{const info=lstatSync(path);size=info.blocks===undefined?info.size:info.blocks*512;}catch{}
+    if(size>area.budgetBytes){try{truncateSync(path,0);bytes+=size;files++;appendLine(log,{atMs:Date.now(),name:area.id,state:"ledger-truncated",path:item.name,bytes:size});}catch{}continue;}
+   }
    if(pattern!==undefined){const pid=Number(pattern.exec(item.name)?.groups?.pid);if(!Number.isSafeInteger(pid)||pid<=0||alive(pid))continue;}
    if(area.guard==="mounts"&&(ports.mounted(path)||(ports.nested?.(path)??[]).length>0))continue;
    let hurry=false;
@@ -1217,14 +1233,14 @@ export function meshCollectLedgerV1(directory,worktree,nowMs,deadline,ports,canc
  return {bytes,files,note};
 }
 
-/** 🗑️ Removes the partitions that the cache opener set aside as `birth-<digest>` siblings of `.cache/b` (a legacy or unrecognised partition retained whole, payload preserved) once nothing inside was written within `retainedBirthAgeMilliseconds`: one that is still a mount point (its `m` lives on another device than the directory, `ports.mounted`, or a volume nested below) is kept, because a renamed mount only goes at the next restart and removing a tree through it would delete the volume's files. Stops between entries when `cancelled()` or the deadline say so; every step is appended in both languages to `<mesh>/collect.jsonl`.
+/** 🗑️ Removes the partitions that the cache opener set aside as siblings of `.cache/b` named by `retainedNamePattern` (`birth-<digest>`, a torn receiver `torn-<digest>`, a stranded root `<partition>-stranded-<ms>`) (a legacy or unrecognised partition retained whole, payload preserved) once nothing inside was written within `retainedBirthAgeMilliseconds`: one that is still a mount point (its `m` lives on another device than the directory, `ports.mounted`, or a volume nested below) is kept, because a renamed mount only goes at the next restart and removing a tree through it would delete the volume's files. Stops between entries when `cancelled()` or the deadline say so; every step is appended in both languages to `<mesh>/collect.jsonl`.
  * @see ../../../../../📚️library/🏗️build/🧺️fleet-collect/🟦️.ts */
 export function meshCollectRetainedBirthsV1(directory,roots,nowMs,deadline,ports,cancelled){
  const policy=meshPolicyV1.disk,log=join(directory,"collect.jsonl"),cutoff=nowMs-policy.retainedBirthAgeMilliseconds;let bytes=0,files=0,note;
  for(const root of roots){
   let items=[];try{items=readdirSync(root,{withFileTypes:true});}catch{continue;}
   for(const item of items){
-   if(!item.isDirectory()||!item.name.startsWith(policy.retainedBirthPrefix))continue;
+   if(!item.isDirectory()||!new RegExp(policy.retainedNamePattern,"u").test(item.name))continue;
    if(cancelled())return {bytes,files,note:"cancelled"};
    if(Date.now()>=deadline)return {bytes,files,note:"timed out"};
    const path=join(root,item.name),mount=join(path,"m");let device,inner;
@@ -1261,7 +1277,7 @@ export function meshRemoveImageRemnantsV1(worktree,mounted=()=>false,policy=mesh
   if(typeof worktree!=="string"||!Array.isArray(policy.imagesDirectory)||!Array.isArray(policy.imageRemnantNames))return removed;
   const base=join(worktree,...policy.imagesDirectory);
   for(const item of readdirSync(base,{withFileTypes:true})){
-   if(!item.isDirectory()||item.name.startsWith(policy.retainedBirthPrefix)||policy.repositoryOwnedImages.includes(item.name))continue;
+   if(!item.isDirectory()||new RegExp(policy.retainedNamePattern,"u").test(item.name)||policy.repositoryOwnedImages.includes(item.name))continue;
    try{
     const directory=join(base,item.name),names=readdirSync(directory);
     if(names.some(name=>!policy.imageRemnantNames.includes(name)))continue;
@@ -1274,23 +1290,25 @@ export function meshRemoveImageRemnantsV1(worktree,mounted=()=>false,policy=mesh
  return removed;
 }
 
-/** 🧨️ Retires a build image whose state cannot be recovered: a cache folder (`.cache/b/<name>`) holding a backing (`policy.imageBackingNames`) but no receipt (`image.json`: an interrupted publication or a receipt the collector removed first), or a receipt that is not JSON, has no positive integer `size` or still carries the retired `format` member (`/size is required`, `/format is not allowed`). Every reader crashes on such a folder (`lstat .cache/b/o/image.json: ENOENT`, `Exact canonical persistent Native publication required`), and an image is a cache that is rebuilt or fetched again, so the whole folder goes and the first opener births the image again. Kept: `birth-` folders, the repository-owned images, a folder with a mounted volume, one whose backing or receipt is younger than `policy.imageQuietMilliseconds` (a publication may be in flight; the `usage` and `v` entries that every retry of a failing command touches do not count) and every folder with a readable receipt. Answers the removed folder names, never throws.
+/** 🧨️ Retires a build image whose state cannot be recovered: a cache folder (`.cache/b/<name>`) holding a backing (`policy.imageBackingNames`) but no receipt (`image.json`: an interrupted publication or a receipt the collector removed first), or a receipt that is not JSON, has no positive integer `size` or still carries the retired `format` member (`/size is required`, `/format is not allowed`). Every reader crashes on such a folder (`lstat .cache/b/o/image.json: ENOENT`, `Exact canonical persistent Native publication required`), and an image is a cache that is rebuilt or fetched again, so the whole folder goes and the first opener births the image again. Kept: `birth-` folders, the repository-owned images, a folder whose mounted volume a process holds or that refuses a plain detach (a `release` port lets go of an unheld volume first, as `meshReleaseImageV1` does for every retirement; without it a mounted folder stays), one whose backing or receipt is younger than `policy.imageQuietMilliseconds` (a publication may be in flight; the `usage` and `v` entries that every retry of a failing command touches do not count) and every folder with a readable receipt. Answers the removed folder names, never throws.
  * @see ../../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts */
-export function meshRemoveUnrecoverableImagesV1(worktree,mounted=()=>false,nowMs=Date.now(),policy=meshPolicyV1.disk){
+export function meshRemoveUnrecoverableImagesV1(worktree,mounted=()=>false,nowMs=Date.now(),policy=meshPolicyV1.disk,release=undefined){
  const removed=[];
  try{
   if(typeof worktree!=="string"||!Array.isArray(policy.imagesDirectory)||!Array.isArray(policy.imageBackingNames)||typeof policy.imageQuietMilliseconds!=="number")return removed;
   const base=join(worktree,...policy.imagesDirectory);
   for(const item of readdirSync(base,{withFileTypes:true})){
-   if(!item.isDirectory()||item.name.startsWith(policy.retainedBirthPrefix)||policy.repositoryOwnedImages.includes(item.name))continue;
+   if(!item.isDirectory()||new RegExp(policy.retainedNamePattern,"u").test(item.name)||policy.repositoryOwnedImages.includes(item.name))continue;
    try{
     const directory=join(base,item.name),names=readdirSync(directory),receipt=join(directory,"image.json");
     let broken=false;
     if(names.includes("image.json")){try{const value=JSON.parse(readFileSync(receipt,"utf8"));broken=value===null||typeof value!=="object"||Array.isArray(value)||!Number.isSafeInteger(value.size)||value.size<1||"format" in value;}catch{broken=true;}}
     else broken=names.some(name=>policy.imageBackingNames.includes(name));
-    if(!broken||mounted(join(directory,"m")))continue;
+    const mount=join(directory,"m");
+    if(!broken||(release===undefined&&mounted(mount)))continue;
     const newest=Math.max(0,...names.filter(name=>name==="image.json"||policy.imageBackingNames.includes(name)).map(name=>lstatSync(join(directory,name)).mtimeMs));
     if(nowMs-newest<policy.imageQuietMilliseconds)continue;
+    if(release!==undefined&&release(mount,join(directory,"fixed.dmg"))!==null)continue;
     rmSync(directory,{recursive:true,force:true});removed.push(item.name);
    }catch{}
   }
@@ -1320,7 +1338,7 @@ export function meshCollectV1(directory,platform=meshPlatformV1(),environment=pr
  let stopped=false;
  const plan=meshDiskPlanV1(platform,environment,outputPorts,imagePorts.only!==undefined&&!imagePorts.only.includes("build-outputs")?1:before!==null&&before<floorBytes?policy.emergency.discoverMilliseconds:undefined).filter(category=>category.tier!==null&&(imagePorts.only===undefined||imagePorts.only.includes(category.name))).sort((left,right)=>left.tier-right.tier);
  const images=[],outputs=[],emergencyRows=[],entry=meshEntryDirectoryV1(environment,platform),protectedDigest=readJson(join(entry,"state.json"))?.digest;
- const heal=()=>{const worktree=readJson(join(entry,"entry.json"))?.worktree;for(const name of meshRemoveUnrecoverableImagesV1(worktree,ports.mounted,Date.now(),policy)){const notice=meshNoticeV1("mesh.image-unrecoverable-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"unrecoverable-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}for(const name of meshRemoveImageRemnantsV1(worktree,ports.mounted,policy)){const notice=meshNoticeV1("mesh.image-remnant-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"remnant-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}const healed=meshHealDependencyLinkV1(worktree,policy);if(healed===null)return;const notice=meshNoticeV1("mesh.dependency-link-retired",{link:healed.link,target:healed.target});appendLine(log,{atMs:Date.now(),name:"node_modules",state:"retired",path:healed.link,bytes:0,freedBytes:0,en:notice.en,de:notice.de});};
+ const heal=()=>{const worktree=readJson(join(entry,"entry.json"))?.worktree;for(const name of meshRemoveUnrecoverableImagesV1(worktree,ports.mounted,Date.now(),policy,(mount,image)=>meshReleaseImageV1(mount,image,ports))){const notice=meshNoticeV1("mesh.image-unrecoverable-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"unrecoverable-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}for(const name of meshRemoveImageRemnantsV1(worktree,ports.mounted,policy)){const notice=meshNoticeV1("mesh.image-remnant-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"remnant-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}const healed=meshHealDependencyLinkV1(worktree,policy);if(healed===null)return;const notice=meshNoticeV1("mesh.dependency-link-retired",{link:healed.link,target:healed.target});appendLine(log,{atMs:Date.now(),name:"node_modules",state:"retired",path:healed.link,bytes:0,freedBytes:0,en:notice.en,de:notice.de});};
  heal();
  for(const category of plan){
   if((satisfied()&&category.mode!=="retired")||Date.now()>=stop)break;

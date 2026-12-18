@@ -7,16 +7,16 @@
   {
     "id": "small-historic-sample",
     "peak": 36,
-    "booked": 1024
+    "booked": 64
   },
   {
     "id": "observed-startup",
     "peak": 920,
-    "booked": 1150
+    "booked": 1024
   },
   {
     "id": "larger-measured-peak",
     "peak": 1500,
-    "booked": 1875
+    "booked": 1024
   }
 ]

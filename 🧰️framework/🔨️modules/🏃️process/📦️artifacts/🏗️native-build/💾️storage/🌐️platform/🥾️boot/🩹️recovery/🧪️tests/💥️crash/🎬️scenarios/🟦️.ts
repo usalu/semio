@@ -19,7 +19,7 @@ export interface CrashScenarioV1{
 }
 
 const BOOT="1E4A0CBE-3710-481F-9614-F8F1FCBD61D0",sha=(bytes:Buffer|string)=>createHash("sha256").update(bytes).digest("hex");
-const effects:NativeBootEffectsV1={retireTicket:async()=>"done",retireSettledClaims:async()=>"done",recoverDirectorySwap:async()=>"done"};
+const effects:NativeBootEffectsV1={detachImage:async()=>"skipped",retireTicket:async()=>"done",retireSettledClaims:async()=>"done",recoverDirectorySwap:async()=>"done"};
 const syncDirectory=(path:string)=>{const fd=openSync(path,constants.O_RDONLY|(constants.O_DIRECTORY??0));try{fsyncSync(fd);}finally{closeSync(fd);}};
 const clock=()=>({bootSession:BOOT,bootEpochMs:Date.now()});
 const before=(info:Readonly<{point:number;completed:boolean;operations:readonly Operation[]}>,kind:string)=>info.completed||info.operations.some(row=>row.n<info.point&&row.kind===kind);

@@ -4,6 +4,35 @@ const MAGIC: &[u8; 8] = b"SEMPRJ01";
 /// 📏️ Maximum bytes requested in one projection page.
 pub const PROJECTION_PAGE_MAXIMUM: u32 = 4096;
 
+/// 📏️ Maximum bytes one app-level projection capture page may request or carry.
+pub const PROJECTION_CAPTURE_PAGE_MAXIMUM_BYTES: u32 = 65_536;
+/// 🚦️ Highest app-level projection capture state: 0 pending, 1 running, 2 ready, 3 cancelled, 4 fault.
+pub const PROJECTION_CAPTURE_STATE_MAXIMUM: u8 = 4;
+/// 🔑️ Bytes of one exact projection receipt.
+pub const PROJECTION_RECEIPT_BYTES: usize = 32;
+
+/// 🔢️ Splits a receipt into the four little-endian words the app-command wire carries as varints.
+pub fn projection_receipt_words(receipt: &[u8; PROJECTION_RECEIPT_BYTES]) -> [u64; 4] {
+    std::array::from_fn(|index| u64::from_le_bytes(receipt[index * 8..index * 8 + 8].try_into().expect("eight receipt bytes")))
+}
+
+/// 🔑️ Joins the four wire words back into the exact receipt.
+pub fn projection_receipt_from_words(words: [u64; 4]) -> [u8; PROJECTION_RECEIPT_BYTES] {
+    let mut receipt = [0; PROJECTION_RECEIPT_BYTES];
+    for (index, word) in words.into_iter().enumerate() { receipt[index * 8..index * 8 + 8].copy_from_slice(&word.to_le_bytes()); }
+    receipt
+}
+
+/// 🧾️ Whether a status carries exactly what its state allows: a ready receipt, a fault detail, nothing else.
+pub fn projection_status_admissible(state: u8, receipt: &[u8], fault: &[u8]) -> bool {
+    match state {
+        2 => receipt.len() == PROJECTION_RECEIPT_BYTES && fault.is_empty(),
+        4 => receipt.is_empty(),
+        0 | 1 | 3 => receipt.is_empty() && fault.is_empty(),
+        _ => false,
+    }
+}
+
 /// 📬️ One operation over the original guest capture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProjectionAction {

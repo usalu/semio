@@ -1,0 +1,1 @@
+{"version":1,"limits":{"filesystemBytes":100,"maximumPhysicalBytes":100},"full":{"measured":150,"freed":110,"files":[60,50,40],"removed":[0,1],"request":10,"accepted":false,"acceptedAfter":true},"exact":{"measured":100,"request":0},"modes":["reserve","commit","recheck"]}

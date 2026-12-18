@@ -34,6 +34,7 @@ pub(super) enum PagedAppCommandDecodeState {
     ReadChildHeads { seq: u64 },
     LoadDocumentArchive { seq: u64, merge: bool, decode: PagedDocumentArchiveDecode },
     DocumentArchiveOperation { seq: u64, kind: u8 },
+    ProjectionCapture { seq: u64, kind: u8 },
     MediaExportSubmitPort { seq: u64 },
     MediaExportSubmitDocument { seq: u64, port: Option<String> },
     MediaExportSubmitRevision { seq: u64, port: Option<String>, expected_parent_document_id: Option<String> },

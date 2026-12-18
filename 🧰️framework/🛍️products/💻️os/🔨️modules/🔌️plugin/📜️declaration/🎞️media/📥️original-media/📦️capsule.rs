@@ -39,7 +39,7 @@ impl<'a> DecodedLoan<'a> {
         let hex = |value: &str, width| {
             value.len() == width && value.bytes().all(|ch| ch.is_ascii_digit() || (b'a'..=b'f').contains(&ch))
         };
-        if !hex(operation, 16) || !hex(generation, 16) || !hex(revision, 64) || instance_id == 0
+        if !hex(operation, 16) || !hex(generation, 16) || !hex(revision, 64)
             || document_id.is_empty() || document_id.chars().take(257).count() > 256
         {
             return None;

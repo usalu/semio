@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": [
+    {
+      "const": 15
+    },
+    {
+      "const": 16
+    },
+    {
+      "const": 17
+    },
+    {
+      "const": 18
+    },
+    {
+      "const": 19
+    },
+    {
+      "const": 20
+    }
+  ],
+  "minItems": 6,
+  "maxItems": 6
+}

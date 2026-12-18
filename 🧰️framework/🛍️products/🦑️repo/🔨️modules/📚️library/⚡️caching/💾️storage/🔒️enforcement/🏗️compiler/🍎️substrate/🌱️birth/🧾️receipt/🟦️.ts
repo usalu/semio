@@ -51,7 +51,7 @@ function bindFundedSubstrate(reservation:NativeStorageReservationV1,issuance:Res
  const selection=Object.freeze({version:protocol.version,purpose:protocol.purpose,backend:protocol.backend,caseMode:protocol.caseMode,
   allocation:allocation.id,parentIdentity:parent.identity,policySha256:child.policySha256,totalChargeBytes:allocation.bytes});
  if(validateJsonSchemaSubset(schema.definitions.Selection,selection,schema).length)throw Error("Exact recovered Darwin compiler child selection required");
- const opposite=join(directory,nativeStorageBackingFilenameV1(substrateProtocol.backend));
+ const opposite=join(directory,nativeStorageBackingFilenameV1("directory-partition"));
  const observe=()=>{check();const identity=physicalDirectory(directory);
   if(lstatSync(opposite,{throwIfNoEntry:false}))throw Error("Conflicting Native directory backing");
   return identity;

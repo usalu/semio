@@ -88,7 +88,7 @@ pub fn decode_picker_effect(effect: &Effect) -> Result<DecodedIssue<'_>, ValueEr
     let mut target = [0; 8];
     for word in &mut target { *word = u64::from_le_bytes(take(&mut wire)?); }
     let length = usize::from(u16::from_le_bytes(take(&mut wire)?));
-    if kind != ORIGINAL_MEDIA_COMMAND_KIND || operation == 0 || instance == 0 || maximum == 0 ||
+    if kind != ORIGINAL_MEDIA_COMMAND_KIND || operation == 0 || maximum == 0 ||
         maximum > super::RAW_MEDIA_BYTES || length != wire.len()
     {
         return Err(invalid());

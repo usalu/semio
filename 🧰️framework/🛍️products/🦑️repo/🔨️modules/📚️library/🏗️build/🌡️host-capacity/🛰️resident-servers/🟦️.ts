@@ -4,7 +4,7 @@ import table from "./🔣️.json" with {type:"json"};
 import {hostCapacityDirectoryV1,learnableHostRunV1,recordHostOutcomeV1,updateHostEstimateStoreV1,type HostRunV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 
 /** 📋️ The authored table of resident servers: the argument prefixes (and optional flag) of root commands that serve interactively for a long time. */
-export type ResidentServerTableV1=Readonly<{version:1;rows:readonly Readonly<{segments:readonly string[];flag?:string;retainReservation?:boolean;observedPeakMegabytes?:number;serviceMegabytes?:number}>[];learning:Readonly<{sampleMilliseconds:number;flushMilliseconds:number;stepMegabytes:number}>;messages:Readonly<Record<"en"|"de",Readonly<{background:string}>>>}>;
+export type ResidentServerTableV1=Readonly<{version:1;rows:readonly Readonly<{segments:readonly string[];flag?:string;retainReservation?:boolean;observedPeakMegabytes?:number;priorMegabytes?:number;serviceMegabytes?:number}>[];learning:Readonly<{stepMegabytes:number}>;messages:Readonly<Record<"en"|"de",Readonly<{background:string}>>>}>;
 
 /** 🛰️ Whether a root command is a resident interactive server (`dev mcp stdio …`, `dev hub`, `dev playground`, `dev storybook`, `os run … --watch`): its handshake or first answer must never wait for the capacity gate, so its own grant is requested in the background. Pure.
  * @see ./🧬️schema/🔣️.json
@@ -26,11 +26,11 @@ export function residentServiceMegabytesV1(args:readonly string[],rows:ResidentS
  return rows.rows.find(row=>row.serviceMegabytes!==undefined&&row.segments.every((segment,index)=>head[index]===segment)&&(row.flag===undefined||head.includes(row.flag)))?.serviceMegabytes;
 }
 
-/** 🧮️ What the root of a resident build server books for itself before its class measured anything: the highest resident memory it was measured to hold (`observedPeakMegabytes` of its row) plus the margin of the estimates, rounded up to the step of the table, or undefined for a command that books the flat command grant. The grant is never a number chosen by hand: the warden ends a root that runs above it.
+/** 🧮️ What the root of a resident build server books for itself before its class measured anything: the authored prior (`priorMegabytes`), or the measured resident peak (`observedPeakMegabytes`) plus the margin of the estimates, rounded up to the step of the table, or undefined for a command that books the flat command grant. The grant is never a number chosen by hand: the warden ends a root that runs above it.
  * @see ./🧬️schema/🔣️.json */
 export function residentRootPriorMegabytesV1(args:readonly string[],policy:HostCapacityPolicyV1,rows:ResidentServerTableV1=table as ResidentServerTableV1):number|undefined{
- const head=args.slice(0,args.indexOf("--")<0?undefined:args.indexOf("--")),observed=rows.rows.find(row=>row.observedPeakMegabytes!==undefined&&row.segments.every((segment,index)=>head[index]===segment)&&(row.flag===undefined||head.includes(row.flag)))?.observedPeakMegabytes;
- return observed===undefined?undefined:stepUpV1(observed*(10000+policy.estimates.marginBasisPoints)/10000,rows.learning.stepMegabytes);
+ const head=args.slice(0,args.indexOf("--")<0?undefined:args.indexOf("--")),row=rows.rows.find(row=>(row.priorMegabytes!==undefined||row.observedPeakMegabytes!==undefined)&&row.segments.every((segment,index)=>head[index]===segment)&&(row.flag===undefined||head.includes(row.flag)));
+ return row?.priorMegabytes??(row?.observedPeakMegabytes===undefined?undefined:stepUpV1(row.observedPeakMegabytes*(10000+policy.estimates.marginBasisPoints)/10000,rows.learning.stepMegabytes));
 }
 
 /** 🎓️ The class a resident build root learns its footprint in: its leading words (`dev-playground-layout`), so a playground never learns from another product. */

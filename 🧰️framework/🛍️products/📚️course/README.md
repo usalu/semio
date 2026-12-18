@@ -765,10 +765,12 @@ shares no module with its chunks. Their strings stay in the quiz's bundles, whic
   sets it — the pets' row and the switch call it, no other preference does — and stored preferences without it count as
   not chosen. Column figures rise and overview cards lift either way; the client does not shorten transitions for the
   media query. The pet layer forbids transitions inside itself, so a frame of moving pets shows as written.
-- **Switch** — every screen carries a "Show pets" checkbox on its footer line (`PetsSwitch`; WCAG 2.2.2, pause, stop,
-  hide): it turns the pets off and back on. `petsLiveliness` remembers the last choice other than `off`, so the switch
-  brings the pets back as lively as they were (`switchedPets`, `withPets`) — `lively` when there was none yet. Both ways
-  count as choosing. A site without pets has no switch.
+- **Switch** — every screen carries a "Pets" cell on its footer line (`PetsSwitch`; WCAG 2.2.2, pause, stop, hide): a
+  button with `aria-pressed`, an icon and the short word "Pets", named in full "Show pets", one cell of the footer's
+  shared-border row whose pressed state is the active border and a tint. It turns the pets off and back on. `petsLiveliness`
+  remembers the last choice other than `off`, so the switch brings the pets back as lively as they were (`switchedPets`,
+  `withPets`) — `lively` when there was none yet. Both ways count as choosing. A site without pets has no switch. The pets
+  stand only on the footer line, never over text or controls.
 - **Scene** — `petScene(step, runs, course, question)` selects `topic-<topic>` on a topic page, the quiz id on its page
   and results, `question-<quiz>-<task>` for the question currently presented in a run, and `home` on general screens.
   `usePetQuestion` reports the actual question before paint and clears it on departure; unresolved contexts and missing

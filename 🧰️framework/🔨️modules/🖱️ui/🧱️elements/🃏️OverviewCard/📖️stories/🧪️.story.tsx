@@ -9,7 +9,7 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
-import { Icon, OverviewCard, OverviewCardAction, OverviewCardOpenChip } from "@semio-tech/ui-react";
+import { CardGrid, CardGridCell, Icon, OverviewCard, OverviewCardAction, OverviewCardOpenChip } from "@semio-tech/ui-react";
 import type { Meta, StoryObj } from "../../../🧪️tests/📚️storybook-types/🟦️.ts";
 // #endregion 🔌️Adapters
 
@@ -55,5 +55,35 @@ export const Button: Story = {
     footerRight: <OverviewCardOpenChip slot="story-app-card">Open</OverviewCardOpenChip>,
     className: "max-w-xs",
   },
+};
+/** 🔠️ A prominent title chip: the page title in a card, its row grown with the text. */
+export const ProminentTitle: Story = {
+  args: {
+    as: "section",
+    slot: "story-title-card",
+    headingId: "story-title-card-heading",
+    headingLevel: 1,
+    icon: <Icon icon="home" size="small" className="shrink-0 text-muted-foreground" />,
+    title: "Quizzes",
+    chipSize: "prominent",
+    children: <p className="text-xs leading-normal text-foreground">The title clears the chip through the content inset.</p>,
+    className: "max-w-md",
+  },
+};
+
+/** 🔳️ Rows as high as their content, the last row keeping the column width. */
+export const GridRowsAuto: Story = {
+  args: { as: "section", slot: "g", headingId: "g", icon: null, title: "" },
+  render: () => (
+    <CardGrid rows="auto" align="start" minColumn="12rem" className="w-[40rem]">
+      {["Energy", "Heating", "Water", "Light", "Air"].map(name => (
+        <CardGridCell key={name}>
+          <OverviewCard as="section" slot={`g-${name}`} headingId={`g-${name}`} icon={null} title={name}>
+            <p className="text-xs">{name} quiz</p>
+          </OverviewCard>
+        </CardGridCell>
+      ))}
+    </CardGrid>
+  ),
 };
 // #endregion 🃏️OverviewCard

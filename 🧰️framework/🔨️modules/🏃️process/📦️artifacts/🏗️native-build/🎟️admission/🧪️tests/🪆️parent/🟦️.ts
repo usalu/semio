@@ -4,7 +4,7 @@ import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import {createConnection} from "node:net";
-import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {uptime} from "node:os";
 import {join} from "node:path";
 import {ADMISSION_POLICY_V1,parentCompilerMemoryAllowanceBytesV1,startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1,type CachedRequestV1,type UnitObservationV1} from "../../🟦️.ts";
@@ -12,8 +12,43 @@ import {ownProcessIdentityV1} from "../../../../../🔖️identity/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import requests from "../🧫️fixtures/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
+import resume from "./🔣️resume.json" with {type:"json"};
+import {awaitArtifactParentCompilerMemoryV1} from "../../🏗️artifact/🟦️.ts";
+import {hostUpgradePathV1} from "../../../../../🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
 
 const MiB=1<<20,base=requests.requests.valid[0]! as unknown as AdmitRequestV1,pass={id:"wasm-release-00",profile:"release",target:"host"};
+
+test("artifact compiler waits for a verified lent or quiet parent",async()=>{
+ const root=mkdtempSync(join(hermeticScratchRootV1("parent"),"parent-resume-"));
+ using db=new Database(":memory:");
+ const id="native_parent_001",reservedMegabytes=2048,identity=ownProcessIdentityV1();
+ const waitOracle=db.query("select (?1='matching' and ?2='lent') as waits, case when ?1!='matching' then 0 when ?2='lent' and ?3='cancelled' then null when ?2='live' or (?2 in ('lent','quiet') and ?3='live') then ?4 else 0 end as allowance");
+ try{
+  for(const [index,row] of resume.entries()){
+   const directory=join(root,String(index)),grants=join(directory,"grants"),file=join(grants,id+".json");
+   mkdirSync(grants,{recursive:true});
+   const write=(state:string)=>{
+    if(state==="missing"){rmSync(file,{force:true});return;}
+    const now=Date.now();
+    writeFileSync(file,JSON.stringify({id,operation:"run",jobs:2,cpu:2,reservedMegabytes,admittedAtMs:now,observedMegabytes:null,pid:identity.pid,startMs:identity.startMs,bootAtMs:Math.round((now-uptime()*1000)/1000)*1000,...state==="lent"?{lentSinceMs:now}:state==="quiet"?{quiet:true}:{}}));
+   };
+   write(row.state);
+   const environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_GRANT:row.claim==="matching"?id:"native_parent_002",SEMIO_HOST_CAPACITY_PLAN:JSON.stringify({version:1,id,jobs:2,cpu:2,memoryMegabytes:reservedMegabytes,fixedMegabytes:256,floorMegabytes:2048})};
+   let waits=0;
+   const owner=new AbortController(),reason=Error("Parent wait cancelled"),control={signal:owner.signal,remainingMilliseconds:()=>2000,publish:()=>undefined,yieldContinuation:async()=>undefined};
+   const expected=waitOracle.get(row.claim,row.state,row.next,reservedMegabytes) as {waits:number;allowance:number|null};
+   expect(expected).toEqual({waits:row.expectedWaits,allowance:row.expectedMiB});
+   const result=awaitArtifactParentCompilerMemoryV1(environment,control,async()=>{waits++;if(row.next==="cancelled")owner.abort(reason);else write(row.next);});
+   if(row.state==="quiet"){
+    expect(JSON.parse(readFileSync(hostUpgradePathV1(directory,id),"utf8"))).toMatchObject({pid:process.pid});
+    write(row.next);
+   }
+   if(expected.allowance===null)await expect(result).rejects.toBe(reason);
+   else expect(await result).toBe(expected.allowance*MiB);
+   expect(waits).toBe(expected.waits);
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
 const unit=(crate:string):AdmitRequestV1=>({...base,crate,package:crate,crateTypes:["lib"],target:"host",externs:[],pid:1});
 const history=(units:Readonly<Record<string,number>>)=>new Map<string,readonly UnitObservationV1[]>(Object.entries(units).map(([crate,peak])=>{
  const key=unitKeyV1(unit(crate),pass.profile);

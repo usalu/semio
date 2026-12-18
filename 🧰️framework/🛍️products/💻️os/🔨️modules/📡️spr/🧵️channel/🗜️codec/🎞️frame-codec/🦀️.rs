@@ -184,6 +184,26 @@ pub async fn encode_app_frame(frame: &AppFrame) -> Vec<u8> {
             protocol::write_varint_u64(&mut out, status.ahead);
             protocol::write_bytes(&mut out, &status.fault);
         }
+        AppFrame::ProjectionCaptureStatus { in_reply_to, operation, state, completed, total, receipt, fault } => {
+            assert!(crate::projection::projection_status_admissible(*state, receipt, fault), "projection capture status carries fields its state forbids");
+            out.push(33);
+            protocol::write_varint_u64(&mut out, *in_reply_to);
+            protocol::write_varint_u64(&mut out, *operation);
+            out.push(*state);
+            protocol::write_varint_u64(&mut out, *completed);
+            protocol::write_varint_u64(&mut out, *total);
+            protocol::write_bytes(&mut out, receipt);
+            protocol::write_bytes(&mut out, fault);
+        }
+        AppFrame::ProjectionCapturePage { in_reply_to, operation, offset, data, terminal } => {
+            assert!(data.len() <= crate::projection::PROJECTION_CAPTURE_PAGE_MAXIMUM_BYTES as usize && (!data.is_empty() || *terminal), "projection capture page exceeds its bound or is empty without ending");
+            out.push(34);
+            protocol::write_varint_u64(&mut out, *in_reply_to);
+            protocol::write_varint_u64(&mut out, *operation);
+            protocol::write_varint_u64(&mut out, *offset);
+            protocol::write_bytes(&mut out, data);
+            protocol::write_bool(&mut out, *terminal);
+        }
         AppFrame::MediaExportSubmitted { in_reply_to, handle } => {
             out.push(28);
             protocol::write_varint_u64(&mut out, *in_reply_to);
@@ -369,6 +389,31 @@ pub async fn decode_app_frame(bytes: &[u8]) -> Result<AppFrame, protocol::Protoc
             AppFrame::DocumentIdentity { in_reply_to, identity: AppDocumentIdentity { app_instance_id, parent_document_id, base_revision: protocol::read_varint_u64(bytes, &mut pos)? } }
         }
         32 => AppFrame::ChildHeads { in_reply_to: protocol::read_varint_u64(bytes, &mut pos)?, entries: read_vec_child_head(bytes, &mut pos)? },
+        33 => {
+            let in_reply_to = protocol::read_varint_u64(bytes, &mut pos)?;
+            let operation = protocol::read_varint_u64(bytes, &mut pos)?;
+            let state = *bytes.get(pos).ok_or_else(|| malformed("projection capture state", pos as u64, "truncated"))?;
+            pos += 1;
+            let completed = protocol::read_varint_u64(bytes, &mut pos)?;
+            let total = protocol::read_varint_u64(bytes, &mut pos)?;
+            let receipt = protocol::read_bytes(bytes, &mut pos)?;
+            let fault = protocol::read_bytes(bytes, &mut pos)?;
+            if !crate::projection::projection_status_admissible(state, &receipt, &fault) {
+                return Err(malformed("projection capture status", pos as u64, "state, receipt and fault disagree"));
+            }
+            AppFrame::ProjectionCaptureStatus { in_reply_to, operation, state, completed, total, receipt, fault }
+        }
+        34 => {
+            let in_reply_to = protocol::read_varint_u64(bytes, &mut pos)?;
+            let operation = protocol::read_varint_u64(bytes, &mut pos)?;
+            let offset = protocol::read_varint_u64(bytes, &mut pos)?;
+            let data = protocol::read_bytes(bytes, &mut pos)?;
+            let terminal = protocol::read_bool(bytes, &mut pos)?;
+            if data.len() > crate::projection::PROJECTION_CAPTURE_PAGE_MAXIMUM_BYTES as usize || (data.is_empty() && !terminal) {
+                return Err(malformed("projection capture page", pos as u64, "page exceeds its bound or is empty without ending"));
+            }
+            AppFrame::ProjectionCapturePage { in_reply_to, operation, offset, data, terminal }
+        }
         other => return Err(malformed("channel app-frame tag", pos as u64, &format!("unknown tag {other:#x}"))),
     };
     if pos != bytes.len() {

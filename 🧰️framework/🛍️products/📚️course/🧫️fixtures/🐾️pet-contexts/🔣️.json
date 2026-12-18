@@ -1,5 +1,5 @@
 {
-  "topics": ["energy", "parametric", "grasshopper", "excel", "bim", "optimization"],
+  "topics": ["energy", "parametric", "grasshopper", "excel", "bim", "optimization", "ai"],
   "follow": [
     { "run": "r1", "following": false, "expected": "question-heating-systems" },
     { "run": "r2", "following": true, "expected": "question-cooling-air" },
@@ -14,6 +14,7 @@
     { "step": { "screen": "home", "page": "excel" }, "expected": "topic-excel" },
     { "step": { "screen": "home", "page": "bim" }, "expected": "topic-bim" },
     { "step": { "screen": "home", "page": "optimization" }, "expected": "topic-optimization" },
+    { "step": { "screen": "home", "page": "ai" }, "expected": "topic-ai" },
     { "step": { "screen": "home", "page": "heating" }, "expected": "heating" },
     { "step": { "screen": "run", "run": "r1" }, "expected": "heating" },
     { "step": { "screen": "run", "run": "r1" }, "question": "systems", "expected": "question-heating-systems" },

@@ -200,5 +200,55 @@
    ]
   }
  ],
- "pinsHash": "4c7bc38fc560"
+ "pinsHash": "4c7bc38fc560",
+ "checkout": [
+  {
+   "path": ".git/objects/ab/cdef01",
+   "expect": false
+  },
+  {
+   "path": ".git/objects/pack/pack-1.pack",
+   "expect": false
+  },
+  {
+   "path": ".git/refs/heads/main",
+   "expect": false
+  },
+  {
+   "path": ".git/HEAD",
+   "expect": false
+  },
+  {
+   "path": ".gitignore",
+   "expect": true
+  },
+  {
+   "path": ".github/workflows/a.yml",
+   "expect": true
+  },
+  {
+   "path": "src/.git/config",
+   "expect": true
+  },
+  {
+   "path": "src/main.rs",
+   "expect": true
+  },
+  {
+   "path": ".cache/f/index-base",
+   "expect": false
+  },
+  {
+   "path": ".cache/f/index/a/b.txt",
+   "expect": false
+  },
+  {
+   "path": ".cache/f/state.json",
+   "expect": true
+  },
+  {
+   "path": "✏️s/🦀️.rs",
+   "expect": true
+  }
+ ]
 }

@@ -39,7 +39,7 @@ const anyOf=<T>(items:Iterable<T>,test:(item:T)=>boolean):boolean=>{for(const it
 /** 🎚️ `root`: the command runs with the snapshot as its checkout; `digest`: it runs on the live tree (commands bound to the managed workspaces of the live checkout) and reports the digest of a consistent cut; its graph read is bound to the folder of that cut (`./📌️read/🟦️.ts`), so edits of the live tree never restart it. */
 export type SnapshotModeV1="root"|"digest";
 /** 🧾️ What one capture produced and what a result reports: the digest of the content, the counts, whether the cut is one moment and where it lives. */
-export type SnapshotReceiptV1=Readonly<{version:1;digest:string;files:number;copied:number;removed:number;rounds:number;consistent:boolean;graphDigest?:string;graphConsistent?:boolean;moved?:readonly string[];seconds:number;liveRoot:string;snapshotRoot:string;mode:SnapshotModeV1;generation?:number;via?:"journal"|"listing";lagSeconds?:number;pending?:number;witnessed?:boolean;missed?:number;tool?:SnapshotToolV1}>;
+export type SnapshotReceiptV1=Readonly<{version:1;digest:string;files:number;copied:number;removed:number;rounds:number;consistent:boolean;graphDigest?:string;graphConsistent?:boolean;moved?:readonly string[];seconds:number;liveRoot:string;snapshotRoot:string;mode:SnapshotModeV1;generation?:number;via?:"journal"|"listing";lagSeconds?:number;pending?:number;witnessed?:boolean;witness?:"feed"|"scan";missed?:number;tool?:SnapshotToolV1}>;
 /** 🧹️ Removes one file of a snapshot tree and then every directory the removal left empty, up to (never including) `directory`, so a folder the live tree no longer has does not linger in the snapshot.
  * @see ./⏩️advance/🧪️tests/🟦️.ts */
 export function snapshotRemoveFileV1(directory:string,path:string):void{
@@ -148,10 +148,15 @@ export function snapshotDependencyScopeRootsV1(root:string,limits:SnapshotPolicy
 /** 🧮️ The policy with the roots the Cargo workspaces reach and the dependency scopes the lock check reads added to the declared ones: the one limit set the listing, the journal filter and the closure key read. */
 export function snapshotEffectiveLimitsV1(root:string,limits:SnapshotPolicyV1=rules):SnapshotPolicyV1{
  if(effectiveV1.has(limits))return limits;
- const effective={...limits,roots:[...new Set([...limits.roots,...snapshotWorkspaceRootsV1(root,limits)])]} as SnapshotPolicyV1;
- effectiveV1.add(effective);return effective;
+ return snapshotLimitsWithRootsV1(limits,snapshotWorkspaceRootsV1(root,limits));
 }
 const effectiveV1=new WeakSet<object>();
+
+/** 🧮️ The policy with roots that are already known (the persistent snapshot saved them with its state), marked as effective so no later listing reads the Cargo and lock manifests of every top folder again (2.7 s on a loaded machine, once per advance). */
+export function snapshotLimitsWithRootsV1(limits:SnapshotPolicyV1,roots:readonly string[]):SnapshotPolicyV1{
+ const effective={...limits,roots:[...new Set([...limits.roots,...roots])]} as SnapshotPolicyV1;
+ effectiveV1.add(effective);return effective;
+}
 
 function* snapshotDirectoryPathsV1(root:string,path:string,limits:SnapshotPolicyV1,descend?:(path:string)=>boolean):Generator<string|undefined>{
  const stack=[path];
@@ -676,8 +681,10 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
   if(retained===undefined)for(const language of languages)notice(snapshotTextV1(language,"capture.begin",{command:request.operation[0]??""}));
   let got=retained?.receipt??await acquire();
   if(got!==undefined&&retained===undefined){
-   const {settleModuleCutV1}=await import("./🧱️module-cut/🟦️.ts"),{moduleNewestChangeV1}=await import("../🏛️sealed/📤️promotion/🟦️.ts");
-   got=await settleModuleCutV1({receipt:got,reacquire:()=>acquire(),newestChange:(root,files)=>moduleNewestChangeV1(root,files),...required?{inconsistent:(receipt:SnapshotReceiptV1)=>receipt.consistent?undefined:receipt.moved?.[0]??"."}:{},say:line=>notice(line),...ports.now===undefined?{}:{now:ports.now},...ports.sleep===undefined?{}:{sleep:ports.sleep},...ports.signal===undefined?{}:{signal:ports.signal}});
+   const {settleModuleCutV1,readModuleMemoV1,writeModuleMemoV1}=await import("./🧱️module-cut/🟦️.ts"),{moduleNewestChangeV1}=await import("../🏛️sealed/📤️promotion/🟦️.ts");
+   const memoFile=join(base,taken.lane+".imports.json"),before=readModuleMemoV1(memoFile),memo=new Map(before),{cargoNeedV1}=await import("../../⚡️caching/🦀️cargo/🎯️need/🟦️.ts"),cargo=cargoNeedV1({root:request.root,cwd:request.cwd,operation:request.operation},request.operation[0]==="cargo"?{selection:(await import("./🧊️frozen/📋️used/🟦️.ts")).snapshotCargoSelectionV1}:{});
+   got=await profilePhaseV1("snapshot.module-cut.settle",()=>settleModuleCutV1({receipt:got!,reacquire:()=>acquire(),cargo,memo,newestChange:(root,files)=>moduleNewestChangeV1(root,files),...required?{inconsistent:(receipt:SnapshotReceiptV1)=>receipt.consistent?undefined:receipt.moved?.[0]??"."}:{},say:line=>notice(line),...ports.now===undefined?{}:{now:ports.now},...ports.sleep===undefined?{}:{sleep:ports.sleep},...ports.signal===undefined?{}:{signal:ports.signal}}));
+   writeModuleMemoV1(memoFile,memo,before);
   }
   if(got===undefined){if(required)throw refuseBuildV1("invalid","snapshot.fresh-source-snapshot-required");taken.release();if(environment[names.mode]==="digest")for(const language of languages)notice(snapshotTextV1(language,"base.absent"));return {kind:"inline"};}
   if(required&&!got.consistent)throw refuseBuildV1("invalid","snapshot.consistent-fresh-source-snapshot-required");

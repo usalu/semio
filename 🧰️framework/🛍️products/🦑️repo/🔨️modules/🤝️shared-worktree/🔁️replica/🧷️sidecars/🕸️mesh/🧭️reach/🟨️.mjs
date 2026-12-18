@@ -4,12 +4,13 @@
  * @see https://www.rfc-editor.org/rfc/rfc8032 */
 import {createPrivateKey,createPublicKey,sign,verify} from "node:crypto";
 
-/** 🧪️ The cause of one peer from the view of this machine, in the order of the table: `parked`, `never-enrolled`, `not-in-roster`, `stale-entry`, `unprobed`, `reachable`, `gate-crash`, `sshd-off`, `key-not-authorized`, `host-key`, `host-down`, `sshd-overloaded`, `sshd-wedged`, `address-stale`, `no-address`, `error`. */
+/** 🧪️ The cause of one peer from the view of this machine, in the order of the table (an entry that is stale but whose peer answered a probe within the stale window is `reachable`: a live gate beats an old entry): `parked`, `never-enrolled`, `not-in-roster`, `stale-entry`, `unprobed`, `reachable`, `gate-crash`, `sshd-off`, `key-not-authorized`, `host-key`, `host-down`, `sshd-overloaded`, `sshd-wedged`, `address-stale`, `no-address`, `error`. */
 export function meshReachCauseV1(row,nowMs,policy){
  const text=String(row.probe?.error??""),attest=row.attestAgeMs;
  if(row.parked===true)return "parked";
  if(row.entry===undefined||row.entry===null)return attest===null||attest===undefined?"never-enrolled":"not-in-roster";
- if(nowMs-row.entry.wallMs>=policy.reach.entryStaleMilliseconds)return "stale-entry";
+ const stale=nowMs-row.entry.wallMs>=policy.reach.entryStaleMilliseconds,answered=row.probe?.ok===true&&Number.isFinite(row.probe.atMs)&&nowMs-row.probe.atMs<policy.reach.entryStaleMilliseconds;
+ if(stale&&!answered)return "stale-entry";
  if(row.probe===undefined||row.probe===null)return "unprobed";
  if(row.probe.ok===true)return "reachable";
  if(/Cannot find module/iu.test(text))return "gate-crash";

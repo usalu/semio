@@ -112,16 +112,18 @@ export function readJavascriptDependencySyncReceiptV1(storeRoot:string):SyncRece
  for(const name of names(storeRoot,keyOf(protocol.sync.keyLabel)+".",protocol.sync.receiptSuffix))try{return parseSyncReceiptV1(bounded(join(directory(storeRoot),name),protocol.sync.maximumReceiptBytes));}catch{}
  return undefined;
 }
-/** 🚪️ Answers whether the last complete synchronization still holds: every sealed scope read matches its generation receipt, every installed ledger matches its directories and no obsolete generation remains. */
-export async function verifyJavascriptDependencySyncCurrentV1(workspace:string,context:JavascriptDependencyReadContextV1,control:ResourceLeaseControl,request:SyncRequestV1={kind:"all"}):Promise<Readonly<{status:"current";scopes:number}>|Readonly<{status:"stale";reason:string;cause?:Readonly<{class:string;path?:string;detail?:string}>}>>{
+/** 🚪️ Answers whether the last complete synchronization still holds: every sealed scope read matches its generation receipt, every requested installed ledger matches its directories; maintenance also checks for obsolete generations. */
+export async function verifyJavascriptDependencySyncCurrentV1(workspace:string,context:JavascriptDependencyReadContextV1,control:ResourceLeaseControl,request:SyncRequestV1={kind:"all"},repair=true,mode:"maintenance"|"scoped-read"="maintenance"):Promise<Readonly<{status:"current";scopes:number}>|Readonly<{status:"stale";reason:string;cause?:Readonly<{class:string;path?:string;detail?:string}>}>>{
  const stale=(reason:string,cause?:Readonly<{class:string;path?:string;detail?:string}>)=>Object.freeze({status:"stale"as const,reason,...(cause===undefined?{}:{cause})}),root=context.root;let sync:SyncReceiptV1|undefined;
  sync=readJavascriptDependencySyncReceiptV1(root);
  if(!sync)return stale("absent");
  const wanted=syncRequestRowsV1(sync,request);
  if(wanted==="incomplete")return stale("scopes");
  if(sync.runtimeSha256!==javascriptDependencySourceOwnerRuntimeV1())return stale("runtime");
- let present:string[];try{present=readdirSync(join(root,javascriptDependencyGenerationDirectoryV1));}catch{return stale("generations");}
- if(selectObsoleteJavascriptDependencyGenerationsV1(present,sync.scopes.map(row=>row.generation.slice(0,20)),[]).length)return stale("obsolete-generations");
+ if(mode==="scoped-read"&&(repair||request.kind!=="scopes"))throw Error("Read-only scoped dependency proof required");
+ if(mode==="maintenance"){let present:string[];try{present=readdirSync(join(root,javascriptDependencyGenerationDirectoryV1));}catch{return stale("generations");}
+  if(selectObsoleteJavascriptDependencyGenerationsV1(present,sync.scopes.map(row=>row.generation.slice(0,20)),[]).length)return stale("obsolete-generations");
+ }
  const incremental=controlOf(context,control,"sync-gate"),repaired=new Map<string,string>();
  for(const row of wanted){
   const read=await verifyJavascriptDependencyGenerationReceiptV1(workspace,context,control,row.scope);
@@ -129,7 +131,7 @@ export async function verifyJavascriptDependencySyncCurrentV1(workspace:string,c
   if(read.sha256!==row.read||read.receipts.find(receipt=>receipt.scope===row.scope)?.generation!==row.generation)return stale("generation:"+row.scope,{class:"sha-changed"});
   const directoryOf=requireNativeStoragePathV1(root,join(root,javascriptDependencyGenerationDirectoryV1,row.generation.slice(0,20)));
   let installed=await verifyJavascriptDependencyInstalledReceiptV1(root,directoryOf,row.generation,incremental);
-  if(!installed){
+  if(!installed&&repair){
    const sha=await repairJavascriptDependencyInstalledReceiptV1(root,directoryOf,row.generation,row.installed,incremental,()=>context.check(control),()=>control.yieldContinuation());
    if(sha!==undefined){installed=await verifyJavascriptDependencyInstalledReceiptV1(root,directoryOf,row.generation,incremental);if(installed?.sha256===sha)repaired.set(row.scope,sha);}
   }

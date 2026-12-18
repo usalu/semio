@@ -8,6 +8,7 @@ import{resolveLanguageV1}from"../../../../../../../📦️packages/🟦️typesc
 import{CATALOG_LANGUAGES_V1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import{repositoryCachePartitionRootV1,repositoryLeaseDirectoryV1}from"../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import{cargoInvocationManifestV1,discoverCargoWorkspaces,type CargoWorkspaceScope}from"../🟦️.ts";
+import"../../../🏗️build/🦀️cargo-closure/🕸️planning/🟦️.ts";
 import type{ResourceLeaseControl}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 
 const limits=Object.freeze({maximumBytes:16777216,maximumLines:65536}),poll=250;

@@ -4,10 +4,12 @@
   "image": "/repository/cache space/fixed.dmg",
   "child": "/repository/cache space/m/nested (child)/m",
   "noise": "hdiutil: info: cannot find IO media\n",
+  "deprecation": "hdiutil: WARNING: 'hdiutil imageinfo ...' is deprecated. Please use 'diskutil image info ...' instead.\n",
   "exit": "/usr/bin/hdiutil info -plist exited with status 1 signal null\nhdiutil: info failed - Resource busy\n",
   "cases": [
     { "name": "whole snapshot accepted at once", "captures": [["parent"]], "calls": 1, "outcome": "accepted" },
     { "name": "stderr noise before a valid plist is retried", "captures": [{ "noise": true, "images": ["parent"] }, ["parent"]], "calls": 2, "outcome": "accepted" },
+    { "name": "a deprecation notice before and after a valid plist is accepted at once", "captures": [{ "deprecation": true, "deprecationAfter": true, "images": ["parent"] }], "calls": 1, "outcome": "accepted" },
     { "name": "stderr noise after a valid plist is retried", "captures": [{ "noiseAfter": true, "images": ["parent"] }, ["parent"]], "calls": 2, "outcome": "accepted" },
     { "name": "truncated inventory dropping the parent is retried", "captures": [[], ["parent"]], "calls": 2, "outcome": "accepted" },
     { "name": "one mount point listed twice is retried", "captures": [["parent", "child", "child"], ["parent", "child"]], "calls": 2, "outcome": "accepted" },

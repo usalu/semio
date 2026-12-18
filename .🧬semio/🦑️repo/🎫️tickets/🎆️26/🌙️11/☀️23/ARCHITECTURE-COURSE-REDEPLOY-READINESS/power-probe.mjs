@@ -1,0 +1,10 @@
+import { createRequire } from "node:module";
+const require = createRequire(process.argv[2]);
+const { chromium } = require("@playwright/test");
+const b = await chromium.launch();
+const c = await b.newContext({ viewport: { width: 1440, height: 900 } });
+const p = await c.newPage();
+await p.goto("http://127.0.0.1:6063/");
+await p.waitForTimeout(9000);
+console.log(await p.evaluate(() => ({ power: document.documentElement.dataset.devicePower, mem: navigator.deviceMemory, cores: navigator.hardwareConcurrency, conn: navigator.connection && [navigator.connection.saveData, navigator.connection.effectiveType], rd: matchMedia("(prefers-reduced-data: reduce)").matches, lt: performance.getEntriesByType("longtask").map(e => [Math.round(e.startTime), Math.round(e.duration)]) })));
+await b.close();

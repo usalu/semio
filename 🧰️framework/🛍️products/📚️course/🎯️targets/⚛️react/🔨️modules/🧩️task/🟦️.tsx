@@ -6,11 +6,12 @@
  * @see https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22 — status messages through `role="status"`
  */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactElement } from "react";
 import type { Answer, CompareHint, Hint, Quantity, SheetTask, Slug, Text } from "@semio-tech/course";
 import { localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { startPointerDrag } from "../🤏️drag/🟦️.ts";
-import { CELL, useAnnouncement, type Announcement } from "../🪟️chrome/🟦️.tsx";
+import { SharedBorderRow } from "@semio-tech/ui-react/chrome";
+import { CELL, GROUP, cn, useAnnouncement, type Announcement } from "../🪟️chrome/🟦️.tsx";
 import { formatCount, formatQuantity, formatTimes, parseQuantity, quantityReading, quantitySymbol, quantityUnits, splitGuess, withUnit } from "../📏️quantity/🟦️.ts";
 
 /** 🧾️ The props of one task interaction: the presented task, the learner's current answer and where changes go; the
@@ -44,18 +45,21 @@ export function describedBy(...ids: readonly (string | undefined)[]): string | u
   return joined === "" ? undefined : joined;
 }
 
-/** 🧱️ The frame of a drop zone (the pool, a category bin): a cell of its section's shared-border group that the drag highlight fills.
- * Its parts are cells of a group of their own (`GROUP`): padded heading and notes, and a list of rows, all flush, so the
- * zone has no frame, gap or inset box of its own and every edge is one divider. */
-export const DROP_ZONE_CLASS = "flex min-w-0 flex-col";
+/** 🧱️ The class of a drop zone (the pool, a category bin): a frame whose outline the drag highlight fills; its parts are
+ * a heading, notes and a list of rows, all cells of the frame, so the zone has no inset box of its own. */
+export const DROP_ZONE_CLASS = "course-block course-bin";
 
-/** 🔽️ A select of a task: at least 24 px tall, on the page colour, and the trailing cell of its row (`.course-cell`): its
- * edges are the row's, and its one outline is the divider to its left. */
-export const SELECT_CLASS = "course-target course-cell bg-transparent px-single text-sm text-foreground";
+/** 🧱️ A drop zone (the pool, a category bin, a list of items): one frame of the compositor, its parts cells divided by one hairline. */
+export function Zone(props: HTMLAttributes<HTMLElement> & { readonly "data-course-drop"?: string; readonly "data-presence-anchor"?: string; readonly "data-flush"?: string }): ReactElement {
+  const { className, ...rest } = props;
+  return <SharedBorderRow {...rest} as="section" orientation="vertical" className={cn(DROP_ZONE_CLASS, className)} />;
+}
 
-/** 🔘️ A small square action of a task row (move, unassign). */
-export const ICON_BUTTON_CLASS =
-  "course-target course-cell inline-flex min-w-[1.75em] cursor-pointer items-center justify-center bg-transparent px-single text-foreground hover:bg-hover-interactive-fill aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
+/** 🔽️ A select of a task: the control height, the course's select skin. */
+export const SELECT_CLASS = "course-select";
+
+/** 🔘️ A small square action of a task row (move, unassign): the control height on both sides. */
+export const ICON_BUTTON_CLASS = "course-icon-button";
 
 /** ⏱️ How long a select-driven task waits before it announces a change: a closed select commits every option the arrow
  * keys pass, so only where the item ends up is spoken. */
@@ -96,9 +100,9 @@ export function DragGrip(props: { readonly title: string; readonly onDrop: (zone
   );
   return (
     <span
+      {...CELL}
       data-course-grip=""
       data-locked={locked ? "" : undefined}
-      className={`course-target inline-grid min-w-[1.75em] select-none place-items-center text-muted-foreground ${locked ? "cursor-not-allowed opacity-50" : "cursor-grab"}`}
       aria-hidden="true"
       title={title}
       onPointerDown={locked ? undefined : (event: PointerEvent<HTMLSpanElement>) => {
@@ -235,8 +239,8 @@ export function GuessField(props: {
   };
 
   return (
-    <div {...CELL} className="course-guess min-w-0">
-      <div ref={entry} data-shared-border-group="" className="course-guess-entry">
+    <div {...CELL} {...GROUP} data-orientation="vertical" className="course-guess">
+      <div ref={entry} {...GROUP} data-orientation="horizontal" className="course-guess-entry">
         <input
           id={id}
           type="text"
@@ -249,8 +253,8 @@ export function GuessField(props: {
           aria-label={name}
           aria-invalid={rejected}
           aria-describedby={described}
-          data-shared-border-cell=""
-          className="course-input course-target min-w-0 text-sm tabular-nums"
+          {...CELL}
+          className="course-input tabular-nums"
           onChange={(event) => {
             if (readOnly) return;
             const next = event.target.value;
@@ -263,7 +267,7 @@ export function GuessField(props: {
           onKeyDown={press}
         />
         {units.length === 0 ? null : (
-          <select id={unitId} data-shared-border-cell="" className="course-input course-guess-unit course-target text-sm tabular-nums" aria-label={text("course.task.unitFor", { name })} value={String(exponent)} disabled={readOnly} onChange={(event) => pick(Number(event.target.value))} onBlur={leave}>
+          <select id={unitId} {...CELL} className="course-select course-guess-unit tabular-nums" aria-label={text("course.task.unitFor", { name })} value={String(exponent)} disabled={readOnly} onChange={(event) => pick(Number(event.target.value))} onBlur={leave}>
             {units.map((unit) => (
               <option key={unit.symbol} value={String(unit.exponent)}>
                 {unit.symbol}
@@ -273,12 +277,12 @@ export function GuessField(props: {
         )}
       </div>
       {parsed === undefined || rejected ? null : (
-        <span id={previewId} className="text-xs text-muted-foreground tabular-nums">
+        <span id={previewId} {...CELL} className="tabular-nums">
           {text("course.task.guessPreview", { value: formatQuantity(parsed, quantity, locale) })}
         </span>
       )}
       {rejected ? (
-        <p id={errorId} role="alert" className="m-0 text-xs text-muted-foreground">
+        <p id={errorId} {...CELL} role="alert" className="course-guess-error">
           {text(quantity.scale === "logarithmic" ? "course.task.guessInvalidPositive" : "course.task.guessInvalid", { example })}
         </p>
       ) : null}
@@ -340,7 +344,7 @@ export function compareText(hint: CompareHint, quantity: Pick<Quantity, "label" 
  * spoken) and the question, marked by kind for the styles. */
 export function HintNote(props: { readonly id: string; readonly kind: Hint["kind"]; readonly children: string }): ReactElement {
   return (
-    <span id={props.id} className="course-hint text-xs" data-hint={props.kind}>
+    <span id={props.id} className="course-hint" data-hint={props.kind}>
       <span className="course-hint-symbol" aria-hidden="true">
         {HINT_SYMBOL}
       </span>

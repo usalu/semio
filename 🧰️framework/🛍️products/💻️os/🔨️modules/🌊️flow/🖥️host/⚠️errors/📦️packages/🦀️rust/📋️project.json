@@ -1,8 +1,0 @@
-{
-  "name": "semio-os-flow-host-errors",
-  "projectType": "library",
-  "tags": [
-    "scope:framework",
-    "language:rust"
-  ]
-}

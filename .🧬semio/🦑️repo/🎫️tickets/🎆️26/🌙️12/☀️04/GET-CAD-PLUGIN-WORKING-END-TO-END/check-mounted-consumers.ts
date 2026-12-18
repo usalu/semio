@@ -1,0 +1,3 @@
+import{resolve}from"node:path";
+const root=resolve(import.meta.dir,"../../../../../../.."),dir=resolve(root,"🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command");
+const child=Bun.spawn([process.execPath,"test","--max-concurrency=1",resolve(dir,"funded-prospect.test.ts"),resolve(dir,"funded-recovered.test.ts"),resolve(dir,"funded-retirement.test.ts"),resolve(dir,"funded-completion.test.ts"),resolve(dir,"mixed-cleanup.test.ts"),resolve(dir,"../../🧪️tests/mounted-request.test.ts")],{cwd:root,stdout:"inherit",stderr:"inherit"});process.exitCode=await child.exited;

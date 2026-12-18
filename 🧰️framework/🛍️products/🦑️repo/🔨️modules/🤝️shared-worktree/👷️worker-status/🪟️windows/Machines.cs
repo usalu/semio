@@ -124,6 +124,59 @@ namespace Semio.WorkerStatus
             return pressure && level != null ? text + " · " + Convert.ToString(level, CultureInfo.InvariantCulture) : text;
         }
 
+        static string Joined(Dictionary<string, object> row, string key)
+        {
+            return row == null ? "" : string.Join(", ", ArrayOf<string>(ActivityReader.Get(row, key)));
+        }
+
+        string IssueText(Dictionary<string, object> issue)
+        {
+            return ActivityReader.Text(issue, L("en", "de"));
+        }
+
+        string HostName(Dictionary<string, object> machine)
+        {
+            var names = Child(Child(machine, "identity"), "names");
+            foreach (var key in new[] { "local", "computer", "host" })
+            {
+                var name = names == null ? "" : ActivityReader.Text(names, key);
+                if (name.Length > 0) return name;
+            }
+            var seen = ActivityReader.Text(machine, "host");
+            return seen.Length > 0 ? seen : "–";
+        }
+
+        string MachineDetail(Dictionary<string, object> machine)
+        {
+            var identity = Child(machine, "identity");
+            var names = Child(identity, "names");
+            Func<string, string> name = key => names == null || ActivityReader.Text(names, key).Length == 0 ? "–" : ActivityReader.Text(names, key);
+            var lines = new List<string> {
+                ActivityReader.Text(machine, "fleetName"),
+                L("Computer name", "Computername") + ": " + name("computer"),
+                L("Local host name", "Lokaler Hostname") + ": " + name("local"),
+                L("Host name", "Hostname") + ": " + name("host"),
+                "IP: " + Joined(identity, "ipv4") + (Joined(identity, "ipv6").Length > 0 ? ", " + Joined(identity, "ipv6") : ""),
+                "MAC: " + Joined(identity, "macs"),
+                L("Model", "Modell") + ": " + (identity == null || ActivityReader.Text(identity, "model").Length == 0 ? "–" : ActivityReader.Text(identity, "model")),
+                "RustDesk: " + RustdeskId(machine)
+            };
+            foreach (var issue in ArrayOf<Dictionary<string, object>>(ActivityReader.Get(machine, "issues")))
+            {
+                lines.Add("⚠ " + IssueText(issue));
+                var fix = ActivityReader.Text(issue, "fix");
+                if (fix.Length > 0) lines.Add("   → " + fix);
+            }
+            return string.Join(Environment.NewLine, lines);
+        }
+
+        static string RustdeskId(Dictionary<string, object> machine)
+        {
+            var identity = Child(machine, "identity");
+            var id = identity == null ? "" : ActivityReader.Text(identity, "rustdeskId");
+            return id.Length > 0 ? id : "–";
+        }
+
         string[] MachineRow(Dictionary<string, object> machine)
         {
             var power = Child(machine, "power");
@@ -133,8 +186,13 @@ namespace Semio.WorkerStatus
             var storage = Child(machine, "storage");
             long at = new[] { power, cpu, memory, disk, storage }.Where(fact => fact != null).Select(fact => ActivityReader.Number(fact, "atMs")).DefaultIfEmpty(0).Max();
             var label = power == null ? null : ActivityReader.Get(power, "label") as string;
+            var issues = ArrayOf<Dictionary<string, object>>(ActivityReader.Get(machine, "issues")).Count();
             return new[] {
-                (Equals(ActivityReader.Get(machine, "fresh"), true) ? "" : "⚠ ") + ActivityReader.Text(machine, "origin"),
+                (Equals(ActivityReader.Get(machine, "fresh"), true) ? "" : "⚠ ") + ActivityReader.Text(machine, "fleetName"),
+                HostName(machine),
+                Joined(Child(machine, "identity"), "ipv4").Length > 0 ? Joined(Child(machine, "identity"), "ipv4") : "–",
+                RustdeskId(machine),
+                (issues > 0 ? "⚠ " : "") + issues,
                 label ?? "", PowerText(power), CpuText(cpu), MemoryText(memory, true),
                 disk == null ? L("Unknown", "Unbekannt") : FormatBytes(Bytes(disk, "freeBytes")),
                 storage == null ? L("Unknown", "Unbekannt") : FormatBytes(Bytes(storage, "totalBytes")) + " · " + FormatBytes(Bytes(storage, "cacheBytes")),
@@ -155,7 +213,7 @@ namespace Semio.WorkerStatus
                     count++;
                     var measured = Dbl(ActivityReader.Get(Child(machine, "power") ?? new Dictionary<string, object>(), "watts"));
                     if (measured.HasValue) watts += measured.Value;
-                    list.Items.Add(new ListViewItem(MachineRow(machine)));
+                    list.Items.Add(new ListViewItem(MachineRow(machine)) { ToolTipText = MachineDetail(machine), Tag = RustdeskId(machine) });
                 }
                 foreach (var outlet in ArrayOf<Dictionary<string, object>>(ActivityReader.Get(snapshot, "outlets")))
                 {
@@ -165,6 +223,7 @@ namespace Semio.WorkerStatus
                     var label = ActivityReader.Text(outlet, "label");
                     var at = ActivityReader.Number(outlet, "atMs");
                     list.Items.Add(new ListViewItem(new[] { L("Unbound outlet", "Nicht zugeordnete Steckdose"),
+                        "", "", "", "",
                         label.Length > 0 ? label : ActivityReader.Text(outlet, "device") + "#" + ActivityReader.Number(outlet, "channel"),
                         PowerText(outlet), "", "", "", "", at > 0 ? Age(at) : L("Unknown", "Unbekannt") }));
                 }
@@ -211,8 +270,12 @@ namespace Semio.WorkerStatus
         void AddMachines(TabControl tabs, string worktree)
         {
             var tab = new TabPage(L("Machines", "Rechner"));
-            var list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, GridLines = true, AccessibleName = tab.Text };
-            list.Columns.Add(L("Machine", "Rechner"), 130);
+            var list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, GridLines = true, AccessibleName = tab.Text, ShowItemToolTips = true };
+            list.Columns.Add(L("Fleet name", "Fleet-Name"), 130);
+            list.Columns.Add(L("Host name", "Hostname"), 180);
+            list.Columns.Add("IP", 110);
+            list.Columns.Add("RustDesk", 90);
+            list.Columns.Add(L("Issues", "Probleme"), 70);
             list.Columns.Add(L("Outlet", "Steckdose"), 110);
             list.Columns.Add(L("Power", "Leistung"), 80);
             list.Columns.Add(L("CPU (busy · load)", "CPU (Last · Load)"), 110);
@@ -224,8 +287,19 @@ namespace Semio.WorkerStatus
             var refresh = new Button { AutoSize = true, Text = L("Refresh", "Aktualisieren"), AccessibleName = L("Refresh machines", "Rechner aktualisieren") };
             var cancel = new Button { AutoSize = true, Text = L("Cancel", "Abbrechen"), Enabled = false, AccessibleName = L("Cancel machines read", "Rechnerabfrage abbrechen") };
             var status = new Label { AutoSize = true, Padding = new Padding(4, 6, 0, 0), AccessibleName = L("Machines status", "Rechnerstatus") };
+            var copy = new Button { AutoSize = true, Text = L("Copy RustDesk ID", "RustDesk-ID kopieren"), Enabled = false, AccessibleName = L("Copy the RustDesk ID of the selected machine", "RustDesk-ID der ausgewählten Maschine kopieren") };
+            Func<string> selectedId = () => list.SelectedItems.Count == 1 ? list.SelectedItems[0].Tag as string : null;
+            list.SelectedIndexChanged += (sender, args) => { var id = selectedId(); copy.Enabled = !string.IsNullOrEmpty(id) && id != "–"; };
+            copy.Click += (sender, args) => { var id = selectedId(); if (!string.IsNullOrEmpty(id) && id != "–") Clipboard.SetText(id); };
+            list.DoubleClick += (sender, args) =>
+            {
+                var id = selectedId();
+                if (string.IsNullOrEmpty(id) || id == "–") return;
+                try { Process.Start(new ProcessStartInfo("rustdesk://" + id) { UseShellExecute = true }); } catch (Exception) { }
+            };
             bar.Controls.Add(refresh);
             bar.Controls.Add(cancel);
+            bar.Controls.Add(copy);
             bar.Controls.Add(status);
             tab.Controls.Add(list);
             tab.Controls.Add(bar);

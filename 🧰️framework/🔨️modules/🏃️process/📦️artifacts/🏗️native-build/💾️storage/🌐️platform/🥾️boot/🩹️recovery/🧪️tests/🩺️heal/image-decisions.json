@@ -1,0 +1,82 @@
+[
+  {
+    "location": "scratch",
+    "backing": "absent",
+    "idle": false,
+    "lease": "unavailable",
+    "attachment": "unmounted",
+    "detach": true
+  },
+  {
+    "location": "scratch",
+    "backing": "absent",
+    "idle": false,
+    "lease": "held",
+    "attachment": "unmounted",
+    "detach": false
+  },
+  {
+    "location": "scratch",
+    "backing": "present",
+    "idle": true,
+    "lease": "free",
+    "attachment": "noowners",
+    "detach": true
+  },
+  {
+    "location": "scratch",
+    "backing": "present",
+    "idle": false,
+    "lease": "free",
+    "attachment": "noowners",
+    "detach": false
+  },
+  {
+    "location": "scratch",
+    "backing": "present",
+    "idle": true,
+    "lease": "unavailable",
+    "attachment": "noowners",
+    "detach": false
+  },
+  {
+    "location": "workspace",
+    "backing": "absent",
+    "idle": false,
+    "lease": "free",
+    "attachment": "unmounted",
+    "detach": true
+  },
+  {
+    "location": "workspace",
+    "backing": "absent",
+    "idle": false,
+    "lease": "unavailable",
+    "attachment": "unmounted",
+    "detach": false
+  },
+  {
+    "location": "workspace",
+    "backing": "present",
+    "idle": true,
+    "lease": "free",
+    "attachment": "unmounted",
+    "detach": false
+  },
+  {
+    "location": "other",
+    "backing": "absent",
+    "idle": true,
+    "lease": "free",
+    "attachment": "unmounted",
+    "detach": false
+  },
+  {
+    "location": "scratch",
+    "backing": "absent",
+    "idle": false,
+    "lease": "free",
+    "attachment": null,
+    "detach": false
+  }
+]

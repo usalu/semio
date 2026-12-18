@@ -13,6 +13,133 @@
       "^production",
       "!{projectRoot}/dist/**",
       "!{projectRoot}/test-results/**"
+    ],
+    "componentPassSources": [
+      "sharedGlobals",
+      "cargoToolchain",
+      "{workspaceRoot}/Cargo.toml",
+      "{workspaceRoot}/Cargo.lock",
+      "{workspaceRoot}/rust-toolchain.toml",
+      "{workspaceRoot}/.cargo/config.toml",
+      "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🧬️schema/🔣️.json",
+      "{workspaceRoot}/🧰️framework/**/*",
+      "{workspaceRoot}/✏️s/**/*",
+      "{workspaceRoot}/🌎️hub/**/*",
+      "!{workspaceRoot}/**/🧪️tests/**/*",
+      "!{workspaceRoot}/**/node_modules/**/*",
+      "!{workspaceRoot}/**/dist/**/*",
+      "!{workspaceRoot}/**/.🧾️store/**/*",
+      "!{workspaceRoot}/**/target/**/*",
+      "!{workspaceRoot}/**/.cache/**/*",
+      "!{workspaceRoot}/**/.🧬semio/**/*",
+      {
+        "env": "RUSTUP_TOOLCHAIN"
+      },
+      {
+        "env": "RUSTFLAGS"
+      },
+      {
+        "env": "CARGO_ENCODED_RUSTFLAGS"
+      },
+      {
+        "env": "CARGO_BUILD_TARGET"
+      },
+      {
+        "env": "CARGO_PROFILE_DEV_OPT_LEVEL"
+      },
+      {
+        "env": "CARGO_PROFILE_RELEASE_OPT_LEVEL"
+      },
+      {
+        "env": "CARGO_PROFILE_DEV_DEBUG"
+      },
+      {
+        "env": "CARGO_PROFILE_RELEASE_DEBUG"
+      },
+      {
+        "env": "CARGO_PROFILE_WASM_PROTOTYPE_DEBUG"
+      },
+      {
+        "env": "CARGO_PROFILE_WASM_RELEASE_DEBUG"
+      },
+      {
+        "env": "CC"
+      },
+      {
+        "env": "CXX"
+      },
+      {
+        "env": "CFLAGS"
+      },
+      {
+        "env": "CXXFLAGS"
+      },
+      {
+        "env": "LDFLAGS"
+      },
+      {
+        "env": "SDKROOT"
+      },
+      {
+        "env": "MACOSX_DEPLOYMENT_TARGET"
+      },
+      {
+        "env": "SEMIO_BUILD_MODE"
+      },
+      {
+        "env": "SEMIO_PLUGIN_PROFILE"
+      },
+      {
+        "env": "SEMIO_DISABLE_WASM_OPT"
+      },
+      {
+        "env": "SEMIO_WASM_OPT"
+      },
+      {
+        "env": "SEMIO_TOOL_WASM_BINDGEN"
+      },
+      {
+        "env": "RUSTC_BOOTSTRAP"
+      },
+      {
+        "env": "CARGO_UNSTABLE_EMBED_METADATA"
+      },
+      {
+        "env": "SEMIO_WASM_OPT_BIN"
+      },
+      {
+        "env": "DEVELOPER_DIR"
+      },
+      {
+        "env": "FORCE_XCODE"
+      },
+      {
+        "env": "CARGO_PROFILE_PROTOTYPE_OPT_LEVEL"
+      },
+      {
+        "env": "CARGO_PROFILE_PROTOTYPE_DEBUG"
+      },
+      {
+        "env": "CARGO_PROFILE_WASM_PROTOTYPE_OPT_LEVEL"
+      },
+      {
+        "env": "CARGO_PROFILE_WASM_RELEASE_OPT_LEVEL"
+      },
+      {
+        "env": "SEMIO_NATIVE_BUILD_GENERATION"
+      },
+      {
+        "runtime": "repo tools exec --light rustc -- -vV"
+      },
+      {
+        "runtime": "repo tools exec --light cargo -- --version"
+      },
+      {
+        "externalDependencies": [
+          "@bytecodealliance/jco",
+          "@bytecodealliance/preview2-shim"
+        ]
+      }
     ]
   },
   "metadata": {
@@ -408,7 +535,8 @@
                 "workerProtocol": "reserved",
                 "policies": [
                   "process"
-                ]
+                ],
+                "task": "@semio-tech/stdio-preparation:prepare-catalog-definition"
               },
               {
                 "id": "describe-tool",
@@ -416,7 +544,7 @@
                 "command": [
                   "repo",
                   "./📜️script.ts",
-                  "build",
+                  "release-tool",
                   "--host-platform={hostPlatform}"
                 ],
                 "after": [],
@@ -426,7 +554,8 @@
                 "policies": [
                   "process",
                   "cargo"
-                ]
+                ],
+                "task": "@semio-tech/os-plugin-describe-rs:release-tool"
               },
               {
                 "id": "native-transpile",
@@ -444,7 +573,8 @@
                 "policies": [
                   "process",
                   "cargo"
-                ]
+                ],
+                "task": "@semio-tech/os-plugin-native-transpile-rs:release-tool"
               },
               {
                 "id": "font-assets",
@@ -461,7 +591,8 @@
                 "policies": [
                   "process",
                   "cargo"
-                ]
+                ],
+                "task": "semio-framework-canvas-font-assets:build"
               },
               {
                 "id": "fonts",
@@ -480,7 +611,8 @@
                 "policies": [
                   "process",
                   "cargo"
-                ]
+                ],
+                "task": "semio-os-infinite:fonts"
               },
               {
                 "id": "support",
@@ -498,7 +630,8 @@
                 "workerProtocol": "reserved",
                 "policies": [
                   "process"
-                ]
+                ],
+                "task": "@semio-tech/framework-plugin-web:support"
               },
               {
                 "id": "canvas-runtime-assets",
@@ -514,7 +647,8 @@
                 "workerProtocol": "reserved",
                 "policies": [
                   "process"
-                ]
+                ],
+                "task": "semio-framework-canvas:stage-runtime-assets"
               },
               {
                 "id": "flow-wasm",
@@ -531,7 +665,8 @@
                 "workerProtocol": "exclusive",
                 "policies": [
                   "process"
-                ]
+                ],
+                "task": "semio-framework-os-flow-browser-package:wasm"
               },
               {
                 "id": "surface-wasm",
@@ -550,7 +685,8 @@
                   "process",
                   "cargo",
                   "wasm"
-                ]
+                ],
+                "task": "@semio-tech/framework-surface-rs:wasm"
               },
               {
                 "id": "editor-wasm",
@@ -569,7 +705,8 @@
                   "process",
                   "cargo",
                   "wasm"
-                ]
+                ],
+                "task": "@semio-tech/framework-editor-rs:wasm"
               },
               {
                 "id": "graph-wasm",
@@ -588,7 +725,8 @@
                   "process",
                   "cargo",
                   "wasm"
-                ]
+                ],
+                "task": "@semio-tech/framework-os-node-graph-rs:wasm"
               },
               {
                 "id": "puzzle-wasm",
@@ -607,7 +745,8 @@
                   "process",
                   "cargo",
                   "wasm"
-                ]
+                ],
+                "task": "@semio-tech/puzzle-plugin:wasm"
               },
               {
                 "id": "map-tiles",
@@ -623,7 +762,8 @@
                 "workerProtocol": "reserved",
                 "policies": [
                   "process"
-                ]
+                ],
+                "task": "@semio-tech/semio-tech-play:map-tiles"
               },
               {
                 "id": "bundle",
@@ -646,7 +786,251 @@
                 "workerProtocol": "reserved",
                 "policies": [
                   "process"
-                ]
+                ],
+                "task": "@semio-tech/semio-tech-play:bundle"
+              }
+            ],
+            "passes": [
+              {
+                "workspace": "🌎️hub/Cargo.toml",
+                "components": [
+                  "animate",
+                  "architect",
+                  "bim",
+                  "block",
+                  "cad",
+                  "dag",
+                  "draw",
+                  "energy",
+                  "fem",
+                  "flow",
+                  "forms",
+                  "gis",
+                  "imperative",
+                  "layout",
+                  "lowpoly",
+                  "mathematical",
+                  "norm",
+                  "norm-energy",
+                  "norm-eurocode",
+                  "norm-eurocode-materials",
+                  "norm-eurocode-structural",
+                  "note",
+                  "playbook",
+                  "procedural",
+                  "process",
+                  "puzzle",
+                  "raster",
+                  "reasoning",
+                  "remodel",
+                  "sequence",
+                  "shooting",
+                  "space",
+                  "stdio",
+                  "stdio-bim",
+                  "stdio-binary",
+                  "stdio-cad",
+                  "stdio-image",
+                  "stdio-media",
+                  "stdio-mesh",
+                  "stdio-office",
+                  "stdio-pdf",
+                  "stdio-semio",
+                  "trinity",
+                  "vcs",
+                  "wfc",
+                  "writer"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-hub"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/Cargo.toml",
+                "components": [
+                  "flow-extension-bim"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-flow-extension-bim"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/Cargo.toml",
+                "components": [
+                  "flow-extension-list"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-flow-extension-list"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.toml",
+                "components": [
+                  "flow-extension-brep"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-flow-extension-brep"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary/Cargo.toml",
+                "components": [
+                  "flow-extension-dictionary"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-flow-extension-dictionary"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/Cargo.toml",
+                "components": [
+                  "flow-extension-text"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-flow-extension-text"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive/Cargo.toml",
+                "components": [
+                  "flow-extension-primitive"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-flow-extension-primitive"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/Cargo.toml",
+                "components": [
+                  "flow-extension-draw"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-flow-extension-draw"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧠️logic/Cargo.toml",
+                "components": [
+                  "flow-extension-logic"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-flow-extension-logic"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/Cargo.toml",
+                "components": [
+                  "flow-extension-math"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-flow-extension-math"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/Cargo.toml",
+                "components": [
+                  "process-extension-metal"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-process-extension-metal"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/Cargo.toml",
+                "components": [
+                  "process-extension-robotic"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-process-extension-robotic"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/Cargo.toml",
+                "components": [
+                  "process-extension-concrete"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-process-extension-concrete"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/Cargo.toml",
+                "components": [
+                  "process-extension-wood"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-process-extension-wood"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏛️aec-building-structure/Cargo.toml",
+                "components": [
+                  "cad-extension-aec-building-structure"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-cad-extension-aec-building-structure"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/Cargo.toml",
+                "components": [
+                  "cad-extension-aec-building"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-cad-extension-aec-building"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/📐️cad/🧩️extensions/📐️spatial-shape/Cargo.toml",
+                "components": [
+                  "cad-extension-spatial-shape"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-cad-extension-spatial-shape"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🔥️aec-building-energy/Cargo.toml",
+                "components": [
+                  "cad-extension-aec-building-energy"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-cad-extension-aec-building-energy"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/Cargo.toml",
+                "components": [
+                  "playbook-module-procedural"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-playbook-module-procedural"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🎮️control/Cargo.toml",
+                "components": [
+                  "imperative-extension-control"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-imperative-extension-control"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/📝️text/Cargo.toml",
+                "components": [
+                  "imperative-extension-text"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-imperative-extension-text"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/📣️effect/Cargo.toml",
+                "components": [
+                  "imperative-extension-effect"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-imperative-extension-effect"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧠️logic/Cargo.toml",
+                "components": [
+                  "imperative-extension-logic"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-imperative-extension-logic"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math/Cargo.toml",
+                "components": [
+                  "imperative-extension-math"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-imperative-extension-math"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🧱️slabs/Cargo.toml",
+                "components": [
+                  "sourcing-module-slabs"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-sourcing-module-slabs"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.toml",
+                "components": [
+                  "sourcing-module-windows"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-sourcing-module-windows"
+              },
+              {
+                "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪵️beams/Cargo.toml",
+                "components": [
+                  "sourcing-module-beams"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-sourcing-module-beams"
+              },
+              {
+                "workspace": "🌎️hub/🧩️compositions/🪵️sourcing/Cargo.toml",
+                "components": [
+                  "sourcing"
+                ],
+                "task": "@semio-tech/semio-tech-play:component-pass-sourcing"
               }
             ]
           },
@@ -657,7 +1041,53 @@
           }
         }
       },
-      "dependsOn": [],
+      "dependsOn": [
+        "@semio-tech/assets:build",
+        "@semio-tech/framework-editor-rs:wasm",
+        "@semio-tech/framework-os-node-graph-rs:wasm",
+        "@semio-tech/framework-plugin-web:support",
+        "@semio-tech/framework-surface-rs:wasm",
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "@semio-tech/puzzle-plugin:wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/semio-tech-play:bundle",
+        "@semio-tech/semio-tech-play:component-pass-cad-extension-aec-building",
+        "@semio-tech/semio-tech-play:component-pass-cad-extension-aec-building-energy",
+        "@semio-tech/semio-tech-play:component-pass-cad-extension-aec-building-structure",
+        "@semio-tech/semio-tech-play:component-pass-cad-extension-spatial-shape",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-bim",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-brep",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-dictionary",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-draw",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-list",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-logic",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-math",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-primitive",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-text",
+        "@semio-tech/semio-tech-play:component-pass-hub",
+        "@semio-tech/semio-tech-play:component-pass-imperative-extension-control",
+        "@semio-tech/semio-tech-play:component-pass-imperative-extension-effect",
+        "@semio-tech/semio-tech-play:component-pass-imperative-extension-logic",
+        "@semio-tech/semio-tech-play:component-pass-imperative-extension-math",
+        "@semio-tech/semio-tech-play:component-pass-imperative-extension-text",
+        "@semio-tech/semio-tech-play:component-pass-playbook-module-procedural",
+        "@semio-tech/semio-tech-play:component-pass-process-extension-concrete",
+        "@semio-tech/semio-tech-play:component-pass-process-extension-metal",
+        "@semio-tech/semio-tech-play:component-pass-process-extension-robotic",
+        "@semio-tech/semio-tech-play:component-pass-process-extension-wood",
+        "@semio-tech/semio-tech-play:component-pass-sourcing",
+        "@semio-tech/semio-tech-play:component-pass-sourcing-module-beams",
+        "@semio-tech/semio-tech-play:component-pass-sourcing-module-slabs",
+        "@semio-tech/semio-tech-play:component-pass-sourcing-module-windows",
+        "@semio-tech/semio-tech-play:map-tiles",
+        "@semio-tech/stdio-preparation:prepare-catalog-definition",
+        "semio-framework-canvas-font-assets:build",
+        "semio-framework-canvas:stage-runtime-assets",
+        "semio-framework-os-flow-browser-package:wasm",
+        "semio-os-infinite:fonts",
+        "workspace:deps-wasm"
+      ],
       "options": {
         "cwd": "🏢️semio-tech/🎡️play",
         "command": "repo ./🔨️modules/📦️site/📜️script.ts build",
@@ -667,6 +1097,1277 @@
       "outputs": [
         "{projectRoot}/.🧾️store/build.json"
       ]
+    },
+    "map-tiles": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "sharedGlobals"
+      ],
+      "outputs": [
+        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/0",
+        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/1",
+        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/2",
+        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/3",
+        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/4",
+        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/5",
+        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/6",
+        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/7",
+        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/8",
+        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/9",
+        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/10",
+        "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/0",
+        "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/1",
+        "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/2",
+        "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/3",
+        "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/4",
+        "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/5",
+        "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/6",
+        "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/7",
+        "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/8",
+        "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/9",
+        "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/10"
+      ],
+      "dependsOn": [],
+      "options": {
+        "cwd": "🏢️semio-tech/🎡️play",
+        "command": "repo ./🔨️modules/📦️site/📜️script.ts map-tiles",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "work": {
+            "version": 1,
+            "class": "script"
+          }
+        }
+      }
+    },
+    "bundle": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "activationSources",
+        {
+          "dependentTasksOutputFiles": "**/*",
+          "transitive": true
+        },
+        {
+          "externalDependencies": [
+            "vite",
+            "@vitejs/plugin-react",
+            "@tailwindcss/vite"
+          ]
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/bundle.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/framework-surface-rs:wasm",
+        "@semio-tech/framework-editor-rs:wasm",
+        "@semio-tech/framework-os-node-graph-rs:wasm",
+        "@semio-tech/puzzle-plugin:wasm",
+        "semio-framework-os-flow-browser-package:wasm",
+        "map-tiles",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build"
+      ],
+      "options": {
+        "cwd": "🏢️semio-tech/🎡️play",
+        "command": "repo ./🔨️modules/📦️site/📜️script.ts bundle",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          }
+        }
+      }
+    },
+    "component-pass-hub": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-hub.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"🌎️hub/Cargo.toml\" --component animate --component architect --component bim --component block --component cad --component dag --component draw --component energy --component fem --component flow --component forms --component gis --component imperative --component layout --component lowpoly --component mathematical --component norm --component norm-energy --component norm-eurocode --component norm-eurocode-materials --component norm-eurocode-structural --component note --component playbook --component procedural --component process --component puzzle --component raster --component reasoning --component remodel --component sequence --component shooting --component space --component stdio --component stdio-bim --component stdio-binary --component stdio-cad --component stdio-image --component stdio-media --component stdio-mesh --component stdio-office --component stdio-pdf --component stdio-semio --component trinity --component vcs --component wfc --component writer",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "🌎️hub/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-flow-extension-bim": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-flow-extension-bim.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/Cargo.toml\" --component flow-extension-bim",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-flow-extension-list": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-flow-extension-list.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/Cargo.toml\" --component flow-extension-list",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-flow-extension-brep": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-flow-extension-brep.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.toml\" --component flow-extension-brep",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-flow-extension-dictionary": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-flow-extension-dictionary.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary/Cargo.toml\" --component flow-extension-dictionary",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-flow-extension-text": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-flow-extension-text.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/Cargo.toml\" --component flow-extension-text",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-flow-extension-primitive": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-flow-extension-primitive.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive/Cargo.toml\" --component flow-extension-primitive",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-flow-extension-draw": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-flow-extension-draw.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/Cargo.toml\" --component flow-extension-draw",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-flow-extension-logic": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-flow-extension-logic.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧠️logic/Cargo.toml\" --component flow-extension-logic",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧠️logic/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-flow-extension-math": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-flow-extension-math.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/Cargo.toml\" --component flow-extension-math",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-process-extension-metal": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-process-extension-metal.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/Cargo.toml\" --component process-extension-metal",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-process-extension-robotic": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-process-extension-robotic.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/Cargo.toml\" --component process-extension-robotic",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-process-extension-concrete": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-process-extension-concrete.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/Cargo.toml\" --component process-extension-concrete",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-process-extension-wood": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-process-extension-wood.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/Cargo.toml\" --component process-extension-wood",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-cad-extension-aec-building-structure": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-cad-extension-aec-building-structure.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/📐️cad/🧩️extensions/🏛️aec-building-structure/Cargo.toml\" --component cad-extension-aec-building-structure",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏛️aec-building-structure/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-cad-extension-aec-building": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-cad-extension-aec-building.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/Cargo.toml\" --component cad-extension-aec-building",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-cad-extension-spatial-shape": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-cad-extension-spatial-shape.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/📐️cad/🧩️extensions/📐️spatial-shape/Cargo.toml\" --component cad-extension-spatial-shape",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/📐️cad/🧩️extensions/📐️spatial-shape/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-cad-extension-aec-building-energy": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-cad-extension-aec-building-energy.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/📐️cad/🧩️extensions/🔥️aec-building-energy/Cargo.toml\" --component cad-extension-aec-building-energy",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🔥️aec-building-energy/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-playbook-module-procedural": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-playbook-module-procedural.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/Cargo.toml\" --component playbook-module-procedural",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-imperative-extension-control": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-imperative-extension-control.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/📜️imperative/🧩️extensions/🎮️control/Cargo.toml\" --component imperative-extension-control",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🎮️control/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-imperative-extension-text": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-imperative-extension-text.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/📜️imperative/🧩️extensions/📝️text/Cargo.toml\" --component imperative-extension-text",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/📝️text/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-imperative-extension-effect": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-imperative-extension-effect.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/📜️imperative/🧩️extensions/📣️effect/Cargo.toml\" --component imperative-extension-effect",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/📣️effect/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-imperative-extension-logic": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-imperative-extension-logic.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧠️logic/Cargo.toml\" --component imperative-extension-logic",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧠️logic/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-imperative-extension-math": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-imperative-extension-math.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math/Cargo.toml\" --component imperative-extension-math",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-sourcing-module-slabs": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-sourcing-module-slabs.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🧱️slabs/Cargo.toml\" --component sourcing-module-slabs",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🧱️slabs/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-sourcing-module-windows": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-sourcing-module-windows.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.toml\" --component sourcing-module-windows",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-sourcing-module-beams": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-sourcing-module-beams.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪵️beams/Cargo.toml\" --component sourcing-module-beams",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪵️beams/Cargo.toml"
+          }
+        }
+      }
+    },
+    "component-pass-sourcing": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "componentPassSources",
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/.🧾️store/component-pass-sourcing.json"
+      ],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"🌎️hub/🧩️compositions/🪵️sourcing/Cargo.toml\" --component sourcing",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "deterministic",
+            "reason": "pure-function-of-inputs"
+          },
+          "componentPassV1": {
+            "version": 1,
+            "workspace": "🌎️hub/🧩️compositions/🪵️sourcing/Cargo.toml"
+          }
+        }
+      }
     },
     "test": {
       "executor": "repo:script",
@@ -853,10 +2554,52 @@
       "cache": false,
       "outputs": [],
       "dependsOn": [
-        "workspace:deps-wasm",
-        "@semio-tech/s-dev-composition:generate",
         "@semio-tech/assets:build",
-        "workspace:deps-browsers"
+        "@semio-tech/framework-editor-rs:wasm",
+        "@semio-tech/framework-os-node-graph-rs:wasm",
+        "@semio-tech/framework-plugin-web:support",
+        "@semio-tech/framework-surface-rs:wasm",
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "@semio-tech/puzzle-plugin:wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/semio-tech-play:bundle",
+        "@semio-tech/semio-tech-play:component-pass-cad-extension-aec-building",
+        "@semio-tech/semio-tech-play:component-pass-cad-extension-aec-building-energy",
+        "@semio-tech/semio-tech-play:component-pass-cad-extension-aec-building-structure",
+        "@semio-tech/semio-tech-play:component-pass-cad-extension-spatial-shape",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-bim",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-brep",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-dictionary",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-draw",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-list",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-logic",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-math",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-primitive",
+        "@semio-tech/semio-tech-play:component-pass-flow-extension-text",
+        "@semio-tech/semio-tech-play:component-pass-hub",
+        "@semio-tech/semio-tech-play:component-pass-imperative-extension-control",
+        "@semio-tech/semio-tech-play:component-pass-imperative-extension-effect",
+        "@semio-tech/semio-tech-play:component-pass-imperative-extension-logic",
+        "@semio-tech/semio-tech-play:component-pass-imperative-extension-math",
+        "@semio-tech/semio-tech-play:component-pass-imperative-extension-text",
+        "@semio-tech/semio-tech-play:component-pass-playbook-module-procedural",
+        "@semio-tech/semio-tech-play:component-pass-process-extension-concrete",
+        "@semio-tech/semio-tech-play:component-pass-process-extension-metal",
+        "@semio-tech/semio-tech-play:component-pass-process-extension-robotic",
+        "@semio-tech/semio-tech-play:component-pass-process-extension-wood",
+        "@semio-tech/semio-tech-play:component-pass-sourcing",
+        "@semio-tech/semio-tech-play:component-pass-sourcing-module-beams",
+        "@semio-tech/semio-tech-play:component-pass-sourcing-module-slabs",
+        "@semio-tech/semio-tech-play:component-pass-sourcing-module-windows",
+        "@semio-tech/semio-tech-play:map-tiles",
+        "@semio-tech/stdio-preparation:prepare-catalog-definition",
+        "semio-framework-canvas-font-assets:build",
+        "semio-framework-canvas:stage-runtime-assets",
+        "semio-framework-os-flow-browser-package:wasm",
+        "semio-os-infinite:fonts",
+        "workspace:deps-browsers",
+        "workspace:deps-wasm"
       ],
       "options": {
         "cwd": "🏢️semio-tech/🎡️play",

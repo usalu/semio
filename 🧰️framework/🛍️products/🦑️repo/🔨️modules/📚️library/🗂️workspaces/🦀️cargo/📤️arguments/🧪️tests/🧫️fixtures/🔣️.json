@@ -52,5 +52,16 @@
       "-p",
       "neutral_excluded_child_owner"
     ]
+  },
+  "brokenBeside": {
+    "members": [
+      "framework/kernel",
+      "framework/broken",
+      "framework/missing"
+    ],
+    "broken": "framework/broken",
+    "missing": "framework/missing",
+    "package": "framework-kernel",
+    "manifest": "framework/kernel/Cargo.toml"
   }
 }

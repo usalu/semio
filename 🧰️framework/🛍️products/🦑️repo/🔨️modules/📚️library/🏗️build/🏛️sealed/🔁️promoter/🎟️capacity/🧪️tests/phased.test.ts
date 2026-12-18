@@ -40,10 +40,12 @@ test("the peak of a run is stored under the check class, or under the publicatio
  expect(classes()["command:tooling-check"]!.samples).toHaveLength(1);
 });
 
-test("a stopped check that outgrew its reservation teaches the publication class",async()=>{
+test("a stopped check that outgrew its reservation teaches the stopped class as a lower bound, never the publication class",async()=>{
  const directory=fresh();let learn!:(peak:number,outgrown:boolean)=>void;
  await withSealedPromotionCapacityV1({SEMIO_HOST_CAPACITY_DIRECTORY:directory},()=>{},undefined,async()=>{learn(900,true);},{phased:true,check:()=>256,read:()=>undefined,reserve:()=>handle([]),guard:async(_admitted,signal,_directory,report)=>{learn=report!;return{signal,close:()=>{}};}});
- await settled(()=>readHostEstimateStoreV1(directory).classes["command:tooling-publication"]!==undefined);
+ await settled(()=>readHostEstimateStoreV1(directory).classes["command:tooling-publication-stopped"]!==undefined);
+ expect(readHostEstimateStoreV1(directory).classes["command:tooling-publication-stopped"]!.samples.map(row=>row.peakMegabytes)).toEqual([900]);
+ expect(readHostEstimateStoreV1(directory).classes["command:tooling-publication"]).toBeUndefined();
  expect(readHostEstimateStoreV1(directory).classes["command:tooling-check"]).toBeUndefined();
 });
 

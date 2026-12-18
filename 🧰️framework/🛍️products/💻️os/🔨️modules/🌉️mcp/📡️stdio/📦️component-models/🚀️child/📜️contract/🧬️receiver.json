@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MCP Model Receiver Frame V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "catalogPath",
+    "request"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "catalogPath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!\\.{1,2}(?:/|$))[^/:\\\\\\x00-\\x1f]+(?:/(?!\\.{1,2}(?:/|$))[^/:\\\\\\x00-\\x1f]+)*$"
+    },
+    "request": {
+      "type": "object"
+    }
+  }
+}

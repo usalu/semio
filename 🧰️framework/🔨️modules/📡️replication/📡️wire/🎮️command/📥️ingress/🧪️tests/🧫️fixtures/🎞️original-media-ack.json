@@ -13,5 +13,6 @@
   "phase": "complete",
   "pageIndex": null,
   "commit": { "operation": 8, "revision": 9 },
+  "custody": null,
   "result": "accepted"
 }

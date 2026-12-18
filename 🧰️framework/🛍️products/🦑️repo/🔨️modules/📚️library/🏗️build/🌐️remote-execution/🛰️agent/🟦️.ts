@@ -9,6 +9,7 @@ import {decideRemoteExecutionNeedV1,REMOTE_EXECUTION_NEED_POLICY_V1,remoteExecut
 import {remoteExecutionReservedSlotsV1,remoteExecutionPressureGateV1,admitRemoteExecutionActionV1,evaluateRemoteExecutionAdmissionV1,buildRemoteExecutionLoadReportV1,REMOTE_EXECUTION_ADMISSION_POLICY_V1,remoteExecutionActionMegabytesV1,remoteExecutionLoadSaturatedV1,readRemoteExecutionCountersV1,readRemoteExecutionHostViewV1,readRemoteExecutionToolchainV1,remoteExecutionOriginV1,remoteExecutionPlatformIdentityV1,runRemoteExecutionReporterV1,type RemoteExecutionAdmissionV1,type RemoteExecutionHostViewV1,type RemoteExecutionLoadReportV1,type RemoteExecutionReporterEventV1,type RemoteExecutionWorkerStateV1} from "../🌡️load/🟦️.ts";
 import {createRemoteExecutionLeaseV1,remoteExecutionLeaseFitsV1,remoteExecutionLeaseLearnedV1} from "./🎟️lease/🟦️.ts";
 import {remoteExecutionWorkerWhyOfMessageV1,remoteExecutionWorkerWhyV1,type RemoteExecutionWorkerWhyV1} from "../🌡️load/🔎️why/🟦️.ts";
+import {createRemoteExecutionHeadroomSettlerV1} from "../🌡️load/🫧️hysteresis/🟦️.ts";
 import {retireRemoteExecutionWorkV1,runRemoteExecutionWorkerV1,type RemoteExecutionReserveV1,type RemoteExecutionThreadsAskV1,type RemoteExecutionUnitAskV1,type RemoteExecutionWorkerEventV1,type RemoteExecutionWorkerOptionsV1} from "../👷️worker/🟦️.ts";
 import {readRemoteExecutionPolicyV1,remoteExecutionHostPropertiesV1,type RemoteExecutionPropertyV1} from "../🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../🌡️host-capacity/🎛️control/🟦️.ts";
@@ -87,9 +88,10 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
   const gate=remoteExecutionPressureGateV1(current.host,peak,policy.swap.activeBasisPointsPerSecond);
   return remoteExecutionCodegenThreadsV1({cores:current.host.cores,load:current.host.load,others:ask.others,spareMegabytes,peakMegabytes:peak,pressured:gate==="pressure-warn"||gate==="pressure-critical"},readRemoteExecutionPolicyV1().worker.codegen);
  };
+ const settle=createRemoteExecutionHeadroomSettlerV1(now);
  const report=async():Promise<RemoteExecutionLoadReportV1>=>{
   const current=await view(),admits=!draining&&(options.ready===undefined||options.ready())&&diskWhy===undefined&&!remoteExecutionLoadSaturatedV1(current.host)&&remoteExecutionLeaseFitsV1(current,policy,now());
-  const built=buildRemoteExecutionLoadReportV1({origin,identity,view:current,worker:why!==undefined&&state.state==="absent"?{...state,why}:state,counters:readRemoteExecutionCountersV1(options.root),...options.code===undefined?{}:{code:options.code},nowMs:now(),reservationOwner:process.pid,policy,need:needReport(current,admits)});
+  const built=buildRemoteExecutionLoadReportV1({origin,identity,view:current,worker:why!==undefined&&state.state==="absent"?{...state,why}:state,counters:readRemoteExecutionCountersV1(options.root),...options.code===undefined?{}:{code:options.code},nowMs:now(),reservationOwner:process.pid,policy,need:needReport(current,admits),settle});
   if(options.ready!==undefined&&!options.ready())return workerEnabled?{...built,headroom:false,worker:{...built.worker,...built.worker.state==="idle"||built.worker.state==="busy"?{state:"refusing" as const}:{},why:remoteExecutionWorkerWhyV1("no-toolchain","the compiler of the offer is gone or has no target")}}:{...built,headroom:false};
   return diskWhy!==undefined&&state.state==="refusing"?{...built,headroom:false,worker:{...built.worker,state:"refusing",why:diskWhy}}:built;
  };

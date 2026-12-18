@@ -5,7 +5,7 @@ import {join} from "node:path";
 import {startRemoteCacheServerV1,type RemoteCacheServerV1} from "../../../../../../../🏗️build/🌐️remote-cache/🖥️server/🟦️.ts";
 import {readCasPinsV1} from "../../../../../../../🏗️build/🗄️cas/📌️pins/🟦️.ts";
 import {publishUnitV1} from "../../../../💾️store/🟦️.ts";
-import {readFleetSettingsV1} from "../../../📡️client/🟦️.ts";
+import {createFleetClientV1,readFleetSettingsV1} from "../../../📡️client/🟦️.ts";
 import {FLEET_POLICY_V1} from "../../../🪪️identity/🟦️.ts";
 import {readBuildCountersV1} from "../../../📊️counters/🟦️.ts";
 import {drainUploadsV1,enqueueUploadV1,type SpoolJobV1} from "../../🟦️.ts";
@@ -50,3 +50,11 @@ for(const row of cases)test(row.name+": the spool ends, the pin is released, the
  expect(readFleetSettingsV1(root,{...environment,SEMIO_REMOTE_CACHE_TOKEN:"other-token"})!.upload,"another identity is not affected").toBe(true);
  expect(existsSync(join(root,fleet.layout.state,fleet.layout.spool))?readdirSync(join(root,fleet.layout.state,fleet.layout.spool)).filter(name=>name.endsWith(".json")):[]).toEqual([]);
 },120000);
+
+test("read refusals and transient write failures do not disable uploads",async()=>{
+ const root=directory("transient"),environment={SEMIO_REMOTE_CACHE_ENDPOINT:"http://127.0.0.1:1",SEMIO_REMOTE_CACHE_ACCESS:"read-write",SEMIO_REMOTE_CACHE_TOKEN:"token"},settings=readFleetSettingsV1(root,environment)!;
+ const client=createFleetClientV1(settings,{fetch:async(_url,init)=>new Response(null,{status:init?.method==="HEAD"?403:503})});
+ expect(await client.hasResult("1".repeat(64))).toBeUndefined();
+ expect(await client.storeBlob("2".repeat(64),new Uint8Array([1]))).toBe("busy");
+ expect(client.state()).toBe("ok");expect(readFleetSettingsV1(root,environment)!.upload).toBe(true);
+});

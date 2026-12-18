@@ -4,6 +4,25 @@
 use semio_plugin_ownership::bounded_ownership::{ARTIFACT_LIVE_OUTPUT_SLOTS, PluginLifecycleStep};
 use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
 
+#[semio_framework_async_macros::async_test]
+async fn preview_close_keeps_its_exact_key_until_pending_birth_is_retired() {
+    let law:serde_json::Value=serde_json::from_str(include_str!("preview-pending.json")).unwrap();
+    let mut caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original preview caller");let mut cx=caller.context();
+    let mut app=Box::pin(VcsArtifactApp::<SingleDocumentApp,TestMembers>::new(SingleDocumentApp,protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()),semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(),&mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity())).await.expect("mounted preview app");
+    for _ in 0..32 {if app.tools.tool_cancellations.ready(){break}let parent=cx.original_source_parent().unwrap();app.tools.tool_cancellations.admit_step(parent,&mut cx).unwrap();}
+    assert!(app.tools.tool_cancellations.ready());
+    let mut source=None;cx.original_source_parent().unwrap().admit_loan(&mut source,&mut cx).unwrap();let source=source.expect("original preview source");
+    let key=semio_plugin_operation::ToolOperationKey{app_instance_id:1,document:semio_plugin_operation::ArtifactDocumentAuthority(1),operation_id:semio_framework_job::allocate_operation_id(),base_revision:semio_framework_job::RevisionId(0),generation:cx.generation()};
+    for _ in 0..law["birthTurns"].as_u64().unwrap(){assert!(app.tools.tool_cancellations.begin_keyed(&key,&mut cx).unwrap().is_none());}
+    let grant=cx.retained_grant();
+    app.tools.agent_lane_preview=Some(semio_plugin_job::AgentLanePreview{key:Some(key.clone()),caller:std::mem::ManuallyDrop::new(Some(source)),starting:true,producer_request:None,producer_construction:Default::default(),producer_request_retirement:None,producer:None,children:None,completion:None,completion_close:None,lease:None,lease_close:None,config:semio_framework_job_worker_authority::BatchDriveConfig{retained:grant,site:"plugin_agent_lane_preview",stage:semio_framework_job::InteractiveStage::InteractiveStep,fuel_per_step:0,step_budget_us:0},maximum_bytes:0,steps:0,publication:None,complete:false,closing:false,publication_close:None});
+    app.tools.close_agent_lane_preview(&mut cx,grant).unwrap();
+    assert_eq!(app.tools.agent_lane_preview.as_ref().and_then(|preview|preview.key.as_ref()),law["keyRetainedUntilBirthRetires"].as_bool().unwrap().then_some(&key),"the original preview key cannot be forgotten while its issuer still owns the partial birth");
+    for _ in 0..256 {if app.tools.agent_lane_preview.is_none(){break}app.tools.close_agent_lane_preview(&mut cx,grant).unwrap();}
+    assert!(app.tools.agent_lane_preview.is_none(),"preview close must finish after its original pending birth retires");
+    close_member_admission_app(&mut app,&mut cx);let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).expect("original preview source retirement");
+}
+
 /// 🪙️ Runs one operation inside the allocation effect of a funded original retirement pump turn.
 fn run_retirement_effect<R>(grant: semio_framework_value::retained_clone::RetainedCloneGrant, operation: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> R) -> R {
     semio_framework_job::OriginalRetirementPump::new()
@@ -157,9 +176,9 @@ async fn reactor_native_picker_adopts_in_fifo_order_and_retires_on_cancel() {
         assert!(pending_picker_effect(&marked));
         let TestRuntimeApps::Test(app) = &mut mounted.app;
         let outbox = &mut app.tools.typed_effect_outbox;
-        outbox.push(Effect::Notify { message: expected[0].into() }).unwrap();
-        outbox.push(marked).unwrap();
-        outbox.push(Effect::Notify { message: expected[2].into() }).unwrap();
+        outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect::independent(Effect::Notify { message: expected[0].into() })).unwrap();
+        outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect{effect:marked,owner:semio_plugin_instance_jobs::jobs_components::HostEffectOwner::Mounted{origin:Some(semio_framework::kernel::MountedUiActionOrigin{activation_generation:lifetime.activation_generation,action_sequence:7}),operation:request,generation:scope.cx().generation().0,instance}}).unwrap();
+        outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect::independent(Effect::Notify { message: expected[2].into() })).unwrap();
         wire
     };
     let mut effects = Vec::new();

@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "decisions": [
+    {
+      "id": "fold-safe-with-lane",
+      "original": "fold-safe",
+      "lane": true,
+      "decision": "retire"
+    },
+    {
+      "id": "fold-safe-without-lane",
+      "original": "fold-safe",
+      "lane": false,
+      "decision": "keep"
+    },
+    {
+      "id": "sensitive-with-lane",
+      "original": "sensitive",
+      "lane": true,
+      "decision": "keep"
+    },
+    {
+      "id": "sensitive-without-lane",
+      "original": "sensitive",
+      "lane": false,
+      "decision": "keep"
+    },
+    {
+      "id": "absent-with-lane",
+      "original": "absent",
+      "lane": true,
+      "decision": "keep"
+    },
+    {
+      "id": "absent-without-lane",
+      "original": "absent",
+      "lane": false,
+      "decision": "keep"
+    },
+    {
+      "id": "retiring-with-lane",
+      "original": "retiring",
+      "lane": true,
+      "decision": "retire"
+    },
+    {
+      "id": "retiring-without-lane",
+      "original": "retiring",
+      "lane": false,
+      "decision": "retire"
+    }
+  ],
+  "anchors": [
+    {
+      "id": "case-folding-directory",
+      "anchor": {
+        "version": 1,
+        "kind": "directory-partition",
+        "filesystemBytes": 1073741824,
+        "maximumPhysicalBytes": 1074790400,
+        "underlying": {
+          "dev": "1",
+          "ino": "2",
+          "mode": 16877
+        },
+        "caseFold": "insensitive"
+      },
+      "observed": "fold-safe"
+    },
+    {
+      "id": "case-sensitive-directory",
+      "anchor": {
+        "version": 1,
+        "kind": "directory-partition",
+        "filesystemBytes": 1073741824,
+        "maximumPhysicalBytes": 1074790400,
+        "underlying": {
+          "dev": "1",
+          "ino": "2",
+          "mode": 16877
+        }
+      },
+      "observed": "sensitive"
+    },
+    {
+      "id": "no-anchor",
+      "anchor": null,
+      "observed": "absent"
+    }
+  ],
+  "selection": [
+    {
+      "id": "retired-host-is-reborn-mounted",
+      "observed": [],
+      "backend": "mounted-image"
+    },
+    {
+      "id": "unretired-fold-safe-directory-keeps-its-owner",
+      "observed": [
+        "directory-partition"
+      ],
+      "backend": "directory-partition"
+    },
+    {
+      "id": "mounted-lane-keeps-its-owner",
+      "observed": [
+        "mounted-image"
+      ],
+      "backend": "mounted-image"
+    }
+  ]
+}

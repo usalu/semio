@@ -1,7 +1,7 @@
-import {readdirSync} from "node:fs";
+import {readFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
-import type {BrokenCheckV1,BrokenErrorV1,BrokenIndexV1,BrokenPolicyV1} from "../🟦️.ts";
+import {brokenAddCrateV1,brokenWalkManifestsV1,type BrokenCheckV1,type BrokenErrorV1,type BrokenIndexV1,type BrokenPolicyV1} from "../🟦️.ts";
 
 const rules=policy as BrokenPolicyV1;
 
@@ -10,17 +10,17 @@ export const brokenTypescriptUnitV1=(directory:string):string=>"ts:"+directory;
 
 /** 🗺️ The TypeScript packages of a checkout: every folder with a package manifest below the declared roots (excluded folders skipped), as the same index shape the crates use (`byDirectory`: folder to unit id; no dependency edges, the type checker follows imports itself). */
 export function brokenTypescriptIndexV1(root:string,limits:BrokenPolicyV1=rules):BrokenIndexV1{
- const byDirectory=new Map<string,string>(),excluded=new Set(limits.excludedSegments);
- const walk=(directory:string):void=>{
-  let entries;try{entries=readdirSync(join(root,directory),{withFileTypes:true});}catch{return;}
-  for(const entry of entries){
-   if(excluded.has(entry.name))continue;
-   if(entry.isDirectory())walk(directory===""?entry.name:directory+"/"+entry.name);
-   else if(entry.name===limits.typescript.projectManifest&&directory!=="")byDirectory.set(directory,brokenTypescriptUnitV1(directory));
-  }
- };
- for(const name of limits.manifestRoots)walk(name);
- return {byDirectory,dependencies:new Map()};
+ return brokenIndexesV1(root,limits,false).typescript;
+}
+
+/** 🗺️ Both indexes of a checkout from one walk: the crates (`Cargo.toml`) and the TypeScript packages (`package.json`); with `crates` false the manifests of crates are not read. */
+export function brokenIndexesV1(root:string,limits:BrokenPolicyV1=rules,crates:boolean=true):Readonly<{rust:BrokenIndexV1;typescript:BrokenIndexV1}>{
+ const rustDirectories=new Map<string,string>(),dependencies=new Map<string,readonly string[]>(),typescriptDirectories=new Map<string,string>();
+ brokenWalkManifestsV1(root,limits,(directory,name)=>{
+  if(name===limits.typescript.projectManifest&&directory!=="")typescriptDirectories.set(directory,brokenTypescriptUnitV1(directory));
+  else if(crates&&name==="Cargo.toml"){let text:string;try{text=readFileSync(join(root,directory,name),"utf8");}catch{return;}brokenAddCrateV1(rustDirectories,dependencies,directory,text);}
+ });
+ return {rust:{byDirectory:rustDirectories,dependencies},typescript:{byDirectory:typescriptDirectories,dependencies:new Map()}};
 }
 
 /** 📘️ Whether a path is a TypeScript source the type checker reads. */

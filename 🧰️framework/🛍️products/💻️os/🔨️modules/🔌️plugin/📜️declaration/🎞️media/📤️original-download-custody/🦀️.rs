@@ -65,7 +65,7 @@ impl OriginalDownloadPhysical {
         let body=cx.retained_grant().maximum_copy_bytes;
         let (demand,work)=match self.native_close.pending_request(){Some(request)=>request,None=>if let Some(owner)=self.payload.as_ref(){(owner.retirement_demands()?,owner.retirement_work()?.max(1))}else if let Some(owner)=self.page_retirement.as_ref(){(owner.next_demand(body)?,owner.next_computational_work(body)?.max(1))}else{let owner=self.download.as_ref().ok_or_else(||ValueError::invariant("reserved download owner is missing"))?;(owner.next_demand(body)?,owner.next_computational_work(body)?.max(1))}};
         let mut scope=None;let mut failed=None;
-        let run=cx.with_original_retirement(|cx|cx.with_native_retirement_receiving_value(&mut scope,StepContext::native_retirement_quote(demand,work),|native,_,_|{
+        let run=cx.with_original_retirement(|cx|cx.with_native_retirement_receiving(&mut scope,StepContext::native_retirement_quote(demand,work),|native,_,_|{
             match native.receive_effect(demand,work,&mut self.native_close,|_,effect|{
                 if payload{
                     let turn=self.payload.as_mut().unwrap().close_step(effect);
@@ -79,7 +79,7 @@ impl OriginalDownloadPhysical {
                 }
             })?{
                 NativeReceivingEffectPoll::Pending{..}=>Ok(()),
-                NativeReceivingEffectPoll::Complete(turn)=>match turn.result{Ok(_)=>Ok(()),Err(error)=>{failed=Some(error);Ok(())}},
+                NativeReceivingEffectPoll::Complete(turn)=>{if let Err(error)=turn.result{failed=Some(error)}Ok(())},
             }
         }));
         if let Some(error)=failed{self.native_failure=Some(error);self.native_failed=true;}

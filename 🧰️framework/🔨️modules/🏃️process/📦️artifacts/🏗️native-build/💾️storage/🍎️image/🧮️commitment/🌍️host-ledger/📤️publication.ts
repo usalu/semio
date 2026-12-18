@@ -3,7 +3,7 @@ import {join,resolve} from "node:path";
 import {requireResourceLeaseWriterProofV1,resourceLeasePathV1,type ResourceLeaseControl,type ResourceLeaseWriterProofV1} from "../../../../../../🔒️leases/🟦️.ts";
 import {createNativeDirectoryGrowFilesV1} from "../../../📁️directory/📈️grow/🟦️.ts";
 import {readNativeImageRetirementFileV1} from "../../../📄️retirement-file/🟦️.ts";
-import {projectHostCommitmentJournalV1,requireHostCommitmentRoomV1,type HostCommitmentCapacityV1,type HostCommitmentEventV1,type HostCommitmentJournalV1,type HostCommitmentStateV1} from "./🟦️.ts";
+import {hostCommitmentChargeBytesV1,projectHostCommitmentJournalV1,requireHostCommitmentRoomV1,type HostCommitmentCapacityV1,type HostCommitmentEventV1,type HostCommitmentJournalV1,type HostCommitmentStateV1} from "./🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const protocol=schema.definitions.Publication.const;
@@ -50,7 +50,7 @@ export function appendHostCommitmentJournalV1(input:Readonly<{directory:string;c
  const existing=projectHostCommitmentJournalV1(original,containerUuid);
  if(event.type==="reserved"){
   if(!input.measure)throw Error("Actual APFS host capacity sample required before reservation");
-  recheck();requireHostCommitmentRoomV1(existing,input.measure(),event.bytes);
+  recheck();requireHostCommitmentRoomV1(existing,input.measure(),hostCommitmentChargeBytesV1(event.bytes));
  }
  const next={...original,events:[...original.events,event]},state=projectHostCommitmentJournalV1(next,containerUuid),bytes=Buffer.from(JSON.stringify(next)+"\n");
  if(bytes.length>protocol.maximumBytes)throw Error("Finite APFS commitment journal required");

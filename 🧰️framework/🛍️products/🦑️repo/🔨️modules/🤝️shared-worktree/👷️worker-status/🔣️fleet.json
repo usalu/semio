@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "machines": {
+    "g1-server": { "name": "semio-g1-server", "hardware": "Mac Studio M1 Max 32 GB 512 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-server", "ipv4": "192.168.178.70" },
+    "g1-m01": { "name": "semio-g1-m01", "hardware": "Mac mini M6 Pro 16 GB 256 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m01", "ipv4": "192.168.178.77" },
+    "g1-m02": { "name": "semio-g1-m02", "hardware": "Mac mini M4 Pro 16 GB 256 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m02", "ipv4": "192.168.178.80" },
+    "g1-m03": { "name": "semio-g1-m03", "hardware": "Mac mini M4 Pro 16 GB 256 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m03", "ipv4": "192.168.178.83" },
+    "g1-m04": { "name": "semio-g1-m04", "hardware": "Linux Steam Machine 16 GB 512 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m04", "ipv4": "192.168.178.76" },
+    "g1-m05": { "name": "semio-g1-m05", "hardware": "Windows PC Ryzen 7 5800X 64 GB 1 TB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m05", "ipv4": "192.168.178.65" },
+    "g1-m06": { "name": "semio-g1-m06", "hardware": null, "plug": null, "ipv4": "192.168.178.86" },
+    "g1-m07": { "name": "semio-g1-m07", "hardware": "Mac mini M4 Pro 16 GB 256 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m07", "ipv4": "192.168.178.81" },
+    "g1-m08": { "name": "semio-g1-m08", "hardware": null, "plug": null, "ipv4": "192.168.178.163" },
+    "g1-m09": { "name": "semio-g1-m09", "hardware": null, "plug": null, "ipv4": null },
+    "g1-m10": { "name": "semio-g1-m10", "hardware": "Mac mini M4 Pro 16 GB 256 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m10", "ipv4": "192.168.178.143" },
+    "g1-m11": { "name": "semio-g1-m11", "hardware": "Mac mini M4 Pro 32 GB 256 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m11", "ipv4": "192.168.178.93" },
+    "g1-m12": { "name": "semio-g1-m12", "hardware": "Mac mini M4 Pro 16 GB 256 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m12", "ipv4": "192.168.178.91" },
+    "g1-m13": { "name": "semio-g1-m13", "hardware": "Mac mini M4 Pro 16 GB 256 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m13", "ipv4": "192.168.178.184" },
+    "g1-m14": { "name": "semio-g1-m14", "hardware": "Mac mini M4 Pro 32 GB 256 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m14", "ipv4": "192.168.178.188" },
+    "g1-m15": { "name": "semio-g1-m15", "hardware": "Mac mini M4 Pro 16 GB 256 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m15", "ipv4": "192.168.178.195" },
+    "g1-m16": { "name": "semio-g1-m16", "hardware": "Mac mini M4 Pro 16 GB 256 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m16", "ipv4": "192.168.178.192" },
+    "g1-m17": { "name": "semio-g1-m17", "hardware": null, "plug": null, "ipv4": "192.168.178.169" },
+    "g1-m18": { "name": "semio-g1-m18", "hardware": "Mac mini M4 Pro 32 GB 256 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m18", "ipv4": "192.168.178.170" },
+    "g1-m19": { "name": "semio-g1-m19", "hardware": null, "plug": null, "ipv4": null },
+    "g1-m20": { "name": "semio-g1-m20", "hardware": "Mac mini M4 Pro 32 GB 256 GB", "plug": "🔌️power/🔣️plugs.json#/plugs/g1-m20", "ipv4": "192.168.178.128" } }
+}

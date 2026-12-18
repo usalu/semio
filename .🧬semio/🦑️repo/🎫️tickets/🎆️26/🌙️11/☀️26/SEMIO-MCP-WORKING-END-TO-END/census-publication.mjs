@@ -1,3 +1,7 @@
+export function refusedRegistryDiscovery(line) {
+  return /^\[mcp registry\] (?:skipping plugin |catalog compile failed|.*gateway-only capabilities$)/u.test(line);
+}
+
 export function catalogNotifications() {
   let next = Promise.withResolvers();
   const terminal = Promise.withResolvers();

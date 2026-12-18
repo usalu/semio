@@ -1,0 +1,9 @@
+# MCP serving capacity
+
+The 16 GiB macOS worker had four legitimate MCP stdio launchers reserving 1,024 MiB apiece with no serving timestamp. One sample placed the four wrapper processes at 409, 251, 250 and 212 MiB resident. The CAD build simultaneously waited for graph startup. Available memory appeared normal in the host sample, while the managed budget still had less than the graph host's required 2,048 MiB. The Warden's 3,276 MiB floor remained in force.
+
+The controller holds startup capacity while staging, preparing a model, revalidating a publication, or starting a candidate. It can mark the service as serving after the actual current child answers the legacy initialize or modern discovery request and all activity has drained. Later activity obtains capacity before it starts. A modern replacement uses one internal discovery request to establish that it can serve. The gateway consumes that response without sending it to the client.
+
+Shutdown cancels admission waits, joins child claim settlement, and preserves ownership until the child closes. The temporary owner releases the durable claim separately from reclaiming files. Physical retirement runs with capacity or is left for the existing verified dead-owner sweep. An unexpected settlement failure produces a terminal failure status.
+
+On December 17, the repo-launched Bun suites passed eight gateway readiness and settlement tests, three capacity controller tests, seven temporary owner tests, all 76 existing gateway tests, and 55 publication tests. The new gateway shutdown tests use a real subprocess and compare the exit result with SQLite. The publication suite verifies that cancelling before a spawn releases the startup activity, while cancelling after an executable claim holds the reservation until the child settles. Live reduction of existing MCP grants needs a new session built from the promoted source and has not been measured.

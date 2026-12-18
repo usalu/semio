@@ -26,13 +26,14 @@ function pluginCrateNames(root: string, includeSupport = false): string[] {
   return [...new Set(names)].sort();
 }
 
-/** 🎯️ Native test surfaces, WASI component libraries, and browser actor/renderer libraries. */
-export function rustWarningTargetScope(root: string, target: string | undefined): { packages: string[]; scopeArgs: string[]; targetArgs: string[]; packageArgs: Record<string, string[]> } {
+/** 🎯️ Native test surfaces, WASI component libraries, and browser actor/renderer libraries; with `explicit` crates the member scan of the repository is not made at all, so a member Cargo cannot load does not stop a run for other crates. */
+export function rustWarningTargetScope(root: string, target: string | undefined, explicit: readonly string[] = []): { packages: string[]; scopeArgs: string[]; targetArgs: string[]; packageArgs: Record<string, string[]> } {
   const renderer = "semio-renderer-wgpu";
-  if (target === "wasm32-wasip2") return { packages: pluginCrateNames(root), scopeArgs: ["--lib"], targetArgs: ["--target", target], packageArgs: {} };
-  if (target === "wasm32-unknown-unknown") return { packages: ["semio-framework-actor", renderer], scopeArgs: ["--lib"], targetArgs: ["--target", target], packageArgs: {} };
+  const named = (all: () => string[]): string[] => (explicit.length ? [...new Set(explicit)] : all());
+  if (target === "wasm32-wasip2") return { packages: named(() => pluginCrateNames(root)), scopeArgs: ["--lib"], targetArgs: ["--target", target], packageArgs: {} };
+  if (target === "wasm32-unknown-unknown") return { packages: named(() => ["semio-framework-actor", renderer]), scopeArgs: ["--lib"], targetArgs: ["--target", target], packageArgs: {} };
   if (target && target !== "native") throw refuseVerifyV1("invalid","rust-warnings.unknown-target",{target:String(target)});
-  return { packages: ["semio-framework-actor", "semio-framework", "semio-os-kernel", renderer, ...pluginCrateNames(root, true)], scopeArgs: ["--all-targets"], targetArgs: [], packageArgs: { [renderer]: ["--features", "native-bin"], "semio-os-kernel": ["--features", "native-bin"] } };
+  return { packages: named(() => ["semio-framework-actor", "semio-framework", "semio-os-kernel", renderer, ...pluginCrateNames(root, true)]), scopeArgs: ["--all-targets"], targetArgs: [], packageArgs: { [renderer]: ["--features", "native-bin"], "semio-os-kernel": ["--features", "native-bin"] } };
 }
 
 /** 🧪️ Validates language-neutral target vectors and independently compares shipping coverage with Cargo metadata. */

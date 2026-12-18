@@ -80,6 +80,7 @@ const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { r
       id={item.id}
       focusPath={path}
       label={hasControl ? (item.labelId ? <span id={item.labelId}>{item.label}</span> : item.label) : leafDescribed ? <span className="min-w-0 truncate">{item.label}</span> : getTreeItemLabel(item)}
+      ariaLabel={item.ariaLabel}
       description={hasControl || leafDescribed ? item.description : undefined}
       icon={item.icon}
       className={cn(item.className, palettePointerClassName)}

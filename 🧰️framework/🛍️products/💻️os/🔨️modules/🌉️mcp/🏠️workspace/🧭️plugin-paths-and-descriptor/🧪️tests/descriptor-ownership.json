@@ -1,0 +1,15 @@
+{
+  "ownerRoot": "🌎️hub/🧩️compositions/🗒️note/🧩️component",
+  "cases": [
+    {
+      "id": "exact owner",
+      "catalogPluginId": "note",
+      "accepted": true
+    },
+    {
+      "id": "foreign owner",
+      "catalogPluginId": "foreign-owner",
+      "accepted": false
+    }
+  ]
+}

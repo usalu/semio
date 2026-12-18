@@ -69,6 +69,24 @@ export async function registerUiintroductionVeilAndElevationTests(vitest: Tests1
       expect(document.querySelectorAll("[data-introduction-veiled], [data-introduction-elevation-path]")).toHaveLength(0);
     });
 
+    it("never veils its own box and veil when it is rendered inside the stacking context it raises", async () => {
+      const step = { id: "card.first", title: "First", body: "Body.", introduce: "card.first", show: [], placement: "bottom" as const, interactions: [], ordered: false, logos: [], demonstrations: [] };
+      const { container, unmount } = render(
+        <div data-testid="overlay" style={{ position: "absolute", zIndex: 31 }}>
+          <div style={{ display: "contents" }}><div id="card.first" /></div>
+          <div id="card.other" />
+          <div style={{ display: "contents" }}>
+            <UIIntroduction introduction={{ title: "Welcome", steps: [step] }} stepIndex={0} onStepIndexChange={vi.fn()} onDismiss={vi.fn()} />
+          </div>
+        </div>,
+      );
+      await waitFor(() => expect(container.querySelector("[id='card.first']")!.getAttribute("data-introduction-elevated")).toBe("true"));
+      expect(container.querySelector("[id='card.other']")!.hasAttribute("data-introduction-veiled")).toBe(true);
+      expect(container.querySelector('[data-slot="introduction-info-box"]')!.hasAttribute("data-introduction-veiled")).toBe(false);
+      expect(container.querySelector('[data-slot="introduction-veil"]')?.hasAttribute("data-introduction-veiled") ?? false).toBe(false);
+      unmount();
+    });
+
     it("clears data-introduction-active when the introduction unmounts so portaled overlays leave the tutorial layer", () => {
       const { unmount } = render(
         <UIIntroduction

@@ -1,8 +1,11 @@
+import spatial from "../../../../../../🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧬️schema/📦️wasm.json" with { type: "json" };
 import{createHash}from"node:crypto";import{readFile}from"node:fs/promises";import{basename,dirname,isAbsolute}from"node:path";
 import{validateJsonSchemaSubset}from"../../../../../../../🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"./🧬️schema.json" with{type:"json"};
 type Handoff=Readonly<{version:1;entry:string;wasm:string;entryDigest:string;wasmDigest:string}>;
 /** 🎟️ Reads the exact package coordinates supplied by the holding test owner. */
 export function readSpatialSessionHandoffV1(raw:string|undefined):Handoff{if(!raw)throw Error("Owned spatial session handoff required");const value=JSON.parse(raw);if(validateJsonSchemaSubset(schema,value).length||!isAbsolute(value.entry)||!isAbsolute(value.wasm)||dirname(value.entry)!==dirname(value.wasm)||basename(value.entry)!=="semio_session.js"||basename(value.wasm)!=="semio_session_bg.wasm")throw Error("Exact spatial session handoff required");return value as Handoff;}
+/** 🧭️ Resolves the selected session only when its holding test owner supplies a validated handoff. */
+export function cadSpatialSessionAliasV1(raw:string|undefined){return raw?[{find:spatial.packageName,replacement:readSpatialSessionHandoffV1(raw).entry}]:[];}
 /** 🧪️ Constructs a test session from digest-checked members of the held package. */
 export async function openOwnedSpatialSessionV1(){const input=readSpatialSessionHandoffV1(process.env.SEMIO_CAD_SPATIAL_SESSION),read=async(path:string,digest:string)=>{const bytes=await readFile(path);if(createHash("sha256").update(bytes).digest("hex")!==digest)throw Error("Original spatial package member required");return bytes;};const[javascript,wasm]=await Promise.all([read(input.entry,input.entryDigest),read(input.wasm,input.wasmDigest)]),module=await import("data:text/javascript;base64,"+javascript.toString("base64")) as{default:(input:{module_or_path:Uint8Array})=>Promise<unknown>;BrowserSession:new()=>unknown};await module.default({module_or_path:wasm});const{requireBrowserGeometrySessionV1}=await import("@semio-tech/s-spatial-kernel-semio-session-ts");return requireBrowserGeometrySessionV1(new module.BrowserSession());}

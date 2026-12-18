@@ -1,0 +1,9 @@
+[
+ {"name": "the first round agrees and its group is committed", "rounds": [{"shared": ["x", "x", "x"]}], "status": "committed", "roundsRun": 1, "promotions": 3},
+ {"name": "the tree moves during the first round and the second agrees", "rounds": [{"shared": ["x", "y", "y"]}, {"shared": ["z", "z", "z"]}], "status": "committed", "roundsRun": 2, "promotions": 6},
+ {"name": "captures that never agree stop after the rounds of the policy", "rounds": [{"shared": ["a", "b", "c"]}, {"shared": ["d", "e", "f"]}, {"shared": ["g", "h", "i"]}, {"shared": ["j", "k", "l"]}], "status": "incoherent", "roundsRun": 3, "promotions": 9},
+ {"name": "a blocked door ends the worker before any kernel is promoted", "rounds": [{"shared": ["x", "x", "x"], "statuses": ["blocked", "fresh", "fresh"]}], "status": "failed", "roundsRun": 1, "promotions": 1},
+ {"name": "a blocked kernel ends the worker", "rounds": [{"shared": ["x", "x", "x"], "statuses": ["promoted", "unstable", "promoted"]}], "status": "failed", "roundsRun": 1, "promotions": null},
+ {"name": "a promotion of a peer that is still in flight is no answer", "rounds": [{"shared": ["x", "x", "x"], "statuses": ["fresh", "drifted-served", "fresh"]}], "status": "failed", "roundsRun": 1, "promotions": null},
+ {"name": "fresh and refreshed entries are answers", "rounds": [{"shared": ["x", "x", "x"], "statuses": ["fresh", "refreshed", "served"]}], "status": "committed", "roundsRun": 1, "promotions": 3}
+]

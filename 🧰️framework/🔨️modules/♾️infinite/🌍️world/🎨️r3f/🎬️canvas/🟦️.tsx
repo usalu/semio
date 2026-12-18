@@ -444,12 +444,18 @@ function WorldOrbitControlsBridge({
 /** 🫥️ Number of camera changes inside one gesture after which it counts as a drag: a wheel notch reports exactly one change, a click none. */
 export const WORLD_NAVIGATION_DRAG_CHANGES = 2;
 
-/** 🚦️ Holds the scene's pointer events (hover raycast) off while the camera is being dragged and gives them back at the gesture's end, restoring only what it took. */
-export function createWorldNavigationEventGate(read: () => boolean, write: (enabled: boolean) => void): { readonly change: () => void; readonly end: () => void } {
+/** 🚦️ Holds the scene's pointer events (hover raycast) off while the camera is being dragged and gives them back at the gesture's end, restoring only what it took.
+ * Only camera changes between `start` and `end` count: a programmatic pose (boot fit, `controls.update()`) has no `end` to give the events back, so it must never hold them. */
+export function createWorldNavigationEventGate(read: () => boolean, write: (enabled: boolean) => void): { readonly start: () => void; readonly change: () => void; readonly end: () => void } {
   let changes = 0;
   let held = false;
+  let active = false;
   return {
+    start() {
+      active = true;
+    },
     change() {
+      if (!active) return;
       changes += 1;
       if (held || changes < WORLD_NAVIGATION_DRAG_CHANGES || !read()) return;
       held = true;
@@ -457,6 +463,7 @@ export function createWorldNavigationEventGate(read: () => boolean, write: (enab
     },
     end() {
       changes = 0;
+      active = false;
       if (!held) return;
       held = false;
       write(true);
@@ -528,6 +535,7 @@ export function WorldOrbitGated(props: WorldOrbitGatedProps): ReactElement | nul
         invalidate();
       }}
       onStart={(source) => {
+        eventGate.start();
         invalidate();
         navigationSnapshotRef.current = captureNavigationSnapshot(source);
         props.onCameraNavigate?.(true);

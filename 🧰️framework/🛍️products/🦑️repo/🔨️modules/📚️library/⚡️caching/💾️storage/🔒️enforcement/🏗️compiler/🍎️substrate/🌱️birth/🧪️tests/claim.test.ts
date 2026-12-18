@@ -38,7 +38,7 @@ test("the staged claim keeps the original writers until the accepted cleanup sco
    claims:new WeakMap(),join,process:{platform:"darwin"},purpose:{platform:"darwin",resourcePrefix:"native-fixed-image:",purpose:"darwin-rust-compiler-substrate",allocationUnitBytes:unit},
    requireFundedDarwinCompilerGeometryV1,readIssuedScriptProcessEnvelopeV1,requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,
    readNativeCallerAuthorityV1:()=>({role:"build-orchestration",repositoryRoot:root,original:{arguments:["repo","tools","setup","all"]}}),
-   isToolsSetupAllV1:()=>true,readNativeStorageReservationPolicyV1:()=>({leaseDirectory}),
+   isCompilerLaneDemandV1:(args:readonly string[])=>args.join(" ")==="dependencies sync --all",isToolsSetupAllV1:()=>true,readNativeStorageReservationPolicyV1:()=>({leaseDirectory}),
    repositoryStrictStorageV1:()=>({leaseDirectory,directory:original,capacityBytes:96*2**30,maximumWorkspaceBytes:4*unit,maximumArtifactBytes:unit}),
    captureResourceLeaseWriterProofV1,checkResourceLeaseControl,requireAcceptedResourceLeaseRetainedBodyV1,requireResourceLeaseWriterProofV1,resourceLeasePathV1,
    withAcceptedPhysicalCleanupV1:async(...args:Parameters<typeof withAcceptedPhysicalCleanupV1>)=>{

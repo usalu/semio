@@ -1,0 +1,12 @@
+{
+  "$schema": "./🧬️.json",
+  "command": "exportMediaFile",
+  "outputPort": "drawing:svg",
+  "formatKind": "s.stdio.svg@1.1",
+  "mediaType": "image/svg+xml",
+  "filename": "drawing.svg",
+  "labels": {
+    "en": "Export Drawing as SVG",
+    "de": "Zeichnung als SVG exportieren"
+  }
+}

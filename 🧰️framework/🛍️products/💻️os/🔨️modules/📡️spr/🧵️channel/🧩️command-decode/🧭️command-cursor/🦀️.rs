@@ -39,6 +39,7 @@ impl PagedAppCommandDecodeCursor {
                     41 => PagedAppCommandDecodeState::ReadDocumentIdentity { seq },
                     42 => PagedAppCommandDecodeState::ReadChildHeads { seq },
                     34..=36 => PagedAppCommandDecodeState::DocumentArchiveOperation { seq, kind: tag },
+                    44..=48 => PagedAppCommandDecodeState::ProjectionCapture { seq, kind: tag },
                     37 => PagedAppCommandDecodeState::MediaExportSubmitPort { seq },
                     38..=40 => PagedAppCommandDecodeState::MediaExportHandle { seq, kind: tag, decode: PagedMediaExportHandleDecode::default() },
                     tag if route_field_plan(tag).is_some() => {
@@ -205,6 +206,26 @@ impl PagedAppCommandDecodeCursor {
                     return Err(fault);
                 }
             },
+            PagedAppCommandDecodeState::ProjectionCapture { seq, kind } => Some(match kind {
+                44 => {
+                    let words = [self.reader.read_varint()?, self.reader.read_varint()?, self.reader.read_varint()?, self.reader.read_varint()?];
+                    AppCommand::BeginProjectionCapture { seq, receipt: crate::projection::projection_receipt_from_words(words), maximum_bytes: self.reader.read_varint()? }
+                }
+                46 => {
+                    let operation = self.reader.read_varint()?;
+                    let offset = self.reader.read_varint()?;
+                    let maximum_bytes = u32::try_from(self.reader.read_varint()?).ok().filter(|value| (1..=crate::projection::PROJECTION_CAPTURE_PAGE_MAXIMUM_BYTES).contains(value)).ok_or_else(|| semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.projection-capture-page"), "projection capture page size is outside its exact 1..=65536 bound"))?;
+                    AppCommand::ReadProjectionCapturePage { seq, operation, offset, maximum_bytes }
+                }
+                _ => {
+                    let operation = self.reader.read_varint()?;
+                    match kind {
+                        45 => AppCommand::PollProjectionCapture { seq, operation },
+                        47 => AppCommand::CancelProjectionCapture { seq, operation },
+                        _ => AppCommand::AcknowledgeProjectionCapture { seq, operation },
+                    }
+                }
+            }),
             PagedAppCommandDecodeState::DocumentArchiveOperation { seq, kind } => {
                 let operation = self.reader.read_varint()?;
                 Some(match kind {
@@ -296,7 +317,12 @@ impl PagedAppCommandDecodeCursor {
                     | AppCommand::ReadWindowConfigs { .. }
                     | AppCommand::PollDocumentArchiveLoad { .. }
                     | AppCommand::CancelDocumentArchiveLoad { .. }
-                    | AppCommand::AcknowledgeDocumentArchiveLoad { .. } => Vec::new(),
+                    | AppCommand::AcknowledgeDocumentArchiveLoad { .. }
+                    | AppCommand::BeginProjectionCapture { .. }
+                    | AppCommand::PollProjectionCapture { .. }
+                    | AppCommand::ReadProjectionCapturePage { .. }
+                    | AppCommand::CancelProjectionCapture { .. }
+                    | AppCommand::AcknowledgeProjectionCapture { .. } => Vec::new(),
                     AppCommand::ReadDocumentArchive { .. } => Vec::new(),
                     AppCommand::LoadDocumentArchive { archive, .. } | AppCommand::MergeDocumentArchive { archive, .. } => document_archive_into_fields(archive),
                     AppCommand::MediaIn { port, descriptor, data, .. } => vec![port.into_bytes(), descriptor, data],

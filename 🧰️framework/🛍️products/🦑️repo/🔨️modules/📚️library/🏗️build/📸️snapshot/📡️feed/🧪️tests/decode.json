@@ -1,0 +1,110 @@
+{
+ "description": "EN: Answers of the git file system monitor daemon as hexadecimal bytes and what a reader must make of them. DE: Antworten des Dateisystem-Monitor-Daemons von git als Hexadezimalbytes und was ein Leser daraus lesen muss.",
+ "cases": [
+  {
+   "id": "quiet",
+   "hex": "303032666275696c74696e3a3630392e393239332e3230323631323138543031313335332e3933313734355a3a370030303030",
+   "token": "builtin:609.9293.20261218T011353.931745Z:7",
+   "paths": []
+  },
+  {
+   "id": "trivial",
+   "hex": "303032666275696c74696e3a3630392e393239332e3230323631323138543031313335332e3933313734355a3a3700303030362f0030303030",
+   "token": "builtin:609.9293.20261218T011353.931745Z:7",
+   "everything": true
+  },
+  {
+   "id": "two paths in one packet",
+   "hex": "303032666275696c74696e3a3630392e393239332e3230323631323138543031313335332e3933313734355a3a370030303330f09fa7b0efb88f6672616d65776f726b2f612f00f09fa7b0efb88f6672616d65776f726b2f612f782e74730030303030",
+   "token": "builtin:609.9293.20261218T011353.931745Z:7",
+   "paths": [
+    "🧰️framework/a/",
+    "🧰️framework/a/x.ts"
+   ]
+  },
+  {
+   "id": "paths in several packets",
+   "hex": "303032666275696c74696e3a3630392e393239332e3230323631323138543031313335332e3933313734355a3a370030303039612e74730030303063622f00632e74730030303030",
+   "token": "builtin:609.9293.20261218T011353.931745Z:7",
+   "paths": [
+    "a.ts",
+    "b/",
+    "c.ts"
+   ]
+  },
+  {
+   "id": "path split across packets",
+   "hex": "303032666275696c74696e3a3630392e393239332e3230323631323138543031313335332e3933313734355a3a370030303065f09fa7b0efb88f667261303031306d65776f726b2f782e74730030303030",
+   "token": "builtin:609.9293.20261218T011353.931745Z:7",
+   "paths": [
+    "🧰️framework/x.ts"
+   ]
+  },
+  {
+   "id": "token and first path in one packet",
+   "hex": "303033346275696c74696e3a3630392e393239332e3230323631323138543031313335332e3933313734355a3a3700782e74730030303030",
+   "token": "builtin:609.9293.20261218T011353.931745Z:7",
+   "paths": [
+    "x.ts"
+   ]
+  },
+  {
+   "id": "a path that merely starts with a slash is a path",
+   "hex": "303032666275696c74696e3a3630392e393239332e3230323631323138543031313335332e3933313734355a3a3700303030372f780030303030",
+   "token": "builtin:609.9293.20261218T011353.931745Z:7",
+   "paths": [
+    "/x"
+   ]
+  },
+  {
+   "id": "missing flush",
+   "hex": "303032666275696c74696e3a3630392e393239332e3230323631323138543031313335332e3933313734355a3a370030303039782e747300",
+   "invalid": true
+  },
+  {
+   "id": "truncated packet",
+   "hex": "303032666275696c74696e3a3630392e393239332e3230323631323138543031313335332e3933313734355a30303030",
+   "invalid": true
+  },
+  {
+   "id": "missing final NUL",
+   "hex": "303031346275696c74696e3a313a3100782e747330303030",
+   "invalid": true
+  },
+  {
+   "id": "bytes after the flush",
+   "hex": "303032666275696c74696e3a3630392e393239332e3230323631323138543031313335332e3933313734355a3a37003030303030303030",
+   "invalid": true
+  },
+  {
+   "id": "not hexadecimal",
+   "hex": "7a7a7a7a6275696c74696e3a3630392e393239332e3230323631323138543031313335332e3933313734355a3a370030303030",
+   "invalid": true
+  },
+  {
+   "id": "empty answer",
+   "hex": "",
+   "invalid": true
+  },
+  {
+   "id": "flush only",
+   "hex": "30303030",
+   "invalid": true
+  },
+  {
+   "id": "length below the header",
+   "hex": "3030303330303030",
+   "invalid": true
+  },
+  {
+   "id": "empty token",
+   "hex": "303030350030303030",
+   "invalid": true
+  },
+  {
+   "id": "newline in a path",
+   "hex": "303032666275696c74696e3a3630392e393239332e3230323631323138543031313335332e3933313734355a3a370030303038610a620030303030",
+   "invalid": true
+  }
+ ]
+}

@@ -588,6 +588,23 @@ test("the provisioning script resolves the worktree template and fills the servi
  }finally{rmSync(folder,{recursive:true,force:true});}
 });
 
+test("the macOS provisioning makes the worker account log in by itself and says so loudly when it cannot (a restart must not leave the machine silent)",()=>{
+ const bash=Bun.which("bash");
+ if(bash===null)return;
+ const shell=readFileSync(join(import.meta.dirname,"..","🥾️provision","🐚️.sh"),"utf8"),block=shell.slice(shell.indexOf("interactive() {"),shell.indexOf("ensure_limits() {"));
+ const drive=(platform:string,current:string,vault:string,terminal:boolean)=>{
+  const result=Bun.spawnSync([bash,"-c",`set -uo pipefail\nsay(){ printf 'SAY %s\\n' "$*"; }\nPLATFORM=${platform}; WORKER_USER=ann\ndefaults(){ [ -n "${current}" ] && printf '%s\\n' "${current}" || return 1; }\nfdesetup(){ printf '%s\\n' "${vault}"; }\nsysadminctl(){ printf 'RUN sysadminctl %s\\n' "$*"; }\n${block}\ninteractive(){ ${terminal?"true":"false"}; }\nensure_autologin`],{stdout:"pipe",stderr:"pipe"});
+  return result.stdout.toString();
+ };
+ expect(drive("macos","ann","FileVault is Off.",false)).toContain("logs in by itself after every restart");
+ expect(drive("linux","","FileVault is Off.",false)).toBe("");
+ const vault=drive("macos","","FileVault is On.",false);
+ expect(vault).toContain("WARNING: FileVault is on");expect(vault).not.toContain("RUN sysadminctl");
+ const silent=drive("macos","bob","FileVault is Off.",false);
+ expect(silent).toContain("WARNING: auto-login is not set for ann (now: bob)");expect(silent).toContain("sudo sysadminctl -autologin set -userName ann -password -");expect(silent).not.toContain("RUN sysadminctl");
+ expect(drive("macos","","FileVault is Off.",true)).toContain("RUN sysadminctl -autologin set -userName ann -password -");
+});
+
 test("the macOS provisioning sets only the differing pmset values, leaves a laptop alone, and the exclusions list covers the caches",()=>{
  const bash=Bun.which("bash");
  if(bash===null)return;

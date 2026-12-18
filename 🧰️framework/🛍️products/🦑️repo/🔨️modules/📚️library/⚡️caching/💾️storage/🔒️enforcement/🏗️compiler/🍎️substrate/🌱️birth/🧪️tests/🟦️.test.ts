@@ -32,7 +32,7 @@ function trial(row:typeof rows[number],emptyRoot=false){
   dirname,join,createHash,nativeImageCommitmentAdmitV1,nativeImageCommitmentLayoutFitsV1,nativeImageCommitmentRequestCostBytesV1,nativeImageHdiutilProgramV1,nativeImageSeededCreateArgumentsV1,nativeImageGrowRetryV1,nativeImageSparseAdmissionBytesV1,nativeImageSparseGrowArgumentsV1,nativeImageSparseInitialBytesV1,
   readIssuedScriptProcessEnvelopeV1:()=>({capabilities:{}}),readNativeCallerAuthorityV1:()=>({repositoryRoot:workspace,role:"build-orchestration",original:{arguments:["tools","setup","all"]}}),
   requireIssuedResourceControlInvocationV1:()=>{},requireIssuedResourceControlRefinementV1:()=>{},checkResourceLeaseControl:()=>{},
-  isToolsSetupAllV1:(args:readonly string[])=>args.join(" ")==="tools setup all",
+  isCompilerLaneDemandV1:(args:readonly string[])=>args.join(" ")==="dependencies sync --all",isToolsSetupAllV1:(args:readonly string[])=>args.join(" ")==="tools setup all",
   repositoryStrictStorageV1:()=>({directory,leaseDirectory,filesystemBytes,capacityBytes:maximumPhysicalBytes}),
   repositoryPartitionBaseDirectoryV1:()=>directory,repositoryLeaseDirectoryV1:()=>leaseDirectory,
   resourceLeasePathV1:(root:string,resource:string)=>root+"/"+resource,

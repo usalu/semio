@@ -552,6 +552,9 @@ pub fn hub_open_retry_backoff_ms(error: &GatewayError, attempts_made: u32) -> Op
 
 /// 🏠️ Builds the real `McpServer` for a `--folder`/`--hub`-bound session: opens a real [Design notes](README.md#source-notes-604).
 fn server_for_workspace_options(mut principal: AgentPrincipal, audit: std::sync::Arc<AuditSinks>, folder: Option<&str>, hub: Option<&HubOptions>, mut runtime: GatewayRuntime, host_driver_policy:semio_plugin_host_wake::GuestRelayDriverPolicy, operation_policy:semio_os_mcp_port::channel_port::HostOperationPolicy) -> Result<(McpServer, String), GatewayError> {
+    if hub.is_none() && std::env::var_os("SEMIO_REPO_ROOT").is_some() {
+        semio_os_mcp_catalog::plugin_paths_and_descriptor::find_repo_root()?;
+    }
     let origin_label;
     let mut folder_catalog = None;
     let workspace = if let Some(folder) = folder {

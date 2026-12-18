@@ -1,0 +1,5 @@
+# Scheduler follower log bound
+
+Follower display now retains at most 16384 UTF-8 bytes from any line plus the explicit `… [line truncated]` marker. The original task log and leader output are not changed. The decoder retains whole Unicode characters across input chunks, strips the original CRLF terminator as before, and discards an oversized line's remaining bytes until its newline. The pending incomplete line and the retained last-lines buffer are therefore bounded by the schema and tail count; this does not by itself bound scheduler state or prove whole-follower service admission safe.
+
+The neutral cases cover exact cap, over cap, Unicode across the cap, CRLF and oversized incomplete lines across polling calls. SQLite independently checks display bytes and the expected vector outputs. After the new cases failed against the old implementation, the focused runner passed the new and existing task-log suites: 9 tests, 79 assertions. The missing existing `task-log-stream.json` fixture was restored exclusively from the specified replica lost custody path. No managed build ran.

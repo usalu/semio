@@ -1,0 +1,59 @@
+{
+  "vertices": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0
+    ]
+  ],
+  "texcoords": [
+    [
+      0,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ]
+  ],
+  "normals": [
+    [
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      1
+    ]
+  ],
+  "object": "part-0-generation3d-preview",
+  "sample": "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nvn 0 0 1\nvn 0 0 1\nvn 0 0 1\no part-0-generation3d-preview\nf 1/1/1 2/2/2 3/3/3\n",
+  "references": [
+    "1",
+    "1/1",
+    "1//1",
+    "1/1/1"
+  ],
+  "invalidReference": 4294967295
+}

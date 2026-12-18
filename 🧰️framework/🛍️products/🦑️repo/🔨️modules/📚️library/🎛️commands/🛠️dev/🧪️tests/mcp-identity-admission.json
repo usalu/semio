@@ -1,0 +1,5 @@
+[
+ {"name":"wait exceeds budget","wait":80,"budget":20,"compute":0,"cancel":false,"result":"identity","starts":1},
+ {"name":"compute exceeds budget","wait":0,"budget":20,"compute":80,"cancel":false,"result":"timeout","starts":1},
+ {"name":"cancel before admission","wait":80,"budget":20,"compute":0,"cancel":true,"result":"cancelled","starts":0}
+]

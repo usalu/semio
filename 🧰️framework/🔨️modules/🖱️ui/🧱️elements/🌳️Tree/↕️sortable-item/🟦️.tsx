@@ -31,6 +31,7 @@ import { sharedBorderlessBoxProps } from "../../🗂️WindowChrome/shared-borde
 export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
   id,
   label,
+  ariaLabel,
   icon,
   children,
   onClick,
@@ -81,6 +82,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
             data-tree-group
             data-draggable={isDragHandle ? "true" : undefined}
             role="treeitem"
+            aria-label={ariaLabel}
             {...sharedBorderlessBoxProps}
             aria-selected={isSelected}
             data-selected={isSelected ? "true" : undefined}
@@ -156,6 +158,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
           data-tree-row-kind="group"
           data-tree-group
           role="treeitem"
+          aria-label={ariaLabel}
           {...sharedBorderlessBoxProps}
           aria-selected={isSelected}
           data-selected={isSelected ? "true" : undefined}
@@ -234,6 +237,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
         data-hover-scope
         data-tree-row-kind="property"
         role="treeitem"
+        aria-label={ariaLabel}
         {...sharedBorderlessBoxProps}
         aria-selected={isSelected}
         data-selected={isSelected ? "true" : undefined}
@@ -277,6 +281,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
       data-hover-scope
       data-tree-row-kind="leaf"
       role="treeitem"
+      aria-label={ariaLabel}
       {...sharedBorderlessBoxProps}
       aria-selected={isSelected}
       data-selected={isSelected ? "true" : undefined}

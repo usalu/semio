@@ -530,22 +530,40 @@ export function scriptProcessEnvironment(envelope: ScriptProcessEnvelope, enviro
   return { ...environment, [SCRIPT_PROCESS_INVOCATION_ENV]: JSON.stringify(readScriptProcessEnvelope(envelope, now)), [SCRIPT_PROCESS_OWNER_ENV_V1]: String(process.pid) };
 }
 
-type InvocationCapacityFrameV1={birth:Birth;environment:Readonly<Record<string,string>>;live:boolean;ready?:Promise<void>;start?:()=>Promise<void>};
+/** 🛎️ Transitions the original host reservation between admitted activity and resident serving. */
+export type ScriptServiceCapacityV1=Readonly<{serve:()=>Promise<boolean>;rebuild:(signal?:AbortSignal)=>Promise<boolean>}>;
+type InvocationCapacityFrameV1={birth:Birth;environment:Readonly<Record<string,string>>;live:boolean;ready?:Promise<void>;start?:()=>Promise<void>;service?:ScriptServiceCapacityV1};
 const{invocationCapacityV1}=issuanceV1;
 function invocationCapacityFrameV1(invocation:ScriptInvocation):InvocationCapacityFrameV1|undefined{const frame=invocationCapacityV1.getStore();let ancestor:Scope|undefined=birthOf(invocation);while(ancestor&&ancestor!==frame?.birth)ancestor=ancestor.parent;return frame?.live&&ancestor===frame.birth?frame:undefined;}
 function capacityFieldsV1(environment:Readonly<Record<string,string>>):Readonly<Record<string,string>>{return Object.freeze(Object.fromEntries(Object.entries(environment).filter(([key])=>key.startsWith("SEMIO_HOST_CAPACITY_"))));}
 /** 🎟️ Binds an admitted capacity envelope to invocation descendants without mutating the process environment. */
-export async function withScriptInvocationCapacityV1<T>(invocation:ScriptInvocation,environment:Readonly<Record<string,string>>,run:()=>Promise<T>,pending?:Promise<Readonly<Record<string,string>>>|(()=>Promise<Readonly<Record<string,string>>>)):Promise<T>{
- requireIssuedScriptInvocationV1(invocation);const frame:InvocationCapacityFrameV1={birth:birthOf(invocation),environment:capacityFieldsV1(environment),live:true};
+export async function withScriptInvocationCapacityV1<T>(invocation:ScriptInvocation,environment:Readonly<Record<string,string>>,run:()=>Promise<T>,pending?:Promise<Readonly<Record<string,string>>>|(()=>Promise<Readonly<Record<string,string>>>),service?:ScriptServiceCapacityV1):Promise<T>{
+ requireIssuedScriptInvocationV1(invocation);const frame:InvocationCapacityFrameV1={birth:birthOf(invocation),environment:capacityFieldsV1(environment),live:true,...service?{service}:{}};
  if(pending){const start=()=>{const ready=(typeof pending==="function"?pending():pending).then(value=>{if(frame.live)frame.environment=capacityFieldsV1(value);});void ready.catch(()=>undefined);return ready;};if(typeof pending==="function")frame.start=start;else frame.ready=start();}
  try{return await invocationCapacityV1.run(frame,run);}finally{frame.live=false;}
 }
 /** ⏳️ Waits for a resident root's actual admission before starting memory-accounted work. */
-export async function withScriptInvocationCapacityReadyV1<T>(invocation:ScriptInvocation,run:()=>Promise<T>):Promise<T>{
- requireIssuedScriptInvocationV1(invocation);const frame=invocationCapacityFrameV1(invocation),signal=invocation.control.signal;signal.throwIfAborted();
+export async function withScriptInvocationCapacityReadyV1<T>(invocation:ScriptInvocation,run:()=>Promise<T>,additionalSignal?:AbortSignal):Promise<T>{
+ requireIssuedScriptInvocationV1(invocation);const frame=invocationCapacityFrameV1(invocation),signal=additionalSignal===undefined?invocation.control.signal:AbortSignal.any([additionalSignal,invocation.control.signal]);signal.throwIfAborted();
  if(frame?.start){frame.ready=frame.start();frame.start=undefined;}
  if(frame?.ready)await new Promise<void>((resolve,reject)=>{const abort=()=>{signal.removeEventListener("abort",abort);reject(signal.reason);};signal.addEventListener("abort",abort,{once:true});frame.ready!.then(()=>{signal.removeEventListener("abort",abort);resolve();},error=>{signal.removeEventListener("abort",abort);reject(error);});if(signal.aborted)abort();});
  signal.throwIfAborted();requireIssuedScriptInvocationV1(invocation);return run();
+}
+
+/** 🧷️ Borrows service transitions from the live capacity frame of the issued invocation. */
+export function scriptInvocationServiceCapacityV1(invocation:ScriptInvocation):ScriptServiceCapacityV1|undefined{
+ requireIssuedScriptInvocationV1(invocation);
+ const frame=invocationCapacityFrameV1(invocation);
+ if(!frame?.service)return;
+ const {service}=frame;
+ const run=async(operation:()=>Promise<boolean>,signal?:AbortSignal):Promise<boolean>=>{
+  if(!frame.live||invocationCapacityFrameV1(invocation)!==frame)throw Error("Live Script service capacity required");
+  return withScriptInvocationCapacityReadyV1(invocation,operation,signal);
+ };
+ return Object.freeze({serve:()=>run(()=>service.serve()),rebuild:(signal?:AbortSignal)=>{
+  const active=signal===undefined?invocation.control.signal:AbortSignal.any([signal,invocation.control.signal]);
+  return run(()=>service.rebuild(active),active);
+ }});
 }
 
 /** 🌊️ Hands the caller's current original invocation, with its remaining deadline, to an owned child process environment. */

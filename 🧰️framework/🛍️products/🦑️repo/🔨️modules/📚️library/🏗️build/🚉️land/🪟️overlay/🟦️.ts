@@ -1,7 +1,7 @@
 import {profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
 import generatedDependencySchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {spawn} from "node:child_process";
-import {randomBytes} from "node:crypto";
+import {createHash,randomBytes} from "node:crypto";
 import {constants,copyFileSync,existsSync,lstatSync,mkdirSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {cp,rm} from "node:fs/promises";
 import {basename,dirname,isAbsolute,join,relative,resolve} from "node:path";
@@ -114,33 +114,44 @@ export async function landUpdateTreeV1(source:string,target:string,signal?:Abort
 /** 🗂️ The folder of the scratch overlay of one lane below the short overlay base: stable per checkout and lane so the compiler's incremental state survives between runs. */
 export const landOverlayRootV1=(overlayBase:string,lane:string):string=>join(overlayBase,lane.replace(/[^A-Za-z0-9._-]+/gu,"-").replace(/^[^A-Za-z0-9]+/u,"")||"lane");
 
+const bindingPathV1=(path:string):string=>path.replace(/\\/gu,"/");
+const bindingTargetV1=(path:string,destination:string):string=>{
+ const literal=readlinkSync(path);
+ if(realpathSync(path)!==realpathSync(destination))throw refuseBuildV1("failed","land.overlay-dependency-link-target-changed");
+ return literal;
+};
+/** 🧾️ One exact overlay binding result, relative to the overlay root. */
+export type LandBindingMutationV1=Readonly<{kind:"directory";path:string}|{kind:"link";path:string;target:string}|{kind:"removed";path:string}>;
+
 /** 🔗️ Binds the dependencies of an overlay (or of one folder of it, `folder`, which holds its own `node_modules` generation) to the overlay itself: `node_modules` becomes a real folder (an unmanaged namespace, which the launcher accepts for any root, where a link to the managed generation names only the live checkout as its Source) whose entries are the links of the live generation, except the workspace packages, which point to their folder inside the overlay, so a module imported by package name is the overlay's copy and never the live one (a workspace package of any cloned top folder, not only of the declared roots, because the generations of `✏️s` and `🌎️hub` link packages of all three); a link already at `node_modules` (a cloned one, or one a dependency install made) is replaced and never followed, because a write through it would rewrite the links of the generation (the new folder is built under a fresh name this call alone created and swapped in by rename, so a concurrent writer that turns `node_modules` into a link cannot redirect a write, and a folder of the overlay that resolves outside the overlay is refused) the live checkout shares. */
-export function landBindDependenciesV1(root:string,overlay:string,limits:LandPolicyV1=readLandPolicyV1(),folder:string=""):void{
- const realRoot=realpathSync(root),source=realpathSync(join(root,folder,"node_modules")),inside=(path:string):string|undefined=>{
+export function landBindDependenciesV1(root:string,overlay:string,limits:LandPolicyV1=readLandPolicyV1(),folder:string="",trace?:Map<string,boolean>,inventory?:LandBindingMutationV1[]):void{
+ const changes:LandBindingMutationV1[]=[],realRoot=realpathSync(root),source=realpathSync(join(root,folder,"node_modules")),inside=(path:string):string|undefined=>{
   const offset=relative(realRoot,path),name=offset.split(/[\\/]/u)[0]!;
   if(offset===""||offset.startsWith("..")||isAbsolute(offset)||name==="node_modules"||(limits.overlay.mirrors as Record<string,number>)[name]!==undefined)return undefined;
-  const mapped=join(overlay,offset);return existsSync(mapped)?mapped:undefined;
+  const mapped=join(overlay,offset),found=existsSync(mapped);trace?.set(offset,found);return found?mapped:undefined;
  },bind=(from:string,to:string):void=>{
   const real=realpathSync(from),destination=inside(real)??real;
-  landSymlinkV1(destination!==real&&process.platform!=="win32"?relative(dirname(to),destination):destination,to,"junction");
+  const target=destination!==real&&process.platform!=="win32"?relative(dirname(to),destination):destination;
+  landSymlinkV1(target,to,"junction");
+  try{changes.push({kind:"link",path:bindingPathV1(join(folder,"node_modules",relative(fresh,to))),target:inventory?bindingTargetV1(to,destination):target});}catch(error){rmSync(to,{force:true});throw error;}
  };
  const parent=join(overlay,folder),home=realpathSync(overlay),held=realpathSync(parent),offset=relative(home,held);
  if(offset.startsWith("..")||isAbsolute(offset))throw refuseBuildV1("failed","land.overlay-dependency-folder-escapes-its-overlay",{parent:String(parent)});
  const fresh=join(held,`node_modules.${process.pid}.${randomBytes(6).toString("hex")}.tmp`),aside=fresh+".old";
- mkdirSync(fresh);
+ mkdirSync(fresh);changes.push({kind:"directory",path:bindingPathV1(join(folder,"node_modules"))});
  try{
   for(const entry of readdirSync(source,{withFileTypes:true})){
    const from=join(source,entry.name),to=join(fresh,entry.name);
    if(generatedDependencySchema.definitions.GeneratedDependencyCache.enum.includes(entry.name))continue;
    if(entry.name.startsWith("@")&&statSync(from,{throwIfNoEntry:false})?.isDirectory()){
-    mkdirSync(to);
+    mkdirSync(to);changes.push({kind:"directory",path:bindingPathV1(join(folder,"node_modules",entry.name))});
     for(const child of readdirSync(from))try{bind(join(from,child),join(to,child));}catch{}
    }else try{bind(from,to);}catch{}
   }
   const current=join(held,"node_modules");
   if(lstatSync(current,{throwIfNoEntry:false})!==undefined)renameSync(current,aside);
   renameSync(fresh,current);
-  rmSync(aside,{recursive:true,force:true});
+  rmSync(aside,{recursive:true,force:true});inventory?.push(...changes);
  }catch(error){rmSync(fresh,{recursive:true,force:true});if(!existsSync(join(held,"node_modules"))&&lstatSync(aside,{throwIfNoEntry:false}))renameSync(aside,join(held,"node_modules"));throw error;}
 }
 
@@ -205,9 +216,9 @@ export function landManifestFoldersV1(root:string,overlay:string,limits:LandPoli
 }
 
 /** 🔗️ Attaches each copied top folder's dependency generation, including when a source snapshot omitted `node_modules`. Workspace packages resolve to the overlay's captured copies. */
-export function landBindNestedDependenciesV1(root:string,overlay:string,limits:LandPolicyV1=readLandPolicyV1(),folders?:readonly string[]):void{
- for(const entry of readdirSync(overlay,{withFileTypes:true}))if(entry.isDirectory()&&entry.name!=="node_modules"&&statSync(join(root,entry.name,"node_modules"),{throwIfNoEntry:false})?.isDirectory())landBindDependenciesV1(root,overlay,limits,entry.name);
- landRelinkDependenciesV1(root,overlay,()=>{},folders);
+export function landBindNestedDependenciesV1(root:string,overlay:string,limits:LandPolicyV1=readLandPolicyV1(),folders?:readonly string[],trace?:Map<string,boolean>,inventory?:LandBindingMutationV1[]):void{
+ for(const entry of readdirSync(overlay,{withFileTypes:true}))if(entry.isDirectory()&&entry.name!=="node_modules"&&statSync(join(root,entry.name,"node_modules"),{throwIfNoEntry:false})?.isDirectory())landBindDependenciesV1(root,overlay,limits,entry.name,trace,inventory);
+ landRelinkDependenciesV1(root,overlay,()=>{},folders,inventory);
 }
 
 /** 📇️ The folders of a source closure that can hold a `node_modules` link: the root, every top folder and every folder with a `package.json`, from the paths of the closure, so a relink looks at a few hundred folders instead of walking every directory of the overlay (about 155,000, minutes under load). A folder below an opaque one is never listed, as the walk never enters it.
@@ -225,14 +236,14 @@ export function landDependencyFoldersV1(paths:Iterable<string>):readonly string[
 
 /** 🩹️ Makes every `node_modules` link of a cloned overlay name a live generation: a cloned link whose target is gone (the generation was retired after the clone) is relinked to the link the live checkout holds at the same place, or removed when the live checkout holds none; a directory of the overlay whose live twin holds a resolving link and which holds none itself gets that link, so a lane is never missing a dependency the live tree has and never keeps one that dangles. Real `node_modules` folders (a bound overlay) and the opaque folders are never entered. Returns the repaired paths, relative to the overlay.
  * @see ../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔗️consumers/🟦️.ts `repairDanglingDependencyLinksV1` */
-export function landRelinkDependenciesV1(root:string,overlay:string,checkpoint:()=>void=()=>{},folders?:readonly string[]):readonly string[]{
+export function landRelinkDependenciesV1(root:string,overlay:string,checkpoint:()=>void=()=>{},folders?:readonly string[],inventory?:LandBindingMutationV1[]):readonly string[]{
  const repaired:string[]=[],pending=folders===undefined?[""]:[...folders],opaque=new Set(["node_modules","target","dist","build",".git",".cache"]),resolves=(path:string):boolean=>statSync(path,{throwIfNoEntry:false})!==undefined;
  while(pending.length){
   checkpoint();const folder=pending.pop()!;let entries:import("node:fs").Dirent[];
   try{entries=readdirSync(join(overlay,folder),{withFileTypes:true});}catch{continue;}
   const live=join(root,folder,"node_modules"),own=join(overlay,folder,"node_modules"),held=lstatSync(own,{throwIfNoEntry:false}),twin=lstatSync(live,{throwIfNoEntry:false})?.isSymbolicLink()===true&&resolves(live);
-  if(held===undefined&&twin&&(folder===""||entries.some(entry=>entry.name==="package.json"))){landSymlinkV1(realpathSync(live),own,"junction");repaired.push(join(folder,"node_modules"));}
-  else if(held?.isSymbolicLink()&&!resolves(own)){rmSync(own,{force:true});if(twin)landSymlinkV1(realpathSync(live),own,"junction");repaired.push(join(folder,"node_modules"));}
+  if(held===undefined&&twin&&(folder===""||entries.some(entry=>entry.name==="package.json"))){const target=realpathSync(live);landSymlinkV1(target,own,"junction");inventory?.push({kind:"link",path:bindingPathV1(join(folder,"node_modules")),target:bindingTargetV1(own,target)});repaired.push(join(folder,"node_modules"));}
+  else if(held?.isSymbolicLink()&&!resolves(own)){rmSync(own,{force:true});if(twin){const target=realpathSync(live);landSymlinkV1(target,own,"junction");inventory?.push({kind:"link",path:bindingPathV1(join(folder,"node_modules")),target});}else inventory?.push({kind:"removed",path:bindingPathV1(join(folder,"node_modules"))});repaired.push(join(folder,"node_modules"));}
   if(folders===undefined)for(const entry of entries)if(entry.isDirectory()&&!opaque.has(entry.name))pending.push(join(folder,entry.name));
  }
  return Object.freeze(repaired.sort());
@@ -254,12 +265,46 @@ export async function landLinkRustRootV1(root:string,overlay:string,name:string,
  }
 }
 
+/** 🧷️ What a lane remembers of its last dependency binding: the workspace folders it was bound for (`offsets` are the paths below the checkout that its links resolved to, mapped into the lane when the lane held them) and the hash of every fact the binding read. */
+export type LandDependencyStampV1=Readonly<{version:1;offsets:readonly string[];hash:string}>;
+/** 🔌️ How a link run is told about the binding: `current` skips the binding of the dependencies (the lane still holds exactly what the last run made), `trace` collects the offsets the links resolved to. */
+export type LandBindingsV1=Readonly<{current:boolean;trace:Map<string,boolean>}>;
+
+function landFactsV1(path:string):string{
+ const held=lstatSync(path,{bigint:true,throwIfNoEntry:false});
+ if(held===undefined)return "none";
+ const target=statSync(path,{bigint:true,throwIfNoEntry:false});
+ return [held.isSymbolicLink()?"link:"+readlinkSync(path):held.isDirectory()?"directory":"file",held.ino,held.mtimeNs,target===undefined?"dangling":target.ino+":"+target.mtimeNs].join("|");
+}
+
+/** #️⃣ The hash of every fact a dependency binding reads or leaves: for each folder the identity of the live `node_modules` (link target and the generation it resolves to) and of the lane's own, and for each offset whether the lane holds it. A generation is immutable once installed, so an equal hash means a binding would build the same links again.
+ * @see ./🧪️tests/🧷️stamp.test.ts */
+export function landDependencyHashV1(root:string,overlay:string,folders:readonly string[],offsets:readonly string[]):string{
+ const hash=createHash("sha256");
+ for(const folder of folders)hash.update(folder+"\0"+landFactsV1(join(root,folder,"node_modules"))+"\0"+landFactsV1(join(overlay,folder,"node_modules"))+"\n");
+ for(const offset of offsets)hash.update("@"+offset+"\0"+existsSync(join(overlay,offset))+"\n");
+ return hash.digest("hex");
+}
+
+/** 🧷️ The stamp of a binding that just ran: the offsets its links resolved to and the hash of the facts it left. */
+export const landDependencyStampV1=(root:string,overlay:string,folders:readonly string[],trace:ReadonlyMap<string,boolean>):LandDependencyStampV1=>{
+ const offsets=[...trace.keys()].sort();
+ return {version:1,offsets,hash:landDependencyHashV1(root,overlay,folders,offsets)};
+};
+
+/** ✅️ Whether a saved stamp still describes the lane: the hash of today's facts for its offsets equals the saved one. */
+export function landDependenciesCurrentV1(root:string,overlay:string,folders:readonly string[],stamp:unknown):boolean{
+ const saved=stamp as Partial<LandDependencyStampV1>|null|undefined;
+ if(saved?.version!==1||typeof saved.hash!=="string"||!Array.isArray(saved.offsets)||saved.offsets.some(offset=>typeof offset!=="string"))return false;
+ try{return landDependencyHashV1(root,overlay,folders,saved.offsets)===saved.hash;}catch{return false;}
+}
+
 /** 🔗️ Binds the overlay or snapshot to the current workspace dependency generation and links any missing root files, mirrors, Rust members and declared inputs; the Rust roots named in `refresh` are brought up to date in place when the overlay holds them. */
-export async function landLinkWorkspaceV1(root:string,overlay:string,clone:(source:string,target:string,signal?:AbortSignal)=>Promise<void>=landCloneTreeV1,signal?:AbortSignal,limits:LandPolicyV1=readLandPolicyV1(),refresh:ReadonlySet<string>=new Set(),folders?:readonly string[]):Promise<void>{
+export async function landLinkWorkspaceV1(root:string,overlay:string,clone:(source:string,target:string,signal?:AbortSignal)=>Promise<void>=landCloneTreeV1,signal?:AbortSignal,limits:LandPolicyV1=readLandPolicyV1(),refresh:ReadonlySet<string>=new Set(),folders?:readonly string[],bindings?:LandBindingsV1):Promise<void>{
  const rootFiles=limits.overlay.rootFiles.includes("*")?readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isFile()).map(entry=>entry.name):limits.overlay.rootFiles;
  for(const name of rootFiles)if(existsSync(join(root,name))&&!existsSync(join(overlay,name)))copyFileSync(join(root,name),join(overlay,name),constants.COPYFILE_FICLONE);
  for(const name of limits.overlay.links)if(existsSync(join(root,name))&&(name==="node_modules"||refresh.has(name)||!existsSync(join(overlay,name)))){
-  if(name==="node_modules")profilePhaseV1("land.link.dependencies",()=>landBindDependenciesV1(root,overlay,limits));
+  if(name==="node_modules"){if(bindings?.current!==true)profilePhaseV1("land.link.dependencies",()=>landBindDependenciesV1(root,overlay,limits,"",bindings?.trace));}
   else if((limits.overlay.mirrors as Record<string,number>)[name]!==undefined)landMirrorDirectoriesV1(realpathSync(join(root,name)),join(overlay,name),(limits.overlay.mirrors as Record<string,number>)[name]!,limits.overlay.materialized);
   else if(limits.overlay.rustRoots.includes(name)&&statSync(join(root,name)).isDirectory())await landLinkRustRootV1(root,overlay,name,clone,signal,limits);
   else landSymlinkV1(realpathSync(join(root,name)),join(overlay,name),"junction");
@@ -267,7 +312,7 @@ export async function landLinkWorkspaceV1(root:string,overlay:string,clone:(sour
  profilePhaseV1("land.link.manifest-folders",()=>landManifestFoldersV1(root,overlay,limits));
  await profilePhaseV1("land.link.inputs",()=>landCopyInputsV1(root,overlay,limits.overlay.inputs,clone,signal));
  for(const name of limits.overlay.rustRoots)if(existsSync(join(overlay,name))&&existsSync(join(root,name)))for(const child of limits.overlay.heavyMembers)if(existsSync(join(root,name,child))&&!existsSync(join(overlay,name,child)))landSymlinkV1(join(realpathSync(join(root,name)),child),join(overlay,name,child),"junction");
- profilePhaseV1("land.link.nested-dependencies",()=>landBindNestedDependenciesV1(root,overlay,limits,folders));
+ if(bindings?.current!==true)profilePhaseV1("land.link.nested-dependencies",()=>landBindNestedDependenciesV1(root,overlay,limits,folders,bindings?.trace));
 }
 
 /** 📐️ The tracked land policy and its schema: a staged policy is judged by the staged schema when the stage carries one. */

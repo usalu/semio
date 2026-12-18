@@ -14,6 +14,12 @@ pub struct OriginalMediaWireLoan {
     pub base_revision: String,
 }
 
+/// 🧷️ Identity of the mounted action owning a native picker page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
+#[serde(rename_all="camelCase",deny_unknown_fields)]
+#[value(crate="::semio_framework_value",rename_all="camelCase",deny_unknown_fields)]
+pub struct PickerCustodyIdentity { pub activation_generation:u64, pub action_sequence:u64 }
+
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase", rename_all_fields = "camelCase")]
 #[value(crate = "::semio_framework_value", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -21,6 +27,8 @@ pub enum OriginalMediaWireControl {
     Begin { name: String, media_type: String },
     Complete,
     Cancel,
+    CustodyPage,
+    CustodyAck(PickerCustodyIdentity),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
@@ -38,7 +46,7 @@ pub struct OriginalMediaControlEvent {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase")]
 #[value(crate = "::semio_framework_value", rename_all = "camelCase")]
-pub enum OriginalMediaWirePhase { Begin, Page, Complete, Cancel }
+pub enum OriginalMediaWirePhase { Begin, Page, Complete, Cancel, CustodyPage, CustodyAck }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase")]
@@ -66,5 +74,6 @@ pub struct OriginalMediaWireAck {
     pub phase: OriginalMediaWirePhase,
     pub page_index: Option<u32>,
     pub commit: Option<OriginalMediaWireCommit>,
+    pub custody: Option<PickerCustodyIdentity>,
     pub result: OriginalMediaWireResult,
 }

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { typedOperationPageAnswerV1, typedOperationResult } from "@semio-tech/framework-actor/wire-turn";
-import { scanTypedOperationPages, typedOperationAcknowledgements } from "@semio-tech/framework-actor/wire-turn/turn-result";
+import { scanTypedOperationPages, typedOperationAcknowledgements, TYPED_OPERATION_LANE_COMMIT_WITNESS } from "@semio-tech/framework-actor/wire-turn/turn-result";
 import { ReservationSession } from "../../🗃️state/🟦️.ts";
 import { ReservationTurnEffects } from "../🟦️.ts";
 
@@ -26,7 +26,7 @@ test("channel 25 refuses an encoded witness without acknowledging or taking cust
   let acknowledgements = 0;
   const hub = { session, originals: { handle: async () => null }, uploads: { handle: async () => null }, lanes: { invokePoll: async () => { acknowledgements++; } } };
   const router = new ReservationTurnEffects(hub as any);
-  const witness = effect(17);
+  const witness = effect(TYPED_OPERATION_LANE_COMMIT_WITNESS);
   expect(typedOperationResult(witness as any)?.token).toEqual({ receiver: 0, operation: 17n, generation: 99n, sequence: 2, attempt: 1 });
   const ordinary = await router.routeTurnEffects({ status: { tag: "idle" }, effects: [effect(10)] } as any);
   expect(ordinary.acknowledgements).toHaveLength(1);
@@ -47,7 +47,7 @@ test("encoded page escrow waits for the exact posted birth without enabling gues
   const receiver = session.witnessReceivers(), escrow = session.witnessEscrow();
   receiver.reserve({ ...owner, kind: "browser-actor-action", payload: { kind: "app-command", bytes: [1] } }, child);
   expect(receiver.markDispatched(owner, child)).toBe(true);
-  const page = typedOperationResult(effect(17) as any)!;
+  const page = typedOperationResult(effect(TYPED_OPERATION_LANE_COMMIT_WITNESS) as any)!;
   expect(escrow.hold({}, page)).toBe(false);
   expect(escrow.hold(child, page)).toBe(true);
   expect(escrow.peek(owner, child)).toBeNull();
@@ -62,7 +62,7 @@ test("encoded page escrow waits for the exact posted birth without enabling gues
 
 test("generic turn helpers cannot issue a committed-witness ACK", () => {
   const ordinary = effect(10);
-  const witness = effect(17);
+  const witness = effect(TYPED_OPERATION_LANE_COMMIT_WITNESS);
   const page = typedOperationResult(witness)!;
   expect(page.token.operation).toBe(17n);
   expect(typedOperationAcknowledgements({ effects: [ordinary] })).toHaveLength(1);
@@ -90,7 +90,7 @@ test("only the current negotiated turn source may hold a witness page", async ()
   expect(receiver.markDispatched(owner, child)).toBe(true);
   const hub = { session, originals: { handle: async () => null }, uploads: { handle: async () => null } };
   const router = new ReservationTurnEffects(hub as any);
-  const turn = { status: { tag: "idle" }, effects: [effect(17)] } as any;
+  const turn = { status: { tag: "idle" }, effects: [effect(TYPED_OPERATION_LANE_COMMIT_WITNESS)] } as any;
   const held = { child: child as any, assertCurrent: () => {} };
   let intercepted = 0;
   const intercept = () => { intercepted += 1; return true; };

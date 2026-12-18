@@ -2,7 +2,7 @@
 import type { Locator } from "@playwright/test";
 import { COURSE, QUIZZES, activeOverview, boxOf, card, enter, expect, handle, openGrid, pane, playQuiz, screen, test, way, type Device } from "../../🎭️e2e/🚶️learner/🟦️.ts";
 
-const SCOPES = [{ id: undefined, pages: ["learner", "quizzes", "assignments", "clips", "board", "badges", "prefs"] }, { id: "quizzes", pages: ["energy", "parametric", "grasshopper", "excel", "bim", "optimization"] }, { id: "energy", pages: ["physics", "ventilation", "heating", "cooling", "demand"] }];
+const SCOPES = [{ id: undefined, pages: ["learner", "quizzes", "assignments", "clips", "board", "badges", "prefs"] }, { id: "quizzes", pages: COURSE.topics.map((topic) => topic.id) }, { id: "energy", pages: ["physics", "ventilation", "heating", "cooling", "demand"] }];
 
 /** 🗂️ How far a card reaches into the cell above: the tab on its top edge (24 px, one band) plus the two path insets (2 px) that lift it onto the bottom line of the card above, so both are one line. */
 const TAB_PX = 24 + 2;
@@ -87,8 +87,8 @@ test("each nested grid pans under glass, reveals crisp screen-sized previews and
     await expect.poll(() => strip.getAttribute("style")).not.toBe(before);
     const id = scope.id === "quizzes" ? "energy" : scope.pages[1]!;
     await learner.page.mouse.move(frame.x + 2, frame.y + 2, { steps: 4 });
-    await expect.poll(async () => { const [view, zoom] = [await boxOf(root), await boxOf(card(learner.page, id).locator("[data-layered-zoom]"))]; return zoom.x >= view.x && zoom.y >= view.y && zoom.x + zoom.width <= view.x + view.width && zoom.y + zoom.height <= view.y + view.height; }, { message: `${id} is panned back into view before it is hovered` }).toBe(true);
-    await card(learner.page, id).locator("[data-layered-zoom]").hover();
+    await expect.poll(async () => { const [view, zoom] = [await boxOf(root), await boxOf(card(learner.page, id).locator("a[data-layered-zoom]"))]; return zoom.x >= view.x && zoom.y >= view.y && zoom.x + zoom.width <= view.x + view.width && zoom.y + zoom.height <= view.y + view.height; }, { message: `${id} is panned back into view before it is hovered` }).toBe(true);
+    await card(learner.page, id).locator("a[data-layered-zoom]").hover();
     await expect(card(learner.page, id)).toHaveAttribute("data-revealed", "");
     await expect.poll(() => displacement(learner, id)).toBeLessThan(0.5);
     await expect.poll(() => sizeGap(learner, id)).toEqual([0, 0]);
@@ -96,7 +96,7 @@ test("each nested grid pans under glass, reveals crisp screen-sized previews and
     await expect(veil).toBeVisible();
     await expect(async () => {
       await learner.page.mouse.up();
-      await card(learner.page, id).locator("[data-layered-zoom]").hover();
+      await card(learner.page, id).locator("a[data-layered-zoom]").hover();
       await learner.page.mouse.down();
       await expect(veil).toHaveAttribute("data-veil", "clear", { timeout: 3_000 });
     }, "a press on the zoom control clears the glass (the footer may move the control from under the pointer between hovering and pressing)").toPass({ timeout: 30_000 });

@@ -237,6 +237,15 @@ pub struct CommandPageCursor {
     pub metadata: u32,
 }
 
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
+#[serde(rename_all="camelCase", deny_unknown_fields)]
+#[value(crate="::semio_framework_value",rename_all="camelCase",deny_unknown_fields)]
+pub struct MountedDownloadChunk { pub offset:String, pub bytes:Option<Vec<u8>>, pub output_closed:bool }
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
+#[serde(rename_all="camelCase", deny_unknown_fields)]
+#[value(crate="::semio_framework_value",rename_all="camelCase",deny_unknown_fields)]
+pub struct MountedDownloadAck { pub instance:u32, pub activation_generation:u64, pub operation_id:String, pub generation:String, pub offset:String, pub action:String, pub length:u32, pub chunk:Option<MountedDownloadChunk>, pub acknowledged:bool, pub source_closed:bool }
+
 /// 🚥️ `serde` kept alongside `ToValue`/`FromValue` — same wire-sharing reason as
 /// `CommandPageCursor` above. No `#[serde(tag = …)]`: `#[value(crate = "::semio_framework_value", rename_all = "camelCase")]` with no
 /// `tag` derives externally-tagged (`✨️derive/🦀️.rs`'s documented default for a tag-less,
@@ -248,6 +257,7 @@ pub struct CommandPageCursor {
 #[derive(semio_framework_value::RetireOwned)]
 #[derive(semio_framework_value::NativeReceive)]
 pub enum CommandIngressStatus {
+    MountedDownloadAck(MountedDownloadAck),
     Idle,
     PageAccepted(CommandPageCursor),
     Backpressure(CommandPageCursor),

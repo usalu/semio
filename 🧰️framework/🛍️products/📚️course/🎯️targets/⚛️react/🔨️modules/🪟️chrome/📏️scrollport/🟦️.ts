@@ -61,6 +61,14 @@ export function revealScrollportFocus(focused: HTMLElement, pixelRatio: number):
   }
 }
 
+const DECORATION = "[data-shared-border-overlay], [data-window-frame-border], .pet-layer";
+
+/** 🔇️ Whether a mutation can change what the scrollport measures: the border overlay and the pet layer redraw every frame without moving a control, and measuring on their account would restyle every control again — the borders then re-measure, a loop that ran on every pointer move. */
+export function relevantMutation(record: MutationRecord): boolean {
+  const target = record.target instanceof Element ? record.target : record.target.parentElement;
+  return target === null || target.closest(DECORATION) === null;
+}
+
 /** 🪟️ Keeps an actual main scrollport reachable without replacing its controls or hiding natural chrome. */
 export function bindIntrinsicScrollport(main: HTMLElement): () => void {
   const app = main.parentElement;
@@ -156,7 +164,7 @@ export function bindIntrinsicScrollport(main: HTMLElement): () => void {
     if (scrollportFocusReveal({ changed, eligible: true, control: [bounds.left, bounds.top, bounds.right, bounds.bottom], clips })) revealScrollportFocus(focused, window.devicePixelRatio);
 
   };
-  const mutations = new MutationObserver(schedule);
+  const mutations = new MutationObserver(records => { if (records.some(relevantMutation)) schedule(); });
   mutations.observe(main, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "inert", "lang", "data-grid-active"] });
   const appearance = new MutationObserver(schedule);
   appearance.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class", "lang"] });

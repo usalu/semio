@@ -32,26 +32,26 @@ export function registerPetsStageTests(): void {
         expect(screen.queryByText(/ · /u)).toBeNull();
         await settle();
         const group = screen.getByRole("group", { name: courseText(locale)("course.preferences.pets") });
-        expect(group.nextElementSibling?.textContent).toBe(lines[locale].home);
+        expect(group.parentElement!.nextElementSibling?.textContent).toBe(lines[locale].home);
         rerender(
           <Pets source={source} stage={stage} choice="still" locale={locale} step={{ screen: "home", page: "heating" }}>
             {panel}
           </Pets>,
         );
-        expect(group.nextElementSibling?.textContent).toBe(lines[locale].heating);
+        expect(group.parentElement!.nextElementSibling?.textContent).toBe(lines[locale].heating);
         rerender(
           <Pets source={source} stage={stage} choice="off" locale={locale} step={{ screen: "home", page: "heating" }}>
             {panel}
           </Pets>,
         );
-        expect(group.nextElementSibling).toBeNull();
+        expect(group.parentElement!.nextElementSibling).toBeNull();
         unmount();
       }
     });
 
     it("are not named where no pets were handed in", () => {
       render(<PreferencesPanel preferences={PREFERENCES} locale="en" text={courseText("en")} onChange={() => undefined} />);
-      expect(screen.getByRole("group", { name: "Pets" }).nextElementSibling).toBeNull();
+      expect(screen.getByRole("group", { name: "Pets" }).parentElement!.nextElementSibling).toBeNull();
     });
 
     it("keeps the learner's liveliness on a device that asks for reduced motion and does not say the device held them still", async () => {
@@ -103,8 +103,8 @@ export function registerPetsStageTests(): void {
           </Pets>,
         );
         const group = screen.getByRole("group", { name: courseText(locale)("course.preferences.pets") });
-        expect(group.nextElementSibling?.textContent).toBe(notes[locale]);
-        expect(group.nextElementSibling?.tagName).toBe("P");
+        expect(group.parentElement!.nextElementSibling?.textContent).toBe(notes[locale]);
+        expect(group.parentElement!.nextElementSibling?.getAttribute("role")).toBe("status");
         expect(screen.queryByText(still[locale])).toBeNull();
         await settle();
         expect(layer()?.dataset.mode).toBe("calm");
@@ -115,7 +115,7 @@ export function registerPetsStageTests(): void {
             </Pets>,
           );
           expect(layer()?.dataset.mode, choice).toBe(choice);
-          expect(group.nextElementSibling?.textContent, choice).toBe(notes[locale]);
+          expect(group.parentElement!.nextElementSibling?.textContent, choice).toBe(notes[locale]);
           expect(screen.queryByText(still[locale]), choice).toBeNull();
         }
         rerender(

@@ -151,6 +151,7 @@
             "overheadHalfLifeMilliseconds",
             "unmeasuredWaitMilliseconds",
             "fleetIdleOverheadPercent",
+            "saturationLoadPerCore",
             "maximumInputFiles",
             "maximumInputBytes",
             "maximumUploadBytes",
@@ -184,6 +185,7 @@
               "type": "integer",
               "minimum": 0
             },
+            "saturationLoadPerCore": {"type": "number", "minimum": 0, "description": "EN: Load average per core of this machine from which it counts as saturated: while an idle machine of the fleet exists, every unit that is not an expensive final goes there (unmeasured and cheap ones too), because compiling it here would only wait for the CPU. DE: Lastmittel je Kern dieser Maschine, ab dem sie als gesaettigt gilt: solange eine freie Maschine der Flotte existiert, geht jede Einheit, die kein teures Final ist, dorthin (auch unvermessene und billige), weil das Uebersetzen hier nur auf die CPU warten wuerde."},
             "fleetIdleOverheadPercent": {
               "type": "integer",
               "minimum": 0,
@@ -1026,6 +1028,7 @@
       "overheadHalfLifeMilliseconds": 600000,
       "unmeasuredWaitMilliseconds": 15000,
       "fleetIdleOverheadPercent": 40,
+      "saturationLoadPerCore": 1,
       "queueThresholdMilliseconds": 1500,
       "maximumInputFiles": 8192,
       "maximumInputBytes": 4294967296,

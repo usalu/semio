@@ -5,7 +5,8 @@
     "maximumControlBytes": 8388608,
     "hostFloor": {
       "minimumBytes": 17179869184,
-      "volumePercent": 10
+      "volumePercent": 10,
+      "maximumBytes": 34359738368
     },
     "budget": {
       "meter": "native-directory",

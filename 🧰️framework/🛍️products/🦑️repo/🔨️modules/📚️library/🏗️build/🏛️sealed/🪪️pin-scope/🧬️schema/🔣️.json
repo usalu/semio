@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build/sealed/pin-scope/v1",
+  "title": "Scope of an inherited sealed partition pin",
+  "description": "EN: A pin is the same-snapshot promise of ONE command to the commands it runs as part of its work. It therefore names its owner (`owner`, `pid:startMs` of the process that holds the pin row) and is honoured only by a process that descends from that owner while the owner lives; every other process that finds the variables in its environment (a shell, an agent, a daemon started long after the owner, a tool whose owner ended) is a top-level command: the variables are dropped and it runs the current promotion. A command that runs for an unbounded time (a dashboard, an MCP server, a `--watch` loop) never hands its pin to anything it starts, because the work it starts later is not part of the run that pinned. A pin whose owner cannot be read is dropped (fail closed: the current promotion is always a valid answer, a stale snapshot is not). DE: Ein Pin ist das Versprechen EINES Befehls an die Befehle, die er zu seiner Arbeit startet. Er nennt seinen Besitzer (`owner`, `pid:startMs` des haltenden Prozesses) und gilt nur für Nachkommen dieses Besitzers, solange er lebt; jeder andere Prozess mit diesen Variablen (Shell, Agent, später gestarteter Daemon, Werkzeug mit beendetem Besitzer) ist ein Befehl der obersten Ebene: die Variablen entfallen und er läuft mit der aktuellen Beförderung. Ein Befehl ohne begrenzte Laufzeit (Dashboard, MCP-Server, `--watch`) gibt seinen Pin nie weiter. Ein Pin mit unlesbarem Besitzer entfällt.",
+  "$defs": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "owner": "SEMIO_SEALED_PARTITION_OWNER",
+        "scoped": ["SEMIO_SEALED_PARTITION_PIN", "SEMIO_SEALED_PARTITION_ROOT", "SEMIO_SEALED_PARTITION_DIGEST", "SEMIO_SEALED_DOOR_DIGEST", "SEMIO_SEALED_PARTITION_OWNER"],
+        "ancestryLimit": 64,
+        "unbounded": {"verbs": ["dashboard", "mcp"], "flags": ["--watch"]},
+        "scopes": ["none", "inherit", "ownerAbsent", "ownerGone", "ownerUnknown", "notAncestor"]
+      }
+    }
+  }
+}

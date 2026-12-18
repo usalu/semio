@@ -26,7 +26,7 @@ use crate::docs_maintenance_ladder::item;
 
 #[doc(hidden)]
 pub struct MediaExportPreparation<A:ArtifactApp>{
- pub construction:semio_plugin_original_job_ownership::media_construction::MediaConstruction,
+ pub construction:semio_plugin_decl_app::media_contract::MediaConstruction,
  pub checkpoint:Option<super::native_checkpoint_export::NativeCheckpointExportSource<A>>,pub checkpoint_identity:Option<(usize,usize)>,
  pub canonical_revision:[u8;32],pub metadata:ManuallyDrop<Option<[Vec<u8>;7]>>,pub(crate) metadata_stage:usize,pub metadata_close:ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<[Vec<u8>;7]>>>,
  pub request_close:ManuallyDrop<Option<semio_plugin_decl_media_export_retirement::ArtifactMediaExportRequestRetirement<A>>>,pub parts:ManuallyDrop<Option<semio_plugin_document_media::media_export::MediaExportOwnedParts>>,pub(crate) parts_close:ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_plugin_document_media::media_export::MediaExportOwnedParts>>>,pub handle:ManuallyDrop<Option<ArtifactMediaExportHandle>>,pub handle_close:ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<ArtifactMediaExportHandle>>>,pub operation:Option<semio_framework_job::Operation>,pub(crate) body_ready:bool,pub(crate) operation_bound:bool,pub assembled:bool,pub published:bool,

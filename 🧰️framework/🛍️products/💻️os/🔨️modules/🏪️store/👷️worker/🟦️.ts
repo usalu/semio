@@ -1,4 +1,5 @@
 import { installStockWorker } from "./🧷️actor-reservation/📥️original-media/🪙️stock-port/🟦️.ts";
+import { unavailableOriginalMediaReply } from "./🧷️actor-reservation/📥️original-media/unavailable.ts";
 import { originalUploadRequest } from "./📤️original-upload/🟦️.ts";
 import { canvasOriginalRequest } from "./🖼️canvas-original/🟦️.ts";
 
@@ -474,23 +475,7 @@ function handleTsRequest(request: BackboneWorkerRequest): void {
     case "signed-original-media-cancel":
     case "signed-original-media-cross":
     case "signed-original-media-applied": {
-      const { spaceId, documentId, clientInstanceId, requestId, issued } = request;
-      const state = artifactState(documentId, spaceId);
-      void (async () => {
-        let status: "opened" | "cancel-pending" | "accepted" | "refused" = "refused";
-        let mutationCount = 0; let hostEffects: readonly (readonly number[])[] = []; let historyPatches: readonly (readonly number[])[] = [];
-        const actor = state?.openClientInstanceId === clientInstanceId ? state.browserActorReservation : null;
-        try {
-          if (actor !== null && actor !== undefined) {
-            if (request.kind === "signed-original-media-open") await actor.openOriginalMedia(issued);
-            else if (request.kind === "signed-original-media-cancel") await actor.cancelOriginalMedia(issued);
-            else if (request.kind === "signed-original-media-applied") await actor.settleOriginalMedia(issued, requestId);
-            else { if (!request.frame) throw new Error("signed-original-media.worker-frame"); const crossed = await actor.crossOriginalMedia(issued, request.frame, requestId); mutationCount = crossed.mutationCount; hostEffects = crossed.hostEffects; historyPatches = crossed.historyPatches; }
-            if (artifactState(documentId, spaceId) === state && state?.openClientInstanceId === clientInstanceId && state.browserActorReservation === actor) status = request.kind === "signed-original-media-open" ? "opened" : request.kind === "signed-original-media-cancel" ? "cancel-pending" : "accepted";
-          }
-        } catch { status = "refused"; }
-        post({ kind: "signed-original-media-reply", spaceId, documentId, clientInstanceId, requestId, status, mutationCount, hostEffects, historyPatches });
-      })();
+      post(unavailableOriginalMediaReply(request));
       break;
     }
     case "browser-actor-witness-cancel": {
@@ -513,7 +498,10 @@ function handleTsRequest(request: BackboneWorkerRequest): void {
           ? await reservation.dispatchAction(action)
           : browserActorActionDisposition(action, "rejected", 0, null, [], "action-owner-mismatch");
         post({ ...result, clientInstanceId });
-        if (action.commitWitness && state?.openClientInstanceId === clientInstanceId && state.browserActorReservation === reservation) reservation?.markWitnessReplyPosted(result);
+        if (state?.openClientInstanceId === clientInstanceId && state.browserActorReservation === reservation) {
+          reservation?.markClaimedDownloadReplyPosted(result);
+          if (action.commitWitness) reservation?.markWitnessReplyPosted(result);
+        }
       })();
       break;
     }

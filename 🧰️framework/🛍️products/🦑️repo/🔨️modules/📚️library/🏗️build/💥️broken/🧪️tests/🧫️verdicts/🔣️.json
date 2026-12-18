@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "crates": ["base", "broken", "user", "lone"],
+  "cases": [
+    {"id": "clean-run", "code": 0, "built": ["base", "broken", "user", "lone"], "errors": [], "stderr": "", "statuses": {"base": "ok", "broken": "ok", "user": "ok", "lone": "ok"}, "faultRow": false, "retry": false},
+    {"id": "one-broken-crate-blocks-only-its-dependents", "code": 101, "built": ["base", "lone"], "errors": ["broken"], "stderr": "", "statuses": {"base": "ok", "lone": "ok", "broken": "broken", "user": "blocked"}, "faultRow": false, "retry": false},
+    {"id": "panic-of-the-cargo-ingress-gives-no-verdict", "code": 101, "built": [], "errors": [], "stderr": "thread 'main' panicked at mounted.rs:16:204:\ninventory time bound\n", "statuses": {"base": "unchecked", "broken": "unchecked", "user": "unchecked", "lone": "unchecked"}, "faultRow": true, "retry": true},
+    {"id": "refusal-of-an-older-installed-repo-gives-no-verdict", "code": 1, "built": [], "errors": [], "stderr": "Repository Cargo ingress unavailable: the installed repo is older than the checkout's Cargo contract; reinstall it.", "statuses": {"base": "unchecked", "broken": "unchecked", "user": "unchecked", "lone": "unchecked"}, "faultRow": false, "retry": true},
+    {"id": "manifest-error-gives-no-verdict", "code": 101, "built": [], "errors": [], "stderr": "error: failed to select a version for `nope`\n", "statuses": {"base": "unchecked", "broken": "unchecked", "user": "unchecked", "lone": "unchecked"}, "faultRow": true, "retry": true}
+  ]
+}

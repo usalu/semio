@@ -249,11 +249,14 @@ pub fn admission_diagnostic(language: &str, refusal: CurrentAdmissionRefusal) ->
     Some(format!("graph [{code}] {message}"))
 }
 
-/// 🧾️ Proves the exact storage declaration before resolving the physical reader.
+/// 💰️ The authored budget of the cache partitions: the graph partition names the directory whose backing owns the physical reader.
+const BUDGET_POLICY: &str = include_str!("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json");
+
+/// 🧾️ Proves the exact storage declaration and resolves the physical reader from the backing of the graph partition, or from the host selection while the partition is unborn.
 pub fn checked_storage_backend(workspace:&Path, env:&dyn Fn(&str)->Option<String>, cancelled:&dyn Fn()->bool) -> Result<GraphStoreBackend, CurrentAdmissionRefusal> {
     use CurrentAdmissionRefusal::{Cancelled, StorageBackendUnavailable, StorageContractChanged, StorageContractUnavailable};
     use semio_framework_filesystem_workspace::{ErrorKind, Workspace};
-    use semio_framework_native_storage_backend_selection::{platform_for_target, select_environment, SCHEMA_SOURCE};
+    use semio_framework_native_storage_backend_selection::{observe_anchors, platform_for_target, select_anchored_environment, SCHEMA_SOURCE};
     if cancelled() { return Err(Cancelled); }
     let ingress = &super::worker::wire()["definitions"]["Ingress"]["const"];
     let path = ingress["storageSchema"].as_str().ok_or(StorageContractUnavailable)?;
@@ -270,8 +273,13 @@ pub fn checked_storage_backend(workspace:&Path, env:&dyn Fn(&str)->Option<String
     })?;
     if expected != Some(&[]) { return Err(StorageContractChanged); }
     let platform = platform_for_target(std::env::consts::OS).ok_or(StorageBackendUnavailable)?;
-    let selected = select_environment(platform, &|name| env(name).map(std::ffi::OsString::from)).ok_or(StorageBackendUnavailable)?;
-    match selected.id.as_str() { "directory-partition" => Ok(GraphStoreBackend::Directory), _ => Err(StorageBackendUnavailable) }
+    let policy: serde_json::Value = serde_json::from_str(BUDGET_POLICY).map_err(|_| StorageContractChanged)?;
+    let directory = policy["partitions"]["graph"]["directory"].as_str().ok_or(StorageContractUnavailable)?;
+    let partition = semio_framework_process_machine_state::path(workspace, directory.split('/'), env);
+    let anchors = observe_anchors(&partition, platform).ok_or(StorageBackendUnavailable)?;
+    if cancelled() { return Err(Cancelled); }
+    let selected = select_anchored_environment(platform, &|name| env(name).map(std::ffi::OsString::from), &anchors).ok_or(StorageBackendUnavailable)?;
+    match selected.id.as_str() { "directory-partition" => Ok(GraphStoreBackend::Directory), "mounted-image" => Ok(GraphStoreBackend::Mounted), _ => Err(StorageBackendUnavailable) }
 }
 
 /// 🧾️ The complete stdout payload and the notices from its exact retained generation.
@@ -560,4 +568,38 @@ fn a_declined_native_read_names_its_reason_in_both_languages_and_a_stale_seal_is
     for language in ["en","de"] { assert!(messages[language]["stale"].as_str().is_some_and(|text| text.contains("--graph-policy fresh")), "{language}"); }
     assert!(!sealed_before(false, Some("a"), "a") && !sealed_before(false, None, "a"));
     assert!(sealed_before(true, Some("a"), "a") && sealed_before(false, Some("a"), "b"));
+}
+
+#[cfg(test)]
+#[test]
+fn the_physical_reader_follows_the_backing_of_the_graph_partition() {
+    use semio_framework_native_storage_backend_selection::{environment, SCHEMA_SOURCE};
+    let workspace = std::env::temp_dir().join(format!("semio-graph-reader-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&workspace);
+    let contract = workspace.join(super::worker::wire()["definitions"]["Ingress"]["const"]["storageSchema"].as_str().unwrap());
+    std::fs::create_dir_all(contract.parent().unwrap()).unwrap();
+    std::fs::write(&contract, SCHEMA_SOURCE).unwrap();
+    let partition = workspace.join(".cache").join("b").join("g");
+    std::fs::create_dir_all(&partition).unwrap();
+    std::fs::create_dir_all(workspace.join(".cache").join("b").join("d")).unwrap();
+    std::fs::write(workspace.join(".cache").join("b").join("d").join("fixed.dir"), "x").unwrap();
+    let nothing = |_: &str| -> Option<String> { None };
+    let read = |env: &dyn Fn(&str) -> Option<String>| checked_storage_backend(&workspace, env, &|| false);
+    let darwin = cfg!(target_os = "macos");
+    assert_eq!(read(&nothing), Ok(if darwin { GraphStoreBackend::Mounted } else { GraphStoreBackend::Directory }), "an unborn graph partition follows the host selection, never its siblings");
+    std::fs::write(partition.join("fixed.dir"), "x").unwrap();
+    assert_eq!(read(&nothing), Ok(GraphStoreBackend::Directory), "a directory backing keeps its owner");
+    let forced = |name: &str| (name == environment()[0]).then(|| "directory-partition".to_owned());
+    assert_eq!(read(&forced), Ok(GraphStoreBackend::Directory));
+    if darwin {
+        let image = |name: &str| (name == environment()[0]).then(|| "mounted-image".to_owned());
+        assert_eq!(read(&image), Err(CurrentAdmissionRefusal::StorageBackendUnavailable), "an explicit backend never overrides the owner of the backing");
+        std::fs::remove_file(partition.join("fixed.dir")).unwrap();
+        std::fs::write(partition.join("fixed.dmg"), "x").unwrap();
+        assert_eq!(read(&nothing), Ok(GraphStoreBackend::Mounted), "an image backing is read through its mounted volume");
+    }
+    std::fs::remove_file(partition.join(if darwin { "fixed.dmg" } else { "fixed.dir" })).unwrap();
+    std::fs::create_dir(partition.join("fixed.dir")).unwrap();
+    assert_eq!(read(&nothing), Err(CurrentAdmissionRefusal::StorageBackendUnavailable), "a backing that is not a regular file is refused");
+    let _ = std::fs::remove_dir_all(&workspace);
 }

@@ -54,7 +54,7 @@ def validate(schema, definition, value):
     except Exception:
         return False
 
-WORD = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:@/+-]{0,199}$")
+WORD = re.compile(r"^@?[A-Za-z0-9][A-Za-z0-9._:@/+-]{0,199}$")
 
 def valid_path(path):
     if not path or len(path) > 1024 or path.startswith("/") or "\\" in path or re.match(r"^[A-Za-z]:", path):

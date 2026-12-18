@@ -34,7 +34,7 @@ export const stageLabelsOfSessionV1=(session:Pick<AgentSessionV1,"id"|"agent"|"r
 export function cacheStageLockHeldV1(lock:string):boolean{
  try{statSync(lock);}catch(error){return (error as NodeJS.ErrnoException).code!=="ENOENT";}
  let writer;try{writer=preparePersistentPhysicalLockV1(lock);}catch{return true;}
- try{return !writer.tryLock();}catch{return true;}finally{writer.close();}
+ try{return !writer.tryLock("exclusive");}catch{return true;}finally{writer.close();}
 }
 
 /** 👥️ The labels of the stages whose agent session is not gone, over every checkout of the registry. A registry that cannot be read names nobody, so the lock and the quiet time alone protect a stage. */

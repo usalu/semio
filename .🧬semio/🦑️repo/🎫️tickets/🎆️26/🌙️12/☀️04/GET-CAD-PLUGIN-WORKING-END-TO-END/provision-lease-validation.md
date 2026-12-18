@@ -1,0 +1,5 @@
+# Provision Lease Validation
+
+The production flight closure was evaluated in an isolated Node VM with a controlled lease port. Aliases canonicalized to the same exclusive directory and resource, different canonical roots did not block each other, the held body finished before release, and an abort immediately after acquisition released the lease without entering the body. The production ensure function, with a root-indexed stamp port, provisioned each of two roots once even when their keys were identical. All seven language-neutral stamp-key vectors matched the exact production key functions. Every relative import in the provision owner resolves to an existing file and the TypeScript parses.
+
+The lease simulation validates the provision owner's arguments and lifetime, not the existing lease backend across operating-system processes. The added Bun regression launches concurrent calls in one process, so a separate real multi-process test is still needed to demonstrate cross-process exclusion end-to-end. No managed run or live process was started.

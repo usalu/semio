@@ -20,7 +20,7 @@
         "pool": {"watchMilliseconds": 5000, "quietMilliseconds": 90000, "maximumDeferralMilliseconds": 600000, "serveDeferralMilliseconds": 600000, "minimumIntervalMilliseconds": 600000},
         "ready": {"quietMilliseconds": 120000, "maximumDeferralMilliseconds": 600000, "serveDeferralMilliseconds": 0, "minimumIntervalMilliseconds": 0, "drainMilliseconds": 300000, "drainPollMilliseconds": 2000},
         "cache": {"quietMilliseconds": 300000, "maximumDeferralMilliseconds": 600000, "serveDeferralMilliseconds": 0, "minimumIntervalMilliseconds": 900000, "handoverMilliseconds": 600000, "handoverRetryAfterMilliseconds": 120000, "busyPollMilliseconds": 1000, "busyWaitMilliseconds": 120000, "shutdownMilliseconds": 12000},
-        "agent": {"drainMilliseconds": 360000, "drainPollMilliseconds": 5000},
+        "agent": {"graceMilliseconds": 5000, "drainMilliseconds": 360000, "drainPollMilliseconds": 5000},
         "scope": {
           "own": {
             "cache": ["/🌐️remote-cache/", "/🗄️cas/", "/⚡️caching/", "/🧺️fleet-collect/🟦️.ts", "/🧺️fleet-collect/🔌️real/🟦️.ts", "/🧺️fleet-collect/🧬️schema/🔣️.json", "/🌡️host-capacity/🧹️disk-recovery/🟦️.ts", "/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts", "/🌡️host-capacity/🧹️disk-recovery/🧬️schema/🔣️.json", "/🛰️sidecar/🗄️cache/", "/🛰️sidecar/🧰️shared/", "/🛰️sidecar/🧮️closure/", "/🛰️sidecar/📈️metrics/", "/🛰️sidecar/🟦️.ts"],

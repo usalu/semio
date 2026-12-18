@@ -15,9 +15,16 @@ import { gzipSync } from "node:zlib";
 import { withViteArtifactV1 } from "@semio-tech/repo-lib/dev";
 import { type ScriptInvocation } from "@semio-tech/process/routing";
 import course from "../../🔣️.json" with { type: "json" };
-import { COURSE_BUNDLE_DIRECTORY, COURSE_PAGES_DIRECTORY, COURSE_PROCTOR_ORIGIN, COURSE_SITE_BUDGET, COURSE_SITE_HEADERS, COURSE_SITE_HOST, COURSE_SITE_ORIGIN, courseSiteTopology, say } from "../🟦️.ts";
+import chromeNamespaces from "../../🏗️builder/🌐️vite/✂️chrome-namespaces/🔣️.json" with { type: "json" };
+import { COURSE_BUNDLE_DIRECTORY, COURSE_PAGES_DIRECTORY, COURSE_PROCTOR_ORIGIN, COURSE_SITE_BUDGET, COURSE_SITE_HEADERS, COURSE_SITE_HOST, COURSE_SITE_ORIGIN, courseLegalProblems, courseSiteTopology, requireProductionProctor, say } from "../🟦️.ts";
 
 //#region 🌐️Site
+/** 🔎️ Every cut namespace of the chrome texts (`🏗️builder/🌐️vite/✂️chrome-namespaces/🔣️.json`) whose key, `ui.<namespace>.`, some script of the artifact still names: the course bundle ships none of their texts, so such a key would show as itself. */
+export function courseChromeNamespaceProblems(scripts: readonly string[]): string[] {
+  const named = (namespace: string): RegExp => new RegExp(`["'\`]ui\\.${namespace}[."'\`]`, "u");
+  return chromeNamespaces.flatMap(({ cut }) => cut).filter((namespace) => scripts.some((script) => named(namespace).test(script))).map((namespace) => `a script names the chrome key ui.${namespace}.*, whose texts the course bundle cuts`);
+}
+
 /** 🧭️ The proctor origin a release build bakes in: `PROCTOR_URL`, else the proctor origin of `🔣️.json`. */
 export function releaseProctorOrigin(env: NodeJS.ProcessEnv = process.env): string {
   return env.PROCTOR_URL ?? COURSE_PROCTOR_ORIGIN;
@@ -40,7 +47,7 @@ function siteFiles(root: string, skip: ReadonlySet<string> = new Set(), prefix =
 /** 🛡️ Every reason the release document `html` is not sealed for `proctorOrigin`: no Content-Security-Policy ahead of
  * the first script, a script policy that admits anything inline or evaluated beyond the document's own boot scripts (each
  * must be listed by its SHA-256), frames admitted from anywhere but the site's own origin (the assignment PDFs), connections
- * admitted anywhere but the proctor (HTTPS and its WebSocket twin), plugins or a `base` allowed, no description, or a default language (the app sets `lang` from the learner's locale). */
+ * admitted anywhere but the proctor (HTTPS and its WebSocket twin), plugins or a `base` allowed, no description, no `no-referrer` referrer policy (GitHub Pages sends no `Referrer-Policy` header), or a default language (the app sets `lang` from the learner's locale). */
 export function siteDocumentProblems(html: string, proctorOrigin: string): string[] {
   const problems: string[] = [];
   const meta = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/u.exec(html);
@@ -64,6 +71,7 @@ export function siteDocumentProblems(html: string, proctorOrigin: string): strin
     for (const name of ["object-src", "base-uri"]) if (directives.get(name)?.join(" ") !== "'none'") problems.push(`${name} is not 'none'`);
     if (!directives.has("form-action")) problems.push("form-action is not restricted");
   }
+  if (!/<meta name="referrer" content="no-referrer"\s*\/?>/u.test(html)) problems.push("the document does not set the referrer policy to no-referrer (GitHub Pages ignores _headers)");
   if (!/<meta name="description"/u.test(html)) problems.push("the document has no description");
   if (/<html[^>]*\slang=/u.test(html)) problems.push("the document declares a default language");
   return problems;
@@ -73,7 +81,7 @@ export function siteDocumentProblems(html: string, proctorOrigin: string): strin
  * markers (`404.html` being the same document as `index.html`), `CNAME` naming the site host, a sealed document
  * ({@link siteDocumentProblems}) whose scripts and stylesheets exist, content-hashed file names under `assets/` (they are
  * served as immutable), the proctor origin in the code and no loopback address outside it, no source map and no
- * development leftover, and a hashed PNG for the poster of every clip, the size budget ({@link COURSE_SITE_BUDGET}) of the topology the build was baked for: the scripts
+ * development leftover, and a hashed PNG for the poster of every clip, the font stacks that name at most one emoji face (an uncovered glyph walks the whole stack and downloads every face on it), the size budget ({@link COURSE_SITE_BUDGET}) of the topology the build was baked for: the scripts
  * the document runs and the stylesheets it links are charged, the lazy chunks it only hints at low priority
  * (`fetchpriority="low"`) are not. */
 export function siteArtifactProblems(dist: string, proctorOrigin: string): string[] {
@@ -108,12 +116,14 @@ export function siteArtifactProblems(dist: string, proctorOrigin: string): strin
       if (weight > budget) problems.push(`the document's ${kind}s weigh ${weight} bytes compressed, over the budget of ${budget}`);
     }
   }
+  for (const path of files.filter((file) => file.endsWith(".css"))) for (const stack of text(path).matchAll(/--font-(?:sans|serif|mono)\s*:[^;}]*/gu)) if ((stack[0].match(/Noto Emoji/gu) ?? []).length > 1) problems.push(`${path} lists several emoji faces in ${stack[0].split(":")[0]}, so a glyph no face covers downloads them all`);
   for (const path of files.filter((file) => file.startsWith("assets/"))) if (!/-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/u.test(path)) problems.push(`${path} carries no content hash, yet /assets/* is served as immutable`);
   for (const path of files.filter((file) => file.endsWith(".map"))) problems.push(`${path} is a source map`);
   const code = files.filter((path) => /\.(?:html|js|mjs|css)$/u.test(path)).map(text);
   if (!code.some((source) => source.includes(JSON.stringify(proctorOrigin)))) problems.push(`no script bakes the proctor origin ${proctorOrigin}`);
   const elsewhere = code.map((source) => [proctorOrigin, proctorOrigin.replace(/^http/u, "ws")].reduce((rest, origin) => rest.split(origin).join(""), source));
   for (const loopback of ["localhost", "127.0.0.1", "[::1]"]) if (elsewhere.some((source) => source.includes(loopback))) problems.push(`the site names ${loopback} outside the baked proctor origin`);
+  problems.push(...courseChromeNamespaceProblems(files.filter((path) => path.endsWith(".js")).map(text)));
   for (const leftover of ["sourceMappingURL=", "/@vite/client", "react-refresh", "[DEBUG]"]) if (code.some((source) => source.includes(leftover))) problems.push(`the site carries the development leftover ${leftover}`);
   const weigh = (paths: readonly string[]): number => paths.reduce((sum, path) => sum + statSync(join(dist, path)).size, 0);
   const documents = files.filter((path) => path.startsWith("assignments/"));
@@ -144,12 +154,14 @@ export async function buildCourseSite(repoRoot: string, bundleRoot: string, invo
 export async function publishCourseSite(repoRoot: string, bundleRoot: string, invocation: ScriptInvocation): Promise<void> {
   courseOriginalBuildModeV1(invocation, "release");
   const proctorOrigin = releaseProctorOrigin();
+  requireProductionProctor(proctorOrigin);
+  const legal = courseLegalProblems();
+  if (legal.length > 0) throw new Error(`the release is not publishable:\n- ${legal.join("\n- ")}`);
   say(`staging the site built for ${COURSE_SITE_ORIGIN} against ${proctorOrigin}`);
   await withViteArtifactV1(repoRoot, "release", COURSE_SITE_OWNER, invocation, scriptCompilerAdmissionControlV1(invocation, "architecture-course:site-reader", 0), async artifact => {
     await artifact.recheck();
     stageCourseSiteArtifact(artifact.path, join(bundleRoot, "dist", "release", COURSE_PAGES_DIRECTORY), proctorOrigin, invocation.control.signal);
   });
-  if (proctorOrigin !== COURSE_PROCTOR_ORIGIN) say(`REHEARSAL artifact for ${proctorOrigin}; do not upload it to the production host`);
 }
 
 /** 📤️ Stages only validated public files outside their retained immutable producer artifact. */

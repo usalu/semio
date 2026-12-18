@@ -135,6 +135,12 @@
               "$ref": "#/definitions/downloadOperationId"
             }
           }
+        },
+        {
+          "$ref": "#/definitions/mountedDownloadRequest"
+        },
+        {
+          "$ref": "#/definitions/signedMediaInput"
         }
       ]
     },
@@ -196,6 +202,18 @@
                   "const": 1
                 }
               }
+            },
+            "windowSelectionReceipt": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "version"
+              ],
+              "properties": {
+                "version": {
+                  "const": 1
+                }
+              }
             }
           },
           "dependencies": {
@@ -207,6 +225,22 @@
                   "properties": {
                     "kind": {
                       "const": "app-command"
+                    }
+                  }
+                }
+              }
+            },
+            "windowSelectionReceipt": {
+              "type": "object",
+              "properties": {
+                "payload": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "ui-intent",
+                        "app-command"
+                      ]
                     }
                   }
                 }
@@ -449,9 +483,84 @@
             },
             "downloadChunk": {
               "$ref": "#/definitions/downloadChunk"
+            },
+            "mountedDownloadReceipt": {
+              "$ref": "#/definitions/mountedDownloadReceipt"
+            },
+            "originalMediaReceipt": {
+              "$ref": "#/definitions/signedMediaReceipt"
+            },
+            "windowSelectionReceipt": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4096,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              }
             }
           },
           "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "mountedDownloadReceipt": {}
+                },
+                "required": [
+                  "mountedDownloadReceipt"
+                ]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "started"
+                      ],
+                      "properties": {
+                        "started": {}
+                      }
+                    },
+                    {
+                      "required": [
+                        "downloadChunk"
+                      ],
+                      "properties": {
+                        "downloadChunk": {}
+                      }
+                    },
+                    {
+                      "required": [
+                        "originalMediaReceipt"
+                      ],
+                      "properties": {
+                        "originalMediaReceipt": {}
+                      }
+                    }
+                  ]
+                },
+                "properties": {
+                  "outcome": {
+                    "const": "guest-applied"
+                  },
+                  "mutationCount": {
+                    "const": 0
+                  },
+                  "commit": {
+                    "type": "null"
+                  },
+                  "hostEffects": {
+                    "type": "array",
+                    "maxItems": 0
+                  },
+                  "historyPatches": {
+                    "type": "array",
+                    "maxItems": 0
+                  }
+                }
+              }
+            },
             {
               "if": {
                 "properties": {
@@ -540,8 +649,74 @@
                   }
                 }
               }
+            },
+            {
+              "if": {
+                "required": [
+                  "originalMediaReceipt"
+                ],
+                "properties": {
+                  "originalMediaReceipt": {}
+                }
+              },
+              "then": {
+                "properties": {
+                  "outcome": {
+                    "const": "guest-applied"
+                  }
+                },
+                "not": {
+                  "required": [
+                    "downloadChunk"
+                  ],
+                  "properties": {
+                    "downloadChunk": {}
+                  }
+                }
+              }
             }
           ]
+        },
+        {
+          "if": {
+            "required": [
+              "windowSelectionReceipt"
+            ],
+            "type": "object"
+          },
+          "then": {
+            "required": [
+              "started"
+            ],
+            "properties": {
+              "outcome": {
+                "const": "guest-applied"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "originalMediaReceipt"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "required": [
+                    "downloadChunk"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "required": [
+                    "mountedDownloadReceipt"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "object"
+          }
         }
       ]
     },
@@ -949,6 +1124,360 @@
         }
       ]
     },
+    "mountedDownloadRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "operationId",
+        "generation",
+        "offset",
+        "length",
+        "action"
+      ],
+      "properties": {
+        "kind": {
+          "const": "mounted-download"
+        },
+        "operationId": {
+          "$ref": "#/definitions/downloadOperationId"
+        },
+        "generation": {
+          "$ref": "#/definitions/u64Decimal"
+        },
+        "offset": {
+          "$ref": "#/definitions/u64Decimal"
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4096
+        },
+        "action": {
+          "enum": [
+            "read",
+            "acknowledge",
+            "close",
+            "cancel"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "acknowledge"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "length": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "length": {
+                "const": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "claimedDownloadOffer": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/owner"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope",
+            "verifiedSurfaceId",
+            "appChannelVersion",
+            "activationGeneration",
+            "instanceId",
+            "surfaceRevision",
+            "actionSequence",
+            "kind",
+            "started",
+            "filename",
+            "mimeType",
+            "maximumBytes"
+          ],
+          "properties": {
+            "scope": {
+              "$ref": "#/definitions/scope"
+            },
+            "verifiedSurfaceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "appChannelVersion": {
+              "const": 25
+            },
+            "activationGeneration": {
+              "type": "string",
+              "pattern": "^(?:[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]|1844674407370955161[0-4]|18446744073709551615)$"
+            },
+            "instanceId": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "surfaceRevision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "actionSequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "browser-actor-claimed-download-offer"
+            },
+            "started": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "operationId",
+                "generation"
+              ],
+              "properties": {
+                "operationId": {
+                  "$ref": "#/definitions/downloadOperationId"
+                },
+                "generation": {
+                  "$ref": "#/definitions/u64Decimal"
+                }
+              }
+            },
+            "filename": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 65536
+            },
+            "mimeType": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 65536
+            },
+            "maximumBytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65536
+            }
+          }
+        }
+      ]
+    },
+    "mountedDownloadReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationId",
+        "generation",
+        "offset",
+        "length",
+        "action",
+        "chunk",
+        "acknowledged",
+        "sourceClosed"
+      ],
+      "properties": {
+        "operationId": {
+          "$ref": "#/definitions/downloadOperationId"
+        },
+        "generation": {
+          "$ref": "#/definitions/u64Decimal"
+        },
+        "offset": {
+          "$ref": "#/definitions/u64Decimal"
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4096
+        },
+        "action": {
+          "enum": [
+            "read",
+            "acknowledge",
+            "close",
+            "cancel"
+          ]
+        },
+        "chunk": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "offset",
+                "bytes",
+                "outputClosed"
+              ],
+              "properties": {
+                "offset": {
+                  "$ref": "#/definitions/u64Decimal"
+                },
+                "bytes": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 4096,
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 255
+                      }
+                    }
+                  ]
+                },
+                "outputClosed": {
+                  "type": "boolean"
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "bytes": {
+                        "type": "null"
+                      }
+                    },
+                    "required": [
+                      "bytes"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "outputClosed": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "acknowledged": {
+          "type": "boolean"
+        },
+        "sourceClosed": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "acknowledge"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "length": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "length": {
+                "const": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "read"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "else": {
+            "properties": {
+              "chunk": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "acknowledge"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "else": {
+            "properties": {
+              "acknowledged": {
+                "const": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "close",
+                  "cancel"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "else": {
+            "properties": {
+              "sourceClosed": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
     "downloadChunk": {
       "type": "object",
       "additionalProperties": false,
@@ -979,6 +1508,257 @@
           ]
         }
       }
+    },
+    "signedMediaLoan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "maximumFileBytes",
+        "loan"
+      ],
+      "properties": {
+        "kind": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 255
+        },
+        "maximumFileBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 536870912
+        },
+        "loan": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "generation",
+            "instanceId",
+            "documentId",
+            "baseRevision"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "generation": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "instanceId": {
+              "const": 0
+            },
+            "documentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "baseRevision": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "publicationRevision",
+            "destinationDigest"
+          ],
+          "properties": {
+            "kind": {
+              "const": "text-draft"
+            },
+            "publicationRevision": {
+              "$ref": "#/definitions/u64Decimal"
+            },
+            "destinationDigest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      }
+    },
+    "signedMediaFrame": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "phase",
+            "extent",
+            "name",
+            "mediaType"
+          ],
+          "properties": {
+            "phase": {
+              "const": "begin"
+            },
+            "extent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 536870912
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            "mediaType": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "phase",
+            "index",
+            "bytes"
+          ],
+          "properties": {
+            "phase": {
+              "const": "page"
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "bytes": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4096,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "phase"
+          ],
+          "properties": {
+            "phase": {
+              "const": "complete"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "phase"
+          ],
+          "properties": {
+            "phase": {
+              "const": "cancel"
+            }
+          }
+        }
+      ]
+    },
+    "signedMediaInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "issued",
+        "frame"
+      ],
+      "properties": {
+        "kind": {
+          "const": "original-media"
+        },
+        "issued": {
+          "$ref": "#/definitions/signedMediaLoan"
+        },
+        "frame": {
+          "$ref": "#/definitions/signedMediaFrame"
+        }
+      }
+    },
+    "signedMediaReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationId",
+        "phase",
+        "result"
+      ],
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "phase": {
+          "enum": [
+            "begin",
+            "page",
+            "complete",
+            "cancel"
+          ]
+        },
+        "pageIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "result": {
+          "enum": [
+            "retry",
+            "pending",
+            "accepted",
+            "stale",
+            "refused"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "page"
+              }
+            },
+            "required": [
+              "phase"
+            ]
+          },
+          "then": {
+            "properties": {
+              "pageIndex": {}
+            },
+            "required": [
+              "pageIndex"
+            ]
+          },
+          "else": {
+            "not": {
+              "properties": {
+                "pageIndex": {}
+              },
+              "required": [
+                "pageIndex"
+              ]
+            }
+          }
+        }
+      ]
     }
   }
 }

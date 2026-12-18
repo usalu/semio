@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "request": {
+    "kind": "readText",
+    "windowId": "edit-preview",
+    "windowKindId": "preview",
+    "generation": "3",
+    "revision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "handle": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "cancellationId": "12"
+  },
+  "cases": [
+    {
+      "id": "current-success",
+      "state": "pending",
+      "event": "result",
+      "changes": {},
+      "expected": "published"
+    },
+    {
+      "id": "different-window",
+      "state": "pending",
+      "event": "result",
+      "changes": {
+        "windowId": "generate-preview"
+      },
+      "expected": "pending"
+    },
+    {
+      "id": "reused-window-id",
+      "state": "pending",
+      "event": "result",
+      "changes": {
+        "windowKindId": "view-preview"
+      },
+      "expected": "pending"
+    },
+    {
+      "id": "replaced-document",
+      "state": "pending",
+      "event": "result",
+      "changes": {
+        "generation": "4"
+      },
+      "expected": "pending"
+    },
+    {
+      "id": "previous-revision",
+      "state": "pending",
+      "event": "result",
+      "changes": {
+        "revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "expected": "pending"
+    },
+    {
+      "id": "different-drawing",
+      "state": "pending",
+      "event": "result",
+      "changes": {
+        "handle": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expected": "pending"
+    },
+    {
+      "id": "superseded-request",
+      "state": "pending",
+      "event": "result",
+      "changes": {
+        "cancellationId": "11"
+      },
+      "expected": "pending"
+    },
+    {
+      "id": "cancelled-current-read",
+      "state": "cancelling",
+      "event": "cancelled",
+      "changes": {},
+      "expected": "retired"
+    },
+    {
+      "id": "cancelled-previous-owner",
+      "state": "cancelling",
+      "event": "cancelled",
+      "changes": {
+        "generation": "2"
+      },
+      "expected": "cancelling"
+    },
+    {
+      "id": "late-success-during-cancellation",
+      "state": "cancelling",
+      "event": "result",
+      "changes": {},
+      "expected": "cancelling"
+    },
+    {
+      "id": "late-success-after-close",
+      "state": "retired",
+      "event": "result",
+      "changes": {},
+      "expected": "retired"
+    }
+  ]
+}

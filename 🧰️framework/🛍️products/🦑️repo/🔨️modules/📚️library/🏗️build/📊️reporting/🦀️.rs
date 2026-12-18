@@ -5,7 +5,7 @@
 //! @see 🔣️policy.json (the retention limits)
 
 use semio_framework_io_ordered_json::Json;
-use semio_framework_physical_lock::PhysicalLock;
+use semio_framework_physical_lock::{PhysicalLock, PhysicalLockMode};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -137,7 +137,7 @@ pub fn publish(root: &Path, name: &str, text: &str, environment: &dyn Fn(&str) -
     }
     let failure = |error: std::io::Error| Refusal::new(format!("Cannot publish the build report: {error}"), format!("Der Build-Bericht konnte nicht veröffentlicht werden: {error}"));
     let writer = PhysicalLock::open(&store.join(WRITER_FILE)).map_err(failure)?;
-    if !writer.try_take().map_err(failure)? { return Err(Refusal::new(WRITER_BUSY.0, WRITER_BUSY.1)); }
+    if !writer.try_take(PhysicalLockMode::Exclusive).map_err(failure)? { return Err(Refusal::new(WRITER_BUSY.0, WRITER_BUSY.1)); }
     match fs::create_dir(&directory) {
         Ok(()) => (),
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {

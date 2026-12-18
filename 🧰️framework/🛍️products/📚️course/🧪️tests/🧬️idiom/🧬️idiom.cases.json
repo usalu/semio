@@ -1,0 +1,445 @@
+{
+  "$schema": "./🧬️idiom.schema.json",
+  "scopes": {
+    "course-css": [
+      "🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🎨️.css",
+      "🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🎨️styles/*/🎨️.css",
+      "🎓️teaching/🏛️architecture/📚️course/🎨️.css"
+    ],
+    "site-css": [
+      "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🎨️.css",
+      "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🎨️.css",
+      "🎓️teaching/🏐️volleyball/🌐️site/🎨️.css"
+    ],
+    "course-tsx": [
+      "🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🔨️modules/**/*.tsx"
+    ]
+  },
+  "cssRules": [
+    {
+      "id": "radius",
+      "description": "I3: every corner radius is zero (0, var(--radius*) which is 0rem); 50% and 999px do not exist",
+      "property": "^border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius$",
+      "allowed": "(?:0(?:px|rem|em|%)?\\s*)+|var\\(--radius[a-z0-9-]*\\)|inherit|initial|unset",
+      "stylelint": true,
+      "scopes": [
+        "course-css",
+        "site-css"
+      ]
+    },
+    {
+      "id": "shadow",
+      "description": "I4: no box-shadow or text-shadow, only the exact reset none",
+      "property": "^(?:box|text)-shadow$",
+      "allowed": "none",
+      "stylelint": true,
+      "scopes": [
+        "course-css",
+        "site-css"
+      ]
+    },
+    {
+      "id": "filter",
+      "description": "I4: no drop-shadow or blur through filter and backdrop-filter",
+      "property": "^(?:backdrop-)?filter$",
+      "forbidden": "drop-shadow|blur\\(",
+      "stylelint": true,
+      "scopes": [
+        "course-css",
+        "site-css"
+      ]
+    },
+    {
+      "id": "token-declared",
+      "description": "Section 3: the generic shape tokens are not declared",
+      "property": "^--course-(?:shadow(?:-[a-z0-9]+)*|radius(?:-[a-z0-9]+)*|gap|section-gap|group-gap|control-gap|label-gap|switch-[a-z]+|veil-blur)$",
+      "forbidden": ".*",
+      "stylelint": true,
+      "scopes": [
+        "course-css",
+        "site-css"
+      ]
+    },
+    {
+      "id": "token-used",
+      "description": "Section 3: the generic shape tokens are not read",
+      "property": ".*",
+      "forbidden": "var\\(--course-(?:shadow(?:-[a-z0-9]+)*|radius(?:-[a-z0-9]+)*|gap|section-gap|group-gap|control-gap|label-gap|switch-[a-z]+|veil-blur)(?![a-z0-9-])",
+      "stylelint": true,
+      "scopes": [
+        "course-css",
+        "site-css"
+      ]
+    },
+    {
+      "id": "overflow",
+      "description": "I9: no overflow auto or scroll in course CSS, a Scrollable owns every scroll region",
+      "property": "^overflow(?:-[xy])?$",
+      "forbidden": "(?:^|\\s)(?:auto|scroll|overlay)(?:\\s|$)",
+      "scopes": [
+        "course-css"
+      ]
+    },
+    {
+      "id": "gap",
+      "description": "I1 and I2: no gap or margin between the children of a shared-border owner",
+      "property": "^(?:(?:row-|column-|grid-)?gap|margin(?:-[a-z]+)*)$",
+      "selector": "\\[data-(?:shared-border-(?:cells|group|row)|card-grid|card-stack|overview-card-stack)\\]|\\.course-[a-z0-9-]*(?:grid|cells|stack|tiles)(?![a-z0-9-])",
+      "allowed": "(?:(?:0(?:px|rem|em)?|auto|inherit|initial|unset|-[0-9.]+(?:px|rem))\\s*)+",
+      "scopes": [
+        "course-css"
+      ]
+    },
+    {
+      "id": "weight",
+      "description": "Anta has one weight: no font-weight above 400",
+      "property": "^font-weight$",
+      "allowed": "normal|[1-4]00|inherit|initial|unset",
+      "scopes": [
+        "course-css"
+      ]
+    }
+  ],
+  "tsxRules": [
+    {
+      "id": "tsx-radius",
+      "description": "I3: no rounded-* class except rounded-none, no inline radius",
+      "classToken": "^(?:[a-z0-9-]+:)*rounded(?!-none$)(?:-.+)?$",
+      "styleProperty": "^(?:borderRadius|border(?:Top|Bottom)(?:Left|Right)Radius)$",
+      "styleAllowed": "0|['\"]?0(?:px|rem|em|%)?['\"]?"
+    },
+    {
+      "id": "tsx-shadow",
+      "description": "I4: no shadow-*, drop-shadow-* or text-shadow-* class except the none variants, no inline shadow",
+      "classToken": "^(?:[a-z0-9-]+:)*(?:drop-|text-)?shadow(?!-none$)(?:-.+)?$",
+      "styleProperty": "^(?:boxShadow|textShadow)$",
+      "styleAllowed": "['\"]none['\"]"
+    },
+    {
+      "id": "tsx-overflow",
+      "description": "I9: no overflow-auto or overflow-scroll, no inline overflow auto",
+      "classToken": "^(?:[a-z0-9-]+:)*overflow(?:-[xy])?-(?:auto|scroll)$",
+      "styleProperty": "^overflow[XY]?$",
+      "styleAllowed": "['\"](?:hidden|visible|clip)['\"]"
+    },
+    {
+      "id": "tsx-space",
+      "description": "I2: no space-x or space-y between siblings",
+      "classToken": "^(?:[a-z0-9-]+:)*space-[xy]-(?!0$).+$"
+    },
+    {
+      "id": "tsx-token",
+      "description": "Section 3: the generic shape tokens are not read",
+      "classToken": "--course-(?:shadow(?:-[a-z0-9]+)*|radius(?:-[a-z0-9]+)*|gap|section-gap|group-gap|control-gap|label-gap|switch-[a-z]+|veil-blur)(?![a-z0-9-])"
+    }
+  ],
+  "fixtures": [
+    {
+      "name": "a sharp, flat sheet has no violation",
+      "kind": "css",
+      "scope": "course-css",
+      "source": ".a {\n  border-radius: 0;\n  box-shadow: none;\n  border-radius: var(--radius-md);\n  overflow: hidden;\n  font-weight: 400;\n}\n",
+      "expected": []
+    },
+    {
+      "name": "radius other than zero is a violation in every spelling",
+      "kind": "css",
+      "scope": "course-css",
+      "source": ".a { border-radius: 4px; }\n.b { border-radius: 50%; }\n.c {\n  border-top-left-radius: 999px;\n  border-radius: var(--course-radius);\n}\n",
+      "expected": [
+        {
+          "rule": "radius",
+          "line": 1
+        },
+        {
+          "rule": "radius",
+          "line": 2
+        },
+        {
+          "rule": "radius",
+          "line": 4
+        },
+        {
+          "rule": "radius",
+          "line": 5
+        },
+        {
+          "rule": "token-used",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "name": "any box-shadow, text-shadow, drop-shadow and blur is a violation, none is the only reset",
+      "kind": "css",
+      "scope": "course-css",
+      "source": ".a { box-shadow: 0 1px 2px #000; }\n.b { text-shadow: none; box-shadow: inset 0 0 0 1px red; }\n.c { filter: drop-shadow(0 0 2px red); backdrop-filter: blur(6px); }\n.d { filter: none; backdrop-filter: none; }\n",
+      "expected": [
+        {
+          "rule": "shadow",
+          "line": 1
+        },
+        {
+          "rule": "shadow",
+          "line": 2
+        },
+        {
+          "rule": "filter",
+          "line": 3
+        },
+        {
+          "rule": "filter",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "the purged tokens are neither declared nor read",
+      "kind": "css",
+      "scope": "course-css",
+      "source": ".course-app {\n  --course-radius: 4px;\n  --course-shadow-color: red;\n  --course-gap: 0.75rem;\n  --course-pad: 1rem;\n}\n.a { padding: var(--course-pad); gap: var(--course-gap); }\n",
+      "expected": [
+        {
+          "rule": "token-declared",
+          "line": 2
+        },
+        {
+          "rule": "token-declared",
+          "line": 3
+        },
+        {
+          "rule": "token-declared",
+          "line": 4
+        },
+        {
+          "rule": "token-used",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "name": "overflow auto and scroll are violations, hidden and clip are not",
+      "kind": "css",
+      "scope": "course-css",
+      "source": ".a { overflow: auto; }\n.b { overflow-y: scroll; overflow-x: hidden; }\n.c { overflow: clip; }\n",
+      "expected": [
+        {
+          "rule": "overflow",
+          "line": 1
+        },
+        {
+          "rule": "overflow",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "gap and margin between the children of a shared-border owner are violations, zero, auto and negative seams are not",
+      "kind": "css",
+      "scope": "course-css",
+      "source": "[data-card-grid] { gap: 0.5rem; }\n[data-shared-border-cells] > * { margin-top: 4px; margin-inline-start: auto; margin-left: -1px; }\n.course-home-grid { column-gap: var(--course-s-2); }\n.course-row { gap: 0.5rem; }\n",
+      "expected": [
+        {
+          "rule": "gap",
+          "line": 1
+        },
+        {
+          "rule": "gap",
+          "line": 2
+        },
+        {
+          "rule": "gap",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "a heavier weight than 400 is a violation",
+      "kind": "css",
+      "scope": "course-css",
+      "source": ".a { font-weight: 700; }\n.b { font-weight: normal; }\n.c { font-weight: 400; }\n",
+      "expected": [
+        {
+          "rule": "weight",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a comment and a data url do not hide or fake a declaration",
+      "kind": "css",
+      "scope": "course-css",
+      "source": "/* border-radius: 8px; */\n.a { background: url(\"data:image/svg+xml;utf8,<svg/>\"); border-radius: 8px; }\n",
+      "expected": [
+        {
+          "rule": "radius",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "a media block and a keyframes block keep their line numbers",
+      "kind": "css",
+      "scope": "course-css",
+      "source": "@media (min-width: 768px) {\n  .a {\n    box-shadow: 0 0 1px red;\n  }\n}\n@keyframes k {\n  0% { border-radius: 0; }\n}\n",
+      "expected": [
+        {
+          "rule": "shadow",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "site layers keep radius and shadow but are free to scroll",
+      "kind": "css",
+      "scope": "site-css",
+      "source": ".a { overflow: auto; border-radius: 3px; }\n",
+      "expected": [
+        {
+          "rule": "radius",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a rounded, shadowed or scrolling class is a violation, none and zero variants are not",
+      "kind": "tsx",
+      "scope": "course-tsx",
+      "source": "export const A = () => <div className=\"rounded-md shadow-lg overflow-auto md:rounded-none shadow-none space-y-0 space-x-2\" />;\n",
+      "expected": [
+        {
+          "rule": "tsx-radius",
+          "line": 1
+        },
+        {
+          "rule": "tsx-shadow",
+          "line": 1
+        },
+        {
+          "rule": "tsx-overflow",
+          "line": 1
+        },
+        {
+          "rule": "tsx-space",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "inline radius, shadow and overflow styles are violations unless zero, none or hidden",
+      "kind": "tsx",
+      "scope": "course-tsx",
+      "source": "export const A = () => (\n  <div style={{ borderRadius: 4, boxShadow: \"none\", overflow: \"auto\" }}>\n    <i style={{ borderRadius: 0, overflowY: \"hidden\" }} />\n  </div>\n);\n",
+      "expected": [
+        {
+          "rule": "tsx-radius",
+          "line": 2
+        },
+        {
+          "rule": "tsx-overflow",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "a comment and a template string are read the way the compiler reads them",
+      "kind": "tsx",
+      "scope": "course-tsx",
+      "source": "// rounded-lg\nexport const A = (x: boolean) => <p className={`flex ${x ? \"shadow-md\" : \"\"} p-2`} />;\n",
+      "expected": [
+        {
+          "rule": "tsx-shadow",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "the purged tokens in a class value are violations",
+      "kind": "tsx",
+      "scope": "course-tsx",
+      "source": "export const A = () => <b className=\"gap-[var(--course-gap)] p-[var(--course-pad)]\" />;\n",
+      "expected": [
+        {
+          "rule": "tsx-token",
+          "line": 1
+        }
+      ]
+    }
+  ],
+  "geometry": {
+    "base": "http://127.0.0.1:6061/",
+    "locale": "de-DE",
+    "introducedKey": "semio.course.architecture.introduced",
+    "schemes": [
+      "light",
+      "dark"
+    ],
+    "screens": [
+      "",
+      "quizzes",
+      "energy",
+      "physics",
+      "prefs",
+      "board",
+      "badges",
+      "learner",
+      "assignments",
+      "clips"
+    ],
+    "viewports": [
+      {
+        "name": "375x812",
+        "width": 375,
+        "height": 812,
+        "class": "phone"
+      },
+      {
+        "name": "768x1024",
+        "width": 768,
+        "height": 1024,
+        "class": "tablet"
+      },
+      {
+        "name": "1440x900",
+        "width": 1440,
+        "height": 900,
+        "class": "desktop"
+      },
+      {
+        "name": "2560x1440",
+        "width": 2560,
+        "height": 1440,
+        "class": "desktop"
+      }
+    ],
+    "exempt": "svg,canvas,img,video,[data-pet],[data-pets-layer],[data-presence-pointer]",
+    "owners": "[data-shared-border-cells],[data-shared-border-group],[data-card-grid],[data-card-stack],[data-overview-card-stack]",
+    "cells": "[data-shared-border-cell],[data-shared-border-frame],[data-overview-card],[data-card-grid-cell],.shared-border-cell",
+    "interactive": "a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=radio],[role=checkbox],[role=switch],[role=menuitem],[tabindex]:not([tabindex=\"-1\"])",
+    "tolerance": {
+      "seam": 1.5,
+      "margin": 0.5,
+      "boundingBox": 0.5,
+      "radius": 0,
+      "contrastNormal": 4.5,
+      "contrastLarge": 3,
+      "largeTextPx": 24,
+      "largeBoldTextPx": 18.66
+    },
+    "targets": {
+      "coarse": 48,
+      "fine": 24
+    },
+    "scroll": {
+      "area": "[data-slot^=\"scroll-area\"]",
+      "pageScrollFreeFromWidth": 768,
+      "tag": "data-idiom-probe"
+    },
+    "intro": {
+      "callout": "[data-slot=\"introduction-info-box\"],[data-slot=\"introduction-coachmark\"]",
+      "target": "[data-introduced=\"true\"]",
+      "next": "Weiter|Next|Fertig|Done",
+      "steps": 8
+    }
+  }
+}

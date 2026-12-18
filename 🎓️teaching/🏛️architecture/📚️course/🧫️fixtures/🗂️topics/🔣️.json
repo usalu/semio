@@ -69,6 +69,15 @@
       "quizzes": [
         "optimization-decisions"
       ]
+    },
+    {
+      "id": "ai",
+      "emoji": "🤖",
+      "title": {
+        "en": "Artificial Intelligence",
+        "de": "Künstliche Intelligenz"
+      },
+      "quizzes": []
     }
   ],
   "reserved": [

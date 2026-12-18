@@ -821,6 +821,10 @@
             "incoming": {
               "$ref": "#/definitions/Count"
             },
+            "checkout": {
+              "$ref": "#/definitions/Count",
+              "description": "EN: The part of `incoming` that changes the checkout: the queued rows whose path is outside `.git/` and outside the virtual index realm. Git objects are content-addressed and never block a checkout, so the readiness gate and the launcher catch-up wait for this count and not for `incoming`. DE: Der Teil von `incoming`, der die Arbeitskopie verändert: die eingereihten Zeilen, deren Pfad weder unter `.git/` noch im virtuellen Index-Bereich liegt. Git-Objekte sind inhaltsadressiert und blockieren nie eine Arbeitskopie; das Bereitschaftstor und das Warten des Starters zählen daher dieses Maß und nicht `incoming`."
+            },
             "blobs": {
               "type": "array",
               "maxItems": 4096,

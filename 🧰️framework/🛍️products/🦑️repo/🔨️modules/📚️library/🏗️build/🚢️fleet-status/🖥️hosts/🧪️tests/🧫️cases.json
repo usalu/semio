@@ -1,0 +1,1580 @@
+{
+ "power": [
+  {
+   "name": "M4 Pro mini at idle",
+   "platform": "darwin",
+   "chip": "Apple M4 Pro",
+   "cpu": 0,
+   "gpu": 0,
+   "expected": {
+    "watts": 9,
+    "kind": "estimated",
+    "basis": "model",
+    "model": "apple-m4-pro"
+   }
+  },
+  {
+   "name": "M4 Pro mini at half CPU and quarter GPU",
+   "platform": "darwin",
+   "chip": "Apple M4 Pro",
+   "cpu": 50,
+   "gpu": 25,
+   "expected": {
+    "watts": 64,
+    "kind": "estimated",
+    "basis": "model",
+    "model": "apple-m4-pro"
+   }
+  },
+  {
+   "name": "M4 is not matched as M4 Pro",
+   "platform": "darwin",
+   "chip": "Apple M4",
+   "cpu": 100,
+   "gpu": 100,
+   "expected": {
+    "watts": 60,
+    "kind": "estimated",
+    "basis": "model",
+    "model": "apple-m4"
+   }
+  },
+  {
+   "name": "M1 Max Mac Studio at full CPU",
+   "platform": "darwin",
+   "chip": "Apple M1 Max",
+   "cpu": 100,
+   "gpu": 0,
+   "expected": {
+    "watts": 73,
+    "kind": "estimated",
+    "basis": "model",
+    "model": "apple-m1-max"
+   }
+  },
+  {
+   "name": "unknown future chip uses the generic Apple Silicon row",
+   "platform": "darwin",
+   "chip": "Apple M9",
+   "cpu": 10,
+   "gpu": null,
+   "expected": {
+    "watts": 11,
+    "kind": "estimated",
+    "basis": "model",
+    "model": "apple-silicon-generic"
+   }
+  },
+  {
+   "name": "Intel Mac",
+   "platform": "darwin",
+   "chip": "Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz",
+   "cpu": 100,
+   "gpu": 100,
+   "expected": {
+    "watts": 140,
+    "kind": "estimated",
+    "basis": "model",
+    "model": "intel-mac"
+   }
+  },
+  {
+   "name": "percentages are clamped",
+   "platform": "darwin",
+   "chip": "Apple M2",
+   "cpu": 250,
+   "gpu": -5,
+   "expected": {
+    "watts": 35,
+    "kind": "estimated",
+    "basis": "model",
+    "model": "apple-m2"
+   }
+  },
+  {
+   "name": "Linux generic x86",
+   "platform": "linux",
+   "chip": null,
+   "cpu": 40,
+   "gpu": null,
+   "expected": {
+    "watts": 50,
+    "kind": "estimated",
+    "basis": "model",
+    "model": "x86-generic"
+   }
+  },
+  {
+   "name": "Windows generic x86",
+   "platform": "win32",
+   "chip": null,
+   "cpu": 100,
+   "gpu": null,
+   "expected": {
+    "watts": 95,
+    "kind": "estimated",
+    "basis": "model",
+    "model": "x86-generic"
+   }
+  },
+  {
+   "name": "unknown CPU use gives no estimate",
+   "platform": "darwin",
+   "chip": "Apple M4 Pro",
+   "cpu": null,
+   "gpu": 0,
+   "expected": {
+    "watts": null,
+    "kind": "unavailable",
+    "basis": "none"
+   }
+  }
+ ],
+ "thermal": [
+  {
+   "name": "nothing known",
+   "celsius": null,
+   "limit": null,
+   "expected": "unknown"
+  },
+  {
+   "name": "cool",
+   "celsius": 55.5,
+   "limit": null,
+   "expected": "nominal"
+  },
+  {
+   "name": "fair at 80",
+   "celsius": 80,
+   "limit": null,
+   "expected": "fair"
+  },
+  {
+   "name": "serious at 90",
+   "celsius": 90,
+   "limit": null,
+   "expected": "serious"
+  },
+  {
+   "name": "critical at 100",
+   "celsius": 100,
+   "limit": null,
+   "expected": "critical"
+  },
+  {
+   "name": "full speed",
+   "celsius": null,
+   "limit": 100,
+   "expected": "nominal"
+  },
+  {
+   "name": "limited to 90 percent",
+   "celsius": null,
+   "limit": 90,
+   "expected": "fair"
+  },
+  {
+   "name": "limited to 70 percent",
+   "celsius": null,
+   "limit": 70,
+   "expected": "serious"
+  },
+  {
+   "name": "limited to 40 percent",
+   "celsius": null,
+   "limit": 40,
+   "expected": "critical"
+  },
+  {
+   "name": "the worse of both wins",
+   "celsius": 50,
+   "limit": 60,
+   "expected": "serious"
+  }
+ ],
+ "parse": [
+  {
+   "name": "darwin model",
+   "kind": "darwinModel",
+   "text": "Mac16,11\nApple M4 Pro\n12\n",
+   "expected": {
+    "id": "Mac16,11",
+    "chip": "Apple M4 Pro",
+    "physicalCores": 12
+   }
+  },
+  {
+   "name": "darwin model without cores",
+   "kind": "darwinModel",
+   "text": "Macmini8,1\nIntel(R) Core(TM) i7\n",
+   "expected": {
+    "id": "Macmini8,1",
+    "chip": "Intel(R) Core(TM) i7",
+    "physicalCores": null
+   }
+  },
+  {
+   "name": "pmset limit",
+   "kind": "pmsetThermal",
+   "text": "Note: No thermal warning level has been recorded\nCPU_Scheduler_Limit = 100\nCPU_Available_CPUs = 10\nCPU_Speed_Limit = 87\n",
+   "expected": 87
+  },
+  {
+   "name": "pmset no warning",
+   "kind": "pmsetThermal",
+   "text": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\n",
+   "expected": null
+  },
+  {
+   "name": "ioreg wall power",
+   "kind": "ioregTelemetry",
+   "text": "\"PowerTelemetryData\" = {\"AccumulatedWallEnergyEstimate\"=1150064662,\"SystemLoad\"=38086,\"SystemPowerIn\"=38086,\"SystemVoltageIn\"=12096}",
+   "expected": 38.1
+  },
+  {
+   "name": "ioreg falls back to the system load",
+   "kind": "ioregTelemetry",
+   "text": "\"SystemPowerIn\"=0,\"SystemLoad\"=12345",
+   "expected": 12.3
+  },
+  {
+   "name": "ioreg without telemetry",
+   "kind": "ioregTelemetry",
+   "text": "+-o AppleSmartBattery { \"Amperage\" = 0 }",
+   "expected": null
+  },
+  {
+   "name": "ioreg gpu takes the highest accelerator",
+   "kind": "ioregGpu",
+   "text": "\"PerformanceStatistics\" = {\"Device Utilization %\"=3,\"Renderer Utilization %\"=2}\n\"PerformanceStatistics\" = {\"Device Utilization %\"=41}",
+   "expected": 41
+  },
+  {
+   "name": "ioreg gpu absent",
+   "kind": "ioregGpu",
+   "text": "nothing",
+   "expected": null
+  },
+  {
+   "name": "typeperf counters",
+   "kind": "typeperf",
+   "text": "\"(PDH-CSV 4.0)\",\"\\\\HOST\\Energy Meter(RAPL_Package0_PKG)\\Power\"\n\"12/18/2026 02:00:00.123\",\"23456.000000\"\n\nThe command completed successfully.\n",
+   "expected": [
+    23456
+   ]
+  },
+  {
+   "name": "typeperf without data",
+   "kind": "typeperf",
+   "text": "Error: no valid counters.\n",
+   "expected": []
+  }
+ ],
+ "counters": [
+  {
+   "name": "half busy",
+   "kind": "busy",
+   "previous": {
+    "busy": 100,
+    "total": 200
+   },
+   "current": {
+    "busy": 150,
+    "total": 300
+   },
+   "expected": 50
+  },
+  {
+   "name": "no window",
+   "kind": "busy",
+   "previous": {
+    "busy": 100,
+    "total": 200
+   },
+   "current": {
+    "busy": 100,
+    "total": 200
+   },
+   "expected": null
+  },
+  {
+   "name": "no previous read",
+   "kind": "busy",
+   "previous": null,
+   "current": {
+    "busy": 100,
+    "total": 200
+   },
+   "expected": null
+  },
+  {
+   "name": "rapl 15 W over 2 s",
+   "kind": "rapl",
+   "previous": {
+    "atMs": 1000,
+    "microjoules": 1000000
+   },
+   "current": {
+    "atMs": 3000,
+    "microjoules": 31000000
+   },
+   "range": 262143328850,
+   "expected": 15
+  },
+  {
+   "name": "rapl counter wraps",
+   "kind": "rapl",
+   "previous": {
+    "atMs": 0,
+    "microjoules": 9500000
+   },
+   "current": {
+    "atMs": 1000,
+    "microjoules": 4000000
+   },
+   "range": 10000000,
+   "expected": 4.5
+  },
+  {
+   "name": "rapl without previous",
+   "kind": "rapl",
+   "previous": null,
+   "current": {
+    "atMs": 3000,
+    "microjoules": 31000000
+   },
+   "range": 10000000,
+   "expected": null
+  }
+ ],
+ "invalid": [
+  {
+   "name": "unknown origin",
+   "path": [
+    "origin"
+   ],
+   "value": "laptop"
+  },
+  {
+   "name": "negative cores",
+   "path": [
+    "cpu",
+    "cores"
+   ],
+   "value": 0
+  },
+  {
+   "name": "unknown power kind",
+   "path": [
+    "power",
+    "kind"
+   ],
+   "value": "guessed"
+  },
+  {
+   "name": "missing thermal",
+   "path": [
+    "thermal"
+   ],
+   "delete": true
+  },
+  {
+   "name": "pressure outside the enum",
+   "path": [
+    "memory",
+    "pressure"
+   ],
+   "value": "high"
+  },
+  {
+   "name": "extra field",
+   "path": [
+    "secret"
+   ],
+   "value": 1
+  }
+ ],
+ "report": {
+  "facts": {
+   "atMs": 1797556400000,
+   "origins": [
+    "g1-m10",
+    "g1-m01",
+    "g1-server",
+    "g1-m02",
+    "g1-m03",
+    "g1-m04",
+    "g1-m05"
+   ],
+   "records": {
+    "g1-m01": {
+     "version": 1,
+     "origin": "g1-m01",
+     "host": "g1-m01.lan",
+     "platform": "darwin",
+     "atMs": 1797556390000,
+     "intervalMilliseconds": 30000,
+     "model": {
+      "id": "Macmini9,1",
+      "chip": "Apple M4 Pro"
+     },
+     "cpu": {
+      "cores": 10,
+      "physicalCores": 10,
+      "load": [
+       1,
+       1,
+       1
+      ],
+      "busyPercent": 20,
+      "gpuBusyPercent": 0
+     },
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 8192,
+      "pressure": "normal",
+      "swapUsedMegabytes": 0,
+      "swapOutMegabytesPerSecond": 0,
+      "compressedMegabytes": 100
+     },
+     "disk": {
+      "totalBytes": 536870912000,
+      "freeBytes": 107374182400
+     },
+     "power": {
+      "watts": 15,
+      "kind": "measured",
+      "basis": "ioreg-telemetry"
+     },
+     "thermal": {
+      "state": "nominal",
+      "celsius": null,
+      "source": "pmset"
+     }
+    },
+    "g1-m02": {
+     "version": 1,
+     "origin": "g1-m02",
+     "host": "g1-m02.lan",
+     "platform": "darwin",
+     "atMs": 1797556380000,
+     "intervalMilliseconds": 30000,
+     "model": {
+      "id": "Macmini9,1",
+      "chip": "Apple M4 Pro"
+     },
+     "cpu": {
+      "cores": 10,
+      "physicalCores": 10,
+      "load": [
+       9.5,
+       9.5,
+       9.5
+      ],
+      "busyPercent": 80,
+      "gpuBusyPercent": 0
+     },
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 1000,
+      "pressure": "normal",
+      "swapUsedMegabytes": 0,
+      "swapOutMegabytesPerSecond": 0,
+      "compressedMegabytes": 100
+     },
+     "disk": {
+      "totalBytes": 536870912000,
+      "freeBytes": 107374182400
+     },
+     "power": {
+      "watts": 60.2,
+      "kind": "estimated",
+      "basis": "model"
+     },
+     "thermal": {
+      "state": "nominal",
+      "celsius": null,
+      "source": "pmset"
+     }
+    },
+    "g1-m03": {
+     "version": 1,
+     "origin": "g1-m03",
+     "host": "g1-m03.lan",
+     "platform": "darwin",
+     "atMs": 1797556100000,
+     "intervalMilliseconds": 30000,
+     "model": {
+      "id": "Macmini9,1",
+      "chip": "Apple M4 Pro"
+     },
+     "cpu": {
+      "cores": 10,
+      "physicalCores": 10,
+      "load": [
+       1,
+       1,
+       1
+      ],
+      "busyPercent": 20,
+      "gpuBusyPercent": 0
+     },
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 8192,
+      "pressure": "normal",
+      "swapUsedMegabytes": 0,
+      "swapOutMegabytesPerSecond": 0,
+      "compressedMegabytes": 100
+     },
+     "disk": {
+      "totalBytes": 536870912000,
+      "freeBytes": 107374182400
+     },
+     "power": {
+      "watts": 15,
+      "kind": "measured",
+      "basis": "ioreg-telemetry"
+     },
+     "thermal": {
+      "state": "nominal",
+      "celsius": null,
+      "source": "pmset"
+     }
+    },
+    "g1-m04": {
+     "version": 1,
+     "origin": "g1-m04",
+     "host": "g1-m04.lan",
+     "platform": "darwin",
+     "atMs": 1797554400000,
+     "intervalMilliseconds": 30000,
+     "model": {
+      "id": "Macmini9,1",
+      "chip": "Apple M4 Pro"
+     },
+     "cpu": {
+      "cores": 10,
+      "physicalCores": 10,
+      "load": [
+       1,
+       1,
+       1
+      ],
+      "busyPercent": 20,
+      "gpuBusyPercent": 0
+     },
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 8192,
+      "pressure": "normal",
+      "swapUsedMegabytes": 0,
+      "swapOutMegabytesPerSecond": 0,
+      "compressedMegabytes": 100
+     },
+     "disk": {
+      "totalBytes": 536870912000,
+      "freeBytes": 107374182400
+     },
+     "power": {
+      "watts": 15,
+      "kind": "measured",
+      "basis": "ioreg-telemetry"
+     },
+     "thermal": {
+      "state": "nominal",
+      "celsius": null,
+      "source": "pmset"
+     }
+    },
+    "g1-m05": null,
+    "g1-m10": null,
+    "g1-server": {
+     "version": 1,
+     "origin": "g1-server",
+     "host": "g1-server.lan",
+     "platform": "darwin",
+     "atMs": 1797556395000,
+     "intervalMilliseconds": 30000,
+     "model": {
+      "id": "Macmini9,1",
+      "chip": "Apple M4 Pro"
+     },
+     "cpu": {
+      "cores": 10,
+      "physicalCores": 10,
+      "load": [
+       4,
+       4,
+       4
+      ],
+      "busyPercent": 50,
+      "gpuBusyPercent": 0
+     },
+     "memory": {
+      "totalMegabytes": 32768,
+      "availableMegabytes": 15000,
+      "pressure": "normal",
+      "swapUsedMegabytes": 0,
+      "swapOutMegabytesPerSecond": 0,
+      "compressedMegabytes": 100
+     },
+     "disk": {
+      "totalBytes": 536870912000,
+      "freeBytes": 107374182400
+     },
+     "power": {
+      "watts": 37.8,
+      "kind": "measured",
+      "basis": "ioreg-telemetry"
+     },
+     "thermal": {
+      "state": "serious",
+      "celsius": null,
+      "source": "pmset"
+     }
+    }
+   },
+   "mirrors": {
+    "g1-m10": {
+     "atMs": 1797556370000,
+     "totalMegabytes": 16384,
+     "availableMegabytes": 6000,
+     "swapUsedMegabytes": 10,
+     "pressure": "normal"
+    }
+   },
+   "machines": {
+    "g1-m10": {
+     "platform": "darwin-arm64",
+     "cores": 12,
+     "load": 2.5,
+     "pressure": "normal",
+     "availableMegabytes": 6000,
+     "queued": 3,
+     "headroom": true,
+     "state": "busy"
+    },
+    "g1-m01": {
+     "platform": "darwin-arm64",
+     "cores": 10,
+     "load": 1,
+     "pressure": "normal",
+     "availableMegabytes": 8192,
+     "queued": 0,
+     "headroom": true,
+     "state": "idle"
+    }
+   },
+   "workers": {
+    "g1-m10": [
+     {
+      "concurrency": 12,
+      "running": 12,
+      "headroom": true,
+      "draining": false
+     }
+    ],
+    "g1-m01": [
+     {
+      "concurrency": 10,
+      "running": 2,
+      "headroom": true,
+      "draining": false
+     }
+    ]
+   },
+   "outletWatts": 100.5,
+   "sources": [
+    {
+     "id": "store",
+     "ok": true
+    },
+    {
+     "id": "scheduler",
+     "ok": true
+    },
+    {
+     "id": "power",
+     "ok": true
+    }
+   ]
+  },
+  "expected": {
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "state": "free",
+     "reasons": [],
+     "source": "host",
+     "ageSeconds": 10,
+     "cores": 10,
+     "cpuBusyPercent": 20,
+     "load": 1,
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 8192,
+      "pressure": "normal"
+     },
+     "diskFreeBytes": 107374182400,
+     "power": {
+      "watts": 15,
+      "kind": "measured",
+      "basis": "ioreg-telemetry"
+     },
+     "execution": {
+      "state": "idle",
+      "running": 2,
+      "concurrency": 10,
+      "queued": 0,
+      "headroom": true
+     }
+    },
+    {
+     "origin": "g1-m02",
+     "state": "busy",
+     "reasons": [
+      "cpu",
+      "load",
+      "memory"
+     ],
+     "source": "host",
+     "ageSeconds": 20,
+     "cores": 10,
+     "cpuBusyPercent": 80,
+     "load": 9.5,
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 1000,
+      "pressure": "normal"
+     },
+     "diskFreeBytes": 107374182400,
+     "power": {
+      "watts": 60.2,
+      "kind": "estimated",
+      "basis": "model"
+     },
+     "execution": null
+    },
+    {
+     "origin": "g1-m03",
+     "state": "stale",
+     "reasons": [],
+     "source": "host",
+     "ageSeconds": 300,
+     "cores": 10,
+     "cpuBusyPercent": 20,
+     "load": 1,
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 8192,
+      "pressure": "normal"
+     },
+     "diskFreeBytes": 107374182400,
+     "power": {
+      "watts": 15,
+      "kind": "measured",
+      "basis": "ioreg-telemetry"
+     },
+     "execution": null
+    },
+    {
+     "origin": "g1-m04",
+     "state": "offline",
+     "reasons": [],
+     "source": "host",
+     "ageSeconds": 2000,
+     "cores": 10,
+     "cpuBusyPercent": 20,
+     "load": 1,
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 8192,
+      "pressure": "normal"
+     },
+     "diskFreeBytes": 107374182400,
+     "power": {
+      "watts": 15,
+      "kind": "measured",
+      "basis": "ioreg-telemetry"
+     },
+     "execution": null
+    },
+    {
+     "origin": "g1-m05",
+     "state": "unknown",
+     "reasons": [],
+     "source": "none",
+     "ageSeconds": null,
+     "cores": null,
+     "cpuBusyPercent": null,
+     "load": null,
+     "memory": {
+      "totalMegabytes": null,
+      "availableMegabytes": null,
+      "pressure": null
+     },
+     "diskFreeBytes": null,
+     "power": {
+      "watts": null,
+      "kind": "unavailable",
+      "basis": "none"
+     },
+     "execution": null
+    },
+    {
+     "origin": "g1-m10",
+     "state": "busy",
+     "reasons": [
+      "remote-execution"
+     ],
+     "source": "fallback",
+     "ageSeconds": 30,
+     "cores": 12,
+     "cpuBusyPercent": null,
+     "load": 2.5,
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 6000,
+      "pressure": "normal"
+     },
+     "diskFreeBytes": null,
+     "power": {
+      "watts": null,
+      "kind": "unavailable",
+      "basis": "none"
+     },
+     "execution": {
+      "state": "busy",
+      "running": 12,
+      "concurrency": 12,
+      "queued": 3,
+      "headroom": true
+     }
+    },
+    {
+     "origin": "g1-server",
+     "state": "busy",
+     "reasons": [
+      "thermal"
+     ],
+     "source": "host",
+     "ageSeconds": 5,
+     "cores": 10,
+     "cpuBusyPercent": 50,
+     "load": 4,
+     "memory": {
+      "totalMegabytes": 32768,
+      "availableMegabytes": 15000,
+      "pressure": "normal"
+     },
+     "diskFreeBytes": 107374182400,
+     "power": {
+      "watts": 37.8,
+      "kind": "measured",
+      "basis": "ioreg-telemetry"
+     },
+     "execution": null
+    }
+   ],
+   "totals": {
+    "workers": {
+     "total": 7,
+     "free": 1,
+     "busy": 3,
+     "stale": 1,
+     "offline": 1,
+     "unknown": 1
+    },
+    "cores": {
+     "total": 42,
+     "used": 17.5,
+     "free": 24.5,
+     "reporting": 4
+    },
+    "memory": {
+     "totalMegabytes": 81920,
+     "availableMegabytes": 30192,
+     "usedMegabytes": 51728
+    },
+    "power": {
+     "measuredWatts": 52.8,
+     "estimatedWatts": 60.2,
+     "totalWatts": 113,
+     "unavailable": 1,
+     "outletWatts": 100.5
+    },
+    "execution": {
+     "workers": 2,
+     "running": 14,
+     "concurrency": 22,
+     "queued": 3
+    }
+   }
+  },
+  "document": {
+   "version": 1,
+   "atMs": 1797556400000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "platform": "darwin",
+     "state": "free",
+     "reasons": [],
+     "source": "host",
+     "ageSeconds": 10,
+     "model": "Apple M4 Pro",
+     "cores": 10,
+     "cpuBusyPercent": 20,
+     "load": 1,
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 8192,
+      "pressure": "normal"
+     },
+     "swapUsedMegabytes": 0,
+     "diskFreeBytes": 107374182400,
+     "power": {
+      "watts": 15,
+      "kind": "measured",
+      "basis": "ioreg-telemetry"
+     },
+     "thermal": "nominal",
+     "execution": {
+      "state": "idle",
+      "running": 2,
+      "concurrency": 10,
+      "queued": 0,
+      "headroom": true
+     }
+    },
+    {
+     "origin": "g1-m02",
+     "platform": "darwin",
+     "state": "busy",
+     "reasons": [
+      "cpu",
+      "load",
+      "memory"
+     ],
+     "source": "host",
+     "ageSeconds": 20,
+     "model": "Apple M4 Pro",
+     "cores": 10,
+     "cpuBusyPercent": 80,
+     "load": 9.5,
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 1000,
+      "pressure": "normal"
+     },
+     "swapUsedMegabytes": 0,
+     "diskFreeBytes": 107374182400,
+     "power": {
+      "watts": 60.2,
+      "kind": "estimated",
+      "basis": "model"
+     },
+     "thermal": "nominal",
+     "execution": null
+    },
+    {
+     "origin": "g1-m03",
+     "platform": "darwin",
+     "state": "stale",
+     "reasons": [],
+     "source": "host",
+     "ageSeconds": 300,
+     "model": "Apple M4 Pro",
+     "cores": 10,
+     "cpuBusyPercent": 20,
+     "load": 1,
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 8192,
+      "pressure": "normal"
+     },
+     "swapUsedMegabytes": 0,
+     "diskFreeBytes": 107374182400,
+     "power": {
+      "watts": 15,
+      "kind": "measured",
+      "basis": "ioreg-telemetry"
+     },
+     "thermal": "nominal",
+     "execution": null
+    },
+    {
+     "origin": "g1-m04",
+     "platform": "darwin",
+     "state": "offline",
+     "reasons": [],
+     "source": "host",
+     "ageSeconds": 2000,
+     "model": "Apple M4 Pro",
+     "cores": 10,
+     "cpuBusyPercent": 20,
+     "load": 1,
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 8192,
+      "pressure": "normal"
+     },
+     "swapUsedMegabytes": 0,
+     "diskFreeBytes": 107374182400,
+     "power": {
+      "watts": 15,
+      "kind": "measured",
+      "basis": "ioreg-telemetry"
+     },
+     "thermal": "nominal",
+     "execution": null
+    },
+    {
+     "origin": "g1-m05",
+     "platform": null,
+     "state": "unknown",
+     "reasons": [],
+     "source": "none",
+     "ageSeconds": null,
+     "model": null,
+     "cores": null,
+     "cpuBusyPercent": null,
+     "load": null,
+     "memory": {
+      "totalMegabytes": null,
+      "availableMegabytes": null,
+      "pressure": null
+     },
+     "swapUsedMegabytes": null,
+     "diskFreeBytes": null,
+     "power": {
+      "watts": null,
+      "kind": "unavailable",
+      "basis": "none"
+     },
+     "thermal": "unknown",
+     "execution": null
+    },
+    {
+     "origin": "g1-m10",
+     "platform": "darwin",
+     "state": "busy",
+     "reasons": [
+      "remote-execution"
+     ],
+     "source": "fallback",
+     "ageSeconds": 30,
+     "model": null,
+     "cores": 12,
+     "cpuBusyPercent": null,
+     "load": 2.5,
+     "memory": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 6000,
+      "pressure": "normal"
+     },
+     "swapUsedMegabytes": 10,
+     "diskFreeBytes": null,
+     "power": {
+      "watts": null,
+      "kind": "unavailable",
+      "basis": "none"
+     },
+     "thermal": "unknown",
+     "execution": {
+      "state": "busy",
+      "running": 12,
+      "concurrency": 12,
+      "queued": 3,
+      "headroom": true
+     }
+    },
+    {
+     "origin": "g1-server",
+     "platform": "darwin",
+     "state": "busy",
+     "reasons": [
+      "thermal"
+     ],
+     "source": "host",
+     "ageSeconds": 5,
+     "model": "Apple M4 Pro",
+     "cores": 10,
+     "cpuBusyPercent": 50,
+     "load": 4,
+     "memory": {
+      "totalMegabytes": 32768,
+      "availableMegabytes": 15000,
+      "pressure": "normal"
+     },
+     "swapUsedMegabytes": 0,
+     "diskFreeBytes": 107374182400,
+     "power": {
+      "watts": 37.8,
+      "kind": "measured",
+      "basis": "ioreg-telemetry"
+     },
+     "thermal": "serious",
+     "execution": null
+    }
+   ],
+   "totals": {
+    "workers": {
+     "total": 7,
+     "free": 1,
+     "busy": 3,
+     "stale": 1,
+     "offline": 1,
+     "unknown": 1
+    },
+    "cores": {
+     "total": 42,
+     "used": 17.5,
+     "free": 24.5,
+     "reporting": 4
+    },
+    "memory": {
+     "totalMegabytes": 81920,
+     "availableMegabytes": 30192,
+     "usedMegabytes": 51728
+    },
+    "power": {
+     "measuredWatts": 52.8,
+     "estimatedWatts": 60.2,
+     "totalWatts": 113,
+     "unavailable": 1,
+     "outletWatts": 100.5
+    },
+    "execution": {
+     "workers": 2,
+     "running": 14,
+     "concurrency": 22,
+     "queued": 3
+    }
+   },
+   "sources": [
+    {
+     "id": "store",
+     "ok": true
+    },
+    {
+     "id": "scheduler",
+     "ok": true
+    },
+    {
+     "id": "power",
+     "ok": true
+    }
+   ]
+  }
+ },
+ "collect": [
+  {
+   "origin": "g1-m07",
+   "host": "m07.lan",
+   "cores": 12,
+   "load": [
+    1,
+    2,
+    3
+   ],
+   "memory": {
+    "atMs": 1797556400000,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 6000,
+    "pressure": "normal",
+    "swapUsedMegabytes": 10,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 50,
+    "swappedOutMegabytes": 0
+   },
+   "disk": {
+    "totalBytes": 1000,
+    "freeBytes": 400
+   },
+   "name": "Apple Silicon mini with telemetry",
+   "platform": "darwin",
+   "steps": [
+    {
+     "times": [
+      {
+       "busy": 0,
+       "total": 0
+      },
+      {
+       "busy": 50,
+       "total": 100
+      }
+     ],
+     "files": {},
+     "dirs": {},
+     "commands": {
+      "sysctl -n hw.model machdep.cpu.brand_string hw.physicalcpu": "Mac16,11\nApple M4 Pro\n12\n",
+      "ioreg -rn AppleSmartBattery -w0": "\"PowerTelemetryData\" = {\"SystemLoad\"=38086,\"SystemPowerIn\"=38086}",
+      "pmset -g therm": "Note: No thermal warning level has been recorded\n",
+      "ioreg -r -d 1 -w0 -c IOAccelerator": "\"Device Utilization %\"=20"
+     }
+    }
+   ],
+   "expected": {
+    "cpu": {
+     "cores": 12,
+     "physicalCores": 12,
+     "busyPercent": 50,
+     "gpuBusyPercent": 20
+    },
+    "power": {
+     "watts": 38.1,
+     "kind": "measured",
+     "basis": "ioreg-telemetry"
+    },
+    "thermal": {
+     "state": "nominal",
+     "celsius": null,
+     "speedLimitPercent": null,
+     "source": "pmset"
+    },
+    "model": {
+     "id": "Mac16,11",
+     "chip": "Apple M4 Pro"
+    }
+   }
+  },
+  {
+   "origin": "g1-m07",
+   "host": "m07.lan",
+   "cores": 12,
+   "load": [
+    1,
+    2,
+    3
+   ],
+   "memory": {
+    "atMs": 1797556400000,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 6000,
+    "pressure": "normal",
+    "swapUsedMegabytes": 10,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 50,
+    "swappedOutMegabytes": 0
+   },
+   "disk": {
+    "totalBytes": 1000,
+    "freeBytes": 400
+   },
+   "name": "Intel mini without telemetry is estimated and throttled",
+   "platform": "darwin",
+   "steps": [
+    {
+     "times": [
+      {
+       "busy": 0,
+       "total": 0
+      },
+      {
+       "busy": 25,
+       "total": 100
+      }
+     ],
+     "files": {},
+     "dirs": {},
+     "commands": {
+      "sysctl -n hw.model machdep.cpu.brand_string hw.physicalcpu": "Macmini8,1\nIntel(R) Core(TM) i7\n6\n",
+      "ioreg -rn AppleSmartBattery -w0": "nothing",
+      "pmset -g therm": "CPU_Speed_Limit = 60\n",
+      "ioreg -r -d 1 -w0 -c IOAccelerator": "nothing"
+     }
+    }
+   ],
+   "expected": {
+    "cpu": {
+     "cores": 12,
+     "physicalCores": 6,
+     "busyPercent": 25,
+     "gpuBusyPercent": null
+    },
+    "power": {
+     "watts": 42.5,
+     "kind": "estimated",
+     "basis": "model",
+     "model": "intel-mac"
+    },
+    "thermal": {
+     "state": "serious",
+     "celsius": null,
+     "speedLimitPercent": 60,
+     "source": "pmset"
+    }
+   }
+  },
+  {
+   "origin": "g1-m07",
+   "host": "m07.lan",
+   "cores": 12,
+   "load": [
+    1,
+    2,
+    3
+   ],
+   "memory": {
+    "atMs": 1797556400000,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 6000,
+    "pressure": "normal",
+    "swapUsedMegabytes": 10,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 50,
+    "swappedOutMegabytes": 0
+   },
+   "disk": {
+    "totalBytes": 1000,
+    "freeBytes": 400
+   },
+   "name": "Linux RAPL needs two reads for watts",
+   "platform": "linux",
+   "steps": [
+    {
+     "now": 1000,
+     "times": [
+      {
+       "busy": 0,
+       "total": 0
+      },
+      {
+       "busy": 10,
+       "total": 100
+      }
+     ],
+     "files": {
+      "/sys/class/powercap/intel-rapl:0/energy_uj": "1000000",
+      "/sys/class/powercap/intel-rapl:0/max_energy_range_uj": "262143328850",
+      "/sys/class/thermal/thermal_zone0/temp": "52000"
+     },
+     "dirs": {
+      "/sys/class/powercap": [
+       "intel-rapl:0",
+       "intel-rapl:0:0"
+      ],
+      "/sys/class/thermal": [
+       "thermal_zone0"
+      ]
+     },
+     "commands": {}
+    },
+    {
+     "now": 3000,
+     "times": [
+      {
+       "busy": 60,
+       "total": 200
+      }
+     ],
+     "files": {
+      "/sys/class/powercap/intel-rapl:0/energy_uj": "31000000",
+      "/sys/class/powercap/intel-rapl:0/max_energy_range_uj": "262143328850",
+      "/sys/class/thermal/thermal_zone0/temp": "83500"
+     },
+     "dirs": {
+      "/sys/class/powercap": [
+       "intel-rapl:0",
+       "intel-rapl:0:0"
+      ],
+      "/sys/class/thermal": [
+       "thermal_zone0"
+      ]
+     },
+     "commands": {}
+    }
+   ],
+   "expected": {
+    "cpu": {
+     "cores": 12,
+     "physicalCores": null,
+     "busyPercent": 50,
+     "gpuBusyPercent": null
+    },
+    "power": {
+     "watts": 15,
+     "kind": "measured",
+     "basis": "rapl"
+    },
+    "thermal": {
+     "state": "fair",
+     "celsius": 83.5,
+     "source": "thermal-zone"
+    }
+   }
+  },
+  {
+   "origin": "g1-m07",
+   "host": "m07.lan",
+   "cores": 12,
+   "load": [
+    1,
+    2,
+    3
+   ],
+   "memory": {
+    "atMs": 1797556400000,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 6000,
+    "pressure": "normal",
+    "swapUsedMegabytes": 10,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 50,
+    "swappedOutMegabytes": 0
+   },
+   "disk": {
+    "totalBytes": 1000,
+    "freeBytes": 400
+   },
+   "name": "Linux without readable counters is estimated",
+   "platform": "linux",
+   "steps": [
+    {
+     "times": [
+      {
+       "busy": 0,
+       "total": 0
+      },
+      {
+       "busy": 40,
+       "total": 100
+      }
+     ],
+     "files": {},
+     "dirs": {},
+     "commands": {}
+    }
+   ],
+   "expected": {
+    "power": {
+     "watts": 50,
+     "kind": "estimated",
+     "basis": "model",
+     "model": "x86-generic"
+    },
+    "thermal": {
+     "state": "unknown",
+     "celsius": null,
+     "source": "none"
+    }
+   }
+  },
+  {
+   "origin": "g1-m07",
+   "host": "m07.lan",
+   "cores": 12,
+   "load": null,
+   "memory": {
+    "atMs": 1797556400000,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 6000,
+    "pressure": "normal",
+    "swapUsedMegabytes": 10,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 50,
+    "swappedOutMegabytes": 0
+   },
+   "disk": {
+    "totalBytes": 1000,
+    "freeBytes": 400
+   },
+   "name": "Windows energy meter and thermal zone",
+   "platform": "win32",
+   "steps": [
+    {
+     "times": [
+      {
+       "busy": 0,
+       "total": 0
+      },
+      {
+       "busy": 20,
+       "total": 100
+      }
+     ],
+     "files": {},
+     "dirs": {},
+     "commands": {
+      "typeperf \\Energy Meter(RAPL_Package0_PKG)\\Power -sc 1": "\"(PDH-CSV 4.0)\",\"x\"\n\"12/18/2026 02:00:00.123\",\"23456.000000\"\n",
+      "typeperf \\Thermal Zone Information(*)\\Temperature -sc 1": "\"(PDH-CSV 4.0)\",\"x\"\n\"12/18/2026 02:00:00.123\",\"333.150000\"\n"
+     }
+    }
+   ],
+   "expected": {
+    "cpu": {
+     "cores": 12,
+     "physicalCores": null,
+     "busyPercent": 20,
+     "gpuBusyPercent": null,
+     "load": null
+    },
+    "power": {
+     "watts": 23.5,
+     "kind": "measured",
+     "basis": "energy-meter"
+    },
+    "thermal": {
+     "state": "nominal",
+     "celsius": 60,
+     "source": "typeperf"
+    }
+   }
+  },
+  {
+   "origin": "g1-m07",
+   "host": "m07.lan",
+   "cores": 12,
+   "load": null,
+   "memory": {
+    "atMs": 1797556400000,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 6000,
+    "pressure": "normal",
+    "swapUsedMegabytes": 10,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 50,
+    "swappedOutMegabytes": 0
+   },
+   "disk": {
+    "totalBytes": 1000,
+    "freeBytes": 400
+   },
+   "name": "Windows without counters is estimated",
+   "platform": "win32",
+   "steps": [
+    {
+     "times": [
+      {
+       "busy": 0,
+       "total": 0
+      },
+      {
+       "busy": 100,
+       "total": 100
+      }
+     ],
+     "files": {},
+     "dirs": {},
+     "commands": {}
+    }
+   ],
+   "expected": {
+    "power": {
+     "watts": 95,
+     "kind": "estimated",
+     "basis": "model",
+     "model": "x86-generic"
+    },
+    "thermal": {
+     "state": "unknown",
+     "celsius": null,
+     "source": "none"
+    }
+   }
+  }
+ ]
+}

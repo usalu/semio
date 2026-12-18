@@ -20,6 +20,7 @@ import { ButtonGroup, ButtonGroupItem } from "@semio-tech/ui/elements/ButtonGrou
 import { createPortal } from "react-dom";
 import { INTRODUCTION_CLEAR_RANGE_PX, INTRODUCTION_DOCK_REACH_PX, type IntroductionInfoBoxPosition, clampIntroductionInfoBoxPosition, clearIntroductionInfoBoxNearMisses, dockIntroductionInfoBox, introductionRectRelativeToHost, resolveIntroductionPlacement, splitIntroductionBodyParagraphs, useIntroductionAnchorRect, useIntroductionElevation } from "../📐️introduction-geometry/🟦️.ts";
 import { INTRODUCTION_DEMO_NEXT_BUTTON_DEMONSTRATION, IntroductionDemonstrationOverlay } from "../🎬️introduction-demo/🟦️.tsx";
+import { IntroductionCoachmark, type IntroductionCoachmarkOptions } from "./💬️coachmark/🟦️.tsx";
 import { celebrateElement } from "../🧬️element-state/🟦️.ts";
 
 export type UIIntroductionProps = {
@@ -29,6 +30,9 @@ export type UIIntroductionProps = {
   readonly completedInteractionIndices?: readonly number[];
   readonly onStepIndexChange: (index: number) => void;
   readonly onDismiss: (completed: boolean) => void;
+  /** 💬️ `"coachmark"` presents the step as a bubble beside its target (a bottom sheet on phones) that never covers it, see {@link IntroductionCoachmark}; the default keeps the docked window chrome. */
+  readonly presentation?: "chrome" | "coachmark";
+  readonly coachmark?: IntroductionCoachmarkOptions;
 };
 
 /** 📐️ One row of an introduction step's {@link IntroductionLogo}s, all sharing one computed height
@@ -153,7 +157,9 @@ function ownBorderLines(box: HTMLElement | null): { readonly xs: readonly number
  * it has one, otherwise — for a purely informational step whose only way forward is the Next/Done
  * button — an automatic "click Next" demonstration (see `INTRODUCTION_DEMO_NEXT_BUTTON_DEMONSTRATION`),
  * so authors never have to spell that one out per step. */
-export const UIIntroduction: React.FC<UIIntroductionProps> = ({ introduction, stepIndex, completedInteractionIndices, onStepIndexChange, onDismiss }) => {
+export const UIIntroduction: React.FC<UIIntroductionProps> = ({ presentation, coachmark, ...props }) => (presentation === "coachmark" ? <IntroductionCoachmark {...props} {...coachmark} /> : <ChromeIntroduction {...props} />);
+
+const ChromeIntroduction: React.FC<UIIntroductionProps> = ({ introduction, stepIndex, completedInteractionIndices, onStepIndexChange, onDismiss }) => {
   const introductionShellScope = useShellScopeOptional();
   const { terminology } = useUiTerminology();
   const locale = requireShellLocale(introductionShellScope?.i18n.resolvedLanguage ?? uiI18n.resolvedLanguage);

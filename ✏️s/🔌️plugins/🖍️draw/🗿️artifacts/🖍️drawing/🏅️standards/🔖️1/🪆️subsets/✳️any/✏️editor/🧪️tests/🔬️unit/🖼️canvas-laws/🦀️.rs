@@ -2,6 +2,31 @@
 
 use super::*;
 
+/// 🧾️ Checks the persisted Pack snapshots captured by the isolated MCP Draw journey.
+#[test]
+#[ignore = "requires SDK journey Pack snapshots"]
+fn mcp_draw_persisted_rectangle_oracle() {
+    use semio_s_artifact_draw_drawing_model::{flatten_drawing_layers, layer_id, io::binary::snapshot::decode};
+    let directory = std::path::PathBuf::from(std::env::var_os("SEMIO_DRAW_ORACLE_DIR").expect("SEMIO_DRAW_ORACLE_DIR required"));
+    let expected: serde_json::Value = serde_json::from_slice(&std::fs::read(directory.join("expect.json")).expect("semantic fixture required")).expect("valid semantic fixture");
+    assert_eq!(expected, serde_json::json!({"layerDelta": 1, "kind": "shape", "shapeKind": "rect"}));
+    let before = decode(&std::fs::read(directory.join("before.pack")).expect("before Pack required")).expect("before Draw Pack decodes");
+    let after = decode(&std::fs::read(directory.join("after.pack")).expect("after Pack required")).expect("after Draw Pack decodes");
+    let old = flatten_drawing_layers(&before.layers);
+    let new = flatten_drawing_layers(&after.layers);
+    let old_ids: std::collections::HashSet<_> = old.iter().map(|layer| layer_id(layer).to_string()).collect();
+    let new_ids: std::collections::HashSet<_> = new.iter().map(|layer| layer_id(layer).to_string()).collect();
+    assert_eq!(old_ids.len(), old.len(), "baseline layer identities must be unique");
+    assert_eq!(new_ids.len(), new.len(), "committed layer identities must be unique");
+    assert!(old_ids.iter().all(|id| !id.is_empty()) && new_ids.iter().all(|id| !id.is_empty()));
+    assert!(old_ids.is_subset(&new_ids), "existing layers must remain");
+    assert_eq!(new.len(), old.len() + 1, "exactly one layer must be added");
+    let added: Vec<_> = new.into_iter().filter(|layer| !old_ids.contains(&layer_id(layer).to_string())).collect();
+    assert_eq!(added.len(), 1);
+    assert!(matches!(added[0], DrawingLayerNode::Shape(shape) if shape.shape_kind == "rect"), "the new layer must be a rectangle");
+    println!("persisted rectangle: {}", layer_id(added[0]));
+}
+
 #[semio_framework_async_macros::async_test]
 async fn renders_canvas_scene_with_segments() {
     let mut app = drawing_app().await;

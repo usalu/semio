@@ -18,6 +18,8 @@ impl ColdJobFrontier{
  pub fn chunk(&self)->(usize,usize){(self.received,self.chunk)}
  fn input(&self,input:RetainedTurnInput)->Result<(),ColdJobRefusal>{if(input.operation,input.generation)!=(self.operation,self.generation){return Err(ColdJobRefusal::Identity)}if input.epoch<=self.epoch{return Err(ColdJobRefusal::Epoch)}Ok(())}
  fn failure(&mut self,input:RetainedTurnInput,marker:OriginalJobCallFailure)->Result<(),ColdJobRefusal>{if self.failure_route||matches!(self.action,ColdJobAction::Complete){return Err(ColdJobRefusal::Original(marker))}self.epoch=input.epoch;self.marker=Some(marker);self.failure_route=true;self.progress=false;self.failed=true;self.length=0;self.received=0;self.chunk=0;self.action=ColdJobAction::PublishFailure;Ok(())}
+ /// 🚨️ A guest failure signal received in place of an ordinary reply starts the failure route.
+ pub fn receive_signal(&mut self,input:RetainedTurnInput)->Result<(),ColdJobRefusal>{self.input(input)?;self.failure(input,OriginalJobCallFailure::Semantic)}
  /// 🧯️ Resumes closing after the authenticated failure service has returned its terminal acknowledgment.
  pub fn finish_failure(&mut self,input:RetainedTurnInput)->Result<(),ColdJobRefusal>{
   self.input(input)?;

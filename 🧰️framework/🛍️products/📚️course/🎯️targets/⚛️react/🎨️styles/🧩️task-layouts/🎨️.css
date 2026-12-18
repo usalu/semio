@@ -1,86 +1,249 @@
-/* 🧩 The head of a run and the layouts of the classification, sorting and matching tasks, each taken for the room its card has. */
+/* 🧩 The run player and the layouts of the classification, sorting and matching tasks, each taken for the room its block has. */
 
+/* 👆️ A touch device gets targets a finger hits: every control of a task is at least 3rem on both sides and its text 16 px. */
 @media (pointer: coarse) {
-  .course-run .course-target {
-    min-block-size: var(--layout-touch-min);
+  .course-run .course-task :is(button, [data-course-grip]) {
+    min-inline-size: var(--course-target-min);
+    min-block-size: var(--course-target-min);
   }
 
-  .course-run .course-task :is(button.course-target, [data-course-grip]) {
-    min-inline-size: var(--layout-touch-min);
-    min-block-size: var(--layout-touch-min);
-  }
-
-  .course-run .course-task :is(input.course-target, select.course-target) {
-    min-block-size: var(--layout-touch-min);
+  .course-run .course-task :is(input, select) {
+    min-block-size: var(--course-target-min);
     font-size: max(16px, 1rem);
   }
 }
 
-/* ▶️ The head of a run: its tasks and how far the learner is, rows of a flush card that share the card's dividers. In
-   a narrow card the tasks are a list of rows, each with its title on the left and its state on the right; from 40rem
-   they are one row of equal cells, each with its title above its state, the dividers between them turned from the
-   lines between rows to the lines between cells (the same single hairline, the same last-cell rule as the design
-   system's shared-border group). The progress is a row of its own below. */
-.course-steps {
-  display: flex;
-  flex-direction: column;
+/* ▶️ The run: one frame (`SharedBorderRow`) of cells on shared hairlines — the head (quiz, challenge, progress) and the strip of task steps stay in view while the page scrolls under the band, then the notices, the task and the row of previous, next and submit, which stays in view at the bottom. */
+.course-run {
+  --course-run-top-h: 5.5rem;
+  min-inline-size: 0;
+  background: var(--course-surface-raised);
 }
 
-.course-steps > li {
-  display: flex;
+.course-run-top {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 4;
+  background: var(--course-surface-raised);
+}
+
+.course-run-head > * {
+  min-inline-size: 0;
+}
+
+.course-run-title {
+  flex: 1 1 14rem;
+}
+
+.course-run-glyph {
+  font-size: 1.25rem;
+}
+
+.course-run-name {
+  margin: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-size: var(--course-title-size, var(--course-t-card));
+  font-weight: 400;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-run-title > .course-tag {
+  flex: none;
+}
+
+.course-run-head > .course-run-progress {
+  flex: 1 1 12rem;
+}
+
+.course-run-hint {
+  padding: var(--course-s-2) var(--course-card-pad);
+}
+
+/* 🪜️ The steps of a run: one row of cells in a horizontal `Scrollable`, as wide as their titles. A step is its mark (a check once answered, an empty square while open), its title and its state; the chosen one is the active cell. */
+.course-steps > .course-step {
+  flex: 0 0 auto;
+  max-inline-size: min(18rem, 80vw);
 }
 
 .course-step {
   display: flex;
-  flex: 1 1 auto;
   min-inline-size: 0;
+  min-block-size: var(--course-target-min);
   align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-double);
+  gap: var(--course-s-2);
+  padding: var(--course-s-2) var(--course-s-3);
+  background: transparent;
+  color: var(--course-ink);
+  font: inherit;
+  font-size: var(--course-t-control);
+  line-height: var(--course-lh-control);
+  text-align: start;
+  cursor: pointer;
+}
+
+.course-step:disabled {
+  color: var(--course-ink-2);
+  cursor: not-allowed;
+}
+
+.course-step[data-active="true"] {
+  background: var(--course-accent-tint);
+}
+
+.course-step-mark {
+  flex: none;
+  color: var(--course-ink-2);
+}
+
+.course-step-mark[data-complete] {
+  color: var(--course-success);
+}
+
+.course-step-text {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+}
+
+.course-step-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .course-step-state {
-  flex: none;
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.course-run-progress {
-  gap: var(--spacing-double);
-}
-
-.course-run-progress > .course-progress {
-  flex: 1 1 4rem;
-  inline-size: auto;
-  min-inline-size: 4rem;
-  max-inline-size: 24rem;
-}
-
-@container course-card (min-width: 40rem) {
-  .course-steps {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-  }
-
-  .course-steps > li {
-    min-inline-size: 0;
-  }
-
-  .course-step {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 0;
+@media (min-width: 768px) {
+  .course-step-state {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    color: var(--course-ink-2);
+    font-size: var(--course-t-caption);
+    line-height: var(--course-lh-caption);
   }
 }
 
-/* 🗂️ Classification. The pool and the categories are the two cells of one shared-border group that fills the task: the
-   pool above the categories with one divider between them, and in a task of 84rem or more the pool beside them — it
-   stays in view while they scroll, so no item is ever dragged across the whole page — with that one divider turned from
-   the line between them to the line between the columns. An item is a row of the shared list of its zone: its grip, its
-   label and its category select, which is the row's trailing cell (its edges are the row's, one divider to its left),
-   on one line where its list is at least 30rem wide, else below the label across the row. The bins are cells of one column group,
-   each a group of its own (heading, description, diagram, rows): no frame, gap or inset box lies between or inside them. */
+/* 🧩️ The task: its header cell, its prompt at the reading measure, its interaction, the crowd's figures and — in the frame's last row — the cells to the next and the previous task. */
+.course-task-card {
+  min-inline-size: 0;
+}
+
+.course-task-header {
+  gap: var(--course-s-3);
+  padding: var(--course-s-3) var(--course-card-pad);
+}
+
+.course-task-heading {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+}
+
+.course-task-title {
+  margin: 0;
+  font-size: var(--course-t-card);
+  font-weight: 400;
+  line-height: 1.2;
+  outline: none;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.course-task-caption {
+  margin: 0;
+  color: var(--course-ink-2);
+  font-size: var(--course-t-label);
+  line-height: var(--course-lh-label);
+}
+
+.course-task-prompt {
+  margin: 0;
+  max-inline-size: none;
+  inline-size: 100%;
+  padding: var(--course-s-3) var(--course-card-pad);
+  font-size: var(--course-t-body);
+  line-height: var(--course-lh-body);
+}
+
+.course-task-prompt > * {
+  max-inline-size: var(--course-measure);
+}
+
+.course-task {
+  container: course-task / inline-size;
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+}
+
+.course-task > * {
+  min-inline-size: 0;
+}
+
+.course-task-crowd {
+  display: block;
+}
+
+.course-task-nav {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 4;
+  background: var(--course-surface-raised);
+}
+
+.course-task-nav > * {
+  flex: 1 1 10rem;
+}
+
+.course-confirm {
+  display: flex;
+  flex-direction: column;
+}
+
+.course-confirm > p {
+  margin: 0;
+  padding: var(--course-s-3) 0;
+}
+
+.course-confirm .course-row {
+  padding-inline: 0;
+}
+
+.course-rows {
+  container: course-rows / inline-size;
+}
+
+/* 🧱️ The cells of the task's frames: the padding is inside the cell, never between cells. */
+:is(.course-pool-head, .course-bin-head, .course-bin-text, .course-bin-chart, .course-empty-line, .course-sort-edge, .course-row-label, .course-sort-place, .course-sort-key, .course-slot-label, .course-value > :is(.course-row-title, .course-value-state)) {
+  padding: var(--course-s-2) var(--course-s-3);
+}
+
+/* 🗂️ Classification. The pool and the categories are two frames: stacked on a phone and a tablet, side by side from 48rem of the task's own width — the pool takes 7fr and stays in view while the categories, 5fr, scroll. An item is a row of cells: its grip, its label and its category select, on one line where its list is at least 32rem wide and else with the select below the label across the row. A bin is a drop zone: its frame is the dashed-free outline the drag highlight fills. */
 .course-classify {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.course-pool,
+.course-categories {
+  min-inline-size: 0;
+}
+
+.course-categories {
   display: flex;
   flex-direction: column;
 }
@@ -90,87 +253,134 @@
   flex-direction: column;
 }
 
-.course-cell {
-  align-self: stretch;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
+.course-bin[data-drop-target],
+.course-bin[data-drag-over] {
+  background: var(--course-accent-tint);
 }
 
-.course-chip {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: stretch;
-}
-
-.course-chip > [data-course-grip] {
-  padding-inline: var(--spacing-single);
-}
-
-.course-chip > .course-row-label {
-  align-self: center;
-  padding: var(--spacing-single) var(--spacing-single) var(--spacing-single) 0;
-}
-
-.course-chip > select {
-  grid-column: 1 / -1;
-  inline-size: 100%;
-}
-
-@container course-rows (min-width: 30rem) {
-  .course-chip {
-    grid-template-columns: auto minmax(0, 1fr) clamp(10rem, 36%, 18rem);
-  }
-
-  .course-chip > select {
-    grid-column: 3;
-  }
-}
-
-@container course-task (min-width: 84rem) {
+@container course-task (min-width: 48rem) {
   .course-classify {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    align-items: start;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
 
   .course-pool {
     position: sticky;
-    inset-block-start: 0;
-  }
-
-  .course-classify > .course-categories {
-    align-self: stretch;
+    inset-block-start: calc(var(--course-run-top-h) + var(--course-s-2));
   }
 }
 
-/* ↕️ Sorting. An item is its grip, its place, its label, its guess and its two move buttons: one line from 36rem — the
-   guess and the buttons in columns of their own on the right, and from 56rem what the guess reads as beside it in a
-   column that is always there, so nothing moves when it appears —, else the label on the first line and the guess with
-   the buttons on the second. */
+.course-chip {
+  display: grid;
+  box-sizing: border-box;
+  background: transparent;
+  color: var(--course-ink);
+  font-size: var(--course-t-body);
+  line-height: var(--course-lh-body);
+  white-space: normal;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "grip label"
+    "grip select"
+    "mockup mockup";
+  align-items: stretch;
+  min-block-size: 3.5rem;
+}
+
+.course-chip > [data-course-grip] {
+  grid-area: grip;
+}
+
+.course-chip > .course-row-label {
+  grid-area: label;
+  display: flex;
+  align-items: center;
+}
+
+.course-chip > select {
+  grid-area: select;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.course-chip > .course-mockup {
+  grid-area: mockup;
+}
+
+@container course-rows (min-width: 32rem) {
+  .course-chip {
+    grid-template-columns: auto minmax(0, 1fr) clamp(12rem, 36%, 18rem);
+    grid-template-areas:
+      "grip label select"
+      "mockup mockup mockup";
+  }
+}
+
+.course-row-label {
+  font-size: var(--course-t-body);
+  line-height: var(--course-lh-body);
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+.course-empty-line {
+  margin: 0;
+  color: var(--course-ink-2);
+  font-size: var(--course-t-caption);
+  line-height: var(--course-lh-caption);
+}
+
+.course-pool-head,
+.course-bin-head {
+  margin: 0;
+  font-size: var(--course-t-item);
+  font-weight: 400;
+  line-height: var(--course-lh-item);
+}
+
+.course-bin-text {
+  margin: 0;
+  color: var(--course-ink-2);
+  font-size: var(--course-t-label);
+  line-height: var(--course-lh-label);
+}
+
+/* ↕️ Sorting. An item is a row of cells — its grip, its place, its label, its guess and its two move buttons: one line from 36rem of the list's width — the guess and the buttons in columns of their own on the right —, else the label on the first line and the guess with the buttons below. */
 .course-sort {
   display: grid;
-  grid-template-columns: auto 2em minmax(0, 1fr) auto auto;
+  grid-template-columns: auto 2.5em minmax(0, 1fr) var(--course-target-min);
   grid-template-areas:
-    "grip place label label label"
-    "grip guess guess up down";
+    "grip place label up"
+    "grip place guess down"
+    "mockup mockup mockup mockup";
   align-items: stretch;
+  min-block-size: 3.5rem;
+}
+
+.course-sort:not(:has(.course-sort-up)) {
+  grid-template-columns: auto 2.5em minmax(0, 1fr);
+  grid-template-areas:
+    "grip place label"
+    "grip place guess"
+    "mockup mockup mockup";
 }
 
 .course-sort > [data-course-grip] {
   grid-area: grip;
-  padding-inline: var(--spacing-single);
 }
 
 .course-sort-place {
   grid-area: place;
-  align-self: center;
+  display: flex;
+  align-items: center;
+  color: var(--course-ink-2);
+  font-variant-numeric: tabular-nums;
 }
 
 .course-sort-label {
   grid-area: label;
-  align-self: center;
-  padding: var(--spacing-single);
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
 }
 
 .course-sort-up {
@@ -181,43 +391,51 @@
   grid-area: down;
 }
 
+.course-sort > .course-mockup {
+  grid-area: mockup;
+}
+
 .course-guess {
   display: grid;
   grid-area: guess;
-  grid-template-columns: minmax(0, 16rem);
-  align-self: stretch;
-  align-content: stretch;
-}
-
-.course-guess > :not(.course-guess-entry) {
-  padding: var(--spacing-single);
+  grid-template-columns: minmax(0, 20rem);
+  min-inline-size: 0;
 }
 
 .course-guess-entry {
   display: flex;
-  min-width: 0;
+  min-inline-size: 0;
   align-items: stretch;
 }
 
 .course-guess-entry > input.course-input {
-  min-width: 0;
+  min-inline-size: 0;
   flex: 1 1 auto;
   inline-size: auto;
-  border: 0;
+  padding-inline: var(--course-s-3);
 }
 
 .course-guess-entry > .course-guess-unit {
-  flex: 0 1 auto;
-  min-inline-size: 4.5rem;
-  max-inline-size: 11rem;
-  border: 0;
-  padding-inline: var(--spacing-single);
+  flex: 0 0 auto;
+  min-inline-size: 8.5rem;
+  max-inline-size: 12rem;
+  white-space: nowrap;
+}
+
+.course-guess > :not(.course-guess-entry, [data-shared-border-overlay]) {
+  padding: var(--course-s-1) var(--course-s-3);
+  color: var(--course-ink-2);
+  font-size: var(--course-t-caption);
+  line-height: var(--course-lh-caption);
 }
 
 @container course-rows (min-width: 36rem) {
-  .course-sort {
-    grid-template-columns: auto 2em minmax(0, 1fr) minmax(9rem, 13rem) auto auto;
-    grid-template-areas: "grip place label guess up down";
+  .course-sort,
+  .course-sort:not(:has(.course-sort-up)) {
+    grid-template-columns: auto 2.5em minmax(0, 1fr) minmax(9rem, 16rem) auto auto;
+    grid-template-areas:
+      "grip place label guess up down"
+      "mockup mockup mockup mockup mockup mockup";
   }
 
   .course-guess {
@@ -227,7 +445,7 @@
 
 @container course-rows (min-width: 56rem) {
   .course-sort {
-    grid-template-columns: auto 2em minmax(0, 1fr) 28rem auto auto;
+    grid-template-columns: auto 2.5em minmax(0, 1fr) 28rem auto auto;
   }
 
   .course-guess {
@@ -239,31 +457,44 @@
   }
 }
 
-/* 🃏️ Matching. A quantity is one shared-border group of cells: its heading, its value cards — a list of rows, each the
-   value and below it who uses it on two lines at most — and its items, rows of a list of their own: the label on the
-   left, its select and its remove button on the right from 30rem, else below the label, the select as wide as the row.
-   In a task of 64rem or more the cards are a column beside the rows (their cell stretches over the height of the
-   rows, so the divider between them is one line; the list in it stays in view while the rows scroll, so a card is never
-   dragged far). */
+/* 🃏️ Matching. A quantity is a frame of its own: its heading, its value cards — rows of the value and below it who uses it — and its items, rows of cells: the label on the left, its select and its remove button on the right from 30rem, else below the label. In a task of 64rem or more the cards are a column beside the rows and stay in view while the rows scroll. */
 .course-match {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.course-match > h3 {
+  margin: 0;
+  padding: var(--course-s-3) var(--course-card-pad);
+  font-size: var(--course-t-item);
+  font-weight: 400;
+  line-height: var(--course-lh-item);
+}
+
+.course-cards-cell {
+  background: var(--course-well);
 }
 
 .course-value {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: var(--spacing-single);
+  align-items: stretch;
 }
 
 .course-value-state {
   display: -webkit-box;
   grid-column: 2;
   overflow: hidden;
+  color: var(--course-ink-2);
+  font-size: var(--course-t-caption);
+  line-height: var(--course-lh-caption);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+
+.course-value[data-used] {
+  background: color-mix(in srgb, var(--course-ink) 5%, transparent);
 }
 
 .course-slot {
@@ -271,14 +502,17 @@
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     "label label"
-    "card clear";
+    "card clear"
+    "mockup mockup";
   align-items: stretch;
+  min-block-size: 3.5rem;
 }
 
 .course-slot-label {
   grid-area: label;
-  align-self: center;
-  padding: var(--spacing-single);
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
 }
 
 .course-slot > select {
@@ -291,16 +525,25 @@
   grid-area: clear;
 }
 
+.course-slot > .course-guess {
+  grid-area: card;
+}
+
+.course-slot > .course-mockup {
+  grid-area: mockup;
+}
+
 @container course-rows (min-width: 30rem) {
   .course-slot {
     grid-template-columns: minmax(0, 1fr) clamp(10rem, 40%, 20rem) auto;
-    grid-template-areas: "label card clear";
+    grid-template-areas:
+      "label card clear"
+      "mockup mockup mockup";
   }
 }
 
 @container course-task (min-width: 64rem) {
   .course-match {
-    display: grid;
     grid-template-columns: minmax(18rem, 1fr) minmax(0, 2.5fr);
     grid-template-areas:
       "title title"
@@ -324,7 +567,7 @@
 
   .course-cards {
     position: sticky;
-    inset-block-start: 0;
+    inset-block-start: calc(var(--course-run-top-h) + var(--course-s-2));
   }
 
   .course-slots {
@@ -332,14 +575,104 @@
   }
 }
 
-/* 🧱 Tiles: equal shared-border cells in two columns in a narrow card, four from 28rem. */
+/* 🧱 Tiles: equal cells in two columns in a narrow room, four from 28rem, sharing their edges. */
 .course-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-@container course-card (min-width: 28rem) {
+@container course-task (min-width: 28rem) {
   .course-tiles {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+/* 🔽️ The select of a task, the move and remove buttons and the grip, each a cell at the control height. */
+.course-select {
+  min-block-size: var(--course-control-h);
+}
+
+.course-icon-button {
+  display: inline-grid;
+  min-inline-size: var(--course-control-h);
+  min-block-size: var(--course-control-h);
+  place-items: center;
+  background: transparent;
+  color: var(--course-ink);
+  cursor: pointer;
+}
+
+.course-icon-button:hover:not([aria-disabled="true"]) {
+  background: var(--hover-interactive-fill, var(--course-accent-tint));
+}
+
+.course-icon-button[aria-disabled="true"] {
+  color: var(--course-ink-2);
+  cursor: not-allowed;
+}
+
+[data-course-grip] {
+  display: inline-grid;
+  min-inline-size: var(--course-control-h);
+  min-block-size: var(--course-control-h);
+  place-items: center;
+  color: var(--course-ink-2);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+[data-course-grip][data-locked] {
+  color: var(--course-ink-2);
+  cursor: not-allowed;
+}
+
+/* 💬️ An aside: the explanation of a task beside its interaction, a cell with an info mark. */
+.course-aside {
+  gap: var(--course-s-3);
+  align-items: flex-start;
+  padding: var(--course-s-3) var(--course-card-pad);
+  color: var(--course-ink);
+}
+
+.course-aside-icon {
+  display: inline-flex;
+  flex: none;
+  padding-block-start: 0.125rem;
+  color: var(--course-ink-2);
+}
+
+.course-aside-body {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: var(--course-s-1);
+}
+
+.course-notice-line {
+  margin: 0;
+  max-inline-size: var(--course-measure);
+  font-size: var(--course-t-body);
+  line-height: var(--course-lh-body);
+}
+
+.course-notice-line:not(:first-child) {
+  color: var(--course-ink-2);
+  font-size: var(--course-t-label);
+}
+
+.course-sort-edge {
+  margin: 0;
+  background: var(--course-well);
+  color: var(--course-ink-2);
+  font-size: var(--course-t-caption);
+}
+
+.course-guess-error {
+  margin: 0;
+  color: var(--course-danger);
+}
+
+.course-guess-entry > [aria-invalid="true"] {
+  color: var(--course-danger);
 }

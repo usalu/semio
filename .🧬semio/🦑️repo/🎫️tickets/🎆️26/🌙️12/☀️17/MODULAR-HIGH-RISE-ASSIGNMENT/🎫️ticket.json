@@ -1,0 +1,198 @@
+{
+  "title": "Modular High-Rise Assignment",
+  "emoji": "🌆️",
+  "status": "open",
+  "description": "Create a new bilingual (en, de) architecture course assignment \"Aufgabe 2: Parametrischer Entwurf eines modularen Hochhauses\" from the pasted German brief (individual high-rise aggregation of the façade modules from Aufgabe 1, baseline + 3 façade variants, energy evaluation of the lower segment, NGS and dMA parts, submission 12.02.2026 files), following the typology assignment (Aufgabe 1) leaf, tests and course publication wiring.",
+  "summary": "Fixed the layout of the high-rise assignment (both languages) at its causes in the shared print class: uniform list cell padding with no own list glue, points never split across pages, paragraph after a list spaced like after a frame, chip labels on one baseline, numbered windows end the preceding paragraph (no empty pushed line), single sentence spacing, cover fact row tall enough for two lines. Reworded stretched or badly hyphenated lines. Added frame-junction scenarios (list-cell-padding with mathjs oracle, chip-baseline, window-paragraph-end). All contracts pass; PDFs compile without box warnings.",
+  "goal": "updatedtutorials",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-17 21:56:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "95907161be5b4d1e8f4c4cca88cc8cc2a9cdf03e",
+      "prompt": "Create a new bilingual (en, de) architecture course assignment \"Aufgabe 2: Parametrischer Entwurf eines modularen Hochhauses\" from the pasted German brief (individual high-rise aggregation of the façade modules from Aufgabe 1, baseline + 3 façade variants, energy evaluation of the lower segment, NGS and dMA parts, submission 12.02.2026 files), following the typology assignment (Aufgabe 1) leaf, tests and course publication wiring.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-17 22:49:52",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "95907161be5b4d1e8f4c4cca88cc8cc2a9cdf03e",
+      "summary": "New bilingual course assignment `highrise` (Aufgabe 2: Parametrischer Entwurf eines modularen Hochhauses) in the Parametric topic, on the assignment Print class, with a TikZ cover tower, dMA part A / NGS part B, energy balance table, Pareto definition and a 16-file submission. Wired into course JSON, builder, script router, project targets, fixtures and README. Contract and six oracle scenarios (ajv/mathjs/d3-array) pass. The official PDF build is blocked on this Mac by the case-sensitive filesystem requirement of upstream Rust tasks, so TeX rendering is unverified. Fixes to the brief are listed in report.md (date 12.02.2027, 10 images, empty table item filled).",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/en.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/de.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/tower.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/logo-luh.png"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/logo-luh-dark.png"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/README.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🏗️builder/📖️assignments/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/📦️packages/🟦️typescript/📜️script.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/📦️packages/🟦️typescript/📋️project.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🧪️tests/📖️assignment-pdfs/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🧪️tests/📖️assignment-pdfs/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🏗️builder/🌐️vite/📦️assignments/🧪️tests/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🏗️builder/🌐️vite/📦️assignments/🧪️tests/📋️schema.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🧫️fixtures/🌐️publication/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🧫️fixtures/🎛️dashboard/🔣️.json"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 01:03:55",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Build and return the German high-rise assignment PDF."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 01:14:04",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "summary": "German high-rise assignment PDF compiled directly with the cached pinned tectonic (official run blocked by an unrelated peer crate) and stored in the ticket; renders correctly on 4 pages. Cover notes recorded in report.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-de.pdf"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/report.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 01:39:10",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Fix layout of the high-rise assignment PDFs: inconsistent bullet spacing, items split across pages, squeezed cover fact cells; everything perfect on all pages except the cover image."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 02:08:41",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "summary": "Fixed the layout of the high-rise assignment (both languages) at its causes in the shared print class: uniform list cell padding with no own list glue, points never split across pages, paragraph after a list spaced like after a frame, chip labels on one baseline, numbered windows end the preceding paragraph (no empty pushed line), single sentence spacing, cover fact row tall enough for two lines. Reworded stretched or badly hyphenated lines. Added frame-junction scenarios (list-cell-padding with mathjs oracle, chip-baseline, window-paragraph-end). All contracts pass; PDFs compile without box warnings.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-core.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-window.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-assignment.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🥒️.feature"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/en.content.tex"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/run-tests.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/compile.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/rasterize.swift"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/rows.swift"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-de.pdf"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-en.pdf"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 02:17:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Cover cells space chip and text inconsistently (Lehrveranstaltung tight, Modul vertically centred with a large gap): give every cover cell the same chip-to-text spacing.",
+      "llm": "opus-5-5"
+    }
+  ]
+}

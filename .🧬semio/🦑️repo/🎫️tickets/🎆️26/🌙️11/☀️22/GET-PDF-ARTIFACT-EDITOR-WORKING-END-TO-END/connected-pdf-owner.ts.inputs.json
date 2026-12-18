@@ -18,8 +18,8 @@
     },
     {
       "name": "connected-pdf-catalog.ts",
-      "bytes": 941,
-      "sha256": "0bc6fe96a9ef46a2aafa05ee286be9aed2248e3fe0ed00bf05142a9cdf711d54"
+      "bytes": 1272,
+      "sha256": "207789071d5850af300fde522bc9cbf7b6a3170f2226632591eff8889b8dadf4"
     },
     {
       "name": "connected-pdf-evidence.mjs",
@@ -33,8 +33,8 @@
     },
     {
       "name": "connected-pdf-owner.ts",
-      "bytes": 9211,
-      "sha256": "d9802e73e40271a0f6d160eca57a43a728a198a4f36d1adc6b264adbbe7197ea"
+      "bytes": 9950,
+      "sha256": "0e0806b532136a83bf5cb065a59d25b5ebd8dadf6227357f90cdb8fedf8482e8"
     },
     {
       "name": "connected-pdf-source.ts",

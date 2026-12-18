@@ -1,0 +1,14 @@
+{
+  "activationGeneration": "12",
+  "sequences": [
+    7,
+    8
+  ],
+  "instanceId": 0,
+  "documentId": "terrain-grid",
+  "surfaceId": "terrain",
+  "appId": "writer",
+  "windowKindId": "editor",
+  "windowId": "writer-2",
+  "actionId": "importMedia"
+}

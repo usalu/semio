@@ -23,6 +23,27 @@ describe("escape surface", () => {
     document.removeEventListener("keydown", global);
     expect(seen).toEqual([]);
   });
+  test.each(["input", "textarea"] as const)("a dirty %s takes Escape before its panel", (tag) => {
+    const field = document.createElement(tag);
+    field.dataset.draftDirty = "true";
+    document.body.append(field);
+    let received = 0;
+    field.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") received += 1;
+    });
+    let closed = 0;
+    const unregister = registerEscapeSurfaceV1(ESCAPE_RANK_PANEL_V1, () => { closed += 1; return true; });
+    try {
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true }));
+      expect([received, closed]).toEqual([1, 0]);
+      field.dataset.draftDirty = "false";
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true }));
+      expect([received, closed]).toEqual([1, 1]);
+    } finally {
+      unregister();
+      field.remove();
+    }
+  });
   for (const [name, attributes] of [["popover", { "data-popover-boundary": "p1" }], ["select content", { "data-select-boundary": "s1", "data-slot": "select-content" }], ["context menu", { role: "menu" }]] as const) test(`an open ${name} owns Escape: no pane or panel closes behind it`, () => {
     const popup = document.createElement("div");
     for (const [key, value] of Object.entries(attributes)) popup.setAttribute(key, value);

@@ -84,7 +84,7 @@ fn take_test_host_events() -> Vec<HostEvent> {
         for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
             artifact_app_laws::fixture_renew_turn(cx, fresh_fuel, fresh_grant)?;
             semio_framework_job::testkit::renew_payload_page_grant(cx);
-            admitted = PluginApp::handle_intent_frame(&mut app.0, intent, &mut args, &mut fault, &mut original_meta, identity, cx).await?;
+            admitted = PluginApp::handle_intent_frame(&mut app.0, intent, &mut args, &mut fault, &mut original_meta, None, identity, cx).await?;
             if admitted.is_some() { break }
             PluginApp::maintenance_step(&mut app.0, cx, artifact_app_laws::fixture_mounted_policy().maintenance).map_err(semio_framework_job::OriginalTurnFailure::from)?;
         }

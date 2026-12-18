@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 struct Feed(Receiver<Vec<u8>>, Vec<u8>);
@@ -189,6 +190,38 @@ fn a_changed_generation_restarts_only_an_idle_backend() {
 }
 
 #[test]
+fn watched_reload_keeps_a_ready_backend_serving_during_the_delay() {
+    let directory = scratch("watch-delay");
+    let record = directory.join("current.json");
+    std::fs::write(&record, "one").unwrap();
+    let mut config = quick("watch-delay", spawner(vec![("FAKE_REPORT_NOTIFICATIONS", "1".into())]));
+    config.watch = vec![record.clone()];
+    config.backoff_first = Duration::from_millis(1200);
+    config.backoff_max = Duration::from_millis(1200);
+    let mut client = Client::open(config);
+    client.handshake();
+    let first = Client::pid(&echo(&mut client, 2));
+    std::fs::write(&record, "two").unwrap();
+    std::thread::sleep(Duration::from_millis(700));
+    client.send("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/example\"}");
+    let deadline = Instant::now() + Duration::from_millis(350);
+    let mut seen = false;
+    while Instant::now() < deadline && !seen { seen = client.line(Duration::from_millis(50)).is_some_and(|line| line.contains("notifications/fake/seen")); }
+    assert!(seen, "notification lost during watch delay");
+    assert_eq!(Client::pid(&echo(&mut client, 3)), first, "ready backend stopped before the delay");
+    let deadline = Instant::now() + Duration::from_secs(8);
+    let mut id = 4;
+    loop {
+        let current = Client::pid(&echo(&mut client, id)); id += 1;
+        if current != first { break; }
+        assert!(Instant::now() < deadline, "watched replacement did not run");
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    assert_eq!(client.close(), 0);
+    let _ = std::fs::remove_dir_all(directory);
+}
+
+#[test]
 fn an_unstartable_backend_ends_in_a_typed_bilingual_fault_and_recovers_on_its_own() {
     let directory = scratch("refuse");
     let marker = directory.join("refuse");
@@ -211,6 +244,42 @@ fn an_unstartable_backend_ends_in_a_typed_bilingual_fault_and_recovers_on_its_ow
         assert!(Instant::now() < deadline, "the front never reconnected: {reply}");
     }
     assert_eq!(client.close(), 0);
+}
+
+#[test]
+fn repeated_pre_ready_failures_are_paced_and_the_waiting_client_recovers() {
+    let directory = scratch("paced");
+    let marker = directory.join("refuse");
+    std::fs::write(&marker, "x").unwrap();
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&attempts);
+    let path = marker.clone();
+    let backend: Spawner = Arc::new(move || {
+        counted.fetch_add(1, Ordering::SeqCst);
+        let mut command = Command::new(env!("CARGO_BIN_EXE_semio-mcp-front-fake-backend"));
+        command.env("FAKE_FAIL_FILE", &path);
+        Ok(command)
+    });
+    let mut config = quick("paced", backend);
+    config.wait = Duration::from_millis(300);
+    config.backoff_first = Duration::from_millis(250);
+    config.backoff_max = Duration::from_secs(1);
+    let mut client = Client::open(config);
+    client.handshake();
+    let (progress, fault) = echo_pair(&mut client, 2);
+    assert!(fault.contains("\"kind\":\"backend-unavailable\""), "{fault}");
+    assert!(progress.iter().any(|line| line.contains("notifications/progress")), "{progress:?}");
+    assert!(attempts.load(Ordering::SeqCst) <= 2, "unpaced retry");
+    std::fs::remove_file(&marker).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let mut id = 3;
+    loop {
+        let (_, reply) = echo_pair(&mut client, id); id += 1;
+        if classify(&reply).result.is_some() { break; }
+        assert!(Instant::now() < deadline, "backend did not recover: {reply}");
+    }
+    assert_eq!(client.close(), 0);
+    let _ = std::fs::remove_dir_all(directory);
 }
 
 fn echo_pair(client: &mut Client, id: u32) -> (Vec<String>, String) {

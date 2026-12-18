@@ -4,6 +4,9 @@ use super::*;
 use semio_s_artifact_fem_3d_editor_terminology::editor::fem3d::terminology::FEM3D_PLAY_CONTROLLER_ID;
 use semio_framework_2d_compute::EngineHandles;
 
+#[path = "../📥️geometry-import/🦀️.rs"]
+mod geometry_import;
+
 //#region 🔖️Fem3dPlayApp
 /// 🧮️ v0 design: results are recomputed fresh inside `render()`, no cache, no `RunAnalysis` operation.
 /// Persisted viewport preferences belong to their exact Model or Results window configuration.
@@ -450,10 +453,9 @@ impl ArtifactEditor for Fem3dPlayApp {
     /// 🎞️ `"artifact:in"` swaps the whole live document via `reset_document_effect` (a
     /// `Effect::LoadDocument`, the sanctioned non-history whole-doc-replace path — see
     /// `reset_document_effect`'s own doc comment).
-    /// `"geometry:in"` decodes a minimal, app-owned `{"outline": [[f64;2]...], "holes": [[[f64;2]...]...],
-    /// "baseZ"?: f64, "height"?: f64, "layers"?: usize}` extruded-footprint contract into a new
-    /// `FemSolid`, defaulted to the document's first existing material if any, else an `"unassigned"`
-    /// placeholder id — the solid simply won't solve until a real material is assigned.
+    /// `"geometry:in"` decodes outline, holes, and their persistent vertex IDs from an
+    /// extruded-footprint record into a new
+    /// `FemSolid` using the document's first material.
     fn import_media(port: &str, media: &Media, doc: &ArtifactView<'_, Fem3dSnapshot>) -> Result<Emit<Fem3dMutation, NoConfigMutation, Self::DraftMutation>, MediaError> {
         match port {
             "artifact:in" => {
@@ -464,23 +466,17 @@ impl ArtifactEditor for Fem3dPlayApp {
                 let snapshot = <Fem3dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&bytes).map_err(|error| MediaError::Payload(port.to_string(), error.to_string()))?;
                 Ok(Emit { effects: vec![reset_document_effect(&snapshot)], ..Default::default() })
             }
-            "geometry:in" => {
-                let MediaPayload::Structured { json, .. } = &media.payload else {
+            geometry_import::PORT => {
+                let MediaPayload::Structured { schema, json } = &media.payload else {
                     return Err(MediaError::Payload(port.to_string(), "geometry:in only accepts a Structured JSON payload".into()));
                 };
-                let value = semio_framework_pack_json::parse(json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| MediaError::Payload(port.to_string(), error.to_string()))?;
-                let outline: Vec<[f64; 2]> = semio_framework_value::FromValue::from_value(semio_framework_pack_json::to_dsl_value(&value.get("outline").cloned().unwrap_or(Value::Null))).map_err(|error| MediaError::Payload(port.to_string(), format!("outline: {error}")))?;
-                let holes: Vec<Vec<[f64; 2]>> = match value.get("holes").cloned() {
-                    Some(holes_value) => semio_framework_value::FromValue::from_value(semio_framework_pack_json::to_dsl_value(&holes_value)).map_err(|error| MediaError::Payload(port.to_string(), format!("holes: {error}")))?,
-                    None => Vec::new(),
-                };
-                let base_z = value.get("baseZ").and_then(Value::as_f64).unwrap_or(0.0);
-                let height = value.get("height").and_then(Value::as_f64).unwrap_or(1.0);
-                let layers = value.get("layers").and_then(Value::as_u64).map_or(1, |v| v as usize);
-                let axis = value.get("axis").and_then(Value::as_str).and_then(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemAxis::from_key).unwrap_or_default();
-                let material_id = doc.snapshot.materials.iter().next().map_or_else(|| "unassigned".to_owned(), |material| material.id.as_str().to_owned());
+                if schema != geometry_import::SCHEMA {
+                    return Err(MediaError::Payload(port.into(), "geometry:in requires the geometry schema".into()));
+                }
+                let geometry = semio_framework_pack_json::from_json_str::<geometry_import::GeometryImport>(json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| MediaError::Payload(port.into(), error.to_string()))?;
+                let material_id = doc.snapshot.materials.iter().next().map(|material| material.id.as_str().to_owned()).ok_or_else(|| MediaError::Payload(port.into(), "geometry import requires a document material".into()))?;
                 let id = doc.operation().and_then(|operation| operation.entity_id("sol", "solids")).map_err(|fault| MediaError::Payload(port.into(), format!("{fault:?}")))?;
-                let solid = semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSolid { id, name: "Imported Geometry".into(), outline, holes, base_z, height, layers, mesh_size: Some(0.5), material_id, axis };
+                let solid = geometry.into_solid(id, "Imported Geometry".into(), material_id).map_err(|error| MediaError::Payload(port.into(), error.to_string()))?;
                 Ok(Emit::mutations(vec![Fem3dMutation::CreateSolid(semio_s_artifact_fem_3d_mesh_solids::standards::v1::subsets::any::schema::mutations::create_solid::CreateSolid { solid, index: None })]))
             }
             _ => Err(MediaError::NotImplemented),
@@ -846,6 +842,11 @@ impl Fem3dPlayApp {
             }
             artifact_panel::BODY_KEY => artifact_panel::render(doc.snapshot, &interaction, labels, &semio_plugin::TreeWindows::for_body(view_state, artifact_panel::BODY_KEY)),
             inspection_panel::BODY_KEY => inspection_panel::render(doc.snapshot, &interaction, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BODY_KEY)),
+            mesh_panel::BODY_KEY => {
+                use semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::{adaptive_history_view, mesh_report_views};
+                let render = doc.render_operation();
+                mesh_panel::render_with_adaptive(doc.snapshot, mesh_report_views(render), adaptive_history_view(render, doc.snapshot), semio_s_fem_app_surface::fem_mesh_labels(labels.locale()), &semio_plugin::TreeWindows::for_body(view_state, mesh_panel::BODY_KEY))
+            }
             results_panel::BODY_KEY => {
                 let window_id = results_window_instance_id(view_state).unwrap_or_default();
                 let window = doc.linked_window_config().or(cfg.window)

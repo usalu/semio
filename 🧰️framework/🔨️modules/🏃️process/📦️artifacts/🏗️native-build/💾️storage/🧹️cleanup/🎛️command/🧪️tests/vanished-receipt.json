@@ -1,0 +1,8 @@
+[
+  {"id": "complete", "layout": ["fixed.dmg", "image.json", "m/"], "vanished": false},
+  {"id": "receipt-missing", "layout": ["fixed.dmg", "m/"], "vanished": true},
+  {"id": "backing-missing", "layout": ["image.json", "m/"], "vanished": true},
+  {"id": "mount-point-missing", "layout": ["fixed.dmg", "image.json"], "vanished": true},
+  {"id": "directory-empty", "layout": [], "vanished": true},
+  {"id": "directory-gone", "layout": null, "vanished": true}
+]

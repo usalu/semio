@@ -73,7 +73,7 @@ pub fn event_to_wire(event:&wit_reactor::Event)->serde_json::Value{
   W::SuspendRequest(suspend)=>serde_json::json!({"tag":"suspend-request","val":{"instance":suspend.instance}}),
   W::CapabilityChanged(changed)=>serde_json::json!({"tag":"capability-changed","val":{"instance":changed.instance,"change":wire_capability_change(&changed.change)}}),
   W::QuotaChanged(changed)=>serde_json::json!({"tag":"quota-changed","val":{"instance":changed.instance,"quotas":changed.quotas}}),
-  W::UiIntent(intent)=>serde_json::json!({"tag":"ui-intent","val":{"instance":intent.instance,"intent":intent.intent}}),
+  W::UiIntent(intent)=>serde_json::json!({"tag":"ui-intent","val":{"instance":intent.instance,"intent":intent.intent,"origin":intent.origin.as_ref().map(|origin|serde_json::json!({"activationGeneration":origin.activation_generation,"actionSequence":origin.action_sequence}))}}),
   W::SurfaceVisible(visible)=>serde_json::json!({"tag":"surface-visible","val":{"surface":wire_surface(&visible.surface),"bodyKey":visible.body_key,"viewState":visible.view_state}}),
   W::StagedFormRequested(staged)=>serde_json::json!({"tag":"staged-form-requested","val":{"instance":staged.instance,"surface":staged.surface,"bodyKey":staged.body_key,"request":staged.request}}),
   W::SurfaceHidden(hidden)=>serde_json::json!({"tag":"surface-hidden","val":{"surface":wire_surface(&hidden.surface)}}),
@@ -93,6 +93,8 @@ pub fn event_to_wire(event:&wit_reactor::Event)->serde_json::Value{
     OriginalMediaControl::Begin(begin)=>serde_json::json!({"tag":"begin","val":{"name":begin.name,"mediaType":begin.media_type}}),
     OriginalMediaControl::Complete=>serde_json::json!({"tag":"complete"}),
     OriginalMediaControl::Cancel=>serde_json::json!({"tag":"cancel"}),
+    OriginalMediaControl::CustodyPage=>serde_json::json!({"tag":"custody-page"}),
+    OriginalMediaControl::CustodyAck(origin)=>serde_json::json!({"tag":"custody-ack","val":{"activationGeneration":origin.activation_generation,"actionSequence":origin.action_sequence}}),
    };
    serde_json::json!({"tag":"original-media-control","val":{
     "loan":{"operationId":event.loan.operation_id,"generation":event.loan.generation,"instanceId":event.loan.instance_id,
@@ -110,6 +112,7 @@ pub fn event_to_wire(event:&wit_reactor::Event)->serde_json::Value{
     "owner":event.owner,"seq":event.seq,"kind":event.kind,"extent":event.extent,"control":control,
    }})
   }
+  W::MountedDownloadControl(event)=>serde_json::json!({"tag":"mounted-download-control","val":{"instance":event.instance,"activationGeneration":event.activation_generation,"operationId":event.operation_id,"generation":event.generation,"offset":event.offset,"action":event.action,"length":event.length}}),
   W::FolderArchiveLoad(event)=>serde_json::json!({"tag":"folder-archive-load","val":{"instance":event.instance,"request":event.request}}),
   W::Wake=>serde_json::json!({"tag":"wake"}),
   W::Request(request)=>serde_json::json!({"tag":"request","val":{"req":request.req,"params":{"origin":wire_endpoint(&request.params.origin),"capability":request.params.capability,"payload":request.params.payload}}}),
@@ -130,6 +133,8 @@ mod input_tests{
     "begin"=>OriginalMediaControl::Begin(OriginalMediaBegin{name:case["val"]["name"].as_str().unwrap().to_owned(),media_type:case["val"]["mediaType"].as_str().unwrap().to_owned()}),
     "complete"=>OriginalMediaControl::Complete,
     "cancel"=>OriginalMediaControl::Cancel,
+    "custody-page"=>OriginalMediaControl::CustodyPage,
+    "custody-ack"=>OriginalMediaControl::CustodyAck(crate::wit_events::PickerCustodyIdentity{activation_generation:case["val"]["activationGeneration"].as_u64().unwrap(),action_sequence:case["val"]["actionSequence"].as_u64().unwrap()}),
     _=>panic!("unknown original media control fixture"),
    };
    let event=wit_reactor::Event::OriginalMediaControl(OriginalMediaControlEvent{

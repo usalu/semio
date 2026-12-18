@@ -65,7 +65,7 @@ export function registerHandTopicsTests(): void {
 
     it("gives every quiz card of the overview its quiz as a topic it is never lifted for, lets the pet of that topic try to steal the label of its title chip alone, and marks every task of an opened quiz's page with `<quiz>/<task>`", () => {
       const home = (step: CourseStep): ReactElement => <HomeScreen session={idleSession()} state={homeAt(step)} text={courseText("en")} locale="en" preferences={PREFERENCES} onPreferences={() => undefined} />;
-      const { rerender } = render(home({ screen: "home" }));
+      const { rerender } = render(home({ screen: "home", page: "quizzes" }));
       const cards = [...document.querySelectorAll<HTMLElement>("[data-pet-topic]")];
       expect(cards.map((card) => card.dataset.petTopic).sort()).toEqual(["cooling", "heating"]);
       for (const card of cards) {
@@ -74,7 +74,7 @@ export function registerHandTopicsTests(): void {
         expect(card.closest(COURSE_PET_CONTROLS), "pets live in a card's open room: a press on one there is the pet's").toBeNull();
         const marked = [...card.querySelectorAll<HTMLElement>("[data-pet-prop]")];
         expect(marked.map((element) => element.dataset.petProp)).toEqual([card.dataset.petTopic]);
-        expect(marked[0]!.closest("[data-window-frame-chip]")?.getAttribute("data-dock"), "the label of the title chip").toBe("top");
+        expect(marked[0]!.closest("[data-slot=course-card-title-chip]"), "the label of the title chip").not.toBeNull();
         expect(marked[0]!.textContent).toBe(card.querySelector("h1, h2, h3, h4")!.textContent);
       }
       expect([...document.querySelectorAll<HTMLElement>(COURSE_PET_PROPS)].filter((element) => element.closest("[data-layered-card]") !== null).map((element) => element.dataset.petProp).sort()).toEqual(["cooling", "heating"]);
@@ -85,9 +85,9 @@ export function registerHandTopicsTests(): void {
         const course = vector.locked ? { ...state.course!, unlocks: { ...state.course!.unlocks, [taskTopics.rows[0]!.prop]: null } } : state.course;
         rerender(<HomeScreen session={idleSession()} state={{ ...state, course }} text={courseText("en")} locale="en" preferences={PREFERENCES} onPreferences={() => undefined} />);
         const page = [...document.querySelectorAll<HTMLElement>("[data-page]")].find((row) => row.dataset.page === "quiz:heating")!;
-        const list = page.querySelector<HTMLOListElement>("[data-card=course-tasks] ol[role=list]")!;
+        const list = page.querySelector<HTMLOListElement>("[data-block=course-tasks] ol[role=list]")!;
         const rows = [...page.querySelectorAll<HTMLElement>(COURSE_PET_PROPS)];
-        expect(rows.map((row) => [row.tagName, row.dataset.petProp, row.closest<HTMLElement>("[data-card]")?.dataset.card])).toEqual(taskTopics.rows.map((row) => [taskTopics.markerTag, row.prop, taskTopics.card]));
+        expect(rows.map((row) => [row.tagName, row.dataset.petProp, row.closest<HTMLElement>("[data-block]")?.dataset.block])).toEqual(taskTopics.rows.map((row) => [taskTopics.markerTag, row.prop, taskTopics.card]));
         expect(list.tagName).toBe(taskTopics.listTag);
         expect(within(list).getAllByRole("listitem")).toEqual([...list.children]);
         expect([...list.children].map((row) => row.tagName)).toEqual(taskTopics.rows.map(() => taskTopics.rowTag));

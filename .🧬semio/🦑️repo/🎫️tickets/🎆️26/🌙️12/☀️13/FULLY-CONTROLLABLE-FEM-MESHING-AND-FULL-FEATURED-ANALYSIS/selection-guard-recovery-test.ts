@@ -1,0 +1,13 @@
+import { strict as assert } from "node:assert";
+import { resolve } from "node:path";
+const root = resolve(import.meta.dir, "../../../../../../..");
+const guard = await import(resolve(root, "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🎯️selection-guard/🟦️.ts"));
+let retired = () => {}; const owner = {active:true,subscribeRetirement(f) { retired=f; return () => {}; }};
+guard.observeInspectorRevisionV1(owner, 1, "a");
+let a = guard.beginSelectionGuardV1(owner, "a"); assert.equal(guard.ownerSelectionBlockedV1(owner, 1, "a"), false);
+a = guard.beginSelectionGuardV1(owner, "b"); const b = guard.beginSelectionGuardV1(owner, "c");
+guard.cancelSelectionGuardV1(owner, a); guard.acknowledgeInspectorV1(owner, 2, "b"); assert.equal(guard.ownerSelectionBlockedV1(owner, 2, "b"), true);
+guard.acknowledgeInspectorV1(owner, 1, "c"); assert.equal(guard.ownerSelectionBlockedV1(owner, 1, "c"), true);
+guard.acknowledgeInspectorV1(owner, 2, "c"); assert.equal(guard.ownerSelectionBlockedV1(owner, 2, "c"), false);
+guard.beginSelectionGuardV1(owner, "d"); retired(); assert.equal(guard.ownerSelectionBlockedV1(owner, 2, "c"), false);
+console.log("PASS raster selection guard generation, exact target, revision and retirement");

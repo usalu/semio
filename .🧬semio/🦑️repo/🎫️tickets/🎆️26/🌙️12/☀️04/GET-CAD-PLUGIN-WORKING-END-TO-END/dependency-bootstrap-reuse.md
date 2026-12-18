@@ -1,0 +1,7 @@
+# Dependency Bootstrap Reuse
+
+The front door inspects root node_modules, but bootstrap intentionally installs its key packages into an isolated content-addressed control directory and supplies them through a resolver. A healthy private bootstrap therefore left root inspection damaged on every start. The repair reentered its lock, emitted a repair message, and deleted the two normal dependency stamps, causing subsequent ensure work. The current directory 438a8eab8bf728a9622d already contains typescript 5.9.3 and @iarna/toml 2.2.5.
+
+The door now reuses the exact plan-addressed directory only when each package has the locked name and version, resolves an existing entrypoint within its own physical package directory, and all package and modules directories remain inside the physical workspace bootstrap. An active repair lock prevents external reuse; the owner may recheck after obtaining that lock. Reuse returns the same resolver information without deleting stamps or reporting an install. Incomplete packages take the normal owned repair and must pass the same validation after install.
+
+The exact production verifier accepted the current private bootstrap in a read-only check. Four neutral cases passed the exact verifier in an isolated Node VM and an independent SQLite model; an escaping package was also refused. Bun integration tests cover reuse, stamp preservation and missing-entry reinstall but were not run.

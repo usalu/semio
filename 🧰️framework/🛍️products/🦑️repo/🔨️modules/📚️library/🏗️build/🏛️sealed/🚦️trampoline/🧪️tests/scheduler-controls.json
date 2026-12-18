@@ -1,0 +1,9 @@
+[
+  {"argv":["repo","scheduler","status","--json"],"mode":"sealed","storedOnly":true},
+  {"argv":["repo","scheduler","prioritize","nonce","--priority=top"],"mode":"sealed","storedOnly":true},
+  {"argv":["scheduler","cancel","ticket"],"mode":"sealed","storedOnly":true},
+  {"argv":["scheduler","run","--","scheduler","status"],"mode":"sealed","storedOnly":false},
+  {"argv":["scheduler","unknown"],"mode":"sealed","storedOnly":false},
+  {"argv":["tools","exec","--","scheduler","status"],"mode":"sealed","storedOnly":false},
+  {"argv":["scheduler","status"],"mode":"promote","storedOnly":false}
+]

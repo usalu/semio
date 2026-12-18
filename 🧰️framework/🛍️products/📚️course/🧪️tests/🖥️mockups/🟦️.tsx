@@ -38,9 +38,11 @@ describe("workspace previews", () => {
       expect(view.container.querySelectorAll("[data-selected]")).toHaveLength(1);
       expect(view.container.querySelector("code[data-highlight]")).not.toBeNull();
       const figure = region.closest(".course-mockup")!;
-      expect(figure.closest("[data-level]")?.getAttribute("data-level")).toBe("pane");
-      expect(figure.firstElementChild?.matches('figcaption[data-level="panel"][data-glass-chip]')).toBe(true);
-      expect(region.querySelector('.course-workbook:not([data-level]) > .course-workbook-title[data-glass-chip][data-level="panel"]')).not.toBeNull();
+      expect(figure.getAttribute("aria-labelledby")).toBe(region.getAttribute("aria-labelledby"));
+      expect(figure.firstElementChild?.matches("[data-window-frame]")).toBe(true);
+      expect(figure.querySelector("[data-window-frame-chip]")?.textContent).toBe(value.caption[locale]);
+      expect(region.matches('[data-slot="scroll-area"]')).toBe(true);
+      expect(region.querySelector(".course-workbook > .course-workbook-title")).not.toBeNull();
       expect(view.container.querySelectorAll("button,input,select")).toHaveLength(0);
       view.unmount();
     }
@@ -73,7 +75,8 @@ describe("workspace previews", () => {
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "a" } });
     expect(onAnswer).not.toHaveBeenCalled();
     expect(screen.getByRole("region", { name: "Reference cells" }).tabIndex).toBe(0);
-    expect(quizStylesheet).toContain("overflow: auto");
+    expect(screen.getByRole("region", { name: "Reference cells" }).matches('[data-slot="scroll-area"]')).toBe(true);
+    expect(quizStylesheet).not.toMatch(/\.course-mockup[^{]*\{[^}]*overflow:\s*(auto|scroll)/u);
     expect(quizStylesheet).toContain(".course-mockup { grid-column: 1 / -1; min-width: 0; max-width: 100%");
   });
 });

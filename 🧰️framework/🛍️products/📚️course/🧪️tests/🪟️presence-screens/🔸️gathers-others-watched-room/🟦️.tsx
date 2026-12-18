@@ -134,14 +134,14 @@ export function registerGathersOthersWatchedRoomTests(): void {
     expect(within(heating).getByText("Learning now: 1").getAttribute("aria-hidden")).toBeNull();
     const nobody = within(screen.getByRole("region", { name: "Quiz cooling" })).getByText("Learning now: 0");
     expect([nobody.getAttribute("aria-hidden"), nobody.classList.contains("invisible")]).toEqual(["true", true]);
-    const table = screen.getAllByRole("table")[1]!;
+    const table = screen.getByRole("table");
     const names = within(table)
       .getAllByRole("rowheader")
       .map((cell) => [cell.textContent, cell.querySelector(".course-online") === null ? "offline" : "online"]);
     expect(names).toEqual([
       ["Mira K.online", "online"],
       ["Benonline", "online"],
-      ["Ada (you)online", "online"],
+      ["Ada Youonline", "online"],
     ]);
     for (const anchor of document.querySelectorAll<HTMLElement>("[data-presence-anchor]")) expect(cursorProblem({ tag: learnerTag(ME), focus: anchor.dataset.presenceAnchor })).toBeUndefined();
   });
@@ -153,7 +153,7 @@ export function registerGathersOthersWatchedRoomTests(): void {
     expect(readPreferences(store)).toMatchObject({ theme: "dark", textSize: "large", showCursors: false });
     const onChange = vi.fn();
     render(<PreferencesPanel preferences={readPreferences(store)} locale="de" text={courseText("de")} onChange={onChange} />);
-    const box = screen.getByRole("checkbox", { name: "Cursor der anderen anzeigen" }) as HTMLInputElement;
+    const box = screen.getByRole("switch", { name: "Cursor der anderen anzeigen" }) as HTMLInputElement;
     expect(box.checked).toBe(false);
     fireEvent.click(box);
     expect(onChange).toHaveBeenLastCalledWith({ theme: "dark", textSize: "large", showCursors: true, others: "submitted", animateIcons: true, iconsChosen: false, pets: "lively", petsLiveliness: "lively", petsChosen: false, petsPlay: true, petsMischief: true, challenges: {}, locale: undefined });

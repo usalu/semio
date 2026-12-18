@@ -1,0 +1,1 @@
+{"owner":{"pluginId":"writer","instanceId":7,"app":{"id":"editor","windowKinds":[{"id":"main"}]}},"extras":[{"id":"main-2","windowKindId":"main"},{"id":"foreign","windowKindId":"other"}],"accepted":["main","main-2"],"base":["main"]}

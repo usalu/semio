@@ -1,0 +1,23 @@
+{
+  "limits": { "jankLowMs": 40, "jankRecoverMs": 25, "settleMs": 8000, "windowMs": 3000, "streak": 2 },
+  "verdicts": [
+    { "name": "no signal at all", "signals": {}, "power": "normal" },
+    { "name": "a desktop", "signals": { "memory": 8, "cores": 12, "connection": "4g", "frameP90Ms": 17 }, "power": "normal" },
+    { "name": "a mid-range phone", "signals": { "memory": 4, "cores": 8, "connection": "4g" }, "power": "normal" },
+    { "name": "a 4 GiB device with 4 cores", "signals": { "memory": 4, "cores": 4 }, "power": "low" },
+    { "name": "2 GiB of memory", "signals": { "memory": 2, "cores": 8 }, "power": "low" },
+    { "name": "two cores", "signals": { "memory": 8, "cores": 2 }, "power": "low" },
+    { "name": "a data saver", "signals": { "memory": 8, "cores": 8, "saveData": true }, "power": "low" },
+    { "name": "reduced data requested", "signals": { "reducedData": true }, "power": "low" },
+    { "name": "reduced transparency requested", "signals": { "memory": 8, "cores": 8, "reducedTransparency": true }, "power": "low" },
+    { "name": "a 2G link", "signals": { "connection": "2g" }, "power": "low" },
+    { "name": "slow 2G link", "signals": { "connection": "slow-2g" }, "power": "low" },
+    { "name": "a 3G link alone", "signals": { "connection": "3g", "memory": 8, "cores": 8 }, "power": "normal" },
+    { "name": "just under the jank limit", "signals": { "frameP90Ms": 39 }, "power": "normal" },
+    { "name": "the jank limit", "signals": { "frameP90Ms": 40 }, "power": "low" }
+  ],
+  "watches": [
+    { "name": "a fast device is normal at once, whatever its load took", "signals": { "memory": 8, "cores": 8 }, "frames": { "from": 0, "step": 16, "count": 100, "stall": [[100, 1070]] }, "final": "normal", "marked": "normal" },
+    { "name": "a weak device is low before any frame", "signals": { "memory": 2 }, "frames": { "from": 0, "step": 16, "count": 0 }, "final": "low", "marked": "low" }
+  ]
+}

@@ -25,6 +25,8 @@ fn descriptor() -> PackageDescriptor {
         extension_points: Vec::new(),
         execution: ExecutionMode::Isolated,
         execution_protocol: ExecutionProtocol { app_channel_version: 14 },
+        window_selection_receipts: Vec::new(),
+        picker_custody_receipts: Vec::new(),
         components: Vec::new(),
         quotas: QuotaSchema::default(),
         contributions: ContributionSet::default(),

@@ -1,0 +1,81 @@
+{
+ "description": "EN: Stage failure lines and the normalized blocker summary they give; volatile parts (time stamps, references, process ids, paths, digests) never split one fault into many blockers. DE: Zeilen fehlgeschlagener Stufen und die normalisierte Blocker-Zusammenfassung; flüchtige Teile (Zeitstempel, Referenzen, Prozess-Ids, Pfade, Digests) teilen einen Fehler nie in mehrere Blocker.",
+ "summaries": [
+  {
+   "name": "lease database with reference",
+   "line": "Internal error: Existing lease database required (reference c267f9ab)",
+   "code": "stage-failed",
+   "expected": "Existing lease database required"
+  },
+  {
+   "name": "noisy time stamp, path and pid",
+   "line": "2026-12-17T14:00:00Z Internal error: Existing lease database required /Users/x/run-0/db (pid 100) (reference c267f9ab)",
+   "code": "stage-failed",
+   "expected": "Existing lease database required <path>"
+  },
+  {
+   "name": "type error",
+   "line": "Internal error: undefined is not an object (evaluating 'request.kind') (reference 67f2f3bb)",
+   "code": "stage-failed",
+   "expected": "undefined is not an object (evaluating 'request.kind')"
+  },
+  {
+   "name": "digest",
+   "line": "native compile fallback failed for 588bd424bd472ff277c92766 at /Users/ueli/.cache/x",
+   "code": "stage-failed",
+   "expected": "native compile fallback failed for at <path>"
+  },
+  {
+   "name": "empty line falls back to the code",
+   "line": "   ",
+   "code": "stage-failed",
+   "expected": "stage-failed"
+  },
+  {
+   "name": "German internal error",
+   "line": "Interner Fehler: Bestehende Lease-Datenbank erforderlich",
+   "code": "stage-failed",
+   "expected": "Bestehende Lease-Datenbank erforderlich"
+  }
+ ],
+ "causes": [
+  {
+   "name": "first failure wins over the run ending",
+   "lines": [
+    "[DATA] Fault detail / Fehlerdetail c267f9ab [{\"name\":\"ExistingResourceLeaseAbsentErrorV1\"}]",
+    "First failure: Existing lease database required (the later refusal \"Original process admission closed - first failure: Existing lease database required\" is only its consequence.)",
+    "Internal error: Existing lease database required (reference c267f9ab)",
+    "repository:command failed with exit code 1",
+    "Run 20261217T222751175Z-88310-s06vc0 ended with exit code 1: output and log in /Users/x/.cache/f/runs/20261217T222751175Z-88310-s06vc0 / Lauf 20261217T222751175Z-88310-s06vc0 endete mit Exit-Code 1",
+    "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+    "/Users/x/semio: 53346 of 233752, inodes 546270040 of 550368526"
+   ],
+   "expected": "Existing lease database required"
+  },
+  {
+   "name": "another run of the same fault on another worker",
+   "lines": [
+    "Internal error: Existing lease database required (reference c267f9ab)",
+    "build:neutral-child failed with exit code 1",
+    "Run 20261218T014259017Z-53628-frkmdz ended with exit code 1: output and log in /Users/y/runs/x / Lauf 20261218T014259017Z-53628-frkmdz endete mit Exit-Code 1"
+   ],
+   "expected": "Existing lease database required"
+  },
+  {
+   "name": "service notice beats its record",
+   "lines": [
+    "The worker status service failed (the new service did not answer); the previous one was put back / Der Worker-Status-Dienst ist fehlgeschlagen (der neue Dienst antwortete nicht); der vorherige wurde wiederhergestellt",
+    "stage worker-status (process 79918) started 2026-12-18T02:21:19.350Z and watched by supervisor 72210 / Stufe worker-status (Prozess 79918) gestartet 2026-12-18T02:21:19.350Z",
+    "{\"action\":\"restored\",\"label\":\"tech.semio.fleet.worker-status\",\"jobPid\":81104}"
+   ],
+   "expected": "The worker status service failed (the new service did not answer); the previous one was put back"
+  },
+  {
+   "name": "only noise keeps the last line",
+   "lines": [
+    "repository:command failed with exit code 1"
+   ],
+   "expected": "repository:command failed with exit code 1"
+  }
+ ]
+}

@@ -1340,6 +1340,46 @@ describe("compositor commit economy", () => {
       compositor.dispose(); Object.assign(globalThis, previous); dom.window.close();
     }
   });
+  test("a style that is written and written back within one batch changes no geometry and commits nothing", async () => {
+    const { root, flush, done } = setup(300, 10, 100);
+    const lease = retainSharedBorderRoot(root);
+    try {
+      await flush();
+      const base = lease.compositor.commits;
+      const box = root.querySelector<HTMLElement>(".box")!;
+      box.style.blockSize = "max-content";
+      box.style.flex = "none";
+      box.style.blockSize = "";
+      box.style.flex = "";
+      await flush();
+      expect(lease.compositor.commits).toBe(base);
+      box.style.width = "10px";
+      await flush();
+      expect(lease.compositor.commits).toBe(base + 1);
+    } finally { lease.release(); done(); }
+  });
+  test("a style written inside a passive subtree, which carries its borders along as it moves, commits nothing", async () => {
+    const { root, flush, done } = setup(300, 10, 100);
+    const lease = retainSharedBorderRoot(root);
+    try {
+      await flush();
+      const base = lease.compositor.commits;
+      const layer = document.createElement("div");
+      layer.setAttribute("data-shared-border-passive", "");
+      const mover = document.createElement("div");
+      layer.append(mover);
+      root.append(layer);
+      await flush();
+      const settled = lease.compositor.commits;
+      for (let step = 1; step <= 5; step++) mover.style.transform = `translate(${step}px, 0)`;
+      await flush();
+      expect(lease.compositor.commits).toBe(settled);
+      root.querySelector<HTMLElement>(".box")!.style.width = "10px";
+      await flush();
+      expect(lease.compositor.commits).toBe(settled + 1);
+      expect(settled).toBeGreaterThanOrEqual(base);
+    } finally { lease.release(); done(); }
+  });
   test("a hover, focus or press repaints without asking the DOM again which owner paints each cell; a structure or geometry change does", async () => {
     const dom = new JSDOM('<div class="semio-scope"><div data-shared-border-group id="g"><div class="shared-border-cell" id="c"></div></div></div>');
     const previous = { Element: globalThis.Element, MutationObserver: globalThis.MutationObserver };

@@ -2,35 +2,40 @@
 import { usePreload } from "../💤️idle-preload/🟦️.ts";
 import { AccessGate, useReleaseClock } from "../🔓️access/🟦️.tsx";
 import { bindIntrinsicScrollport } from "../🪟️chrome/📏️scrollport/🟦️.ts";
-import { Component, StrictMode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { Component, StrictMode, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { presenceProfile, type PresencePreferences, type PresencePresentation } from "@semio-tech/course";
 import {
   DEFAULT_UI_DRIVER,
   Navbar,
-  ResponsiveLabel,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Scrollable,
+  SharedBorderRow,
+  SharedBorderRowCell,
+  StatusChip,
   Surface,
   UI_AVAILABLE_HEIGHT,
   UI_MOBILE_MEDIA_QUERY,
-  UI_TABLET_MEDIA_QUERY,
   CardStack,
+  Icon,
   bootstrapElementsSurfaceChromeDocument,
   elementsSurfaceDeviceForLayout,
-  elementsSurfaceDeviceForMatches,
   navbarFillItem,
   useElementsSurfaceChrome,
   useMediaQuery,
-  type NavbarItem, sharedBorderlessBoxProps } from "@semio-tech/ui-react/chrome";
+  type IconName, type NavbarItem, sharedBorderlessBoxProps } from "@semio-tech/ui-react/chrome";
 import { COURSE_LOCALES, applyLocale, courseLocaleLoaded, initialLocale, loadCourseLocales, localized, courseText, titled, type CourseLabelKey, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { browserStorageArea, localStore, type LocalStore, type StorageArea } from "../💾️persistence/🟦️.ts";
 import { ProctorClient, proctorTransport, type ProctorConnect, type RetryTiming } from "../🛂️proctor/🟦️.ts";
-import { Deputy, type CourseMaterial, type CourseMaterialSource } from "../🫡️deputy/🟦️.ts";
+import type { CourseMaterial, CourseMaterialSource } from "../🫡️deputy/🟦️.ts";
 import { CourseSession } from "../🧭️session/🟦️.ts";
 import { DEFAULT_BOARD, HOME_PAGES, boardKey, runAwards, shownLeaderboard, type CourseNotice, type CourseState, type CourseStep } from "../🧭️session/🧮️state/🟦️.ts";
 import { type CourseConnection } from "../🧭️session/📋️session-model/🟦️.ts";
-import { LOCALE_NAMES, LanguageChoice, LanguageSwitch, effectiveIconMotion, everyLanguage, readPreferences, textScale, withPets, writePreferences, type CoursePreferences } from "../🎛️preferences/🟦️.tsx";
-import { COURSE_LANGUAGE_ANCHOR, CourseIntroduction } from "../👋️introduction/🟦️.tsx";
-import { IdentityScreen, learnerName, noticeProblem } from "../🪪️identity/🟦️.tsx";
+import { LOCALE_NAMES, LanguageChoice, effectiveIconMotion, everyLanguage, readPreferences, textScale, withPets, writePreferences, type CoursePreferences } from "../🎛️preferences/🟦️.tsx";
+import { COURSE_LANGUAGE_ANCHOR, CourseIntroduction, loadIntroduction } from "../👋️introduction/🟦️.tsx";
+import { learnerName, noticeProblem } from "../🪪️identity/🟦️.tsx";
 import type { HomeScreen } from "../🏠️home/🟦️.tsx";
 import { pageLabel } from "../🏠️home/🗺️pages/🟦️.ts";
 import { NavigationControls, placeName, useAddress } from "../🚏️navigation/🟦️.tsx";
@@ -38,16 +43,17 @@ import type { RunScreen } from "../▶️run/🟦️.tsx";
 import type { ResultsScreen } from "../🏁️results/🟦️.tsx";
 import { LegalFooter, type CourseLegal } from "../⚖️legal/🟦️.tsx";
 import { ClipPostersProvider, type ClipPosters } from "../🎬️clips/🟦️.tsx";
-import { ScrollThumb } from "../🧷️scroll-thumb/🟦️.tsx";
-import { BodyButton, CardAction, CardIcon, CardSection, ProblemNote, CourseCard, cn, playTappedIcons } from "../🪟️chrome/🟦️.tsx";
+import { BodyButton, CELL, CardIcon, ProblemNote, CourseCard, cn, playTappedIcons, useCourseClass, useMeasuredDevice } from "../🪟️chrome/🟦️.tsx";
 import { PresenceFooter, PresenceOverlay, PresenceProvider, useDocumentVisible, usePresencePointer } from "../👥️presence/🟦️.tsx";
 import { CoursePresence, presencePlace, presenceDrafts, sheetItemLabels } from "../👥️presence/🧭️rooms/🟦️.ts";
 import { presenceSelf, presenceView } from "../👥️presence/👁️view/🟦️.ts";
 import { type PresenceConnect } from "../👥️presence/🔌️socket/🟦️.ts";
 import { FollowProvider, followedPreferences, followedCourseState, observerSession, publicPresenceRun, useFollow, usePresenceCapture, CameraRelay, usePresenceViewport } from "../👀️follow/🟦️.tsx";
-import { PetsSwitch, CoursePets, CoursePetsProvider, effectivePetMode, switchedPets, type CoursePetsSource } from "../🐾️pets/🟦️.tsx";
+import { PetsSwitch, usePetsOnStage, CoursePets, CoursePetsProvider, effectivePetMode, switchedPets, type CoursePetsSource } from "../🐾️pets/🟦️.tsx";
+import { currentDevicePower, subscribeDevicePower, watchDevicePower } from "../🔋️power/🟦️.ts";
 import { loadBounded, useBoundedLoad } from "./📥️bounded-load/🟦️.ts";
 import { LoadFallback } from "./🛟️load-fallback/🟦️.tsx";
+import { BarCell } from "./🔘️cells/🟦️.tsx";
 import "../../🎨️.css";
 
 //#region 📚️App
@@ -130,19 +136,19 @@ export function waitingMessage(connection: CourseConnection, notice: CourseNotic
   return { message: text("course.app.fetching"), retry: false };
 }
 
+/** ⏳️ The screen while the course has not arrived: an empty state inside its own container, with the sentence of what is happening, a primary button to try again or to reload where that helps and, while a deputy decides on this device, the note that answers are kept here and sent once the server is back. */
 function Waiting(props: { readonly connection: CourseConnection; readonly notice: CourseNotice | undefined; readonly text: CourseText; readonly screenFailed: boolean; readonly onRetry: () => void }): ReactElement {
   const { connection, notice, text, screenFailed, onRetry } = props;
   const waiting = waitingMessage(connection, notice, text, screenFailed);
   return (
-    <div aria-busy="true" className="min-w-0">
+    <div aria-busy="true" className="course-waiting min-w-0">
       <CourseCard flush id="course-waiting" card="waiting" headingLevel={1} focusableHeading icon={<CardIcon icon="info" />} title={text("course.app.loading")}>
-        <CardSection>
-          <p role="status" className="m-0 text-sm">
-            {waiting.message}
-          </p>
-        </CardSection>
-        {waiting.retry ? <BodyButton icon="rotate-cw" row onClick={onRetry}>{text("course.app.retry")}</BodyButton> : null}
-        {waiting.reload ? <BodyButton icon="rotate-cw" row onClick={reloadPage}>{text("course.app.reload")}</BodyButton> : null}
+        <SharedBorderRow as="div" framed={false} orientation="vertical" className="course-waiting-body">
+          <SharedBorderRowCell role="status" className="gap-single py-double"><Icon icon={connection.online ? "clock" : "link-2-off"} size="large" />{waiting.message}</SharedBorderRowCell>
+          {connection.deputy ? <SharedBorderRowCell className="py-double text-muted-foreground">{text("course.connection.local")}</SharedBorderRowCell> : null}
+          {waiting.retry ? <BodyButton icon="rotate-cw" primary onClick={onRetry}>{text("course.app.retry")}</BodyButton> : null}
+          {waiting.reload ? <BodyButton icon="rotate-cw" primary onClick={reloadPage}>{text("course.app.reload")}</BodyButton> : null}
+        </SharedBorderRow>
       </CourseCard>
     </div>
   );
@@ -171,7 +177,7 @@ export class ScreenBoundary extends Component<{ readonly text: CourseText; reado
       <Page>
         <ProblemNote problem={{ message: text("course.app.crashed"), detail: error.message }} text={text} id="course-crashed">
           <BodyButton icon="rotate-cw" onClick={() => this.setState({ error: undefined })}>{text("course.app.retry")}</BodyButton>
-          <BodyButton icon="rotate-cw" cell onClick={reloadPage}>{text("course.app.reload")}</BodyButton>
+          <BodyButton icon="rotate-cw" onClick={reloadPage}>{text("course.app.reload")}</BodyButton>
         </ProblemNote>
       </Page>
     );
@@ -217,12 +223,11 @@ function publishBandHeights(root: HTMLDivElement | null): void {
 /** 🖼️ A screen other than home: it scrolls on its own and its cards are as wide as the client, so their edges are the client's; running text keeps its reading width inside its card. */
 function Page(props: { readonly children: ReactNode }): ReactElement {
   return (
-    <div className="course-page-scroll ui-scrollbar-hidden relative min-h-0 flex-1 overflow-auto">
-      <ScrollThumb />
+    <Scrollable className="flex-1" viewportClassName="course-page-scroll overscroll-contain">
       <CardStack className="course-page">
         {props.children}
       </CardStack>
-    </div>
+    </Scrollable>
   );
 }
 
@@ -238,6 +243,9 @@ export function courseScreen(screen: CourseStep["screen"]): keyof CourseScreens 
   return screen === "run" ? "RunScreen" : screen === "results" ? "ResultsScreen" : "HomeScreen";
 }
 
+const loadIdentityScreen = () => import("../🪪️identity/🧾️screen/🟦️.tsx");
+const IdentityScreen = lazy(() => loadIdentityScreen().then(({ IdentityScreen }) => ({ default: IdentityScreen })));
+
 function loadCourseScreen(screen: keyof CourseScreens): Promise<CourseScreens> {
   switch (screen) {
     case "HomeScreen": return import("../🏠️home/🟦️.tsx").then(module => ({ HomeScreen: module.HomeScreen }));
@@ -247,7 +255,7 @@ function loadCourseScreen(screen: keyof CourseScreens): Promise<CourseScreens> {
 }
 
 /** 📦️ What the home screen wishes to have loaded while it rests: the screens a quiz leads to, so that starting one does not compile them. A load that fails is of no concern here; opening the screen tries again. */
-const PRELOADED_SCREENS: readonly (() => void)[] = (["RunScreen", "ResultsScreen"] as const).map((screen) => () => void loadCourseScreen(screen).catch(() => undefined));
+const PRELOADED_SCREENS: readonly (() => void)[] = (["RunScreen", "ResultsScreen"] as const).map((screen) => () => void loadCourseScreen(screen).catch(() => undefined)).concat(() => void loadIdentityScreen().catch(() => undefined));
 
 /** 📥️ Loads the current screen with cancellation and retry during brief connection shortages; a chunk that stays missing
  * (a redeploy replaced it) is given up on, and `failed` says so. */
@@ -267,6 +275,7 @@ function Screen(props: {
   readonly onPreferences: (preferences: CoursePreferences) => void;
   readonly readOnly?: boolean;
   readonly timing?: RetryTiming;
+  readonly logo?: string;
 }): ReactElement {
   const { session, state, connection, text, locale, preferences, onPreferences } = props;
   const step = state.step;
@@ -286,7 +295,7 @@ function Screen(props: {
     return (
       <>
         <screens.HomeScreen session={session} state={homeState} text={text} locale={locale} preferences={preferences} onPreferences={onPreferences} introductionPage={introductionPage} identifying={step.screen === "identity"} />
-        {step.screen === "identity" ? <IdentityScreen session={session} text={text} observed={props.readOnly} onDismiss={() => session.open(homeState.step, true)} /> : !props.readOnly && ((!state.introduced && homeState.step.screen === "home" && homeState.step.page === undefined) || step.screen === "introduction") ? <CourseIntroduction course={state.course} locale={locale} onDismiss={() => session.readIntroduction()} onPageChange={setIntroductionPage} /> : null}
+        {step.screen === "identity" ? <Suspense fallback={null}><IdentityScreen session={session} text={text} observed={props.readOnly} onDismiss={() => session.open(homeState.step, true)} /></Suspense> : !props.readOnly && ((!state.introduced && homeState.step.screen === "home" && homeState.step.page === undefined) || step.screen === "introduction") ? <CourseIntroduction course={state.course} locale={locale} logo={props.logo} onDismiss={() => session.readIntroduction()} onPageChange={setIntroductionPage} /> : null}
       </>
     );
   }
@@ -322,28 +331,91 @@ function useRootTextScale(scale: number): void {
   }, [scale]);
 }
 
-const TONE_GLYPHS: { readonly [T in ConnectionTone]: string } = { alert: "⚠", busy: "↻", calm: "✓" };
+/** 🏷️ The five states the status chip names, each with its words (`course.connection.chip.*`) and the chip status it shows as. */
+export type ConnectionChipKind = "saved" | "saving" | "connecting" | "offline" | "local";
 
-/** 🔗️ The connection indicator: text to see — never a live region, because saving and saved alternate with every
- * answer — and beside it one polite status that speaks only when the connection enters an alert state (once, however
- * the waiting count or the kind of outage changes meanwhile) and when it has recovered. */
-export function ConnectionStatus(props: { readonly connection: CourseConnection; readonly text: CourseText }): ReactElement {
-  const { text } = props;
-  const shown = connectionState(props.connection);
+const CHIP_KEYS: { readonly [K in ConnectionChipKind]: CourseLabelKey } = { saved: "course.connection.chip.saved", saving: "course.connection.chip.saving", connecting: "course.connection.chip.connecting", offline: "course.connection.chip.offline", local: "course.connection.chip.local" };
+
+const CHIP_STATUS: { readonly [K in ConnectionChipKind]: ComponentProps<typeof StatusChip>["status"] } = { saved: "ok", saving: "busy", connecting: "busy", offline: "offline", local: "error" };
+
+/** 💊️ Which of the five chip states a connection is in: offline when the device has no network; saved locally while a deputy decides for the proctor or the page is older than the proctor; connecting while the proctor does not answer or has not yet; saving while answers wait or the proctor asks to slow down; else saved. */
+export function connectionChip(connection: CourseConnection): ConnectionChipKind {
+  if (!connection.online) return "offline";
+  if (connection.reachability === "incompatible" && connection.contract === "newer") return "local";
+  if (away(connection)) return connection.deputy ? "local" : "connecting";
+  if (connection.reachability === "throttled" || connection.pending > 0) return "saving";
+  if (connection.reachability === "unknown") return "connecting";
+  return "saved";
+}
+
+/** 🔗️ The connection indicator, a `StatusChip` cell of the bar (a square dot and at most two words: Gespeichert, Speichert …, Verbinde …, Offline, Lokal gesichert) that opens a popover with the whole sentence, the answers still to send, the time of the last sync and, in an alert state, a cell to reconnect. The chip carries the sentence for assistive technology and as its tooltip — it is never a live region, because saving and saved alternate with every answer — and beside it one polite status speaks only when the connection enters an alert state (once, however the waiting count or the kind of outage changes meanwhile) and when it has recovered.
+ * @see https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html */
+export function ConnectionStatus(props: { readonly connection: CourseConnection; readonly text: CourseText; readonly locale?: CourseLocale; readonly onRetry?: () => void }): ReactElement {
+  const { text, connection, locale, onRetry } = props;
+  const shown = connectionState(connection);
+  const sentence = text(shown.key, shown.values);
   const alert = shown.tone === "alert";
+  const kind = connectionChip(connection);
+  const [open, setOpen] = useState(false);
   const [spoken, setSpoken] = useState<{ readonly alert: boolean; readonly said?: ConnectionSentence }>({ alert: false });
+  const [synced, setSynced] = useState<number | undefined>(undefined);
   if (alert !== spoken.alert) setSpoken({ alert, said: alert ? { key: shown.key, values: shown.values } : { key: "course.connection.restored" } });
+  useEffect(() => {
+    if (shown.tone === "calm") setSynced(Date.now());
+  }, [shown.tone]);
   return (
     <>
-      <p data-tone={shown.tone} className="course-connection m-0 flex min-w-0 items-center gap-single text-xs text-muted-foreground md:px-single">
-        <span aria-hidden="true">{TONE_GLYPHS[shown.tone]}</span>
-        <span className="sr-only">{text("course.connection.label")}: </span>
-        <span className="truncate max-md:sr-only">{text(shown.key, shown.values)}</span>
-      </p>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button type="button" data-shared-border-cell="" data-tone={shown.tone} data-pill={kind} aria-label={`${text("course.connection.label")}: ${text(CHIP_KEYS[kind])}. ${sentence}`} title={sentence} className="course-cell course-status">
+            <StatusChip status={CHIP_STATUS[kind]} label={text(CHIP_KEYS[kind])} />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent side="bottom" align="end" sideOffset={0} aria-label={text("course.connection.details")} className="course-popover">
+          <SharedBorderRowCell className="course-popover-title">{text("course.connection.details")}</SharedBorderRowCell>
+          <SharedBorderRowCell data-tone={shown.tone}>{sentence}</SharedBorderRowCell>
+          {connection.pending > 0 ? <SharedBorderRowCell className="text-muted-foreground">{text("course.connection.waiting", { waiting: connection.pending })}</SharedBorderRowCell> : null}
+          {synced === undefined ? null : <SharedBorderRowCell className="text-muted-foreground">{text("course.connection.lastSync", { time: new Date(synced).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) })}</SharedBorderRowCell>}
+          {alert && onRetry !== undefined ? <BarCell icon="rotate-cw" label={text("course.connection.retry")} word="always" className="course-popover-action" onClick={() => { onRetry(); setOpen(false); }} /> : null}
+        </PopoverContent>
+      </Popover>
       <p role="status" data-connection-announcer="" className="sr-only">
         {spoken.said === undefined ? "" : text(spoken.said.key, spoken.said.values)}
       </p>
     </>
+  );
+}
+
+/** 🔀️ The language switch of the bar: one cell per offered language (EN, DE) sharing a hairline, each named for assistive technology in its own language; the shown one is pressed (the active border and a tint, never an accent fill). The learner can switch at any time; the settings page offers the same choice. */
+function LanguageCells(props: { readonly locale: CourseLocale; readonly text: CourseText; readonly onChange: (locale: CourseLocale) => void; readonly bare?: boolean }): ReactElement {
+  const { locale, text, onChange } = props;
+  const cells = COURSE_LOCALES.map((option) => (
+    <BarCell key={option} lang={option} aria-pressed={option === locale} label={courseText(option)(LOCALE_NAMES[option])} word="always" onClick={() => onChange(option)}>
+      {option.toUpperCase()}
+    </BarCell>
+  ));
+  return props.bare ? <>{cells}</> : <div role="group" data-element-alias={COURSE_LANGUAGE_ANCHOR} aria-label={text("course.preferences.language")} className="flex h-full">{cells}</div>;
+}
+
+/** ⋯ The menu of a phone: the introduction and the language in one popover of cells, so the bar keeps its other cells at 320 px. */
+function MoreMenu(props: { readonly locale: CourseLocale; readonly text: CourseText; readonly onChange: (locale: CourseLocale) => void; readonly onInfo: () => void }): ReactElement {
+  const { locale, text, onChange, onInfo } = props;
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" data-shared-border-cell="" data-element-alias={COURSE_LANGUAGE_ANCHOR} title={text("course.nav.more")} aria-label={text("course.nav.more")} className="course-cell">
+          <Icon icon="more-horizontal" size="small" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="bottom" align="end" sideOffset={0} aria-label={text("course.nav.more")} className="course-popover">
+        <BarCell icon="info" label={text("course.introduction.replay")} word="always" className="course-popover-action" onClick={() => { onInfo(); setOpen(false); }} />
+        <SharedBorderRowCell className="course-popover-title">{text("course.preferences.language")}</SharedBorderRowCell>
+        <SharedBorderRow as="div" framed={false} role="group" aria-label={text("course.preferences.language")}>
+          <LanguageCells locale={locale} text={text} bare onChange={(chosen) => { onChange(chosen); setOpen(false); }} />
+        </SharedBorderRow>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -436,29 +508,31 @@ function Client(props: ClientProps): ReactElement {
 
   const courseTitle = state.course === undefined ? undefined : titled(state.course, locale);
   const brand = (
-    <span data-course-brand="" className="course-brand">
-      {options.logo === undefined ? null : (
-        <span aria-hidden="true" className="course-brand-logo inline-flex">
-          <img src={options.logo} alt="" className="size-workbench shrink-0" />
-        </span>
-      )}
+    <span data-course-brand="" data-shared-border-cell="" className="course-brand">
+      {options.logo === undefined ? null : <img src={options.logo} alt="" aria-hidden="true" className="course-brand-logo" />}
       {courseTitle === undefined ? null : (
-        <ResponsiveLabel full={courseTitle.full} short={courseTitle.short} className="course-brand-title truncate px-single text-sm font-semibold text-foreground" />
+        <span className="course-brand-title" data-short={text("course.brand.short")}><span className="course-brand-full">{courseTitle.full}</span></span>
       )}
     </span>
   );
   const editingPreferences = remote === undefined && state.step.screen === "home" && state.step.page === HOME_PAGES.preferences;
+  const narrow = useMediaQuery("(max-width: 599px)");
+  const courseClass = useCourseClass();
+  const petsOnStage = usePetsOnStage();
+  const language = (chosen: CourseLocale): void => onPreferences({ ...preferences, locale: chosen });
+  const introduce = (): void => session.open({ screen: "introduction" });
+  const info = <BarCell data-course-info="" icon="info" label={text("course.introduction.replay")} onClick={introduce} />;
   const items: NavbarItem[] = [
+    { key: "brand", className: "min-w-0 shrink", content: brand },
     { key: "ways", content: <NavigationControls session={session} state={state} locale={locale} text={text} /> },
-    { key: "introduction", content: <CardAction icon="info" aria-label={text("course.introduction.replay")} title={text("course.introduction.replay")} onClick={() => session.open({ screen: "introduction" })}><span className="hidden md:inline">{text("course.introduction.replay")}</span></CardAction> },
+    ...(narrow ? [] : [{ key: "introduction", content: info }]),
     navbarFillItem("fill"),
-    { key: "connection", className: "min-w-0 shrink", content: <ConnectionStatus connection={connection} text={text} /> },
-    ...(editingPreferences ? [] : [{ key: "language", content: <span data-element-alias={COURSE_LANGUAGE_ANCHOR} className="flex"><LanguageSwitch compact locale={locale} text={text} onChange={(chosen) => onPreferences({ ...preferences, locale: chosen })} /></span> }]),
-    { key: "brand", centered: true, className: "min-w-0 px-single", content: brand },
+    { key: "connection", className: "min-w-0 shrink", content: <ConnectionStatus connection={connection} text={text} locale={locale} onRetry={() => session.reconnect()} /> },
+    ...(narrow ? [{ key: "more", content: <MoreMenu locale={locale} text={text} onChange={language} onInfo={introduce} /> }] : editingPreferences ? [] : [{ key: "language", content: <LanguageCells locale={locale} text={text} onChange={language} /> }]),
   ];
   return (
     <PresenceProvider view={view} showCursors={preferences.showCursors} setTask={setTask}>
-      <Surface level="base" ref={publishBandHeights} className="course-app relative flex min-h-0 flex-col overflow-x-hidden overflow-y-auto text-foreground" style={{ height: UI_AVAILABLE_HEIGHT }} lang={locale} data-icon-motion={icons ? "on" : "off"} onPointerDownCapture={(event) => {
+      <Surface level="base" ref={publishBandHeights} className="course-app relative flex min-h-0 flex-col overflow-hidden text-foreground" style={{ height: UI_AVAILABLE_HEIGHT }} lang={locale} data-course-class={courseClass} data-pets-lane={petsOnStage ? "" : undefined} data-icon-motion={icons ? "on" : "off"} onPointerDownCapture={(event) => {
         if (remote !== undefined && event.target instanceof Element && event.target.closest("[data-presence-footer]") === null) { event.preventDefault(); event.stopPropagation(); follow.stop("interaction"); return; }
         playTappedIcons(event.target, event.pointerType);
       }} onKeyDownCapture={(event) => {
@@ -477,30 +551,30 @@ function Client(props: ClientProps): ReactElement {
           <CardIcon icon="arrow-down" />
           {text("course.app.skip")}
         </a>
-        <header className="shrink-0">
+        <header data-course-bar="" className="shrink-0">
           <Navbar label={text("course.nav.label")} items={items} showFullscreenToggle={false} />
         </header>
         <main id="course-main" ref={main} tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">
           {connection.contract === "newer" ? (
             <ProblemNote problem={{ message: text("course.app.outdated") }} text={text} band id="course-outdated">
-              <BodyButton icon="rotate-cw" cell onClick={reloadPage}>{text("course.app.reload")}</BodyButton>
+              <BodyButton icon="rotate-cw" onClick={reloadPage}>{text("course.app.reload")}</BodyButton>
             </ProblemNote>
           ) : null}
           {unavailable === undefined ? null : (
             <ProblemNote problem={{ message: text("course.app.languageUnavailable", { language: text(LOCALE_NAMES[unavailable]), current: text(LOCALE_NAMES[locale]) }) }} text={text} band id="course-language-unavailable">
-              <BodyButton icon="rotate-cw" cell onClick={onRetryLocale}>{text("course.app.retry")}</BodyButton>
-              <BodyButton icon="x" cell onClick={onDismissLocale}>{text("course.app.dismiss")}</BodyButton>
+              <BodyButton icon="rotate-cw" onClick={onRetryLocale}>{text("course.app.retry")}</BodyButton>
+              <BodyButton icon="x" onClick={onDismissLocale}>{text("course.app.dismiss")}</BodyButton>
             </ProblemNote>
           )}
           {state.notice === undefined ? null : (
             <ProblemNote problem={noticeProblem(state.notice, text)} text={text} band>
-              <BodyButton icon="x" cell onClick={() => session.dismissNotice()}>{text("course.app.dismiss")}</BodyButton>
+              <BodyButton icon="x" onClick={() => session.dismissNotice()}>{text("course.app.dismiss")}</BodyButton>
             </ProblemNote>
           )}
           <div inert={remote !== undefined} hidden={remote !== undefined} className={remote === undefined ? "contents" : "hidden"}>
             <FollowProvider onCamera={captureCamera} onRevealed={captureReveal} onPressed={capturePressed} onSubmission={setSubmission} onSort={setSort} onTaskPage={setTaskPage} onSwipe={captureSwipe} onLayout={captureLayout}>
               <ScreenBoundary key={key} text={text}>
-                <Screen session={session} state={state} connection={connection} text={text} locale={locale} preferences={preferences} onPreferences={onPreferences} timing={options.timing} />
+                <Screen session={session} state={state} connection={connection} text={text} locale={locale} preferences={preferences} onPreferences={onPreferences} timing={options.timing} logo={options.logo} />
               </ScreenBoundary>
             </FollowProvider>
           </div>
@@ -509,7 +583,7 @@ function Client(props: ClientProps): ReactElement {
               <FollowProvider following={remote.tag} presentation={remote.view} task={remote.place.task} onCamera={() => undefined} onRevealed={() => undefined} onSubmission={() => undefined} onSort={() => undefined} onTaskPage={() => undefined}>
                 <PresenceProvider view={view} showCursors={remotePreferences.showCursors} setTask={() => undefined}>
                   <ScreenBoundary key={`${remote.tag}:${remote.place.screen}`} text={remoteText}>
-                    <Screen session={observer} state={observed} connection={connection} text={remoteText} locale={remoteLocale} preferences={remotePreferences} onPreferences={() => undefined} readOnly timing={options.timing} />
+                    <Screen session={observer} state={observed} connection={connection} text={remoteText} locale={remoteLocale} preferences={remotePreferences} onPreferences={() => undefined} readOnly timing={options.timing} logo={options.logo} />
                   </ScreenBoundary>
                 </PresenceProvider>
               </FollowProvider>
@@ -518,7 +592,7 @@ function Client(props: ClientProps): ReactElement {
         </main>
         <LegalFooter legal={options.legal} locale={locale} text={text}>
           <PresenceFooter course={state.course} text={text} locale={locale} following={follow.tag} waiting={follow.waiting} followingName={remote === undefined ? undefined : learnerName(remote.identity, remote.tag, text)} onFollow={follow.start} onStop={() => follow.stop()} />
-          <PetsSwitch shown={preferences.pets !== "off"} label={text("course.preferences.petsShown")} onChange={(shown) => onPreferences(withPets(preferences, switchedPets(shown, preferences.petsLiveliness)))} />
+          <PetsSwitch shown={preferences.pets !== "off"} label={text("course.preferences.petsShown")} short={text("course.preferences.pets")} onChange={(shown) => onPreferences(withPets(preferences, switchedPets(shown, preferences.petsLiveliness)))} />
         </LegalFooter>
         <PresenceOverlay view={view} show={remote === undefined ? preferences.showCursors : remotePreferences.showCursors} itemLabel={itemLabel} />
         <CoursePets />
@@ -533,9 +607,8 @@ function useSetup(options: CourseOptions): { readonly store: LocalStore; readonl
     const proctor = new ProctorClient(options.transport ?? proctorTransport(options.proctor), options.tenant);
     const presence = new CoursePresence({ proctor: options.proctor, connect: options.presence, timing: options.timing });
     const { material } = options;
-    const deputy = material === undefined || typeof material === "function" ? undefined : new Deputy(material);
-    const arriving = typeof material === "function" ? loadBounded(material, undefined, options.timing).catch(() => undefined) : undefined;
-    return { store, presence, arriving, session: new CourseSession({ proctor, store, deputy, timing: options.timing }) };
+    const arriving = material === undefined ? undefined : typeof material === "function" ? loadBounded(material, undefined, options.timing).catch(() => undefined) : Promise.resolve(material);
+    return { store, presence, arriving, session: new CourseSession({ proctor, store, timing: options.timing }) };
   });
   return setup;
 }
@@ -571,8 +644,10 @@ export function CourseApp(options: CourseOptions): ReactElement {
   }, [session]);
   useEffect(() => {
     let live = true;
-    void arriving?.then((material) => {
-      if (live && material !== undefined) session.attachDeputy(new Deputy(material));
+    void arriving?.then(async (material) => {
+      if (material === undefined) return;
+      const { Deputy } = await import("../🫡️deputy/🟦️.ts");
+      if (live) session.attachDeputy(new Deputy(material));
     });
     return () => {
       live = false;
@@ -580,7 +655,10 @@ export function CourseApp(options: CourseOptions): ReactElement {
   }, [arriving, session]);
   useEffect(() => () => presence.stop(), [presence]);
   const { state, connection } = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
-  const [preferences, setPreferences] = useState<CoursePreferences>(() => readPreferences(store));
+  const [chosenPreferences, setPreferences] = useState<CoursePreferences>(() => readPreferences(store));
+  const power = useSyncExternalStore(subscribeDevicePower, currentDevicePower, currentDevicePower);
+  const heldPets = power === "low" && !chosenPreferences.petsChosen && chosenPreferences.pets !== "off";
+  const preferences = useMemo<CoursePreferences>(() => (heldPets ? { ...chosenPreferences, pets: "off" } : chosenPreferences), [heldPets, chosenPreferences]);
   const [observedPreferences, setObservedPreferences] = useState<PresencePreferences | undefined>();
   const [observedScene, setObservedScene] = useState<ObservedScene | undefined>();
   const shownState = observedScene?.state ?? state;
@@ -596,9 +674,8 @@ export function CourseApp(options: CourseOptions): ReactElement {
   const [unavailable, setUnavailable] = useState<CourseLocale | undefined>();
   const wanted = requested ?? preferences.locale ?? initialLocale(options.language, options.languages ?? browserLanguages());
   const { ready, locale, failed: localeFailed, retry: retryLocale } = useCourseLocale(wanted, options.timing);
-  const mobile = useMediaQuery(UI_MOBILE_MEDIA_QUERY);
-  const tablet = useMediaQuery(UI_TABLET_MEDIA_QUERY);
-  useElementsSurfaceChrome({ appearance: shownPreferences.theme, device: elementsSurfaceDeviceForLayout(elementsSurfaceDeviceForMatches({ mobile, tablet }), shownPreferences.device), driver: DEFAULT_UI_DRIVER, browserDefaults: "native" });
+  const measured = useMeasuredDevice();
+  useElementsSurfaceChrome({ appearance: shownPreferences.theme, device: elementsSurfaceDeviceForLayout(measured, shownPreferences.device), driver: DEFAULT_UI_DRIVER, browserDefaults: "native" });
   useRootTextScale(textScale(shownPreferences.textSize));
   useLayoutEffect(() => {
     void applyLocale(locale ?? wanted);
@@ -609,7 +686,8 @@ export function CourseApp(options: CourseOptions): ReactElement {
   }, [ready, locale, title]);
   useEffect(() => store.watch((change) => (change.kind === "cleared" || (change.kind === "slice" && change.slice === "preferences")) && setPreferences(readPreferences(store))), [store]);
 
-  const keep = (next: CoursePreferences): void => {
+  const keep = (shown: CoursePreferences): void => {
+    const next = heldPets && !shown.petsChosen ? { ...shown, pets: chosenPreferences.pets, petsLiveliness: chosenPreferences.petsLiveliness } : shown;
     setPreferences(next);
     writePreferences(store, next);
   };
@@ -644,9 +722,9 @@ export function CourseApp(options: CourseOptions): ReactElement {
       </CoursePetsProvider>
     );
   return (
-    <Surface level="base" className="course-app relative flex min-h-0 flex-col overflow-x-hidden overflow-y-auto text-foreground" style={{ height: UI_AVAILABLE_HEIGHT }}>
-      <main id="course-main" className="relative flex min-h-0 flex-1 flex-col overflow-auto">
-        <LanguageChoice onChoose={(chosen) => change({ ...preferences, locale: chosen })} />
+    <Surface level="base" className="course-app relative flex min-h-0 flex-col overflow-hidden text-foreground" style={{ height: UI_AVAILABLE_HEIGHT }}>
+      <main id="course-main" className="relative flex min-h-0 flex-1 flex-col">
+        <Scrollable className="flex-1"><LanguageChoice onChoose={(chosen) => change({ ...preferences, locale: chosen })} /></Scrollable>
       </main>
       <LegalFooter legal={options.legal} locale={undefined} text={undefined} />
     </Surface>
@@ -655,9 +733,12 @@ export function CourseApp(options: CourseOptions): ReactElement {
 
 /** 🚀️ Mounts the course client into `root` — with the stored theme and the known language applied to the document
  * before the first paint, the page's own loading text standing until the texts of that language (every offered one while
- * none is known) have arrived — and returns the function that unmounts it again. */
+ * none is known) have arrived — and returns the function that unmounts it again. The home screen, which nearly every start opens, and
+ * the introduction a first visit shows above it are fetched beside those texts, so none waits for another. */
 export function mountCourse(root: HTMLElement, options: CourseOptions): () => void {
-  const preferences = readPreferences(localStore(options.storage ?? browserStorageArea(), options.tenant));
+  const stopPower = watchDevicePower();
+  const store = localStore(options.storage ?? browserStorageArea(), options.tenant);
+  const preferences = readPreferences(store);
   bootstrapElementsSurfaceChromeDocument(preferences.theme);
   const wanted = preferences.locale ?? initialLocale(options.language, options.languages ?? browserLanguages());
   void applyLocale(wanted);
@@ -673,10 +754,13 @@ export function mountCourse(root: HTMLElement, options: CourseOptions): () => vo
     );
   };
   const needed = wanted === undefined ? COURSE_LOCALES : [wanted];
+  void loadCourseScreen("HomeScreen").catch(() => undefined);
+  if (store.read("introduced") !== true) void loadIntroduction().catch(() => undefined);
   if (needed.every(courseLocaleLoaded)) render();
   else void loadCourseLocales(needed).then(render, render);
   return () => {
     live = false;
+    stopPower();
     reactRoot?.unmount();
   };
 }

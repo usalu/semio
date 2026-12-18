@@ -1,0 +1,4399 @@
+{
+ "rules": {
+  "capBasisPoints": 2800,
+  "marginBasisPoints": 1000,
+  "marginMaximumMegabytes": 512,
+  "windowSamples": 16,
+  "segmentMegabytes": 2048,
+  "degradeAfterMilliseconds": 20000,
+  "deferAfterMilliseconds": 300000
+ },
+ "flatMegabytes": 5120,
+ "ceilingMegabytes": 8192,
+ "sizes": [
+  {
+   "totalMegabytes": 4096,
+   "completed": [],
+   "stopped": [],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    8000
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 4096,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 1146,
+    "segmentMegabytes": 1146,
+    "capMegabytes": 1146,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [],
+   "stopped": [],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    8000
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 1320,
+    "segmentMegabytes": 1320,
+    "capMegabytes": 2293,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 8192,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 2293,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 2293,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    8000
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 1320,
+    "segmentMegabytes": 1320,
+    "capMegabytes": 4587,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 3000,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 16384,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 4587,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 4587,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [],
+   "stopped": [],
+   "expect": {
+    "megabytes": 5120,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "flat"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 5120,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "flat"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 5756,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5756,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 5756,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    8000
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 6881,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 6881,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6881,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 6881,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6881,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 1320,
+    "segmentMegabytes": 1320,
+    "capMegabytes": 6881,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 3000,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 24576,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 6881,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [],
+   "stopped": [],
+   "expect": {
+    "megabytes": 5120,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "flat"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 5120,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "flat"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 5756,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5756,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 5756,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    8000
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 8192,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 8192,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 8192,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 8192,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 8192,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 1320,
+    "segmentMegabytes": 1320,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 3000,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 32768,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [],
+   "stopped": [],
+   "expect": {
+    "megabytes": 5120,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "flat"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 5120,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "flat"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3979,
+    4031
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4435,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3754,
+    3942,
+    3962,
+    4031
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 5756,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5756,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 5756,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    4031,
+    5244,
+    3900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    8000
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 8192,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 8192,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 8192,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 8192,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    8000
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 8192,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "capped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 4290,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    3900,
+    9000
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [],
+   "expect": {
+    "megabytes": 1320,
+    "segmentMegabytes": 1320,
+    "capMegabytes": 8192,
+    "basis": "learned"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    5244
+   ],
+   "expect": {
+    "megabytes": 5244,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    6555
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    3000
+   ],
+   "expect": {
+    "megabytes": 3000,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  },
+  {
+   "totalMegabytes": 65536,
+   "completed": [
+    1200,
+    900
+   ],
+   "stopped": [
+    5244,
+    6555,
+    4100
+   ],
+   "expect": {
+    "megabytes": 6555,
+    "segmentMegabytes": 2048,
+    "capMegabytes": 8192,
+    "basis": "stopped"
+   }
+  }
+ ],
+ "rungs": [
+  {
+   "waitedMilliseconds": 0,
+   "expect": "full"
+  },
+  {
+   "waitedMilliseconds": 1000,
+   "expect": "full"
+  },
+  {
+   "waitedMilliseconds": 44999,
+   "expect": "segmented"
+  },
+  {
+   "waitedMilliseconds": 45000,
+   "expect": "segmented"
+  },
+  {
+   "waitedMilliseconds": 120000,
+   "expect": "segmented"
+  },
+  {
+   "waitedMilliseconds": 299999,
+   "expect": "segmented"
+  },
+  {
+   "waitedMilliseconds": 300000,
+   "expect": "deferred"
+  },
+  {
+   "waitedMilliseconds": 3600000,
+   "expect": "deferred"
+  }
+ ]
+}

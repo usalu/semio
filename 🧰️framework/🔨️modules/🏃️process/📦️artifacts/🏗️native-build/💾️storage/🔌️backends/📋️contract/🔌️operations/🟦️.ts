@@ -67,6 +67,7 @@ export interface NativeStorageOperationsV1{
  requireClose(image:NativeImageStorageV1):void;
  withChild<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,body:(child:NativeImageStorageV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>;
  withRecoveredMountedChild?<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,body:(child:NativeImageStorageV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>;
+ withRecoveredMountedRetirement?<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,cleanup:NativeStorageCleanupV1,request:NativeStorageChildRequestV1,enrollment:AcceptedPhysicalCleanupV1,body:(child:NativeImageStorageV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>;
  withMaintenanceChild<T>(parent:NativeImageStorageV1,custody:NativeImageMaintenanceCustodyV1,input:NativeFixedPlatformOptionsV1,body:(child:NativeImageStorageV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>;
  withDisposableChild<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,body:(child:NativeImageStorageV1,control:ResourceLeaseControl,owner:NativeDisposableImageV1)=>Promise<T>):Promise<T>;
  withFundedChild<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,funding:NativeStorageChildFundingV1,body:(child:NativeImageStorageV1,reservation:NativeStorageReservationV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>;

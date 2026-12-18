@@ -64,6 +64,8 @@
           "lookups": "y",
           "pins": "i",
           "compilerTemporaries": "z",
+          "compilerTemporaryAttemptPrefix": "u",
+          "compilerTemporaryAttemptCharacters": 7,
           "metadata": "lane.json",
           "size": "lane.size",
           "peaks": "lane.peaks",
@@ -2109,6 +2111,7 @@
           }
         },
         "sourceCutDigest": {"$ref": "#/definitions/Digest"},
+        "sourceRoot": {"type": "string", "minLength": 1, "maxLength": 4096},
         "toolchain": {
           "$ref": "#/definitions/Digest"
         }

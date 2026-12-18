@@ -17,7 +17,7 @@ import type{NativeBootTargetV1}from"../📡️observe/🟦️.ts";
 const oracle=resolve(import.meta.dir,"🐍️.py"),BOOT="1E4A0CBE-3710-481F-9614-F8F1FCBD61D0",DAY=86400000;
 const scratch=()=>{const base=hermeticScratchRootV1("native-build")?resolve(hermeticScratchRootV1("native-build")):tmpdir();mkdirSync(base,{recursive:true});return mkdtempSync(join(base,"br-"));};
 const sha=(text:string|Buffer)=>createHash("sha256").update(text).digest("hex");
-const effects:NativeBootEffectsV1={retireTicket:async()=>"done",retireSettledClaims:async()=>"done",recoverDirectorySwap:async()=>"done"};
+const effects:NativeBootEffectsV1={detachImage:async()=>"skipped",retireTicket:async()=>"done",retireSettledClaims:async()=>"done",recoverDirectorySwap:async()=>"done"};
 const never=(error:string)=>async()=>{throw Error(error);};
 
 test("the corpus validates against the closed schema and Ajv rejects mutations",()=>{
@@ -201,7 +201,7 @@ test("dead queue tickets are decoded from production names and delegated one by 
   const b36=(n:number,w:number)=>n.toString(36).padStart(w,"0"),dead=`${b36(Date.now()-3*DAY,10)}-${b36(8903,7)}-Qk3v8XhT2mZpLw0aYcR1dg`,live=`${b36(Date.now()+1000,10)}-${b36(4410,7)}-n1HfT9sLd0QwYb7xKa2VcA`;
   writeFileSync(join(queue,dead),"{}");writeFileSync(join(queue,live),"{}");writeFileSync(join(queue,"README"),"x");
   const retired:string[]=[],claims:string[]=[];
-  const probe:NativeBootEffectsV1={retireTicket:async(scope,q,name)=>{retired.push(q+"/"+name);rmSync(join(lease,q,name));return"done";},retireSettledClaims:async scope=>{claims.push(scope);for(const name of readdirSync(join(lease,"claims")))rmSync(join(lease,"claims",name));return"done";},recoverDirectorySwap:async()=>"done"};
+  const probe:NativeBootEffectsV1={detachImage:async()=>"skipped",retireTicket:async(scope,q,name)=>{retired.push(q+"/"+name);rmSync(join(lease,q,name));return"done";},retireSettledClaims:async scope=>{claims.push(scope);for(const name of readdirSync(join(lease,"claims")))rmSync(join(lease,"claims",name));return"done";},recoverDirectorySwap:async()=>"done"};
   const old=(Date.now()-3*DAY)/1000;writeFileSync(join(lease,"claims","b".repeat(64)+".sqlite"),"x");utimesSync(join(lease,"claims","b".repeat(64)+".sqlite"),old,old);
   const result=await recoverNativeBootV1({port:createNativeBootFsPortV1({clock,targets:[{kind:"lease-catalog",scope:"c",directory:lease}],effects:probe}),ledgerPath:nativeBootLedgerPathV1(join(dir,"boot-recovery"),lease),now:Date.now});
   expect(retired).toEqual([stem+".queue/"+dead]);expect(claims).toEqual(["c"]);expect(result.refused.map(row=>row.reason)).toEqual(["unknown-name"]);

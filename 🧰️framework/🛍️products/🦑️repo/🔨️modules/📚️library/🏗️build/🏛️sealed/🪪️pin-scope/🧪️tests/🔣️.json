@@ -1,0 +1,396 @@
+{
+ "version": 1,
+ "description": "Whether the sealed partition pin in the environment of a process belongs to it. `environment`: which variables are set (`pin`, `digest`) and the `owner` token `pid:startMs` or null; `probe`: this process (`own`), its `parent`, the creation time (or `gone`/`unknown`) of each pid asked (`starts`) and its ancestry nearest first (`ancestors`, empty when unreadable); `expected`: the scope. `reach` lists argument vectors and whether the command hands its pin to the processes it starts.",
+ "cases": [
+  {
+   "name": "no pin variable is no pin",
+   "environment": {
+    "pin": false,
+    "owner": null,
+    "digest": false
+   },
+   "probe": {
+    "own": {
+     "pid": 900,
+     "startMs": 500000
+    },
+    "parent": 800,
+    "starts": {},
+    "ancestors": [
+     900,
+     800,
+     700,
+     600
+    ]
+   },
+   "expected": "none"
+  },
+  {
+   "name": "a pin whose owner is the direct parent is inherited",
+   "environment": {
+    "pin": true,
+    "owner": "800:100000",
+    "digest": false
+   },
+   "probe": {
+    "own": {
+     "pid": 900,
+     "startMs": 500000
+    },
+    "parent": 800,
+    "starts": {
+     "800": 100000
+    },
+    "ancestors": [
+     900,
+     800,
+     700,
+     600
+    ]
+   },
+   "expected": "inherit"
+  },
+  {
+   "name": "a pin owned by this very process is inherited",
+   "environment": {
+    "pin": true,
+    "owner": "900:500000",
+    "digest": false
+   },
+   "probe": {
+    "own": {
+     "pid": 900,
+     "startMs": 500000
+    },
+    "parent": 800,
+    "starts": {
+     "900": 500000
+    },
+    "ancestors": [
+     900,
+     800,
+     700,
+     600
+    ]
+   },
+   "expected": "inherit"
+  },
+  {
+   "name": "a pin whose owner is a distant ancestor is inherited (a task that runs a shell that runs repo)",
+   "environment": {
+    "pin": true,
+    "owner": "600:90000",
+    "digest": false
+   },
+   "probe": {
+    "own": {
+     "pid": 900,
+     "startMs": 500000
+    },
+    "parent": 800,
+    "starts": {
+     "600": 90000
+    },
+    "ancestors": [
+     900,
+     800,
+     700,
+     600
+    ]
+   },
+   "expected": "inherit"
+  },
+  {
+   "name": "a live owner outside the process ancestry is no run of this command (an agent shell started elsewhere)",
+   "environment": {
+    "pin": true,
+    "owner": "4242:1000",
+    "digest": false
+   },
+   "probe": {
+    "own": {
+     "pid": 900,
+     "startMs": 500000
+    },
+    "parent": 800,
+    "starts": {
+     "4242": 1000
+    },
+    "ancestors": [
+     900,
+     800,
+     700,
+     600
+    ]
+   },
+   "expected": "notAncestor"
+  },
+  {
+   "name": "an owner that ended leaves a pin nobody inherits",
+   "environment": {
+    "pin": true,
+    "owner": "4242:1000",
+    "digest": false
+   },
+   "probe": {
+    "own": {
+     "pid": 900,
+     "startMs": 500000
+    },
+    "parent": 800,
+    "starts": {
+     "4242": "gone"
+    },
+    "ancestors": [
+     900,
+     800,
+     700,
+     600
+    ]
+   },
+   "expected": "ownerGone"
+  },
+  {
+   "name": "a reused owner pid is another process",
+   "environment": {
+    "pin": true,
+    "owner": "700:100000",
+    "digest": false
+   },
+   "probe": {
+    "own": {
+     "pid": 900,
+     "startMs": 500000
+    },
+    "parent": 800,
+    "starts": {
+     "700": 900000
+    },
+    "ancestors": [
+     900,
+     800,
+     700,
+     600
+    ]
+   },
+   "expected": "ownerGone"
+  },
+  {
+   "name": "an unreadable owner drops the pin",
+   "environment": {
+    "pin": true,
+    "owner": "700:100000",
+    "digest": false
+   },
+   "probe": {
+    "own": {
+     "pid": 900,
+     "startMs": 500000
+    },
+    "parent": 800,
+    "starts": {
+     "700": "unknown"
+    },
+    "ancestors": [
+     900,
+     800,
+     700,
+     600
+    ]
+   },
+   "expected": "ownerUnknown"
+  },
+  {
+   "name": "a pin without an owner is ambient and dropped",
+   "environment": {
+    "pin": true,
+    "owner": null,
+    "digest": false
+   },
+   "probe": {
+    "own": {
+     "pid": 900,
+     "startMs": 500000
+    },
+    "parent": 800,
+    "starts": {},
+    "ancestors": [
+     900,
+     800,
+     700,
+     600
+    ]
+   },
+   "expected": "ownerAbsent"
+  },
+  {
+   "name": "a malformed owner is ambient and dropped",
+   "environment": {
+    "pin": true,
+    "owner": "not-an-owner",
+    "digest": false
+   },
+   "probe": {
+    "own": {
+     "pid": 900,
+     "startMs": 500000
+    },
+    "parent": 800,
+    "starts": {},
+    "ancestors": [
+     900,
+     800,
+     700,
+     600
+    ]
+   },
+   "expected": "ownerAbsent"
+  },
+  {
+   "name": "a lone digest without owner is ambient and dropped",
+   "environment": {
+    "pin": false,
+    "digest": true,
+    "owner": null
+   },
+   "probe": {
+    "own": {
+     "pid": 900,
+     "startMs": 500000
+    },
+    "parent": 800,
+    "starts": {},
+    "ancestors": [
+     900,
+     800,
+     700,
+     600
+    ]
+   },
+   "expected": "ownerAbsent"
+  },
+  {
+   "name": "an unreadable ancestry drops the pin of a live owner that is no parent",
+   "environment": {
+    "pin": true,
+    "owner": "700:100000",
+    "digest": false
+   },
+   "probe": {
+    "own": {
+     "pid": 900,
+     "startMs": 500000
+    },
+    "parent": 800,
+    "starts": {
+     "700": 100000
+    },
+    "ancestors": []
+   },
+   "expected": "ownerUnknown"
+  },
+  {
+   "name": "a live owner beyond the ancestry the table lists is not inherited",
+   "environment": {
+    "pin": true,
+    "owner": "1:1000",
+    "digest": false
+   },
+   "probe": {
+    "own": {
+     "pid": 900,
+     "startMs": 500000
+    },
+    "parent": 800,
+    "starts": {
+     "1": 1000
+    },
+    "ancestors": [
+     900,
+     800,
+     700,
+     600
+    ]
+   },
+   "expected": "notAncestor"
+  }
+ ],
+ "reach": [
+  {
+   "name": "a task",
+   "argv": [
+    "repo",
+    "run",
+    "app:build"
+   ],
+   "expected": true
+  },
+  {
+   "name": "a task without the shim name",
+   "argv": [
+    "run",
+    "app:build"
+   ],
+   "expected": true
+  },
+  {
+   "name": "a dashboard never hands its pin on",
+   "argv": [
+    "repo",
+    "dashboard"
+   ],
+   "expected": false
+  },
+  {
+   "name": "the dashboard daemon",
+   "argv": [
+    "repo",
+    "dashboard",
+    "daemon",
+    "serve",
+    "--root",
+    "/r"
+   ],
+   "expected": false
+  },
+  {
+   "name": "an MCP server",
+   "argv": [
+    "mcp"
+   ],
+   "expected": false
+  },
+  {
+   "name": "a watch loop",
+   "argv": [
+    "repo",
+    "fleet",
+    "broken",
+    "sweep",
+    "--watch"
+   ],
+   "expected": false
+  },
+  {
+   "name": "a watch flag after the tool boundary belongs to the tool",
+   "argv": [
+    "repo",
+    "tools",
+    "exec",
+    "x",
+    "--",
+    "--watch"
+   ],
+   "expected": true
+  },
+  {
+   "name": "a task whose name is a verb",
+   "argv": [
+    "repo",
+    "run",
+    "dashboard:build"
+   ],
+   "expected": true
+  }
+ ]
+}

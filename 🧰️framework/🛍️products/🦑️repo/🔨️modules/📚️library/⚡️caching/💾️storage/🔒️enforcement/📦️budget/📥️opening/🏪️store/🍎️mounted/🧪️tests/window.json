@@ -1,0 +1,38 @@
+[
+ {
+  "id": "unbounded command takes the full schema window",
+  "now": 0,
+  "lifetime": null,
+  "expected": 30000
+ },
+ {
+  "id": "a fresh observation restarts the window",
+  "now": 45000,
+  "lifetime": null,
+  "expected": 75000
+ },
+ {
+  "id": "a later command deadline keeps the schema window",
+  "now": 1000,
+  "lifetime": 60000,
+  "expected": 31000
+ },
+ {
+  "id": "an earlier command deadline caps the window",
+  "now": 1000,
+  "lifetime": 5000,
+  "expected": 5000
+ },
+ {
+  "id": "a deadline reached now leaves no window",
+  "now": 2000,
+  "lifetime": 2000,
+  "expected": null
+ },
+ {
+  "id": "a passed deadline leaves no window",
+  "now": 3000,
+  "lifetime": 1000,
+  "expected": null
+ }
+]

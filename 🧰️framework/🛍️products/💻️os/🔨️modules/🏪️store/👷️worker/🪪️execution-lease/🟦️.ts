@@ -19,6 +19,21 @@ import { type DocumentExecutionTargetAssetV1, type DocumentRenderSurfacesV1, typ
 import { hubSessionFetch } from "../🔐️hub-session/🟦️.ts";
 import type { ArtifactState } from "../🧾️document-state/🟦️.ts";
 
+type WindowSelectionCapability = Readonly<{version:1;appId:string;windowKindId:string;actionId:string}>;
+/** 📃️ Parses only capability rows bound by the already verified semantic descriptor. */
+export function parseWindowSelectionCapabilitiesV1(value:unknown):readonly WindowSelectionCapability[] {
+ if(value===undefined)return [];
+ if(!Array.isArray(value)||value.length>64)throw new Error("window-selection.invalid-capabilities");
+ const seen=new Set<string>();return Object.freeze(value.map((item)=>{
+  if(item===null||typeof item!=="object"||Array.isArray(item))throw new Error("window-selection.invalid-capability");
+  const row=item as Record<string,unknown>,keys=["version","appId","windowKindId","actionId"];
+  if(Object.keys(row).length!==keys.length||keys.some(key=>!Object.hasOwn(row,key))||row.version!==1)throw new Error("window-selection.invalid-capability");
+  for(const key of ["appId","windowKindId","actionId"]){const text=row[key];if(typeof text!=="string"||text.length===0||new TextEncoder().encode(text).byteLength>1024||/\p{Cc}/u.test(text))throw new Error("window-selection.invalid-capability");}
+  const result={version:1 as const,appId:row.appId as string,windowKindId:row.windowKindId as string,actionId:row.actionId as string},key=JSON.stringify(result);
+  if(seen.has(key))throw new Error("window-selection.duplicate-capability");seen.add(key);return Object.freeze(result);
+ }));
+}
+
 /** 🪪️ This module owns the `executionTargetLease` slot of the artifact state. */
 declare module "../🧾️document-state/🟦️.ts" {
   interface ArtifactOwnerSlots { executionTargetLease: DocumentExecutionTargetLease }
@@ -40,6 +55,8 @@ export class DocumentExecutionTargetLease {
   #retirement = new AbortController();
   #browserActorGrant: DocumentBrowserActorGrant | null = null;
   #verifiedBrowserActorChild: DocumentBrowserActorChild | null = null;
+  #windowSelectionCapabilities: readonly WindowSelectionCapability[] = [];
+  #pickerCustodyCapabilities: readonly WindowSelectionCapability[] = [];
   #browserActorOpen: DocumentBrowserActorOpen | null = null;
   #renderSurfaces: DocumentRenderSurfacesV1 | null = null;
 
@@ -169,6 +186,9 @@ export class DocumentExecutionTargetLease {
       if (!(result instanceof Uint8Array) || !(result.buffer instanceof ArrayBuffer) || result.byteOffset !== 0 || result.byteLength !== result.buffer.byteLength || !this.#descriptor) throw new Error("document browser actor: describe shape");
       report({ stage: "actor-verify", completedBytes: 0, totalBytes: 1 });
       verifyBrowserActorDescribeV1(result, this.#descriptor, { decode: decodePackValue, encode: encodePackValue });
+      const verified = decodePackValue(this.#descriptor) as Readonly<Record<string, PackValue>>;
+      this.#windowSelectionCapabilities = parseWindowSelectionCapabilitiesV1(verified.windowSelectionReceipts === undefined ? undefined : packValueToExactJson(verified.windowSelectionReceipts));
+      this.#pickerCustodyCapabilities = parseWindowSelectionCapabilitiesV1(verified.pickerCustodyReceipts === undefined ? undefined : packValueToExactJson(verified.pickerCustodyReceipts));
       report({ stage: "actor-verify", completedBytes: 1, totalBytes: 1 });
       assertExecutionTargetRead(control);
     } finally {
@@ -183,6 +203,20 @@ export class DocumentExecutionTargetLease {
     return this.#live && this.#verifiedBrowserActorChild === child && Number(this.#fields.package.executionProtocol.appChannelVersion) === DocumentExecutionTargetLease.commitWitnessAppChannelVersion;
   }
 
+  /** 🔐️ A live, byte-verified child grants only its explicitly declared exact selection channel. */
+  browserActorWindowSelectionNegotiated(child: DocumentBrowserActorChild, appId:string, windowKindId:string, actionId:string): boolean {
+    if (!this.#live || this.#verifiedBrowserActorChild !== child || appId !== this.#fields.surface.appId) return false;
+    try { this.assertBrowserActorCurrent(); } catch { return false; }
+    return this.#windowSelectionCapabilities.some(row => row.appId===appId && row.windowKindId===windowKindId && row.actionId===actionId);
+  }
+
+  /** 📎️ A live, byte-verified child grants only its separately declared Picker custody channel. */
+  browserActorPickerCustodyNegotiated(child: DocumentBrowserActorChild, appId:string, windowKindId:string, actionId:string): boolean {
+    if (!this.#live || this.#verifiedBrowserActorChild !== child || appId !== this.#fields.surface.appId) return false;
+    try { this.assertBrowserActorCurrent(); } catch { return false; }
+    return this.#pickerCustodyCapabilities.some(row => row.appId===appId && row.windowKindId===windowKindId && row.actionId===actionId);
+  }
+
   browserActorGrant(): DocumentBrowserActorGrant | null {
     return this.#live ? this.#browserActorGrant : null;
   }
@@ -193,6 +227,8 @@ export class DocumentExecutionTargetLease {
     this.#retirement.abort();
     this.#browserActorGrant = null;
     this.#verifiedBrowserActorChild = null;
+    this.#windowSelectionCapabilities = [];
+    this.#pickerCustodyCapabilities = [];
     this.#browserActorOpen = null;
     this.#component?.fill(0);
     this.#descriptor?.fill(0);

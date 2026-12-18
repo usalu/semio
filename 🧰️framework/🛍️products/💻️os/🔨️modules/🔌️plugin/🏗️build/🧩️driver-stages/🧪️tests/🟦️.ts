@@ -4,12 +4,14 @@ import { parseArgs } from "node:util";
 import { resolve } from "node:path";
 import { componentSnapshotLockScopeV1 } from "../📸️plan/🧭️closure/🟦️.ts";
 import Ajv from "ajv";
-import { componentInvocationArgumentsV1, runComponentDescribeV1 } from "../📋️contract/🟦️.ts";
+import { componentInvocationArgumentsV1, componentPassInvocationArgumentsV1, runComponentDescribeV1 } from "../📋️contract/🟦️.ts";
 import supportCases from "./🔣️describe-support.json" with {type:"json"};
 import supportSchema from "./📐️describe-support.json" with {type:"json"};
 import {Database} from "bun:sqlite";
 import argsCases from "./🔣️component-args.json" with {type:"json"};
 import argsSchema from "./📐️component-args.json" with {type:"json"};
+import passCases from "./🔣️pass-args.json" with {type:"json"};
+import passSchema from "./📐️pass-args.json" with {type:"json"};
 import lockAdmission from "./🔣️lock-admission.json" with {type:"json"};
 import schedulerSources from "./🔣️scheduler-source.json" with {type:"json"};
 
@@ -23,7 +25,7 @@ const body = (name: string): string => {
 };
 
 test("release receipts bind the digest to the plan job and lockfile checkout",()=>{
- expect(driver).toContain("nativeBuildPipelinePlanV1(repoRoot, pipeline, mode, options.components)");
+ expect(driver).toContain("nativeBuildPipelinePlanV1(repoRoot, pipeline, mode, work.components)");
  expect(driver).toContain('lockfile=resolve(repoRoot,"Cargo.lock")');
  expect(driver).toContain("sourceDigest:releaseJobSourceDigestV1(repoRoot)");
 });
@@ -212,4 +214,21 @@ test("the actual prototype runtime gate uses the declared or requested source",a
   expect(await run("/live","prototype",{}, {invocation:{capabilities:{}},environment:{},control:{},log:()=>{},snapshotSettle:settle,...(row.requested===null?{}:{snapshotSources:row.requested})})).toBe(row.expected);
   expect(seen.includes("proof")).toBe(row.proof);expect(seen.includes("settle")).toBe(row.settles);expect(seen.at(-1)).toBe("run:"+row.expected);
  }
+});
+
+test("the pass route takes one workspace and every plugin id of the pass once, and the driver builds it as one closure", () => {
+  expect(new Ajv({strict:true,allowUnionTypes:true}).compile(passSchema)(passCases)).toBe(true);
+  for (const row of passCases) {
+    let independent: unknown = null;
+    try {
+      const {values, tokens} = parseArgs({args:row.args, tokens:true, options:{workspace:{type:"string"}, component:{type:"string", multiple:true}}});
+      const ids = values.component ?? [];
+      if (values.workspace && ids.length && ids.every(id => /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/u.test(id)) && new Set(ids).size === ids.length && tokens.filter(token => token.kind === "option" && token.name === "workspace").length === 1 && tokens.every(token => token.kind === "option")) independent = {workspace:values.workspace, components:ids};
+    } catch {}
+    expect(independent).toEqual(row.expected);
+    if (row.expected === null) expect(() => componentPassInvocationArgumentsV1(row.args)).toThrow();
+    else expect(componentPassInvocationArgumentsV1(row.args)).toEqual(row.expected);
+  }
+  expect(script).toContain('register("pass",ComponentPassScript)');
+  expect(body("buildComponentPassV1")).toContain("buildComponentClosureV1(repoRoot,new Set(pass.components)");
 });

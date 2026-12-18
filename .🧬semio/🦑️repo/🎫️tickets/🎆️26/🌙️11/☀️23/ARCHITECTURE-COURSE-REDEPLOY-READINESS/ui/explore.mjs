@@ -1,0 +1,12 @@
+import { launch, open, VIEWPORTS } from "./lib.mjs";
+const browser = await launch();
+const { page, logs } = await open(browser, VIEWPORTS[7]);
+await page.addInitScript(() => localStorage.setItem("semio.course.architecture.introduction", "{}"));
+await page.goto("http://127.0.0.1:6061/");
+await page.waitForTimeout(5000);
+console.log(await page.evaluate(() => Object.keys(localStorage)));
+console.log(await page.evaluate(() => [...document.querySelectorAll("[data-layered-card]")].map(e => e.dataset.layeredCard + ":" + e.closest("[data-course-grid]")?.dataset.courseGrid)));
+console.log(await page.evaluate(() => [...document.querySelectorAll("[data-course-grid]")].map(e => e.dataset.courseGrid)));
+console.log(await page.evaluate(() => [...document.querySelectorAll("[data-layered-pane]")].map(e => e.dataset.layeredPane)));
+console.log(!!(await page.$('[data-slot="introduction-info-box"]')), logs);
+await browser.close();

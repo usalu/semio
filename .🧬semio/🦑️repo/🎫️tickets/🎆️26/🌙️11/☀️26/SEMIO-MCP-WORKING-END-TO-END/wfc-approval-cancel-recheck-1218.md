@@ -1,0 +1,7 @@
+# WFC Approval and Cancellation Recheck
+
+The current isolated WFC live journey is not ready: tested-model-wfc.json and the exact stock WFC model-key directories in this ticket’s prototype and release browser output are absent. The previous WFC release attempt ended during graph planning on a duplicate stdio-pdf identity; it did not publish a model. Historical successful WFC execution does not authenticate a current actor. No current live job or approval was claimed.
+
+A genuine run requires the exact current WFC component and prepared actor with checked descriptor/model receipt and matching digests, the configured gateway and scopes, an isolated document, and for approval/undo a verified Pack/SPR decoder. It must observe the real proposal/hash, authorized approval and undo, or for cancellation a progressing job, accepted cancellation, retired terminal and unchanged snapshot. The 64×64 fixture has no deterministic producer barrier.
+
+Fixed the component-models checkout import to the actual sibling staging module; the wrong path prevented the client journey suite from loading. The focused cancellation subset passed 3 tests and 36 assertions against controlled client responses. The SQLite cancellation probe oracle passed 5 cases; the SQLite approval fixture oracle passed the declared pin-solution and 1×1 result. These are owner-client/probe contracts, not actual WFC worker execution or an approval ceremony. No native compile or live journey was started.

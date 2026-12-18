@@ -1,3 +1,4 @@
+import { cadSpatialSessionAliasV1 } from "../../../../../../🧑‍💻dev/📐️cad/🧪️tests/🔮️spatial-kernel/🧠️semio/📦️publication/🟦️.ts";
 // #region 🔌️Adapters
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +12,7 @@ const root = resolve(configDir, "../.."); // extension root
 
 export default defineConfig({
   root: testRoot,
+  resolve: { alias: cadSpatialSessionAliasV1(process.env.SEMIO_CAD_SPATIAL_SESSION) },
   test: {
     root: testRoot,
     name: "@semio-tech/cad-js-module-aec-building-energy",

@@ -6,6 +6,8 @@ import{promoteVerifiedV1,stageParallelV1}from"../../✅️verification/🏃️pr
 import{readSealedPointerV1,readSealedReceiptV1,sealedEntryOfV1}from"../../🟦️.ts";
 import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
 
+const fixtureCapacityV1=async<T>(environment:NodeJS.ProcessEnv,_write:(text:string)=>void,signal:AbortSignal|undefined,work:(environment:NodeJS.ProcessEnv,signal:AbortSignal)=>Promise<T>)=>work(environment,signal??new AbortController().signal);
+
 const roots:string[]=[];
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const fresh=()=>{const root=makeFixtureWorkspaceV1("A");roots.push(root);return root;};
@@ -34,11 +36,11 @@ test("a failed canary leaves no verdict, and the newest verdictKeep verdicts are
  expect(readdirSync(verdicts).length).toBe(2);
 });
 
-test("entries are staged in parallel up to the bound, results keep entry order, and a blocked entry stops those not started",async()=>{
+test("entries are staged serially and a blocked entry stops those not started",async()=>{
  const entries=["e0","e1","e2","e3","e4"];let live=0,peak=0;const staged:string[]=[],say:string[]=[];
- const base={root:fresh(),door:entries[0]!,kernels:entries.slice(1),argv:["repo","x"],environment:{} as NodeJS.ProcessEnv,say:(text:string)=>say.push(text),policy:testPolicyV1,commit:async()=>{throw Error("not reached");},discard:()=>{}};
- await promoteVerifiedV1({...base,parallel:2,stage:async(entry:string)=>{live++;peak=Math.max(peak,live);await new Promise(done=>setTimeout(done,30));live--;staged.push(entry);return{status:entry==="e1"?"blocked":"current",pointer:{digest:"d"}} as never;}}).catch(()=>0);
- expect(peak).toBe(2);expect(staged.includes("e4")).toBe(false);
+ const base={capacity:fixtureCapacityV1,root:fresh(),door:entries[0]!,kernels:entries.slice(1),argv:["repo","x"],environment:{} as NodeJS.ProcessEnv,say:(text:string)=>say.push(text),policy:testPolicyV1,commit:async()=>{throw Error("not reached");},discard:()=>{}};
+ await promoteVerifiedV1({...base,stage:async(entry:string)=>{live++;peak=Math.max(peak,live);await new Promise(done=>setTimeout(done,30));live--;staged.push(entry);return{status:entry==="e1"?"blocked":"current",pointer:{digest:"d"}} as never;}}).catch(()=>0);
+ expect(peak).toBe(1);expect(staged.includes("e4")).toBe(false);
  expect(stageParallelV1(testPolicyV1,16,64*1073741824)).toBe(Math.max(1,Math.min(testPolicyV1.promotion.verify.stageParallel,4)));
  expect(stageParallelV1(testPolicyV1,2,64*1073741824)).toBe(1);expect(stageParallelV1(testPolicyV1,64,1073741824)).toBe(1);
 });
@@ -62,7 +64,7 @@ test("two concurrent verified promotions of one entry with a peer cleaning up me
  const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),quiet={...testPolicyV1,quietMilliseconds:0};
  await resolveSealedImplementationV1(root,entry,{capture:fixtureCaptureV1(root),loader:fixtureLoaderV1,policy:quiet});
  setFixtureTreeV1(root,"B");const said:string[][]=[[],[]];
- const run=(index:number)=>promoteVerifiedV1({root,door:fixtureEntryV1,kernels:[],argv:["repo","x"],environment:{} as NodeJS.ProcessEnv,say:text=>said[index]!.push(text),policy:quiet,
+ const run=(index:number)=>promoteVerifiedV1({capacity:fixtureCapacityV1,root,door:fixtureEntryV1,kernels:[],argv:["repo","x"],environment:{} as NodeJS.ProcessEnv,say:text=>said[index]!.push(text),policy:quiet,
   stage:async path=>{const out=await resolveSealedImplementationV1(root,sealedEntryOfV1(root,path),{capture:fixtureCaptureV1(root),loader:fixtureLoaderV1,policy:quiet,stage:true});const current=readSealedPointerV1(entry);if(current!==undefined&&index===0)rmSync(entry.receipt(current.digest),{force:true});return out;},
   commit:(path,staged,tested)=>commitStagedSealedV1(root,sealedEntryOfV1(root,path),staged,{policy:quiet,tested}),discard:(path,staged)=>{discardStagedSealedV1(sealedEntryOfV1(root,path),staged);}});
  const codes=await Promise.all([run(0),run(1)]);

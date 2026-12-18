@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
+import { mkdir, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { join } from "node:path";
 import { runGuestMutation, verifyGuestMutation } from "./stock-command-journeys.mjs";
 
 const rows = [
@@ -30,6 +32,45 @@ for (const row of rows) test(row.name, () => {
   });
   if (expected) expect(verify()).toEqual({ before, after });
   else expect(verify).toThrow();
+});
+
+test("Draw journey binds authored rectangle command and stable changed snapshots", async () => {
+ const fixture = JSON.parse(await Bun.file(new URL("./draw-journey.fixture.json", import.meta.url)).text());
+ using db = new Database(":memory:");
+ const generated = join(import.meta.dirname, "🗑️generated");
+ await mkdir(generated, { recursive: true });
+ const exports = await mkdtemp(join(generated, "draw-oracle-test-"));
+ let exported = 0;
+ try { for (const row of fixture.cases) {
+  const calls = [], artifactId = "draw-layer-test", capabilityId = `draw.${fixture.appId}.cmd.${fixture.command}`, revision = cursor => ({ artifactId, cursor });
+  let snapshots = 0;
+  const call = async (name, args) => {
+   calls.push({ name, args });
+   if (name === "artifact_create") return { status: "SUCCEEDED", artifactId, kind: fixture.kind, pluginId: fixture.pluginId, appId: fixture.appId, jobId: "job" };
+   if (name === "artifact_open") return { artifactId, sessionDocument: { pluginId: fixture.pluginId, appId: fixture.appId } };
+   if (name === "artifact_snapshot") { const value = [row.before, row.after, row.repeat][snapshots++]; return { artifactId, untrusted: { content: { packBase64: Buffer.from(value).toString("base64"), sprBase64: Buffer.from(value).toString("base64") } } }; }
+   if (name === "capabilities_describe") return { id: capabilityId, owner: { pluginId: fixture.pluginId } };
+   if (name === "action_prepare") return { capabilityId, preparedHandle: "prepared", expectedRevision: revision("1") };
+   if (name === "action_invoke") return { capabilityId, status: "SUCCEEDED", revisionBefore: revision("1"), revisionAfter: revision("2"), untrusted: { content: { previewedAction: fixture.command, documentOps: "1" } } };
+   throw Error(name);
+  };
+  const result = await runGuestMutation("draw-layer", "test", call, { evidenceDirectory: exports }).then(value => ({ value }), error => ({ error }));
+  expect("value" in result, row.name).toBe(row.accepted);
+  const oracle = db.query("select length(?1)>0 and length(?2)>0 and ?1<>?2 and ?2=?3 as accepted").get(row.before, row.after, row.repeat);
+  expect("value" in result, row.name).toBe(Boolean(oracle.accepted));
+  if (row.accepted) {
+   expect(calls.map(x => x.name)).toEqual(["artifact_create", "artifact_open", "artifact_snapshot", "capabilities_describe", "action_prepare", "action_invoke", "artifact_snapshot", "artifact_snapshot"]);
+   expect(calls.find(x => x.name === "action_prepare").args.input).toEqual(fixture.input);
+   expect(result.value.snapshotChanged).toBe(true);
+   expect(result.value.semanticLayerVerified).toBe(false);
+   expect(result.value.drawOracleDirectory).toStartWith(join(exports, "draw-oracle-"));
+   expect(await readFile(join(result.value.drawOracleDirectory, "before.pack"), "utf8")).toBe(row.before);
+   expect(await readFile(join(result.value.drawOracleDirectory, "after.pack"), "utf8")).toBe(row.after);
+   expect(JSON.parse(await readFile(join(result.value.drawOracleDirectory, "expect.json"), "utf8"))).toEqual({ layerDelta: 1, kind: "shape", shapeKind: "rect" });
+   exported++;
+  }
+  expect(await readdir(exports)).toHaveLength(exported);
+ } } finally { await rm(exports, { recursive: true, force: true }); }
 });
 
 

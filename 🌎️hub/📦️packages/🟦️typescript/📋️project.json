@@ -22,14 +22,17 @@
     },
     "test-authenticated-cad": {
       "executor": "repo:script",
-      "dependsOn": [],
+      "dependsOn": [
+        "semio-os-infinite:fonts",
+        {"projects": ["@semio-tech/os-plugin-native-transpile-rs"], "target": "build", "params": "forward"}
+      ],
       "cache": false,
       "options": {
         "cwd": "🌎️hub/🧪️testing/🎛️run/🚪️acceptance",
         "command": "repo ./📜️script.ts test authenticated-cad"
       },
       "outputs": [],
-      "metadata": {"semio": {"cache": {"version": 1, "class": "live", "reason": "drives-running-process"}}}
+      "metadata": {"semio": {"executionSource": {"kind": "snapshot", "roots": ["🌎️hub"]}, "cache": {"version": 1, "class": "live", "reason": "drives-running-process"}}}
     },
     "test-build-freshness": {
       "executor": "repo:script",

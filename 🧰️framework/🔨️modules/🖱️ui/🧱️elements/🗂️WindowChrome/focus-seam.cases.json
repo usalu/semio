@@ -63,7 +63,7 @@
       ]
     },
     {
-      "file": "../../../../🛍️products/📚️course/🎯️targets/⚛️react/🎨️styles/🏁️results-and-preferences/🎨️.css",
+      "file": "../../../../🛍️products/📚️course/🎯️targets/⚛️react/🎨️styles/🎚️controls/🎨️.css",
       "mustContain": [],
       "mustNotContain": [
         ".course-cell:focus-visible + .course-cell",

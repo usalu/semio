@@ -1,0 +1,12 @@
+{
+  "resources": [
+    { "uri": "semio://capability" },
+    { "uri": "semio://ui/active-context", "unavailable": "PLUGIN_UNAVAILABLE" },
+    { "uri": "semio://ui/agent-messages", "unavailable": "PLUGIN_UNAVAILABLE" },
+    { "uri": "semio://ui/selection", "unavailable": "PLUGIN_UNAVAILABLE" },
+    { "uri": "semio://window", "unavailable": "PLUGIN_UNAVAILABLE" },
+    { "uri": "semio://workspace" },
+    { "uri": "semio://workspace/artifacts" }
+  ],
+  "locales": ["en", "de"]
+}

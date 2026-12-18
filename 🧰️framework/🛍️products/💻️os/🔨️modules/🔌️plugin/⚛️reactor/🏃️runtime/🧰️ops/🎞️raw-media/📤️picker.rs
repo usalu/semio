@@ -11,6 +11,10 @@ use semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime;
 
 const PUBLIC_CAPACITY: usize = 4096;
 
+fn mounted_picker_matches(custody:Option<(semio_framework::kernel::MountedUiActionOrigin,u64,u64,u32)>,activation:u64,operation:u64,generation:u64,instance:u32)->bool{
+ custody.is_none_or(|(origin,owned_operation,owned_generation,owned_instance)|origin.activation_generation==activation&&owned_operation==operation&&owned_generation==generation&&owned_instance==instance)
+}
+
 pub fn continue_original_picker_effects<PA: PluginApp>(
     runtime: &PluginRuntime<PA>, cx: &mut StepContext<'_>,
 ) -> Result<bool, OriginalTurnFailure> {
@@ -36,6 +40,7 @@ fn advance_picker<PA: PluginApp>(
     app: &mut PA, slot: &mut semio_plugin_reactor_lifecycle::instance_lifetime::NativeLifetimeSlot<PA>,
     key: semio_plugin_reactor_lifecycle::instance_lifetime::NativeCloseKey, cx: &mut StepContext<'_>,
 ) -> Result<bool, OriginalTurnFailure> {
+    let custody = app.original_picker_custody();
     let effect = app.original_picker_effect().ok_or_else(|| ValueError::invariant("original picker outbox lost its head"))?;
     let (old_args, release) = effect_capacity(effect)?;
     let quote = RetainedCloneProgress { copied_items: 1, copied_bytes: PUBLIC_CAPACITY, retained_capacity_bytes: PUBLIC_CAPACITY,
@@ -61,11 +66,12 @@ fn advance_picker<PA: PluginApp>(
             return Err(ValueError::invariant("original picker has no mounted document").into());
         };
         let live = OriginalMediaLoan { operation_id, generation, instance_id, document_id, base_revision: &revision };
-        if key.instance() != instance_id || live != issued {
+        let custody_matches=mounted_picker_matches(custody,key.lifetime.activation_generation,operation_id,generation,instance_id);
+        if key.instance() != instance_id || live != issued || !custody_matches {
             discard = true;
             return Ok(());
         }
-        if slot.admit_original_media(key, &mut offered, live, app.original_media_format_closed(), cx)? {
+        if slot.admit_original_media(key, &mut offered, live, custody.map(|(origin,_,_,_)|origin), app.original_media_format_closed(), cx)? {
             public = picker_args(&slot.raw_media.picker);
         }
         Ok(())
@@ -88,9 +94,10 @@ fn advance_picker<PA: PluginApp>(
 }
 
 fn discard_effect<PA: PluginApp>(app: &mut PA, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+    let retained_bytes=app.original_picker_retained_bytes();
     let effect = app.original_picker_effect().ok_or_else(|| ValueError::invariant("retired picker lost its hidden effect"))?;
     let (_, capacity) = effect_capacity(effect)?;
-    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<Effect>>(),
+    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: retained_bytes,
         released_bytes: capacity, ..Default::default() })?;
     cx.consume_fuel(1);
     app.discard_original_picker_effect();
@@ -103,4 +110,20 @@ fn effect_capacity(effect: &Effect) -> Result<(usize, usize), OriginalTurnFailur
     };
     let args = picker_args_capacity(args);
     Ok((args, args + accept.capacity() + read_as.as_ref().map_or(0, String::capacity) + import_action.capacity()))
+}
+
+#[cfg(test)]
+mod mounted_picker_tests{
+ use super::*;
+ #[test]
+ fn mounted_picker_refuses_foreign_operation_generation_instance_or_activation(){
+  let fixture:serde_json::Value=serde_json::from_str(include_str!("picker-custody.json")).unwrap();let n=|key:&str|fixture[key].as_u64().unwrap();
+  let origin=semio_framework::kernel::MountedUiActionOrigin{activation_generation:n("activation"),action_sequence:n("sequence")};let owner=Some((origin,n("operation"),n("generation"),n("instance") as u32));
+  assert!(mounted_picker_matches(owner,n("activation"),n("operation"),n("generation"),n("instance") as u32));
+  assert!(!mounted_picker_matches(owner,n("foreignActivation"),n("operation"),n("generation"),n("instance") as u32));
+  assert!(!mounted_picker_matches(owner,n("activation"),n("foreignOperation"),n("generation"),n("instance") as u32));
+  assert!(!mounted_picker_matches(owner,n("activation"),n("operation"),n("foreignGeneration"),n("instance") as u32));
+  assert!(!mounted_picker_matches(owner,n("activation"),n("operation"),n("generation"),n("foreignInstance") as u32));
+  assert!(mounted_picker_matches(None,n("activation"),n("foreignOperation"),n("generation"),n("instance") as u32));
+ }
 }

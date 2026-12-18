@@ -4,8 +4,10 @@ import{spawnSync}from"node:child_process";
 import{chmodSync,mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
-import{READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,runReadyStageV1,readyDiskGuardLineV1,readyDiskGuardV1,readyRefusalV1,type ReadyFilesystemFactsV1}from"../../🟦️.ts";
+import{READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,runReadyStageV1,readyDiskGuardLineV1,readyDiskGuardV1,readyDiskShortV1,readyRefusalV1,type ReadyFilesystemFactsV1}from"../../🟦️.ts";
 import{currentLauncherScriptV1}from"../🧫️fixtures/🟦️.ts";
+
+import admission from "./admission.json" with {type:"json"};
 
 const MB=1048576,GB=1024*MB;
 const facts=(freeBytes:number|null,totalBytes:number,freeInodes:number|null,totalInodes:number):ReadyFilesystemFactsV1=>({freeBytes,freeInodes,totalBytes,totalInodes});
@@ -39,6 +41,25 @@ print(json.dumps(out))`;
  const model=JSON.parse(run.stdout) as (string|null)[];
  expect<unknown>(cases.map(row=>readyDiskGuardV1("/w/.cache",row.row)?.resource??null)).toEqual(model);
  expect(model.filter(Boolean).length).toBeGreaterThan(2);
+});
+
+test("a stage cannot start on a volume where its runtime disk guard would stop it",()=>{
+ const script=`
+import json,sys
+p,rows=json.loads(sys.argv[1]),json.loads(sys.argv[2])
+for row in rows:
+    free,total,i,n=row["facts"]
+    floor=max(p["floorMegabytes"]*1048576,total*p["floorBasisPoints"]//10000)
+    inode_floor=max(p["floorInodes"],n*p["floorInodeBasisPoints"]//10000)
+    result=["space",free//1048576,(floor+1048575)//1048576] if free<floor else ["inodes",i,inode_floor] if i<inode_floor else None
+    assert result==row["short"], (row["stage"],result)
+`;
+ const oracle=spawnSync("python3",["-I","-c",script,JSON.stringify(P.diskGuard),JSON.stringify(admission)],{encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ for(const row of admission){
+  const short=readyDiskShortV1({stage:row.stage,paths:["/w/.cache"],facts:()=>facts(...row.facts as [number,number,number,number])});
+  expect(short?[short.resource,short.available,short.needed]:null).toEqual(row.short);
+ }
 });
 
 test("an unknown volume stops nothing and the hit carries the numbers",()=>{

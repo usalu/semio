@@ -77,18 +77,6 @@ if (segments[0] === "fem-numerical-page-owners") {
     }
     return;
   }
-if (segments[0] === "fem-mesh-preparation-owners") {
-    if (segments.length > 2 || (segments[1] !== undefined && segments[1] !== "native")) throw new Error("fem-mesh-preparation-owners accepts only optional native");
-    const testPath = join(context.repoRoot, "✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/📦️preparation-owners/🟦️.ts");
-    const { testMeshPreparationOwners } = await import(testPath);
-    testMeshPreparationOwners();
-    runCmd("bun", [join(context.repoRoot, "node_modules/typescript/bin/tsc"), "--noEmit", "--strict", "--target", "ESNext", "--module", "ESNext", "--moduleResolution", "bundler", "--resolveJsonModule", "--allowImportingTsExtensions", "--esModuleInterop", "--skipLibCheck", testPath], { cwd: context.repoRoot });
-    if (segments[1] === "native") {
-      const { runCargo } = await import("@semio-tech/repo-lib/cargo");
-      await runCargo(["test", "--manifest-path", "Cargo.toml", "-p", "semio-s-artifact-fem-2d", "--lib", "mesh_preparation_", "--", "--nocapture", "--test-threads=1"], context.repoRoot);
-    }
-    return;
-  }
 if (segments[0] === "fem-scalar-owners-native") {
     if (segments.length !== 1) throw new Error("fem-scalar-owners-native accepts no arguments");
     const testPath = join(context.repoRoot, "✏️s/🔨️modules/🏗️fem/⚙️engine/🔢️sparse/🧪️tests/🔢️scalar-owners/🟦️.ts");

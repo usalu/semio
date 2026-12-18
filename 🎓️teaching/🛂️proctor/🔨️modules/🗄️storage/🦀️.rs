@@ -149,7 +149,39 @@ CREATE INDEX IF NOT EXISTS proctor_session_principal ON proctor_session (princip
 #[derive(Clone)]
 pub struct Database {
     connection: Arc<Mutex<Connection>>,
+    readers: Option<Arc<Readers>>,
     location: Option<PathBuf>,
+}
+
+/// 📖️ How many read-only connections a served database keeps idle for its reads.
+const READERS: usize = 4;
+
+/// 📖️ The read-only connections of a served database file: a read takes one (or opens one) and hands it back,
+/// so no read waits behind the writer's mutex, and with it behind the disk flush of a commit; WAL readers
+/// never block the writer either.
+///
+/// @see <https://www.sqlite.org/wal.html> — readers do not block writers and the writer does not block readers
+struct Readers {
+    path: PathBuf,
+    idle: Mutex<Vec<Connection>>,
+}
+
+impl Readers {
+    fn take(&self) -> Result<Connection, StorageError> {
+        if let Some(connection) = self.idle.lock().unwrap_or_else(PoisonError::into_inner).pop() {
+            return Ok(connection);
+        }
+        let connection = Connection::open_with_flags(&self.path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX).map_err(backend)?;
+        connection.busy_timeout(BUSY_TIMEOUT).map_err(backend)?;
+        Ok(connection)
+    }
+
+    fn give(&self, connection: Connection) {
+        let mut idle = self.idle.lock().unwrap_or_else(PoisonError::into_inner);
+        if idle.len() < READERS {
+            idle.push(connection);
+        }
+    }
 }
 
 impl Database {
@@ -168,7 +200,7 @@ impl Database {
             connection.pragma_update(None, "synchronous", "FULL").map_err(backend)?;
             connection.pragma_update(None, "foreign_keys", "ON").map_err(backend)
         })?;
-        Ok(Self { connection: Arc::new(Mutex::new(connection)), location: Some(path) })
+        Ok(Self { connection: Arc::new(Mutex::new(connection)), readers: Some(Arc::new(Readers { path: path.clone(), idle: Mutex::default() })), location: Some(path) })
     }
 
     /// 🔒️ Open an existing `directory/proctor.sqlite` without write access: every write any store
@@ -178,14 +210,14 @@ impl Database {
         let connection = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX).map_err(backend)?;
         connection.busy_timeout(BUSY_TIMEOUT).map_err(backend)?;
         verify_format(&connection, &path)?;
-        Ok(Self { connection: Arc::new(Mutex::new(connection)), location: Some(path) })
+        Ok(Self { connection: Arc::new(Mutex::new(connection)), readers: None, location: Some(path) })
     }
 
     /// 🫧️ A private in-memory database: the same schema and statements, nothing survives the handle.
     pub fn memory() -> Result<Self, StorageError> {
         let mut connection = Connection::open_in_memory().map_err(backend)?;
         set_up(&mut connection, Path::new(":memory:"), |connection| connection.pragma_update(None, "foreign_keys", "ON").map_err(backend))?;
-        Ok(Self { connection: Arc::new(Mutex::new(connection)), location: None })
+        Ok(Self { connection: Arc::new(Mutex::new(connection)), readers: None, location: None })
     }
 
     /// 📸️ Write a whole, consistent copy of `directory/proctor.sqlite` to `target` while a proctor
@@ -368,6 +400,18 @@ impl Database {
         off_worker(|| {
             let mut connection = self.connection.lock().unwrap_or_else(PoisonError::into_inner);
             work(&mut connection)
+        })
+    }
+
+    /// 📖️ Run a read of `work` on a read-only connection of the pool, which never waits for the writer's
+    /// mutex; an in-memory or read-only handle has no pool and reads under the mutex like [`with`](Self::with).
+    fn read<T>(&self, work: impl FnOnce(&Connection) -> Result<T, StorageError>) -> Result<T, StorageError> {
+        let Some(readers) = &self.readers else { return self.with(|connection| work(connection)) };
+        off_worker(|| {
+            let connection = readers.take()?;
+            let answer = work(&connection);
+            readers.give(connection);
+            answer
         })
     }
 
@@ -556,7 +600,7 @@ impl SqliteAuthorityStore {
 
     /// 🔚️ The position of the newest committed event across every stream; `0` when empty.
     pub fn log_head(&self) -> Result<u64, StorageError> {
-        self.database.with(|connection| connection.query_row("SELECT COALESCE(MAX(position), 0) FROM proctor_event", [], |row| row.get::<_, i64>(0)).map(unsigned).map_err(backend))
+        self.database.read(|connection| connection.query_row("SELECT COALESCE(MAX(position), 0) FROM proctor_event", [], |row| row.get::<_, i64>(0)).map(unsigned).map_err(backend))
     }
 
     /// 📜️ Up to `limit` committed events after `position`, in commit order across every stream —
@@ -564,7 +608,7 @@ impl SqliteAuthorityStore {
     pub fn log_after(&self, position: u64, limit: usize) -> Result<Vec<LoggedEvent>, StorageError> {
         let after = signed(position)?;
         let limit = signed(limit as u64)?;
-        self.database.with(|connection| {
+        self.database.read(|connection| {
             let mut statement = connection.prepare_cached("SELECT position, tenant, kind, id, seq, millis, counter, event_kind, payload FROM proctor_event WHERE position > ?1 ORDER BY position LIMIT ?2").map_err(backend)?;
             let rows = statement.query_map(params![after, limit], |row| Ok(LoggedEvent { position: unsigned(row.get(0)?), event: event_from_columns(row, 1)? })).map_err(backend)?;
             rows.collect::<Result<Vec<_>, _>>().map_err(backend)
@@ -574,7 +618,7 @@ impl SqliteAuthorityStore {
     /// 🪢️ Every committed event of every stream of one actor kind of a tenant, stream by stream and
     /// in stream order: one range of the stream index, whatever else the log holds.
     pub fn stream_events(&self, tenant: &str, kind: &str) -> Result<Vec<EventRecord>, StorageError> {
-        self.database.with(|connection| {
+        self.database.read(|connection| {
             let mut statement = connection.prepare_cached("SELECT tenant, kind, id, seq, millis, counter, event_kind, payload FROM proctor_event WHERE tenant = ?1 AND kind = ?2 ORDER BY id, seq").map_err(backend)?;
             let rows = statement.query_map(params![tenant, kind], |row| event_from_columns(row, 0)).map_err(backend)?;
             rows.collect::<Result<Vec<_>, _>>().map_err(backend)
@@ -583,7 +627,7 @@ impl SqliteAuthorityStore {
 
     /// 🗂️ The id of every stream of one actor kind of a tenant, ascending.
     pub fn streams(&self, tenant: &str, kind: &str) -> Result<Vec<String>, StorageError> {
-        self.database.with(|connection| {
+        self.database.read(|connection| {
             let mut statement = connection.prepare_cached("SELECT DISTINCT id FROM proctor_event WHERE tenant = ?1 AND kind = ?2 ORDER BY id").map_err(backend)?;
             let rows = statement.query_map(params![tenant, kind], |row| row.get(0)).map_err(backend)?;
             rows.collect::<Result<Vec<_>, _>>().map_err(backend)
@@ -594,7 +638,7 @@ impl SqliteAuthorityStore {
     /// how many events it holds and how many of them are of `marked` kind. One pass of the stream
     /// index, whatever the number of streams.
     pub fn stream_spans(&self, tenant: &str, kind: &str, marked: &str) -> Result<Vec<StreamSpan>, StorageError> {
-        self.database.with(|connection| {
+        self.database.read(|connection| {
             let mut statement = connection.prepare_cached("SELECT id, MIN(millis), COUNT(*), COALESCE(SUM(event_kind = ?3), 0) FROM proctor_event WHERE tenant = ?1 AND kind = ?2 GROUP BY id ORDER BY id").map_err(backend)?;
             let rows = statement.query_map(params![tenant, kind, marked], |row| Ok(StreamSpan { id: row.get(0)?, since: unsigned(row.get(1)?), events: unsigned(row.get(2)?), marked: unsigned(row.get(3)?) })).map_err(backend)?;
             rows.collect::<Result<Vec<_>, _>>().map_err(backend)
@@ -603,7 +647,7 @@ impl SqliteAuthorityStore {
 
     /// 🥇️ The first event of every stream of one actor kind of a tenant, ascending by stream id.
     pub fn first_events(&self, tenant: &str, kind: &str) -> Result<Vec<EventRecord>, StorageError> {
-        self.database.with(|connection| {
+        self.database.read(|connection| {
             let mut statement = connection.prepare_cached("SELECT tenant, kind, id, seq, millis, counter, event_kind, payload FROM proctor_event WHERE tenant = ?1 AND kind = ?2 AND seq = 1 ORDER BY id").map_err(backend)?;
             let rows = statement.query_map(params![tenant, kind], |row| event_from_columns(row, 0)).map_err(backend)?;
             rows.collect::<Result<Vec<_>, _>>().map_err(backend)
@@ -612,7 +656,7 @@ impl SqliteAuthorityStore {
 
     /// 🏘️ Every tenant the log holds events of, ascending.
     pub fn tenants(&self) -> Result<Vec<String>, StorageError> {
-        self.database.with(|connection| {
+        self.database.read(|connection| {
             let mut statement = connection.prepare_cached("SELECT DISTINCT tenant FROM proctor_event ORDER BY tenant").map_err(backend)?;
             let rows = statement.query_map([], |row| row.get(0)).map_err(backend)?;
             rows.collect::<Result<Vec<_>, _>>().map_err(backend)
@@ -741,7 +785,7 @@ fn outbox_cursor(connection: &Connection) -> Result<i64, StorageError> {
 
 impl AuthorityStore for SqliteAuthorityStore {
     async fn receipt(&self, key: &IdempotencyKey) -> Result<Option<CommandReceipt>, StorageError> {
-        self.database.with(|connection| read_receipt(connection, key))
+        self.database.read(|connection| read_receipt(connection, key))
     }
 
     async fn record_receipt(&mut self, key: &IdempotencyKey, receipt: &CommandReceipt) -> Result<(), StorageError> {
@@ -774,7 +818,7 @@ impl AuthorityStore for SqliteAuthorityStore {
 
     async fn events_since(&self, actor: &ActorKey, since: u64) -> Result<Vec<EventRecord>, StorageError> {
         let since = signed(since)?;
-        self.database.with(|connection| {
+        self.database.read(|connection| {
             let mut statement = connection.prepare_cached("SELECT tenant, kind, id, seq, millis, counter, event_kind, payload FROM proctor_event WHERE tenant = ?1 AND kind = ?2 AND id = ?3 AND seq > ?4 ORDER BY seq").map_err(backend)?;
             let rows = statement.query_map(params![actor.tenant.0, actor.kind, actor.id, since], |row| event_from_columns(row, 0)).map_err(backend)?;
             rows.collect::<Result<Vec<_>, _>>().map_err(backend)
@@ -782,7 +826,7 @@ impl AuthorityStore for SqliteAuthorityStore {
     }
 
     async fn last_seq(&self, actor: &ActorKey) -> Result<u64, StorageError> {
-        self.database.with(|connection| connection.query_row("SELECT COALESCE(MAX(seq), 0) FROM proctor_event WHERE tenant = ?1 AND kind = ?2 AND id = ?3", params![actor.tenant.0, actor.kind, actor.id], |row| row.get::<_, i64>(0)).map(unsigned).map_err(backend))
+        self.database.read(|connection| connection.query_row("SELECT COALESCE(MAX(seq), 0) FROM proctor_event WHERE tenant = ?1 AND kind = ?2 AND id = ?3", params![actor.tenant.0, actor.kind, actor.id], |row| row.get::<_, i64>(0)).map(unsigned).map_err(backend))
     }
 
     async fn put_snapshot(&mut self, actor: &ActorKey, revision: Revision, bytes: Vec<u8>) -> Result<(), StorageError> {
@@ -790,7 +834,7 @@ impl AuthorityStore for SqliteAuthorityStore {
     }
 
     async fn snapshot(&self, actor: &ActorKey) -> Result<Option<(Revision, Vec<u8>)>, StorageError> {
-        self.database.with(|connection| connection.query_row("SELECT revision, bytes FROM proctor_snapshot WHERE tenant = ?1 AND kind = ?2 AND id = ?3", params![actor.tenant.0, actor.kind, actor.id], |row| Ok((Revision(unsigned(row.get(0)?)), row.get(1)?))).optional().map_err(backend))
+        self.database.read(|connection| connection.query_row("SELECT revision, bytes FROM proctor_snapshot WHERE tenant = ?1 AND kind = ?2 AND id = ?3", params![actor.tenant.0, actor.kind, actor.id], |row| Ok((Revision(unsigned(row.get(0)?)), row.get(1)?))).optional().map_err(backend))
     }
 
     async fn enqueue_outbox(&mut self, entries: Vec<OutboxEntry>) -> Result<(), StorageError> {
@@ -799,7 +843,7 @@ impl AuthorityStore for SqliteAuthorityStore {
 
     async fn pending_outbox(&self, limit: usize) -> Result<Vec<OutboxEntry>, StorageError> {
         let limit = signed(limit as u64)?;
-        self.database.with(|connection| {
+        self.database.read(|connection| {
             let cursor = outbox_cursor(connection)?;
             let mut statement = connection
                 .prepare_cached("SELECT o.id, o.tenant, o.kind, o.actor, o.entry_kind, o.payload, o.event_tenant, o.event_actor_kind, o.event_actor, o.event_seq, o.event_millis, o.event_counter, o.event_kind, o.event_payload FROM proctor_outbox o WHERE o.id > ?1 AND NOT EXISTS (SELECT 1 FROM proctor_outbox_delivery d WHERE d.id = o.id) ORDER BY o.id LIMIT ?2")
@@ -848,7 +892,7 @@ impl AuthorityStore for SqliteAuthorityStore {
     }
 
     async fn validate_lease(&self, actor: &ActorKey, lease: &Lease) -> bool {
-        let current = self.database.with(|connection| connection.query_row("SELECT epoch, holder FROM proctor_lease WHERE tenant = ?1 AND kind = ?2 AND id = ?3", params![actor.tenant.0, actor.kind, actor.id], |row| Ok((unsigned(row.get(0)?), row.get::<_, String>(1)?))).optional().map_err(backend));
+        let current = self.database.read(|connection| connection.query_row("SELECT epoch, holder FROM proctor_lease WHERE tenant = ?1 AND kind = ?2 AND id = ?3", params![actor.tenant.0, actor.kind, actor.id], |row| Ok((unsigned(row.get(0)?), row.get::<_, String>(1)?))).optional().map_err(backend));
         matches!(reported(current), Some((epoch, holder)) if epoch == lease.epoch && holder == lease.holder)
     }
 }
@@ -894,11 +938,11 @@ impl ProjectionStore for SqliteProjectionStore {
     }
 
     async fn get(&self, projection: &str, key: &str) -> Option<Vec<u8>> {
-        reported(self.database.with(|connection| connection.query_row("SELECT value FROM proctor_projection WHERE projection = ?1 AND key = ?2", params![projection, key], |row| row.get(0)).optional().map_err(backend)))
+        reported(self.database.read(|connection| connection.query_row("SELECT value FROM proctor_projection WHERE projection = ?1 AND key = ?2", params![projection, key], |row| row.get(0)).optional().map_err(backend)))
     }
 
     async fn list(&self, projection: &str, prefix: &str) -> Vec<(String, Vec<u8>)> {
-        reported(self.database.with(|connection| {
+        reported(self.database.read(|connection| {
             let mut statement = connection.prepare_cached("SELECT key, value FROM proctor_projection WHERE projection = ?1 AND key >= ?2 AND substr(key, 1, length(?2)) = ?2 ORDER BY key").map_err(backend)?;
             let rows = statement.query_map(params![projection, prefix], |row| Ok((row.get(0)?, row.get(1)?))).map_err(backend)?;
             rows.collect::<Result<Vec<_>, _>>().map_err(backend)
@@ -906,7 +950,7 @@ impl ProjectionStore for SqliteProjectionStore {
     }
 
     async fn checkpoint(&self, projection: &str) -> u64 {
-        reported(self.database.with(|connection| connection.query_row("SELECT seq FROM proctor_checkpoint WHERE projection = ?1", params![projection], |row| row.get::<_, i64>(0)).optional().map(|seq| seq.map_or(0, unsigned)).map_err(backend)))
+        reported(self.database.read(|connection| connection.query_row("SELECT seq FROM proctor_checkpoint WHERE projection = ?1", params![projection], |row| row.get::<_, i64>(0)).optional().map(|seq| seq.map_or(0, unsigned)).map_err(backend)))
     }
 
     async fn set_checkpoint(&mut self, projection: &str, seq: u64) -> Result<(), StorageError> {
@@ -950,11 +994,11 @@ impl BlobStore for SqliteBlobStore {
     }
 
     async fn get(&self, hash: &ContentHash) -> Option<Vec<u8>> {
-        reported(self.database.with(|connection| connection.query_row("SELECT bytes FROM proctor_blob WHERE hash = ?1", params![hash.0.as_slice()], |row| row.get(0)).optional().map_err(backend)))
+        reported(self.database.read(|connection| connection.query_row("SELECT bytes FROM proctor_blob WHERE hash = ?1", params![hash.0.as_slice()], |row| row.get(0)).optional().map_err(backend)))
     }
 
     async fn has(&self, hash: &ContentHash) -> bool {
-        reported(self.database.with(|connection| connection.query_row("SELECT EXISTS (SELECT 1 FROM proctor_blob WHERE hash = ?1)", params![hash.0.as_slice()], |row| row.get(0)).map_err(backend)))
+        reported(self.database.read(|connection| connection.query_row("SELECT EXISTS (SELECT 1 FROM proctor_blob WHERE hash = ?1)", params![hash.0.as_slice()], |row| row.get(0)).map_err(backend)))
     }
 }
 //#endregion 🔖️Blob
@@ -980,7 +1024,7 @@ impl SessionStore for SqliteSessionStore {
     }
 
     async fn get(&self, id: &SessionId) -> Option<SessionRecord> {
-        let record: Option<Vec<u8>> = reported(self.database.with(|connection| connection.query_row("SELECT record FROM proctor_session WHERE id = ?1", params![id.0], |row| row.get(0)).optional().map_err(backend)));
+        let record: Option<Vec<u8>> = reported(self.database.read(|connection| connection.query_row("SELECT record FROM proctor_session WHERE id = ?1", params![id.0], |row| row.get(0)).optional().map_err(backend)));
         record.and_then(|bytes| serde_json::from_slice(&bytes).ok())
     }
 

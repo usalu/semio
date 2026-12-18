@@ -54,6 +54,8 @@ export interface OwnedCommandOptions {
   readonly diagnosticDescriptor?: 2;
   readonly output?: Readonly<{maximumBytes:number;maximumLines:number;overflow?:"refuse"|"elide";stream?:true}>;
   readonly outputConsumer?: (bytes: Uint8Array, stream: OwnedCommandStreamV1) => unknown;
+  /** 🪃️ Rewrites the text of both output streams before anyone sees it (a closed Cargo workspace is turned back into the checkout path); one fresh rewriter per stream. */
+  readonly rewrite?: () => Readonly<{push(text: string): string; flush(): string}>;
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly signal?: AbortSignal;
   readonly onLine?: (line: string,stream:OwnedCommandStreamV1) => void;
@@ -186,6 +188,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
   let deliveryFailed=false,deliveryFailure:unknown;const deliveryStreams=new Set<NodeJS.EventEmitter>(),deliveryRefused=(error:unknown):void=>{if(!deliveryFailed){deliveryFailed=true;deliveryFailure=error;}terminate("output delivery refused");},watchDelivery=(stream:NodeJS.EventEmitter):void=>{if(!deliveryStreams.has(stream)){deliveryStreams.add(stream);stream.on("error",deliveryRefused);}};
   let outputBytes=0,outputLines=0,outputRefused=false,consumerRefused=false,consumerFailure:unknown;const consumerWork:Promise<PromiseSettledResult<unknown>>[]=[];
   const buffered:{destination:NodeJS.WritableStream;text:string}[]=[];
+  const rewriting=(stream:NodeJS.ReadableStream):NodeJS.ReadableStream=>{if(options.rewrite===undefined)return stream;const rewriter=options.rewrite(),decoder=new StringDecoder("utf8");return stream.pipe(new Transform({transform(bytes:Buffer,_encoding,done){done(null,rewriter.push(decoder.write(bytes)));},flush(done){done(null,rewriter.push(decoder.end())+rewriter.flush());}}));};
   const admissionWaitFilterV1=():Transform=>{const filter=createAdmissionWaitFilterV1(),decoder=new StringDecoder("utf8");return new Transform({transform(bytes:Buffer,_encoding,done){done(null,filter.push(decoder.write(bytes)));},flush(done){done(null,filter.flush()+decoder.end());}});};
   const forward=(stream:NodeJS.ReadableStream,destination:NodeJS.WritableStream|undefined,observed:boolean,source:OwnedCommandStreamV1):void=>{
     const limits=options.output;
@@ -213,8 +216,8 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
   let outputAt=0;for(const stream of[child.stdout,child.stderr])stream?.on("data",()=>{outputAt=Date.now();noteScriptProcessActivityV1();});
   const admissionRelay=createAdmissionWaitRelayV1();child.stderr?.on("data",(bytes:Buffer)=>admissionRelay.feed(bytes));child.once("close",admissionRelay.end);child.once("exit",admissionRelay.end);
   let stderrTail="";child.stderr?.on("data",(bytes:Buffer)=>{stderrTail=(stderrTail+bytes.toString("utf8")).slice(-8192);});
-  if(child.stdout)forward(child.stdout,options.stdout==="ignore"?undefined:options.stdout==="stderr"?process.stderr:resultStreamV1(),options.stdout!=="ignore","stdout");
-  forward(child.stderr!.pipe(admissionWaitFilterV1()),process.stderr,true,"stderr");
+  if(child.stdout)forward(rewriting(child.stdout),options.stdout==="ignore"?undefined:options.stdout==="stderr"?process.stderr:resultStreamV1(),options.stdout!=="ignore","stdout");
+  forward(rewriting(child.stderr!.pipe(admissionWaitFilterV1())),process.stderr,true,"stderr");
   commandSignal?.addEventListener("abort", abort, { once: true });
   if (commandSignal?.aborted) abort();
   const interrupt = (): void => terminate("SIGINT", stopRefusalV1(label, "cancelled"));

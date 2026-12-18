@@ -50,6 +50,16 @@
       ["run", "repo-mcp:install"],
       ["run", "repo:install"]
     ],
+    "adoption": {
+      "environment": "SEMIO_REPO_INSTALL_SOURCE",
+      "from": ["green", "heal"],
+      "to": "adopt"
+    },
+    "group": {
+      "rounds": 3,
+      "maximumMilliseconds": 1800000,
+      "debounceMilliseconds": 120000
+    },
     "verify": {
       "operations": [
         "test-file",
@@ -61,6 +71,15 @@
       "stageMegabytes": 2048,
       "checkMegabytes": 256,
       "publicationMegabytes": 5120,
+      "publication": {
+        "capBasisPoints": 2800,
+        "marginBasisPoints": 1000,
+        "marginMaximumMegabytes": 512,
+        "windowSamples": 16,
+        "segmentMegabytes": 2048,
+        "degradeAfterMilliseconds": 20000,
+        "deferAfterMilliseconds": 300000
+      },
       "stageCoreShare": 4
     }
   },
@@ -175,9 +194,17 @@
       "en": "[implementation] {command} needs an implementation sealed from the current live tree and none could be promoted (status {status}; {rows}); nothing ran (exit 75). Fix the file(s) or wait for the running promotion and run again.",
       "de": "[implementation] {command} braucht eine aus dem aktuellen Arbeitsbaum versiegelte Implementierung und keine ließ sich befördern (Status {status}; {rows}); nichts lief (Exit 75). Die Datei(en) korrigieren oder die laufende Beförderung abwarten und erneut starten."
     },
+    "currentAdopting": {
+      "en": "[implementation] {command} could not promote the current live tree (status {status}; {rows}); it runs the newest sound snapshot {digest} to adopt a published green generation and compiles nothing.",
+      "de": "[implementation] {command} konnte den aktuellen Arbeitsbaum nicht befördern (Status {status}; {rows}); es führt den neuesten einwandfreien Schnappschuss {digest} aus, um eine veröffentlichte grüne Generation zu übernehmen, und kompiliert nichts."
+    },
     "currentCancelled": {
       "en": "[implementation] The promotion before {command} was cancelled; nothing ran (exit 130).",
       "de": "[implementation] Die Beförderung vor {command} wurde abgebrochen; nichts lief (Exit 130)."
+    },
+    "groupRefresh": {
+      "en": "[implementation] The sealed snapshots of this command's door and kernels were captured at different moments of a moving tree; this command runs the last coherent group promoted at {promoted} while one promotion in the background (process {pid}) brings them together (reason: partition-incoherent).",
+      "de": "[implementation] Die versiegelten Schnappschüsse von Tür und Kernen dieses Befehls wurden zu verschiedenen Zeitpunkten eines sich bewegenden Baums erfasst; dieser Befehl führt die letzte kohärente Gruppe aus, befördert um {promoted}, während eine Beförderung im Hintergrund (Prozess {pid}) sie zusammenführt (Grund: partition-incoherent)."
     },
     "joined": {
       "en": "[implementation] A promotion (process {pid}) is already in flight; this command does not wait and runs the promoted snapshot {digest} (reason: promotion-in-flight).",

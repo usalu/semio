@@ -47,3 +47,11 @@ export function hasGeneratedCargoComponentLibraryV1(manifest){
  const types=manifest?.lib?.["crate-type"];
  return Array.isArray(types)&&types.length===1&&types[0]===generatedCargoComponentTargetV1.crateType;
 }
+
+/** 🎯 Projects the intrinsic model target of one canonical Cargo manifest, without granting execution authority. */
+export function generatedCargoComponentModelArgumentsV1(manifest,manifestPath){
+ if(!hasGeneratedCargoComponentV1(manifest))return undefined;
+ if(!hasGeneratedCargoComponentLibraryV1(manifest))throw Error(`Component ${manifest.package.metadata.component.package} must be a cdylib-only component crate: ${manifestPath}`);
+ if(typeof manifestPath!=="string"||/[\\<>:"|?*\x00-\x1f]/u.test(manifestPath)||manifestPath.split("/").some(part=>!part||part==="."||part==="..")||(manifestPath!=="Cargo.toml"&&!manifestPath.endsWith("/Cargo.toml")))throw Error("Canonical relative component manifest required");
+ return Object.freeze([table.componentModelTarget.driver,"component","--manifest",manifestPath,"--facet","model"]);
+}

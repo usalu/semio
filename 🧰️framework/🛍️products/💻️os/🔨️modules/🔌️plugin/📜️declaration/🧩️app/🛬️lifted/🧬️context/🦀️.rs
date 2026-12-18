@@ -28,6 +28,25 @@ impl<A:ArtifactApp> ArtifactOwnedContextHandle<A>{
  /// 🚫️ A refused admission surrenders its untouched original and returns the refusal, so the handle never drops holding a payload and the denied turn charges nothing.
  pub fn admitted(mut self)->Result<Self,ValueError>{match self.source.as_ref(){Some(Source::Refused{..})=>match self.source.take(){Some(Source::Refused{fault,..})=>Err(fault),_=>unreachable!()},_=>Ok(self)}}
  pub fn get(&self)->&ArtifactOwnedToolJobContext<A>{match self.source.as_ref().expect("original context already transferred"){Source::Admitted(source)=>source.get(),Source::Refused{original,..}=>original}}
+ /// 🪜️ Stages the captured original context into its sealed handle under the paid Source grant, handing the untouched original back while the grant is short.
+ pub fn stage_original_step(original:&mut Option<ArtifactOwnedToolJobContext<A>>,sealed:&mut Option<Self>,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+  if sealed.is_some(){return Ok(true)}
+  if original.is_none()||cx.should_yield()||cx.fuel_remaining()==0{return Ok(false)}
+  let(mut handle,progress)=Self::admit(original.take().expect("staged original context is present"),cx.retained_grant(),cx);
+  if matches!(handle.source.as_ref(),Some(Source::Refused{..})){
+   let Some(Source::Refused{original:returned,fault})=handle.source.take()else{unreachable!()};
+   *original=Some(returned);
+   return if matches!(fault.kind,ValueRefusalKind::WorkLimit){Ok(false)}else{Err(fault.into())}
+  }
+  cx.consume_retained(progress)?;
+  cx.consume_fuel(1);
+  *sealed=Some(handle);
+  Ok(true)
+ }
+ /// 🪪️ Completes admission once the sealed handle holds every original source issuer.
+ pub fn advance_admission(&mut self,_cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+  if self.source_issuers_ready(){Ok(true)}else{Err(self.admission_fault().cloned().unwrap_or_else(unadmitted).into())}
+ }
  pub fn admission_fault(&self)->Option<&ValueError>{match self.source.as_ref()?{Source::Admitted(_)=>None,Source::Refused{fault,..}=>Some(fault)}}
  pub fn source_issuers_ready(&self)->bool{self.admission_fault().is_none()&&self.get().source_issuers_ready()}
  pub fn try_duplicate(&self,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<(Self,RetainedCloneProgress)>{

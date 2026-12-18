@@ -85,6 +85,10 @@ mod app_frame;
 pub use app_frame::{AppFrame,AppEmitFrameView,AppEmitFrameWireCursor,AppEmitFrameWireProgress};
 
 
+/// 📸️ Bounded wire requests for one exact app-owned head projection capture.
+#[path = "📸️projection.rs"]
+pub mod projection;
+
 #[path = "🗜️codec/🦀️.rs"]
 mod codec;
 use codec::{document_archive_into_fields, malformed};

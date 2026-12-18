@@ -67,3 +67,14 @@ fn borrowed_poll_limits_are_request_data_without_authenticated_scalar_identity()
  assert!(source.node_at_path(&[3,OwnedCorePollLimits::ARITY]).is_err());
  let invalid=[Event::InstanceClose(ActorInstanceCloseRequest{lifetime:ActorInstanceLifetime{activation_generation:0,instance_id:0,guest_lifetime:1},request_sequence:1})];assert!(EventJsonSource(&invalid).node_at_path(&[0,0]).is_err());
 }
+
+#[test]
+fn mounted_intent_and_picker_custody_match_serde_without_projection_allocations(){
+ use semio_framework_kernel::{MountedUiActionOrigin,PickerCustodyIdentity,PluginInstanceId};
+ let origin=MountedUiActionOrigin{activation_generation:12,action_sequence:7};
+ let intent=Event::UiIntent{instance:PluginInstanceId("4".into()),intent:vec![1,2],origin:Some(origin)};
+ let loan=OriginalMediaWireLoan{operation_id:"0000000000000001".into(),generation:"0000000000000002".into(),instance_id:4,document_id:"doc".into(),base_revision:"0".repeat(64)};
+ let controls=[OriginalMediaWireControl::CustodyPage,OriginalMediaWireControl::CustodyAck(PickerCustodyIdentity{activation_generation:12,action_sequence:7})];
+ let mut events=vec![intent];for control in controls{events.push(Event::OriginalMediaControl(OriginalMediaControlEvent{loan:loan.clone(),owner:4,seq:7,kind:240,extent:0,control}));}
+ assert_eq!(oracle(&EventJsonSource(&events),&mut Vec::new()),serde_json::to_value(&events).unwrap());
+}

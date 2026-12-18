@@ -19,7 +19,6 @@ import type { CourseLocale, CourseText } from "../🌐️i18n/🟦️.ts";
 import { formatNumber, formatScore, withUnit } from "../📏️quantity/🟦️.ts";
 import { Missing, Records, TABLE } from "../🪟️chrome/🟦️.tsx";
 
-import { sharedBorderlessBoxProps } from "@semio-tech/ui-react/chrome";
 //#region 📐️Geometry
 /** 📐️ The circle a diagram is drawn in, in SVG user units. */
 export interface RadarFrame {
@@ -381,9 +380,9 @@ const RULER_EM = 10;
 const FALLBACK_WIDTH_EM = 18;
 const FALLBACK_SPACE: RadarSpace = { width: FALLBACK_WIDTH_EM * 16, em: 16, family: "sans-serif", fonts: 0 };
 const RINGS = [0.25, 0.5, 0.75, 1];
-const VALUE_CELL = "course-nowrap border-b border-normal px-single py-single text-left align-top tabular-nums";
-const VALUE_HEAD = "course-nowrap border-b border-normal px-single py-single text-left align-top font-semibold";
-const VALUE_ROW_HEAD = "border-b border-normal px-single py-single text-left align-top font-semibold";
+const VALUE_CELL = "course-nowrap course-num";
+const VALUE_HEAD = "course-nowrap";
+const VALUE_ROW_HEAD = "";
 
 function sameSpace(a: RadarSpace, b: RadarSpace): boolean {
   return a.width === b.width && a.em === b.em && a.family === b.family && a.fonts === b.fonts;
@@ -487,10 +486,10 @@ export function RadarChart(props: { readonly name: string; readonly axes: readon
           ))}
         </g>
       </svg>
-      <details className="min-w-0 text-sm">
-        <summary {...sharedBorderlessBoxProps} className="course-target flex cursor-pointer items-center">{text("course.radar.table")}</summary>
-        <Records cell={false} fold={28}>
-          <table {...TABLE.table} className="course-fold w-full border-collapse text-sm">
+      <details className="course-details">
+        <summary>{text("course.radar.table")}</summary>
+        <Records fold={28}>
+          <table {...TABLE.table} className="course-fold">
             <caption className="sr-only">{text("course.radar.label", { name })}</caption>
             <thead {...TABLE.group}>
               <tr {...TABLE.row}>

@@ -22,7 +22,7 @@ describe("🏆️ the leaderboard of the new contract", () => {
       const apart = table.querySelector("tbody[data-board-own]");
       expect(apart === null ? null : Number(apart.querySelector('tr[aria-current="true"] > td')?.textContent)).toBe(vector.apart);
       if (apart !== null) {
-        expect(within(apart as HTMLElement).getByRole("rowheader", { name: "Ada (you)" })).toBeTruthy();
+        expect(within(apart as HTMLElement).getByRole("rowheader", { name: "Ada You" })).toBeTruthy();
         expect(apart.querySelector('th[scope="rowgroup"]')?.textContent).toBe("Your place");
         expect(apart.querySelector('tr[aria-hidden="true"]')).not.toBeNull();
       }
@@ -37,13 +37,9 @@ describe("🏆️ the leaderboard of the new contract", () => {
     const session = stubSession() as unknown as CourseSession;
     render(<HomeScreen session={session} state={{ ...STATE, leaderboards: held(boardOf(250, 180), 1) }} text={courseText("en")} locale="en" preferences={PREFERENCES} onPreferences={() => undefined} />);
     expect(within(screen.getByRole("region", { name: "Ada" })).getByText("Rank 180 of 250")).toBeTruthy();
-    const card = within(screen.getByRole("region", { name: "Leaderboard" })).getByRole("table");
-    expect(
-      within(card)
-        .getAllByRole("row")
-        .slice(1)
-        .map((line) => within(line).queryAllByRole("cell")[0]?.textContent),
-    ).toEqual(["1", "2", "3", "4", "5", "180"]);
+    const lines = within(within(screen.getByRole("region", { name: "Leaderboard" })).getByRole("list")).getAllByRole("listitem");
+    expect(lines.map((line) => line.firstElementChild?.textContent)).toEqual(["1", "2", "3", "You: Rank 180 of 250"]);
+    expect(lines.at(-1)!.hasAttribute("data-me")).toBe(true);
   });
 
   it("keeps the very same state while a polled leaderboard says what the last one said, so nothing renders", () => {
@@ -65,10 +61,11 @@ describe("🗓️ the four leaderboards and their categories", () => {
     render(<LeaderboardPage session={session as unknown as CourseSession} state={{ ...STATE, ...state }} text={courseText("en")} locale="en" view={{ opened: true, revealed: false }} />);
     return session;
   };
-  const choices = (group: string): string[] =>
-    within(screen.getByRole("group", { name: group }))
-      .getAllByRole("button")
-      .map((button) => `${button.textContent?.trim()}${button.getAttribute("aria-pressed") === "true" ? " ✓" : ""}`);
+  const choices = (name: string): string[] =>
+    within(screen.getByRole("radiogroup", { name: name === "Period" ? "Period" : "Topic" }))
+      .getAllByRole("radio")
+      .map((radio) => `${radio.textContent?.trim()}${radio.getAttribute("aria-checked") === "true" ? " ✓" : ""}`);
+  const topic = (name: string | RegExp): HTMLElement => screen.getByRole("radio", { name });
   const headings = (table: HTMLElement): (string | undefined)[] => within(table).getAllByRole("columnheader").map((heading) => heading.textContent?.trim());
   const ranks = (table: HTMLElement): (string | null | undefined)[] => [...table.querySelectorAll("tbody:not([data-board-own]) > tr:not([aria-hidden])")].map((line) => line.querySelector("td")?.textContent);
 
@@ -77,9 +74,9 @@ describe("🗓️ the four leaderboards and their categories", () => {
     expect(choices("Period")).toEqual(["Today", "This week", "This month", "All time ✓"]);
     expect(choices("Category")).toEqual(["All ✓", ...QUIZZES.map((quiz) => `${textPresentation(COURSE.quizzes.find((entry) => entry.id === quiz)!.emoji)} Quiz ${quiz}`)]);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "This week" }));
+    await user.click(screen.getByRole("radio", { name: "This week" }));
     expect(session.chooseBoard).toHaveBeenLastCalledWith({ period: "weekly" });
-    await user.click(within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: /Quiz cooling$/u }));
+    await user.click(topic(/Quiz cooling$/u));
     expect(session.chooseBoard).toHaveBeenLastCalledWith({ period: "all-time", quiz: "cooling" });
     expect(session.refreshLeaderboard).not.toHaveBeenCalled();
   });
@@ -89,11 +86,11 @@ describe("🗓️ the four leaderboards and their categories", () => {
     expect(choices("Period")).toEqual(["Today ✓", "This week", "This month", "All time"]);
     expect(choices("Category").filter((choice) => choice.endsWith("✓"))).toEqual([expect.stringMatching(/Quiz heating ✓$/u)]);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "This month" }));
+    await user.click(screen.getByRole("radio", { name: "This month" }));
     expect(session.chooseBoard).toHaveBeenLastCalledWith({ period: "monthly", quiz: "heating" });
-    await user.click(within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: /Quiz demand$/u }));
+    await user.click(topic(/Quiz demand$/u));
     expect(session.chooseBoard).toHaveBeenLastCalledWith({ period: "daily", quiz: "demand" });
-    await user.click(screen.getByRole("button", { name: "All" }));
+    await user.click(topic("All"));
     expect(session.chooseBoard).toHaveBeenLastCalledWith({ period: "daily" });
   });
 
@@ -125,12 +122,12 @@ describe("🗓️ the four leaderboards and their categories", () => {
     cleanup();
     const week = { from: Date.UTC(2026, 8, 28), until: Date.UTC(2026, 9, 5) };
     page({ board: { period: "weekly" }, leaderboards: held({ period: "weekly", window: week, rows: [], learners: 0, submissions: 8 }, 1) });
-    expect(document.querySelector("[data-board-empty]")?.textContent).toBe("No quiz submitted in this period and category yet.");
+    expect(document.querySelector("[data-board-empty]")?.textContent).toContain("No quiz submitted in this period and category yet.");
     expect(document.querySelector("[data-board-window]")).not.toBeNull();
     expect(choices("Category")).toHaveLength(QUIZZES.length + 1);
     cleanup();
     page({ leaderboards: held({ period: "all-time", rows: [], learners: 0, submissions: 0 }, 1) });
-    expect(document.querySelector("[data-board-empty]")?.textContent).toBe("No submitted quizzes yet.");
+    expect(document.querySelector("[data-board-empty]")?.textContent).toContain("No submitted quizzes yet.");
   });
 
   it("sorts every leaderboard by the column heading chosen last, and by rank where that column is not shown", async () => {
@@ -158,7 +155,7 @@ describe("🗓️ the four leaderboards and their categories", () => {
     expect(ranks(table())).toEqual(["1", "2", "3"]);
     await user.click(within(table()).getByRole("button", { name: "Learner" }));
     expect(sorted()).toEqual(["Learner ascending"]);
-    expect(within(table()).getAllByRole("rowheader").map((name) => name.textContent)).toEqual(["Ada (you)", "Learner 1", "Learner 3"]);
+    expect(within(table()).getAllByRole("rowheader").map((name) => name.textContent)).toEqual(["Ada You", "Learner 1", "Learner 3"]);
   });
 
   it("turns the order of a column around when it is chosen again and starts every other column where more is better", () => {
@@ -169,37 +166,23 @@ describe("🗓️ the four leaderboards and their categories", () => {
     for (const key of ["total", "badges", "runs", "last-activity", "best:heating"] as const) expect(nextSort(rank, key)).toEqual({ key, direction: "descending" });
   });
 
-  it("offers the periods on the card, names the category chosen on the page and sorts its excerpt by a heading", async () => {
+  it("shows the best three of the chosen leaderboard on the card with no controls, and says what is missing or empty", async () => {
     const session = stubSession();
     const card = (state: Partial<CourseState>) => <LeaderboardCard session={session as unknown as CourseSession} state={{ ...STATE, ...state }} text={courseText("en")} locale="en" revealed={false} onOpen={session.open} />;
     const { rerender } = render(card({}));
     const region = screen.getByRole("region", { name: "Leaderboard" });
-    expect(choices("Period")).toEqual(["Today", "This week", "This month", "All time ✓"]);
-    expect(within(region).queryByRole("group", { name: "Category" })).toBeNull();
-    expect(region.querySelector("[data-board-category]")).toBeNull();
-    const user = userEvent.setup();
-    await user.click(within(region).getByRole("button", { name: "Today" }));
-    expect(session.chooseBoard).toHaveBeenLastCalledWith({ period: "daily" });
-    const table = within(region).getByRole("table");
-    expect(headings(table)).toEqual(["Rank", "Learner", "Total", "Badges"]);
-    const order = () =>
-      within(table)
-        .getAllByRole("row")
-        .slice(1)
-        .map((line) => within(line).queryAllByRole("cell")[0]?.textContent);
-    expect(order()).toEqual(["1", "2", "3", "4", "5", "7"]);
-    await user.click(within(table).getByRole("button", { name: "Rank" }));
-    expect(order()).toEqual(["5", "4", "3", "2", "1", "7"]);
-    expect(within(table).getByRole("columnheader", { name: /Rank/u }).getAttribute("aria-sort")).toBe("descending");
-    expect(session.open, "a control of the card never opens its page").not.toHaveBeenCalled();
-    rerender(card({ board: { period: "daily", quiz: "heating" }, leaderboards: held(heating, 1) }));
-    expect(region.querySelector("[data-board-category]")?.textContent).toMatch(/^Category: .*Quiz heating$/u);
-    expect(headings(within(region).getByRole("table"))).toEqual(["Rank", "Learner", "Points", "Badges"]);
-    rerender(card({ board: { period: "monthly" } }));
+    expect(within(region).queryByRole("group")).toBeNull();
     expect(within(region).queryByRole("table")).toBeNull();
+    const order = () => within(within(region).getByRole("list")).getAllByRole("listitem").map((line) => line.firstElementChild?.textContent);
+    expect(order()).toEqual(["1", "2", "3", "You: Rank 7 of 8"]);
+    rerender(card({ board: { period: "daily", quiz: "heating" }, leaderboards: held(heating, 1) }));
+    expect(order()).toEqual(["1", "2", "3"]);
+    rerender(card({ board: { period: "monthly" } }));
+    expect(within(region).queryByRole("list")).toBeNull();
     expect(within(region).getByText("Loading from the course server…")).toBeTruthy();
     rerender(card({ board: { period: "monthly" }, leaderboards: held({ period: "monthly", window: TODAY, rows: [], learners: 0, submissions: 8 }, 1) }));
     expect(within(region).getByText("No quiz submitted in this period and category yet.")).toBeTruthy();
+    expect(session.open).not.toHaveBeenCalled();
   });
 
   it("holds the last answer of every leaderboard looked at, each under its own period and quiz", () => {

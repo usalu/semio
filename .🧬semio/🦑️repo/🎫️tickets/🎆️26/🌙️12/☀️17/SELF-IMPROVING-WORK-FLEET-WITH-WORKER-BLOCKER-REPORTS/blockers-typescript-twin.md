@@ -39,3 +39,28 @@ repo test-file 🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧�
 ## Open
 
 - The harness `🥒️.feature` run of the TypeScript adapters and `workspace:verify build-owners` were not run; the Rust/Go hook edits are not compiled.
+
+## Harness
+
+Python oracle adapters wire the registered oracle `jsonschema-repo-blockers` into the five cases.
+- Each case has a `🐍️.py` next to its `🥒️.feature` that returns `Adapter("python")` with `.oracle(<scenario id>, handler)`; the handlers live in `🧪️tests/🧰️support/🔮️oracle/🐍️.py`.
+  They load `🔮️oracles/🐍️.py` by path, build the expected answers, judge them with `jsonschema` (`conform`) and project the shape the subjects project.
+- Fixed a breach the harness exposed: `🗄️store/🔒️ownership/🟦️.ts` called `tryLock()`; the physical lock backend now requires a mode, so every TypeScript write failed with `store`. It calls `tryLock("exclusive")`.
+
+Command per case (one file per call, about 3-7 min under load):
+
+    SEMIO_PYTHON="$PWD/.venv/bin/python" SEMIO_LANGUAGE=en repo test-file "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/🧪️tests/<case>/🟦️.ts"
+
+`SEMIO_PYTHON` is needed while `repo dependencies ensure` is blocked by a peer holding the dependency store: the system python has `jsonschema` 4.25.1 and the oracle pins 4.26.0.
+
+Results (TypeScript subject against the Python oracle, differential and conformance rows):
+
+| Case | executed / passed | parity |
+|---|---|---|
+| 🗃️report-confirm-dedupe | 4 / 4 | 2/2 |
+| 🏅️ranking | 2 / 2 | 1/1 |
+| ⚖️triage-resolve-lifecycle | 2 / 2 | 1/1 |
+| 🧾️schema-conformance | 4 / 4 | 2/2 |
+| 🛡️replay-validation | 2 / 2 | 1/1 |
+
+The overall `test-file` verdict is still FAILED for all five because the Rust subject host preparation exits 2: the installed `repo` is older than the checkout's Cargo contract (`stale-binary-contract`; reinstall with `repo run repo-mcp:install`, the log is `~/.local/share/semio/repo/reinstall.log`). Nothing in the cases is skipped or weakened; rerun after the reinstall to include the Rust parity.

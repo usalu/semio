@@ -9,7 +9,8 @@ import { dirname, join, resolve } from "node:path";
 import { type ScriptInvocation } from "@semio-tech/process/routing";
 import course from "../../🔣️.json" with { type: "json" };
 import { imageLabels } from "../🐳️docker-image/🟦️.ts";
-import { COURSE_BUNDLE_DIRECTORY, COURSE_BUNDLE_IMAGE, COURSE_IMAGE_REPOSITORY, COURSE_PROCTOR_HOST, COURSE_PROCTOR_ORIGIN, COURSE_SITE_ORIGIN, COURSE_STACK_CERTIFICATES, COURSE_STACK_FILES, docker, dockerOk, dockerServerVersion, flag, interruption, say } from "../🟦️.ts";
+import { courseRollbackTagV1 } from "../🏷️release/🟦️.ts";
+import { COURSE_BUNDLE_DIRECTORY, COURSE_BUNDLE_IMAGE, COURSE_IMAGE_REPOSITORY, COURSE_PROCTOR_HOST, COURSE_PROCTOR_ORIGIN, COURSE_PROCTOR_TAG_REFERENCE, COURSE_SITE_ORIGIN, COURSE_STACK_CERTIFICATES, COURSE_STACK_FILES, docker, dockerOk, dockerServerVersion, flag, interruption, say } from "../🟦️.ts";
 import { expectCheckoutStack, extractCourseStack } from "../🩺️docker-image-check/🟦️.ts";
 
 //#region 🎁️Bundle
@@ -17,7 +18,8 @@ import { expectCheckoutStack, extractCourseStack } from "../🩺️docker-image-
 export function stackBundleImages(tag: string, compose: string): readonly [string, string] {
   const images = [...compose.matchAll(/^ {4}image:\s*(\S+)$/gmu)].map(match => match[1]!);
   const caddy = /^ {2}caddy:\r?\n {4}image:\s*(caddy:[\w.-]+@sha256:[0-9a-f]{64})\r?$/mu.exec(compose)?.[1];
-  if (images.length !== 2 || images[0] !== `${COURSE_IMAGE_REPOSITORY}:\${PROCTOR_TAG:-latest}` || images[1] !== caddy || !caddy) throw Error("The offline stack requires exactly its proctor and pinned Caddy images");
+  const proctor = `${COURSE_IMAGE_REPOSITORY}:${COURSE_PROCTOR_TAG_REFERENCE}`;
+  if (!caddy || new Set(images).size !== 2 || !images.includes(proctor) || !images.includes(caddy) || images.some(image => image !== proctor && image !== caddy)) throw Error("The offline stack requires exactly its proctor and pinned Caddy images");
   return [`${COURSE_IMAGE_REPOSITORY}:${tag}`, caddy];
 }
 
@@ -26,11 +28,13 @@ export function stackBundlePlan(tag: string, compose: string): { readonly images
   const images = stackBundleImages(tag, compose);
   const caddy = `caddy:sha256-${images[1].split("@sha256:")[1]}`;
   const source = compose.replace(/\r\n/gu, "\n");
-  const proctor = `  proctor:\n    image: ${COURSE_IMAGE_REPOSITORY}:\${PROCTOR_TAG:-latest}\n    pull_policy: missing\n`;
-  if (!source.includes(proctor)) throw Error("The offline stack requires its authored proctor pull policy");
-  const proxy = `  caddy:\n    image: ${images[1]}\n    pull_policy: missing\n`;
-  if (!source.includes(proxy)) throw Error("The offline stack requires its authored Caddy pull policy");
-  return { images: [...images, caddy], caddy, compose: source.replace(proctor, proctor.replace("pull_policy: missing", "pull_policy: never")).replace(proxy, `  caddy:\n    image: ${caddy}\n    pull_policy: never\n`) };
+  const proctor = `    image: ${COURSE_IMAGE_REPOSITORY}:${COURSE_PROCTOR_TAG_REFERENCE}\n    pull_policy: missing\n`;
+  const occurrences = (block: string): number => source.split(block).length - 1;
+  const declared = (image: string): number => [...source.matchAll(/^ {4}image:\s*(\S+)$/gmu)].filter(match => match[1] === image).length;
+  if (occurrences(proctor) !== declared(`${COURSE_IMAGE_REPOSITORY}:${COURSE_PROCTOR_TAG_REFERENCE}`)) throw Error("The offline stack requires its authored proctor pull policy");
+  const proxy = `    image: ${images[1]}\n    pull_policy: missing\n`;
+  if (occurrences(proxy) !== declared(images[1])) throw Error("The offline stack requires its authored Caddy pull policy");
+  return { images: [...images, caddy], caddy, compose: source.replaceAll(proctor, proctor.replace("pull_policy: missing", "pull_policy: never")).replaceAll(proxy, `    image: ${caddy}\n    pull_policy: never\n`) };
 }
 
 
@@ -72,7 +76,7 @@ export async function verifyStackBundleArchive(path:string,images:readonly {read
 /** 🎚️ The `.env` of the bundle: the tag of the image the host loads, pinned so that compose never looks for another
  * one, and every other default of `compose.yaml` an operator may override, as a comment holding that default. */
 export function stackBundleEnvironment(tag: string): string {
-  return ["# Overrides of compose.yaml; both services read this file as their environment.", `PROCTOR_TAG=${tag}`, `# PROCTOR_HOST=${COURSE_PROCTOR_HOST}`, `# PROCTOR_ALLOWED_ORIGINS=${COURSE_SITE_ORIGIN}`, "# COURSE_HTTP_PORT=80", "# COURSE_HTTPS_PORT=443"].map((line) => `${line}\n`).join("");
+  return ["# Overrides of compose.yaml; every service reads this file as its environment.", `PROCTOR_TAG=${tag}`, `# PROCTOR_HOST=${COURSE_PROCTOR_HOST}`, `# PROCTOR_ALLOWED_ORIGINS=${COURSE_SITE_ORIGIN}`, "# COURSE_HTTP_PORT=80", "# COURSE_HTTPS_PORT=443", "# PROCTOR_BACKUP_EVERY=6h", "# PROCTOR_BACKUP_KEEP=28", "# PROCTOR_BACKUP_DIR=proctor-backups"].map((line) => `${line}\n`).join("");
 }
 
 /** 📖️ The steps of the proctor host, as they travel with the bundle for the image tag `tag`. */
@@ -94,6 +98,10 @@ export function stackBundleReadme(tag: string, caddyImage: string, localCaddy: s
     "  compose.yaml binds Caddy to that local digest tag; both services use pull_policy: never.",
     "",
     "The host: linux/amd64 with Docker Engine 25 or newer and its compose plugin 2.24 or newer.",
+    "Its clock must be synchronised (unlock times, windows and run clocks follow it): before step 4,",
+    "  timedatectl show -p NTPSynchronized     must print NTPSynchronized=yes",
+    "Docker must hand Caddy the learner's real address, IPv6 included, or every IPv6 learner shares one rate-limit bucket:",
+    '  "userland-proxy": false in /etc/docker/daemon.json (then restart Docker), or IPv4 only.',
     "",
     "1. Copy this whole directory to the host (scp -r, rsync, a USB stick) and work inside it.",
     `2. docker load --input ${COURSE_BUNDLE_IMAGE}`,
@@ -101,14 +109,17 @@ export function stackBundleReadme(tag: string, caddyImage: string, localCaddy: s
     "   a. Let's Encrypt, nothing to do: Caddy obtains and renews it once ports 80/tcp, 443/tcp and 443/udp of",
     `      ${COURSE_PROCTOR_HOST} are open from the internet.`,
     `   b. Your own: one file ${COURSE_STACK_CERTIFICATES}/<any name>.pem with the certificate and its full chain first and the private`,
-    "      key after it, owned by root with mode 0600 (Caddy does not start on a file it cannot read). Caddy serves",
+    "      key after it, mode 0644 or owned by 65532:65532 with mode 0600 (Caddy runs as 65532 and does not start on a",
+    "      file it cannot read). Caddy serves",
     "      it and orders none. After replacing it: docker compose up --detach --force-recreate caddy",
     "   Either way a learner's browser reaches the proctor only where 443/tcp of the host is open to it.",
     "4. docker compose up --detach --wait",
     `5. curl --fail ${COURSE_PROCTOR_ORIGIN}/instance`,
     '   answers JSON that starts {"id":"teaching-proctor"',
     "",
-    "Backup while serving (keep copies off the host):",
+    "Backups: the backup service takes a verified copy every PROCTOR_BACKUP_EVERY (6h) into PROCTOR_BACKUP_DIR (the volume",
+    "proctor-backups, or a host path such as a mounted off-host disk) and keeps the newest PROCTOR_BACKUP_KEEP (28).",
+    "Copy them off the host regularly. A copy by hand while serving:",
     "  docker compose exec -T proctor proctor backup - > proctor.sqlite",
     "",
     "Update an existing stack from this bundle:",
@@ -137,7 +148,8 @@ export function stackBundleReadme(tag: string, caddyImage: string, localCaddy: s
  * checkout is refused), the `certificates` directory (what it already holds stays), the `.env`
  * ({@link stackBundleEnvironment}), `README.txt` ({@link stackBundleReadme}) and both stack images as
  * `proctor-image.tar` (`docker save`). Nothing is uploaded: the directory is copied to the host by hand. Answers the
- * directory. */
+ * directory. The image travels, and the `.env` pins it, under the content-addressed tag `sha-<commit>-<image id>` (never `--tag`
+ * itself): that tag names exactly one image, so the host can never run another; an image of a dirty checkout is refused. */
 export async function stageCourseStackBundle(repoRoot: string, bundleRoot: string, segments: readonly string[], invocation: ScriptInvocation): Promise<string> {
   const tag = flag(segments, "--tag") ?? "latest";
   const image = `${COURSE_IMAGE_REPOSITORY}:${tag}`;
@@ -151,9 +163,14 @@ export async function stageCourseStackBundle(repoRoot: string, bundleRoot: strin
     const imageId = await dockerOk(["image", "inspect", "--format", "{{.Id}}", image], { signal });
     if (!/^sha256:[a-f0-9]{64}$/u.test(imageId)) throw Error("Immutable proctor image config required");
     const labels = await imageLabels(imageId, signal);
+    const revision = labels["org.opencontainers.image.revision"] ?? "unknown";
+    if (!/^[0-9a-f]{40}$/u.test(revision)) throw new Error(`${image} was built from ${revision}: only an image of a commit without uncommitted changes is bundled`);
+    const pinned = courseRollbackTagV1({ version: 1, revision, imageId });
+    const release = `${COURSE_IMAGE_REPOSITORY}:${pinned}`;
+    await dockerOk(["tag", imageId, release], { signal });
     scratch = await extractCourseStack(imageId, signal);
     expectCheckoutStack(repoRoot, scratch);
-    const plan = stackBundlePlan(tag, readFileSync(join(scratch, "compose.yaml"), "utf8"));
+    const plan = stackBundlePlan(pinned, readFileSync(join(scratch, "compose.yaml"), "utf8"));
     if ((await docker(["image", "inspect", plan.images[1]], { signal })).code !== 0) await dockerOk(["pull", "--platform", "linux/amd64", plan.images[1]], { signal });
     const caddyId = await dockerOk(["image", "inspect", "--format", "{{.Id}}", plan.images[1]], { signal });
     if (!/^sha256:[a-f0-9]{64}$/u.test(caddyId)) throw Error("Immutable Caddy image config required");
@@ -161,10 +178,10 @@ export async function stageCourseStackBundle(repoRoot: string, bundleRoot: strin
     mkdirSync(join(directory, COURSE_STACK_CERTIFICATES), { recursive: true });
     for (const file of COURSE_STACK_FILES) copyFileSync(join(scratch, file), join(directory, file));
     writeFileSync(join(directory, "compose.yaml"), plan.compose);
-    writeFileSync(join(directory, ".env"), stackBundleEnvironment(tag));
-    writeFileSync(join(directory, "README.txt"), stackBundleReadme(tag, plan.images[1], plan.caddy));
+    writeFileSync(join(directory, ".env"), stackBundleEnvironment(pinned));
+    writeFileSync(join(directory, "README.txt"), stackBundleReadme(pinned, plan.images[1], plan.caddy));
     say(`saving ${plan.images.join(" and ")} (${labels["org.opencontainers.image.version"]} of ${labels["org.opencontainers.image.revision"]}) as ${COURSE_BUNDLE_IMAGE}`);
-    await saveStackBundleImages({ proctor: { reference: image, id: imageId }, proxy: { source: plan.images[1], reference: plan.caddy, id: caddyId } }, join(directory, COURSE_BUNDLE_IMAGE), { inspect: (reference, signal) => dockerOk(["image", "inspect", "--format", "{{.Id}}", reference], { signal }), save: async (references, path, signal) => { await dockerOk(["save", "--output", path, ...references], { signal }); }, verify: (path, images, signal) => verifyStackBundleArchive(path, images, signal) }, signal);
+    await saveStackBundleImages({ proctor: { reference: release, id: imageId }, proxy: { source: plan.images[1], reference: plan.caddy, id: caddyId } }, join(directory, COURSE_BUNDLE_IMAGE), { inspect: (reference, signal) => dockerOk(["image", "inspect", "--format", "{{.Id}}", reference], { signal }), save: async (references, path, signal) => { await dockerOk(["save", "--output", path, ...references], { signal }); }, verify: (path, images, signal) => verifyStackBundleArchive(path, images, signal) }, signal);
     say(`staged ${[...COURSE_STACK_FILES, `${COURSE_STACK_CERTIFICATES}/`, ".env", "README.txt"].join(", ")} and ${COURSE_BUNDLE_IMAGE} (${Math.round(statSync(join(directory, COURSE_BUNDLE_IMAGE)).size / 1024 ** 2)} MiB) in ${directory}`);
     return directory;
   } finally {

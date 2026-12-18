@@ -37,7 +37,7 @@ export type CheckoutProgressV1=Readonly<{phase:"copy"|"seal"|"reuse";files:numbe
 /** 🧹️ The retention a capture applies before and after it; every field defaults to the protocol. */
 export type CheckoutRetentionV1=Readonly<{retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;free?:(path:string)=>number}>;
 /** 🎛️ The ports of one capture (see above); `retention` overrides the pruning numbers, `step` names the queue step whose attempts share one snapshot and `fresh` demands a new capture for it. */
-export type CheckoutSnapshotRequestV1=Readonly<{retention?:CheckoutRetentionV1;workspace:string;state?:string;entries?:readonly string[];omitGeneratedOutputs?:boolean;omitGeneratedDependencyBindingLink?:(path:string)=>boolean;signal?:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void;onEvent?:(text:string)=>void;onReuseTiming?:(stage:"inventory"|"bytes"|"confirmation",milliseconds:number)=>void;environment?:Readonly<Record<string,string|undefined>>;observation?:StableTreeOptionsV1;readOnly?:boolean;step?:string;owner?:number;fresh?:boolean;now?:()=>number;afterCopy?:(path:string)=>void|Promise<void>;settle?:CheckoutSettlerV1|false;churn?:"tolerant"|"stable";closure?:readonly string[];fileObserver?:(root:string)=>CheckoutSnapshotFileObserverV1}>;
+export type CheckoutSnapshotRequestV1=Readonly<{retention?:CheckoutRetentionV1;workspace:string;state?:string;entries?:readonly string[];omitGeneratedOutputs?:boolean;omitGeneratedDependencyBindingLink?:(path:string)=>boolean;signal?:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void;onEvent?:(text:string)=>void;onReuseTiming?:(stage:"inventory"|"bytes"|"confirmation",milliseconds:number)=>void;environment?:Readonly<Record<string,string|undefined>>;observation?:StableTreeOptionsV1;readOnly?:boolean;step?:string;owner?:number;fresh?:boolean;now?:()=>number;afterCopy?:(path:string)=>void|Promise<void>;settle?:CheckoutSettlerV1|false;churn?:"tolerant"|"stable";closure?:readonly string[];fileObserver?:(root:string)=>CheckoutSnapshotFileObserverV1;guardWrite?:(copiedBytes:number,pendingBytes:number)=>void}>;
 
 type SelectionV1=Readonly<{entries:readonly string[];omitGeneratedOutputs:boolean}>;
 type ReceiptV1=Readonly<{version:1;origin:string;digest:string;files:number;links:number;bytes:number;selection?:SelectionV1}>;
@@ -367,6 +367,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
   if(dirname(path)===input&&(protocol.excludeRootEntries.includes(name)||!allow.has(name)))return false;
   return true;
  };
+ request.guardWrite?.(0,0);
  await mkdir(base,{recursive:true});
  await silenceSnapshotVolumeV1(base,signal);
  const step=request.step,owner=request.owner;
@@ -395,7 +396,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
  await pruneCheckoutSnapshotsV1({...request.retention,workspace:origin,state,environment,...request.onEvent?{onEvent:request.onEvent}:{}}).catch(()=>[]);
  signal.throwIfAborted();
  await mkdir(stage,{recursive:true});
- let files=0,bytes=0;
+ let files=0,bytes=0,pendingBytes=0;
  const progress=(phase:"copy"|"seal"):void=>{
   const text=say("progress",{phase,files,mebibytes:Math.round(bytes/1048576)},environment);
   request.onProgress?.(Object.freeze({phase,files,bytes,text}));
@@ -422,10 +423,15 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
     await symlink(target,destination,await linkTypeV1(target,destination));
     value={kind:"link",target};
    }else{
-    await copyFile(path,destination,constants.COPYFILE_FICLONE|constants.COPYFILE_EXCL);
-    const copied=await lstat(destination);
-    value={kind:"file",sha256:await hashFileV1(destination,copied.size,signal),bytes:copied.size,executable:executableMode(row.mode)};
-    bytes+=copied.size;
+    request.guardWrite?.(bytes,pendingBytes+row.size);
+    pendingBytes+=row.size;
+    try{
+     await copyFile(path,destination,constants.COPYFILE_FICLONE|constants.COPYFILE_EXCL);
+     const copied=await lstat(destination);
+     if(copied.size>row.size)request.guardWrite?.(bytes,pendingBytes-row.size+copied.size);
+     bytes+=copied.size;
+     value={kind:"file",sha256:await hashFileV1(destination,copied.size,signal),bytes:copied.size,executable:executableMode(row.mode)};
+    }finally{pendingBytes-=row.size;}
    }
    signal.throwIfAborted();
    if(++files%protocol.progressEvery===0)progress("copy");
@@ -651,8 +657,9 @@ type FileBatch=readonly (CheckoutSnapshotFileObservationV1|null)[]|undefined;
 /** 🔍 Supplies bounded physical observations for already enumerated regular files. */
 export type CheckoutSnapshotFileObserverV1=Readonly<{maximumFiles:number;pendingBatches?:number;read:(paths:readonly string[],signal:AbortSignal)=>Promise<FileBatch>}>;
 
-const sameFile=(before:BigIntStats,after:BigIntStats)=>after.isFile()&&before.dev===after.dev&&before.ino===after.ino
+const sameEntry=(before:BigIntStats,after:BigIntStats)=>before.dev===after.dev&&before.ino===after.ino
  &&before.mode===after.mode&&before.size===after.size&&before.nlink===after.nlink&&before.mtimeNs===after.mtimeNs&&before.ctimeNs===after.ctimeNs;
+const sameFile=(before:BigIntStats,after:BigIntStats)=>after.isFile()&&sameEntry(before,after);
 
 async function observeCheckoutFile(path:string,canonical:string,buffer:Buffer,signal:AbortSignal,maximumBytes?:bigint):Promise<CheckoutSnapshotFileObservationV1|undefined>{
  try{
@@ -681,12 +688,25 @@ async function observeCheckoutFile(path:string,canonical:string,buffer:Buffer,si
  }
 }
 
-type VerifyCheckoutOptions=Readonly<{signal?:AbortSignal;strictLinks?:boolean;immutableFiles?:boolean;onProgress?:(files:number)=>void|Promise<void>;fileObserver?:CheckoutSnapshotFileObserverV1}>;
+/** 🔗️ One exact link or directory change issued by the runtime binding owner. */
+export type CheckoutSnapshotBindingV1=Readonly<{kind:"directory"|"removed";path:string}|{kind:"link";path:string;target:string}>;
+const bindingProjectionValidator=compileJsonSchemaSubset(schema.definitions.BindingProjection);
+
+type VerifyCheckoutOptions=Readonly<{signal?:AbortSignal;strictLinks?:boolean;immutableFiles?:boolean;bindingProjection?:readonly CheckoutSnapshotBindingV1[];onProgress?:(files:number)=>void|Promise<void>;fileObserver?:CheckoutSnapshotFileObserverV1}>;
 
 /** 🔬️ Hashes the files on disk again and compares them with the captured rows, keeping changed and extra paths separate; entries the capture never selects (the declared root entries and names excluded everywhere, such as the runtime `.cache` and its fixed-image mounts) are outside the closure and never count as extra.
  * @see ./🧬️schema/🔣️.json `excludeRootEntries`, `excludeEverywhere` */
 export async function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckoutOptions={}):Promise<Readonly<{ok:boolean;digest:string;changed:readonly string[];extra:readonly string[]}>>{
- const {strictLinks,immutableFiles,onProgress,fileObserver}=options;
+ const {strictLinks,immutableFiles,onProgress,fileObserver,bindingProjection}=options;
+ if(bindingProjection!==undefined&&!strictLinks)throw Error("Bound dependencies require strict link verification");
+ const bindings=new Map<string,CheckoutSnapshotBindingV1>();
+ if(bindingProjection!==undefined){
+  if(bindingProjectionValidator.validate(bindingProjection).length)throw Error("Exact checkout binding projection required");
+  for(const entry of bindingProjection){
+   if(!extentCoordinate(entry.path)||bindings.has(entry.path))throw Error("Exact checkout binding path required");
+   bindings.set(entry.path,Object.freeze({...entry}));
+  }
+ }
  const stop=new AbortController(),signal=options.signal?AbortSignal.any([options.signal,stop.signal]):stop.signal;
  signal.throwIfAborted();
  const policy=schema.definitions.VerificationPolicy.const,pendingBatches=fileObserver?.pendingBatches??1;
@@ -697,7 +717,8 @@ export async function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckou
  if(immutableFiles&&(!receiptDocument||!rowsDocument))throw refuseProcessV1("invalid","build.physical-checkout-metadata-required");
  const receipt=JSON.parse(receiptDocument?.bytes.toString("utf8")??await readFile(receiptPath,{encoding:"utf8",signal})) as {digest:string};
  const {files:rows,links,digest:observedDigest}=rowsDocument?.value??await readCheckoutRowObservationsV1(createReadStream(rowsPath,readOptions));
- const changed:string[]=[],extra:string[]=[],seen=new Set<string>(),seenLinks=new Set<string>();
+ const changed:string[]=[],extra:string[]=[],seen=new Set<string>(),seenLinks=new Set<string>(),seenBindings=new Set<string>();
+ for(const name of bindings.keys())if(rows.has(name))throw Error("A checkout binding cannot replace a captured file");
  let files=0;
  const advance=async()=>{if(onProgress)await onProgress(++files);signal.throwIfAborted();};
  const pending:string[]=[],buffers:Buffer[]=[];
@@ -737,15 +758,31 @@ export async function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckou
    await compare(name,observed??(fileObserver?await readPhysical(name,0):null));
   }
  };
- const walk=async(directory:string):Promise<void>=>{
+ const walk=async(directory:string,boundDirectory=false):Promise<void>=>{
   signal.throwIfAborted();
   for(const entry of await readdir(directory,{withFileTypes:true})){
    signal.throwIfAborted();
    const path=join(directory,entry.name),name=posix(relative(root,path));
    if(name===protocol.receiptName||name===protocol.rowsName)continue;
-   if(protocol.excludeEverywhere.includes(entry.name)||directory===root&&protocol.excludeRootEntries.includes(entry.name))continue;
-   if(entry.isDirectory())await walk(path);
-   else if(entry.isSymbolicLink()){if(strictLinks){seenLinks.add(name);const target=links.get(name);if(target===undefined)extra.push(name);else if(await readlink(path)!==target)changed.push(name);}continue;}
+   if(!boundDirectory&&(protocol.excludeEverywhere.includes(entry.name)||directory===root&&protocol.excludeRootEntries.includes(entry.name)))continue;
+   const binding=bindings.get(name);
+   if(binding){
+    seenBindings.add(name);seenLinks.add(name);
+    if(binding.kind==="directory"&&entry.isDirectory()&&!entry.isSymbolicLink()){
+     const physical=await(physicalRoot??=realpath(root));
+     const facts=await lstat(path,{bigint:true});
+     if(!facts.isDirectory()||facts.isSymbolicLink()||await realpath(path)!==join(physical,name))changed.push(name);
+     else{await walk(path,true);if(!sameEntry(facts,await lstat(path,{bigint:true})))changed.push(name);}
+    }else if(binding.kind==="link"&&entry.isSymbolicLink()){
+     const facts=await lstat(path,{bigint:true});
+     if(!facts.isSymbolicLink()||await readlink(path)!==binding.target||!sameEntry(facts,await lstat(path,{bigint:true})))changed.push(name);
+    }else changed.push(name);
+    continue;
+   }
+   if(entry.isDirectory()){
+    if(boundDirectory)extra.push(name);
+    else await walk(path);
+   }else if(entry.isSymbolicLink()){if(strictLinks){seenLinks.add(name);const target=links.get(name);if(target===undefined)extra.push(name);else if(await readlink(path)!==target)changed.push(name);}continue;}
    else{
     seen.add(name);
     if(!rows.has(name)){extra.push(name);await advance();}
@@ -768,6 +805,12 @@ export async function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckou
   throw error;
  }
  for(const name of rows.keys()){signal.throwIfAborted();if(!seen.has(name))changed.push(name);}
+ for(const [name,binding] of bindings){
+  signal.throwIfAborted();
+  if(seenBindings.has(name))continue;
+  if(binding.kind==="removed")seenLinks.add(name);
+  else changed.push(name);
+ }
  if(strictLinks)for(const name of links.keys()){signal.throwIfAborted();if(!seenLinks.has(name))changed.push(name);}
  const recorded=rowsDocument?(sameFile(rowsDocument.info,await lstat(rowsPath,{bigint:true}))?observedDigest:"")
   :await hashFileV1(rowsPath,undefined,signal);

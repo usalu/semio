@@ -10,15 +10,20 @@ fn needs_unavailable_witness(requested:bool,abandoned:bool,group:bool,committed:
 /// 🪪️ An authenticated ACK request held until the original operation Source consumes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MountedWitnessAckRequest { pub token: TypedOperationResultToken, pub birth: u64, pub request_id: u64, pub release_requested: bool }
+/// 🪪️ A selection ACK stays with the exact original operation until its recipient releases it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MountedSelectionAckRequest { pub token:TypedOperationResultToken, pub birth:u64, pub origin:semio_framework::kernel::MountedUiActionOrigin, pub request_id:u64, pub settled:bool, pub release_requested:bool }
 /// 🧷️ Page framing may pause without replaying its accepted Store or outbox action.
 pub struct MountedPagePublication{
  pub ui_copy:MountedUiCopy,pub interaction_close:Option<ControlledRetirement<Vec<semio_plugin_decl_emission::InteractionWrite>>>,pub ephemeral_close:Option<ControlledRetirement<Vec<semio_plugin_decl_emission::EphemeralWrite>>>,
  pub plan:Option<PublicationPagePlan>,pub deferred_terminal:Option<PublicationPagePlan>,pub unavailable_witness:Option<TypedOperationResultToken>,pub owner:Option<PendingPublicationPage>,pub effect_handed_off:bool,pub witness_requested:bool,pub witness_abandoned:bool,pub witness_abandon_requested:bool,pub witness_abandon_receipt_pending:bool,
  pub witness_ack_request:Option<MountedWitnessAckRequest>,
+ pub selection_requested:bool,pub selection_scheduled:bool,pub selection_ack_request:Option<MountedSelectionAckRequest>,
  failure:Option<PublicationPageWriteFailure>,failure_close:Option<ControlledRetirement<PublicationPageWriteFailure>>,
 }
 impl MountedPagePublication{
- pub const fn with_commit_witness(commit_witness:bool)->Self{Self{interaction_close:None,ephemeral_close:None,ui_copy:MountedUiCopy::new(),plan:None,deferred_terminal:None,unavailable_witness:None,owner:None,effect_handed_off:false,witness_requested:commit_witness,witness_abandoned:false,witness_abandon_requested:false,witness_abandon_receipt_pending:false,witness_ack_request:None,failure:None,failure_close:None}}
+ pub const fn with_commit_witness(commit_witness:bool)->Self{Self::with_receipts(commit_witness,false)}
+ pub const fn with_receipts(commit_witness:bool,window_selection:bool)->Self{Self{interaction_close:None,ephemeral_close:None,ui_copy:MountedUiCopy::new(),plan:None,deferred_terminal:None,unavailable_witness:None,owner:None,effect_handed_off:false,witness_requested:commit_witness,witness_abandoned:false,witness_abandon_requested:false,witness_abandon_receipt_pending:false,witness_ack_request:None,selection_requested:window_selection,selection_scheduled:false,selection_ack_request:None,failure:None,failure_close:None}}
  pub const fn new()->Self{Self::with_commit_witness(false)}
  /// 🩺️ Every custody the page ladder owns, folded into one comparable word that changes whenever one ladder step moves anything (see [`PendingPublicationPage::phase_witness`]).
  pub fn phase_witness(&self)->u64{u64::from(self.interaction_close.is_some())|u64::from(self.ephemeral_close.is_some())<<7|u64::from(self.plan.is_some())<<1|u64::from(self.failure.is_some())<<2|u64::from(self.failure_close.is_some())<<3|u64::from(!self.ui_copy.terminal_is_empty())<<4|u64::from(self.unavailable_witness.is_some())<<5|self.owner.as_ref().map_or(0,|owner|owner.phase_witness().rotate_left(6)|1<<63)}
@@ -31,7 +36,7 @@ impl MountedPagePublication{
   use semio_framework_value::RetirementPollExit as Exit;
   let result=(||->Result<RetainedCloneStep,Exit>{let grant=effect.grant();let demand=self.abandoned_witness_demands(grant.maximum_copy_bytes)?;if !self.witness_framing_pending(){return Ok(RetainedCloneStep::Complete(Default::default()))}if !plugin_grant_funds(demand,grant)||grant.maximum_items==0{return Ok(RetainedCloneStep::Progress(Default::default()))}if let Some(owner)=self.owner.as_mut(){let extra=size_of::<Option<PendingPublicationPage>>();let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(extra),..grant};let mut progress=owner.close_step(&mut effect.nested(child)).result?.progress();if owner.terminal_is_empty(){self.owner=None;progress.copied_bytes+=extra;}return Ok(RetainedCloneStep::Progress(progress))}self.plan=None;Exit::pay(effect,1)?;Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))})();Exit::settle(effect,result)
  }
- pub fn terminal_is_empty(&self)->bool{self.interaction_close.is_none()&&self.ephemeral_close.is_none()&&self.ui_copy.terminal_is_empty()&&self.plan.is_none()&&self.deferred_terminal.is_none()&&self.unavailable_witness.is_none()&&!self.witness_abandon_requested&&self.witness_ack_request.is_none()&&self.owner.is_none()&&self.failure.is_none()&&self.failure_close.is_none()}
+ pub fn terminal_is_empty(&self)->bool{self.interaction_close.is_none()&&self.ephemeral_close.is_none()&&self.ui_copy.terminal_is_empty()&&self.plan.is_none()&&self.deferred_terminal.is_none()&&self.unavailable_witness.is_none()&&!self.witness_abandon_requested&&self.witness_ack_request.is_none()&&self.selection_ack_request.is_none()&&self.owner.is_none()&&self.failure.is_none()&&self.failure_close.is_none()}
  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
   if let Some(owner)=self.interaction_close.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of_val(&self.interaction_close),depth:1,..Default::default()})}else{owner.next_demand(body)}}
   if let Some(owner)=self.ephemeral_close.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of_val(&self.ephemeral_close),depth:1,..Default::default()})}else{owner.next_demand(body)}}
@@ -39,7 +44,7 @@ impl MountedPagePublication{
   if let Some(owner)=self.failure_close.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<ControlledRetirement<PublicationPageWriteFailure>>>(),depth:1,..Default::default()})}else{owner.next_demand(body)}}
   if self.failure.is_some(){return Ok(RetirementDemand{copy_bytes:2*size_of::<Option<PublicationPageWriteFailure>>()+size_of::<Option<ControlledRetirement<PublicationPageWriteFailure>>>(),depth:1,..Default::default()})}
   if let Some(owner)=self.owner.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<PendingPublicationPage>>(),depth:1,..Default::default()})}else{owner.close_demands(body)}}
-  let copy_bytes=if self.plan.is_some()||self.deferred_terminal.is_some(){size_of::<Option<PublicationPagePlan>>()}else if self.unavailable_witness.is_some(){size_of::<Option<TypedOperationResultToken>>()}else if self.witness_abandon_requested{size_of::<bool>()}else{0};Ok(RetirementDemand{copy_bytes,depth:1,..Default::default()})
+  let copy_bytes=if self.plan.is_some()||self.deferred_terminal.is_some(){size_of::<Option<PublicationPagePlan>>()}else if self.unavailable_witness.is_some(){size_of::<Option<TypedOperationResultToken>>()}else if self.witness_abandon_requested{size_of::<bool>()}else if self.selection_ack_request.is_some(){size_of::<Option<MountedSelectionAckRequest>>()}else{0};Ok(RetirementDemand{copy_bytes,depth:1,..Default::default()})
  }
  pub fn close_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{
   use semio_framework_value::RetirementPollExit as Exit;
@@ -57,6 +62,7 @@ impl MountedPagePublication{
    else if self.deferred_terminal.is_some(){self.deferred_terminal=None;}
    else if self.unavailable_witness.is_some(){self.unavailable_witness=None;}
    else if self.witness_abandon_requested{self.witness_abandon_requested=false;}
+   else if self.selection_ack_request.is_some(){self.selection_ack_request=None;}
    else if self.witness_ack_request.is_some(){return Ok(RetainedCloneStep::Progress(Default::default()))}
    else{return Ok(RetainedCloneStep::Complete(Default::default()))}
    Exit::pay(effect,1)?;
@@ -66,6 +72,30 @@ impl MountedPagePublication{
  }
 }
 impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
+ /// 📥️ Holds only an ACK for this mounted origin, operation birth and represented page.
+ pub fn enqueue_selection_ack_request(&mut self,token:TypedOperationResultToken,birth:u64,origin:semio_framework::kernel::MountedUiActionOrigin,request_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<bool>,semio_framework_job::OriginalTurnFailure>{
+  if let Some(request)=self.page_publication.selection_ack_request{return Ok((request.token==token&&request.birth==birth&&request.origin==origin&&request.request_id==request_id).then_some(true))}
+  if request_id==0||self.result_sequence==u32::MAX||self.admission_generation!=birth||self.mounted_origin!=Some(origin)||token.receiver!=self.meta.instance_id||token.operation!=self.operation.operation.0||self.stage!=MountedTypedCommandFullOperationStage::AwaitingAck||!self.page_publication.selection_requested||!self.page_publication.selection_scheduled||self.mounted_window_committed_read().is_none()||!self.result_page.as_ref().is_some_and(|page|page.token==token&&page.lane==TypedOperationResultLane::WindowSelection){return Ok(None)}
+  let demand=RetirementDemand{copy_bytes:size_of::<Option<MountedSelectionAckRequest>>(),depth:1,..Default::default()};let mut admitted=false;cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,demand,|_|{self.page_publication.selection_ack_request=Some(MountedSelectionAckRequest{token,birth,origin,request_id,settled:false,release_requested:false});admitted=true;RetainedWorkOutcome{work:1,result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}})?;Ok(())})?;Ok(Some(admitted))
+ }
+ /// 🪜️ Applies the queued ACK only on this operation source, then retains its exact receipt.
+ pub fn pump_selection_ack_request(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+  let Some(request)=self.page_publication.selection_ack_request else{return Ok(false)};
+  if !self.source_identity.matches(cx){return Ok(false)}
+  if request.release_requested{let demand=RetirementDemand{copy_bytes:size_of::<Option<MountedSelectionAckRequest>>(),depth:1,..Default::default()};let mut done=false;cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,demand,|_|{self.page_publication.selection_ack_request=None;done=true;RetainedWorkOutcome{work:1,result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}})?;Ok(())})?;return Ok(done)}
+  if request.settled{return Ok(false)}
+  if self.admission_generation!=request.birth||self.mounted_origin!=Some(request.origin)||!self.result_page.as_ref().is_some_and(|page|page.token==request.token&&page.lane==TypedOperationResultLane::WindowSelection){return Err(ValueError::invariant("selection ACK lost its exact original page").into())}
+  let demand=RetirementDemand{copy_bytes:size_of::<u32>()+size_of::<MountedTypedCommandFullOperationStage>()+size_of::<bool>(),depth:1,..Default::default()};let mut applied=false;cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,demand,|_|{let result=self.acknowledge_result_page_inner(request.token).map_err(|_|ValueError::invariant("selection ACK could not settle its page")).and_then(|accepted|if accepted{self.page_publication.selection_ack_request.as_mut().unwrap().settled=true;applied=true;Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}else{Err(ValueError::invariant("selection ACK was refused"))});RetainedWorkOutcome{work:1,result}})?;Ok(())})?;Ok(applied)
+ }
+ pub fn selection_ack_needs_admission(&self)->bool{self.page_publication.selection_ack_request.is_some_and(|request|!request.settled||request.release_requested)}
+ pub fn selection_ack_waits_for_release(&self)->bool{self.result_page.is_none()&&self.page_publication.selection_ack_request.is_some_and(|request|request.settled&&!request.release_requested)}
+ /// 🔎️ Observes only the exact settled receipt after its original page has retired.
+ pub fn selection_ack_receipt_settled(&self,token:TypedOperationResultToken,birth:u64,origin:semio_framework::kernel::MountedUiActionOrigin,request_id:u64)->Option<bool>{let request=self.page_publication.selection_ack_request?;if request.token!=token||request.birth!=birth||request.origin!=origin||request.request_id!=request_id{return None}Some(request.settled&&self.result_page.is_none())}
+ /// ✅️ The receiver may release only the exact settled ACK after its original page retires.
+ pub fn release_selection_ack(&mut self,token:TypedOperationResultToken,birth:u64,origin:semio_framework::kernel::MountedUiActionOrigin,request_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+  if self.result_page.is_some(){return Ok(false)}let Some(request)=self.page_publication.selection_ack_request.as_mut() else{return Ok(false)};
+  if request.token!=token||request.birth!=birth||request.origin!=origin||request.request_id!=request_id||!request.settled{return Ok(false)}if request.release_requested{return Ok(true)}let demand=RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()};let mut admitted=false;cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,demand,|_|{request.release_requested=true;admitted=true;RetainedWorkOutcome{work:1,result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}})?;Ok(())})?;Ok(admitted)
+ }
  /// 📥️ Holds one exact authenticated request for the original operation Source.
  pub fn enqueue_witness_ack_request(&mut self,token:TypedOperationResultToken,birth:u64,request_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<bool>,semio_framework_job::OriginalTurnFailure>{
   let request=MountedWitnessAckRequest{token,birth,request_id,release_requested:false};
@@ -94,12 +124,46 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
   semio_framework_job::close_original_retained_step(cx,d,|_|{self.page_publication.plan=Some(PublicationPagePlan{token:self.next_token(),intent});captured=true;RetainedWorkOutcome{work:1,result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}})?;Ok(captured)
  }
  /// 🏪️ The retained Store receipt, rather than a replayed commit, defines the delivered generation.
+ /// 📏️ Quotes the fixed source frame before copying any committed selection scalar.
+ pub fn window_selection_page_source_demand()->RetirementDemand{RetirementDemand{copy_bytes:2*size_of::<super::result_page_wire::selection::WindowSelectionPageSource<'static>>(),depth:1,..Default::default()}}
+ /// 📃️ Borrows the exact accepted result as a funded page source; transport admission is separate.
+ pub fn window_selection_page_source(&self,grant:RetainedCloneGrant)->Option<(super::result_page_wire::selection::WindowSelectionPageSource<'_>,RetainedCloneProgress)>{
+  let demand=Self::window_selection_page_source_demand();if grant.maximum_items==0||!plugin_grant_funds(demand,grant){return None}
+  let (origin,read)=self.mounted_window_committed_read()?;
+  let receipt=read.receipt();
+  if origin.activation_generation==0||origin.action_sequence==0||receipt.generation_before.checked_add(1)!=Some(receipt.generation_after){return None}
+  if read.window_id().is_empty()||read.window_kind_id().is_empty()||read.window_id().len()>1024||read.window_kind_id().len()>1024{return None}
+  let bound=read.window_id().len().checked_add(read.window_kind_id().len())?.checked_mul(6)?.checked_add(768)?;
+  if bound>semio_framework_actor::typed_operation_page::TYPED_OPERATION_RESULT_PAGE_BYTES{return None}
+  let PendingArtifactStorePublication::WindowTransient(publication)=self.pending_artifact_publication.as_ref()? else{return None};
+  let selection=publication.committed_text_selection()?;
+  let page=super::result_page_wire::selection::WindowSelectionPageSource::new(read,origin,self.admission_generation,self.meta.instance_id,selection);
+  Some((page,RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
+ }
+ /// 🪪️ Borrows the accepted window snapshot only with this mounted operation and its retained host action origin.
+ pub fn mounted_window_committed_read(&self)->Option<(semio_framework::kernel::MountedUiActionOrigin,semio_plugin_window_transient::window_transient::WindowTransientCommittedRead<'_>)>{
+  let origin=self.mounted_origin?;
+  let PendingArtifactStorePublication::WindowTransient(publication)=self.pending_artifact_publication.as_ref()? else{return None};
+  let read=publication.committed_read()?;
+  let authority=self.window_transient_authority.as_ref()?;
+  if read.operation()!=self.operation.operation || read.window_id()!=authority.window_id || read.window_kind_id()!=authority.window_kind_id || read.document_generation()!=authority.snapshot.document_generation {return None}
+  Some((origin,read))
+ }
  pub fn reserve_store_result(&mut self,lane:TypedOperationResultLane,receipt:store::os_store::presence::LaneItemReceipt,revision:Option<[u8;32]>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
   let d=RetirementDemand{copy_bytes:size_of::<Option<PublicationPagePlan>>()+8*size_of::<u64>()+2*size_of::<[u8;32]>()+3*size_of::<bool>()+size_of::<Option<store::os_store::presence::LaneItemReceipt>>(),depth:1,..Default::default()};
   let mut captured=false;cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,d,|_|{
    match lane{TypedOperationResultLane::Artifact=>{self.published_artifact=true;self.artifact_generation=receipt.generation_after;self.operation.generation=semio_framework_job::Generation(receipt.generation_after);if let Some(revision)=revision{self.canonical_revision=revision;self.operation.base_revision=semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().unwrap()));}},TypedOperationResultLane::Config=>{self.published_config=true;self.config_generation=receipt.generation_after;},TypedOperationResultLane::Draft=>self.draft_generation=receipt.generation_after,TypedOperationResultLane::Presence=>self.presence_generation=receipt.generation_after,TypedOperationResultLane::Transient=>self.transient_generation=receipt.generation_after,TypedOperationResultLane::WindowConfig=>{self.published_window_config=true;self.pending_window_config_receipt=None;},TypedOperationResultLane::WindowTransient=>{if let Some(authority)=self.window_transient_authority.as_mut(){authority.generation=receipt.generation_after;}},_=>unreachable!("accepted Store lane")};
    assert!(!self.page_publication_pending());self.page_publication.plan=Some(PublicationPagePlan{token:self.next_token(),intent:PublicationPageIntent::LaneReceipt{lane,generation_before:receipt.generation_before,generation_after:receipt.generation_after}});captured=true;RetainedWorkOutcome{work:1,result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}
   })?;Ok(())})?;Ok(captured)
+ }
+ /// 📃️ Reserves the selection page before the ordinary accepted store receipt can retire its pin.
+ pub fn reserve_window_selection_result(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+  if !self.page_publication.selection_requested||self.page_publication.selection_scheduled{return Ok(false)}
+  if self.page_publication_pending()||self.result_page.is_some(){return Err(ValueError::invariant("selection result requires empty page custody").into())}
+  if cx.retained_grant().maximum_items==0||!plugin_grant_funds(Self::window_selection_page_source_demand(),cx.retained_grant()){return Ok(false)}
+  if self.window_selection_page_source(cx.retained_grant()).is_none(){return Err(ValueError::invariant("accepted window selection cannot be represented").into())}
+  let demand=RetirementDemand{copy_bytes:size_of::<Option<PublicationPagePlan>>()+size_of::<bool>()+Self::window_selection_page_source_demand().copy_bytes,depth:1,..Default::default()};let mut captured=false;
+  cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,demand,|_|{self.page_publication.plan=Some(PublicationPagePlan{token:self.next_token(),intent:PublicationPageIntent::WindowSelection});self.page_publication.selection_scheduled=true;captured=true;RetainedWorkOutcome{work:1,result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}})?;Ok(())})?;Ok(captured)
  }
  /// 🎟️ Records an exact source-owned witness demand before group admission.
  pub fn request_committed_witness(&mut self,operation:u64,generation:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
@@ -177,6 +241,26 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
  }
  /// 🏁️ Reports physical witness closure while retaining its one-shot host receipt.
  pub fn witness_abandon_ready(&self)->bool{self.page_publication.witness_abandon_receipt_pending&&self.page_publication.witness_abandoned&&!self.page_publication.witness_abandon_requested&&self.owned_child_group.is_none()&&self.committed_witness.is_none()&&!self.page_publication.witness_framing_pending()&&!self.result_page.as_ref().is_some_and(|page|page.lane==TypedOperationResultLane::CommitWitness)}
+ /// 🛑️ Holds one exact source-owned abandonment request until its paid pump runs.
+ pub fn enqueue_witness_abandon(&mut self,receiver:u32,operation:u64,generation:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+  if !self.source_identity.matches(cx)||self.meta.instance_id!=receiver||self.operation.operation.0!=operation||self.admission_generation!=generation{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"witness abandonment requires its exact original operation and receiver").into())}
+  if self.page_publication.witness_abandoned||self.page_publication.witness_abandon_requested{return Ok(true)}
+  let demand=RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()};let mut admitted=false;
+  cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,demand,|_|{self.page_publication.witness_abandon_requested=true;admitted=true;RetainedWorkOutcome{work:1,result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}})?;Ok(())})?;Ok(admitted)
+ }
+ /// 🪜️ Applies the held abandonment request on the original operation Source.
+ pub fn pump_witness_abandon(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+  if !self.page_publication.witness_abandon_requested{return Ok(false)}
+  let(receiver,operation,generation)=(self.meta.instance_id,self.operation.operation.0,self.admission_generation);
+  self.abandon_committed_witness_delivery(receiver,operation,generation,cx)
+ }
+ /// ✅️ Releases the one-shot abandonment receipt once the witness is physically closed.
+ pub fn acknowledge_witness_abandon(&mut self,receiver:u32,operation:u64,generation:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+  if !self.source_identity.matches(cx)||self.meta.instance_id!=receiver||self.operation.operation.0!=operation||self.admission_generation!=generation{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"witness abandonment receipt requires its exact original operation and receiver").into())}
+  if !self.witness_abandon_ready(){return Ok(false)}
+  let demand=RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()};
+  cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,demand,|_|{self.page_publication.witness_abandon_receipt_pending=false;RetainedWorkOutcome{work:1,result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}})?;Ok(())})?;Ok(true)
+ }
  /// 🏁️ Lends the witness terminal decision that already won its paid reservation.
  pub fn committed_witness_terminal_decision(&mut self)->Option<semio_plugin_publication_mounted::WitnessTerminalOutcome>{self.committed_witness.as_mut()?.committed_preflight_mut()?.delivery_terminal_decision()}
  /// 🛑️ Cancellation changes the result selector only after custody from accepted actions has drained.
@@ -227,7 +311,22 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
 
   let replacement_ui=semio_framework::kernel::UiDirtyScope::Full;
   let canonical_cancel=match plan.intent{PublicationPageIntent::Raw{reason:PublicationRawReason::Cancelled,..}=>Some(cancelled_publication_fault("typed-operation cancelled before its next publication unit")),PublicationPageIntent::Raw{reason:PublicationRawReason::AdmissionCancelled,..}=>Some(cancelled_publication_fault("latest-wins command admission cancelled or rejected before worker publication")),_=>None};
+  let projection_copy=if matches!(plan.intent,PublicationPageIntent::WindowSelection){Self::window_selection_page_source_demand().copy_bytes}else{0};
+  if projection_copy>0 && (cx.retained_grant().maximum_items==0 || cx.fuel_remaining()==0 || !plugin_grant_funds(Self::window_selection_page_source_demand(),cx.retained_grant())){return Ok(true)}
+  let selection_source=if projection_copy>0{
+   let origin=self.mounted_origin.ok_or_else(||ValueError::invariant("selection page lost its mounted origin"))?;
+   let PendingArtifactStorePublication::WindowTransient(publication)=self.pending_artifact_publication.as_ref().ok_or_else(||ValueError::invariant("selection page lost its publication"))? else{return Err(ValueError::invariant("selection page lost its window publication").into())};
+   let read=publication.committed_read().ok_or_else(||ValueError::invariant("selection page lost its accepted pin"))?;
+   let authority=self.window_transient_authority.as_ref().ok_or_else(||ValueError::invariant("selection page lost its window authority"))?;
+   let receipt=read.receipt();
+   if read.operation()!=self.operation.operation || read.window_id()!=authority.window_id || read.window_kind_id()!=authority.window_kind_id || read.document_generation()!=authority.snapshot.document_generation || origin.activation_generation==0 || origin.action_sequence==0 || receipt.generation_before.checked_add(1)!=Some(receipt.generation_after) || read.window_id().is_empty() || read.window_kind_id().is_empty() || read.window_id().len()>1024 || read.window_kind_id().len()>1024 {return Err(ValueError::invariant("selection page changed its accepted authority").into())}
+   let bound=read.window_id().len().checked_add(read.window_kind_id().len()).and_then(|n|n.checked_mul(6)).and_then(|n|n.checked_add(768)).ok_or_else(||ValueError::invariant("selection page bound overflow"))?;
+   if bound>semio_framework_actor::typed_operation_page::TYPED_OPERATION_RESULT_PAGE_BYTES{return Err(ValueError::invariant("selection page exceeds its backing").into())}
+   let selection=publication.committed_text_selection().ok_or_else(||ValueError::invariant("selection page is not representable"))?;
+   Some(super::result_page_wire::selection::WindowSelectionPageSource::new(read,origin,self.admission_generation,self.meta.instance_id,selection))
+  }else{None};
   let source=match plan.intent{
+   PublicationPageIntent::WindowSelection=>PublicationPageSource::WindowSelection(selection_source.as_ref().ok_or_else(||ValueError::invariant("selection source missing"))?),
    PublicationPageIntent::Ui=>match self.publication.as_ref(){Some(ArtifactToolCompletionValue::Emit(Ok(emit),_))=>PublicationPageSource::Ui(&emit.ui_scope),Some(ArtifactToolCompletionValue::Genesis(None,None))if self.published_artifact=>PublicationPageSource::Ui(&replacement_ui),_=>return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"mounted UI page lost its immutable source").into())},
    PublicationPageIntent::Download=>{let(filename,mime,encoding,bytes)=match (claimed,self.publication.as_ref()){(Some(source),None)=>source,(None,Some(ArtifactToolCompletionValue::Download(Ok(download),_)))=>(&*download.filename,&*download.mime_type,download.encoding.as_deref(),download.chunks.bytes()),_=>return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"mounted download page requires one immutable source").into())};PublicationPageSource::Download{filename,mime,encoding,bytes:u64::try_from(bytes).map_err(|_|ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"download byte count exceeds result wire u64"))?}},
    PublicationPageIntent::WitnessFragment{..}=>{let owner=self.committed_witness.as_ref().and_then(|owner|owner.committed_bytes()).ok_or_else(||ValueError::invariant("witness fragment lost its committed source"))?;PublicationPageSource::WitnessFragment{operation:self.operation.operation.0,generation:self.admission_generation,bytes:owner}},
@@ -236,9 +335,9 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
    _=>PublicationPageSource::None,
   };
   let grant = cx.retained_grant();
-  let child = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes.saturating_sub(error_copy), ..grant };
+  let child = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes.saturating_sub(error_copy+projection_copy), ..grant };
   let mut d = owner.write_admission_demands(&source, child, cx.fuel_remaining())?;
-  d.copy_bytes += error_copy;
+  d.copy_bytes += error_copy+projection_copy;
   if !plugin_grant_funds(d, grant) || grant.maximum_items == 0 || cx.fuel_remaining() == 0 { return Ok(true); }
   let raw=matches!(plan.intent,PublicationPageIntent::Raw{..});let page=&mut self.page_publication;let stage=&mut self.stage;
   if raw{
@@ -251,9 +350,9 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
    })?;Ok(())})?;
   }else{
    let grant=cx.retained_grant();let maximum_work=cx.fuel_remaining();let mut actual=None;
-   let mut receiving=None;cx.with_original_retirement(|cx|{receiving=Some(cx.with_native_retirement(|decode|{actual=Some(page.owner.as_mut().unwrap().write_retirement_step(&source,RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-error_copy,..grant},maximum_work,decode));Ok::<(),ValueError>(())}));Ok(())})?;let receiving=receiving.expect("original retirement receiver returns its complete refusal");
+   let mut receiving=None;cx.with_original_retirement(|cx|{receiving=Some(cx.with_native_retirement(|decode|{actual=Some(page.owner.as_mut().unwrap().write_retirement_step(&source,RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-error_copy-projection_copy,..grant},maximum_work,decode));Ok::<(),ValueError>(())}));Ok(())})?;let receiving=receiving.expect("original retirement receiver returns its complete refusal");
    let mut p=RetainedCloneProgress::default();let mut work=0;
-   if let Some(turn)=actual{p=turn.progress;work=turn.work;if let Err(failure)=turn.result{page.failure=Some(failure);}}
+   if let Some(turn)=actual{p=turn.progress;p.copied_bytes+=projection_copy;work=turn.work;if projection_copy>0{p.copied_items=p.copied_items.max(1);work=work.max(1);}if let Err(failure)=turn.result{page.failure=Some(failure);}}
    if let Err(error)=receiving{match page.failure.as_mut(){Some(failure)=>failure.context=Some(error),None=>page.failure=Some(PublicationPageWriteFailure{primary:None,forwarding:None,context:Some(error)})}}
    if page.failure.is_some(){*stage=MountedTypedCommandFullOperationStage::Retiring;p.copied_items=1;p.copied_bytes+=error_copy;if work==0{work=1;}}
    cx.consume_fuel(work);if let Some(issued)=cx.receiving_issued_grant(){cx.consume_receiving_retained(issued,p)?;}else{cx.consume_retained(p)?;}

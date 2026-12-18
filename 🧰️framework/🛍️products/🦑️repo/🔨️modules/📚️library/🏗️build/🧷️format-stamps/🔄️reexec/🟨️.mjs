@@ -4,7 +4,7 @@ import{lstatSync,rmSync,writeSync}from"node:fs";
 import{constants as osConstants,tmpdir}from"node:os";
 import{join}from"node:path";
 import policySchema from"./🧬️schema/🔣️.json"with{type:"json"};
-import{DanglingDependencyStoreErrorV1,danglingDependencyStoreOfV1,formatStampLanguagesV1,formatStampProtocolV1,formatStampTextV1,renderEditRestartV1,staleImplementationOfV1}from"../🟨️.mjs";
+import{DanglingDependencyStoreErrorV1,danglingDependencyStoreOfV1,formatStampLanguagesV1,healDanglingDependencyStoreV1,formatStampProtocolV1,formatStampTextV1,renderEditRestartV1,staleImplementationOfV1}from"../🟨️.mjs";
 import{restartProgressV1}from"./📈️progress/🟨️.mjs";
 import{enterRestartScopeV1,offerRestartCustodiesV1,quietWaitMillisecondsV1,settleRestartCustodiesV1}from"../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import{sealedPhaseV1}from"../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🔒️sealed/🟦️.ts";
@@ -75,8 +75,13 @@ export async function runWithStaleReexecV1(run,{environment=process.env,outermos
  try{await run();return{status:"completed"};}
  catch(error){
   if(!canRestart())throw error;
-  const stale=staleImplementationOfV1(error,environment);
-  if(!stale){const dangling=danglingDependencyStoreOfV1(error);throw dangling?new DanglingDependencyStoreErrorV1(dangling,formatStampLanguagesV1(environment),error):error;}
+  let stale=staleImplementationOfV1(error,environment);
+  if(!stale){
+   const dangling=danglingDependencyStoreOfV1(error);if(!dangling)throw error;
+   const healed=healDanglingDependencyStoreV1(dangling,{languages:formatStampLanguagesV1(environment)});
+   if(healed.status!=="removed")throw new DanglingDependencyStoreErrorV1(dangling,formatStampLanguagesV1(environment),error);
+   stale={origin:"error",moved:[],message:healed.message};
+  }
   if(stale.origin==="edit"&&sealedPhaseV1(error))throw error;
   const supervised=outermost?supervisionOfV1(environment,parentPid):undefined,replace=async(delta,args)=>{
    if(!supervised)return{status:"reexecuted",code:await superviseReplacementsV1({launch,execPath,execArgv,argv:resume(args),environment,first:delta})};

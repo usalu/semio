@@ -1,0 +1,9 @@
+# Partial replay precedence
+
+The live same-scope admission memo was 92,406,649 bytes, modified 06:50 UTC, with 1,931 owner suffixes; the first complete partial segment was modified 07:09 UTC and all 16 of its suffixes overlapped the older memo. The former load order seeded the stale full memo first and thereby skipped newer partial owners. This directly supports the reported zero new segment owners, but does not establish how many of their row witnesses will validate on a subsequent worker.
+
+The loader now seeds newer same-scope partial segments before stale-full and foreign-scope fallbacks, including when the full memo is missing. Both priority and ordinary partial readers reject forgotten rows against the actual segment timestamp, and the normal owner witness validation remains in force. Timestamp ties stay conservative; no existing worker is changed.
+
+The exact production segment selector was evaluated with the real first production segment via a bounded mocked read port: 16 eligible, zero when forgotten, zero when not newer. SQLite independently confirmed the actual timestamp/scope condition. A neutral priority fixture and Bun regression were added; no managed test was started during active CAD. Runtime replay remains unverified.
+
+Production replay verified in ordinary CAD run 20261217T075719140Z-15358-80gu41 (source 24ba1edf383f). The first slice reached 2,942 MiB against its 2,518 MiB booking and recycled under Warden. The next slice was admitted at 1,535 MiB above the protected floor and logged `[graph-partial-priority] {"version":1,"segments":66,"owners":1056}`. The later ordinary sibling scan saw the same 66 segments and seeded zero additional owners, as expected after priority replay. The actual capture includes the live priority implementation. Membership validation and the CAD compiler remain separate subsequent gates.

@@ -86,21 +86,21 @@
         \end{Window}
       }
       \tl_if_empty:NF \l_semio_assignment_cover_content_tl {
-        \WindowItem[11.4] {
+        \WindowItem[11.0] {
           \begin{Window}[title={\tl_use:N \l_semio_assignment_cover_title_tl}, anchor=center]
             \tl_use:N \l_semio_assignment_cover_content_tl
           \end{Window}
         }
       }
       \tl_if_empty:NF \l_semio_assignment_cover_image_tl {
-        \WindowItem[11.4] {
+        \WindowItem[11.0] {
           \use:e { \exp_not:N \begin{Window}[title={\exp_not:N \tl_use:N \exp_not:N \l_semio_assignment_cover_title_tl}, image-fit=\tl_use:N \l_semio_assignment_cover_image_fit_tl, anchor=center] }
             \exp_args:NV \SemioImage \l_semio_assignment_cover_image_tl
           \end{Window}
         }
       }
       \seq_if_empty:NF \g_semio_assignment_cover_facts_seq {
-        \WindowItem[1.05] { \begin{WindowRow} \seq_use:Nn \g_semio_assignment_cover_facts_seq { } \end{WindowRow} }
+        \WindowItem[1.45] { \begin{WindowRow} \seq_use:Nn \g_semio_assignment_cover_facts_seq { } \end{WindowRow} }
       }
       \seq_if_empty:NF \g_semio_assignment_cover_partners_seq {
         \WindowItem[4.2] { \begin{WindowRow} \seq_use:Nn \g_semio_assignment_cover_partners_seq { } \end{WindowRow} }

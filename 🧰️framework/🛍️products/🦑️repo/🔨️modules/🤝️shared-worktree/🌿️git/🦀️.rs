@@ -47,6 +47,9 @@ pub const INDEX_PREFIX: &str = ".cache/f/index/";
 /// 🧭 Whether a replica path belongs to the virtual index realm.
 pub fn index_realm(path: &str) -> bool { path == INDEX_BASE || path.starts_with(INDEX_PREFIX) }
 
+/// 🛒️ Whether a replica path changes the checkout: it lies neither below `.git/` nor in the virtual index realm (twin of `checkoutPathV1`).
+pub fn checkout_path(path: &str) -> bool { !path.starts_with(".git/") && !index_realm(path) }
+
 /// 🧭 Whether a replica path is a branch ref that concurrent commits can fork: a loose file below `.git/refs/heads/` or the `.git/HEAD` of a detached worktree.
 pub fn branch_ref(path: &str) -> bool { path == ".git/HEAD" || path.starts_with(".git/refs/heads/") }
 

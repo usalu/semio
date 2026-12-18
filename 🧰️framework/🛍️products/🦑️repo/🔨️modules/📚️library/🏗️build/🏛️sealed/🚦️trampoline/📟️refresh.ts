@@ -38,7 +38,7 @@ export function backgroundRefreshIdleV1(environment:NodeJS.ProcessEnv):boolean{
 /** 🔒️ Serializes the check, claim and publication of one optional refresh without waiting. */
 export function withBackgroundRefreshClaimV1<T>(directory:string,run:()=>T):T|undefined{
  const lock=preparePersistentPhysicalLockV1(join(directory,"background.guard"));
- try{if(!lock.tryLock())return undefined;return run();}finally{lock.close();}
+ try{if(!lock.tryLock("exclusive"))return undefined;return run();}finally{lock.close();}
 }
 
 /** 🔐️ Rechecks host idleness under the machine-wide refresh claim. */

@@ -26,6 +26,7 @@
      ]
     },
     "callTimeoutSeconds": 120,
+    "verbTimeoutSeconds": {"collect": 420, "adopt": 900},
     "reachRead": {
      "maximumEntries": 2048,
      "maximumFileBytes": 1048576,

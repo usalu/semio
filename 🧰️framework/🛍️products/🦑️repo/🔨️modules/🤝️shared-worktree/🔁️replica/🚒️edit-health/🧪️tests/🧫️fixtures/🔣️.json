@@ -1806,6 +1806,100 @@
    "kept": [
     "typescript"
    ]
+  },
+  {
+   "id": "typescript-only-ignores-a-broken-rust-lane",
+   "scope": {
+    "version": 1,
+    "proof": "typescript-only",
+    "lanes": {
+     "rust": {
+      "files": [],
+      "directories": [],
+      "above": false
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "rust",
+     "files": [
+      "crates/b/Cargo.toml",
+      "crates/b/src/lib.rs"
+     ]
+    }
+   ],
+   "kept": []
+  },
+  {
+   "id": "typescript-only-still-waits-for-a-broken-typescript-lane",
+   "scope": {
+    "version": 1,
+    "proof": "typescript-only",
+    "lanes": {
+     "rust": {
+      "files": [],
+      "directories": [],
+      "above": false
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "rust",
+     "files": [
+      "crates/b/Cargo.toml"
+     ]
+    },
+    {
+     "lane": "typescript",
+     "files": [
+      "m/x/a.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "named-tests-ignore-a-broken-rust-lane-and-keep-the-typescript-lane",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [],
+      "above": false
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "rust",
+     "files": [
+      "crates/b/Cargo.toml"
+     ]
+    },
+    {
+     "lane": "typescript",
+     "files": [
+      "m/x/a.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
   }
  ],
  "resolutions": [
@@ -2085,6 +2179,11 @@
       "directories": [
        "m/x"
       ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [],
+      "above": false
      }
     }
    }
@@ -2119,6 +2218,11 @@
       "directories": [
        "m/x"
       ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [],
+      "above": false
      }
     }
    }
@@ -2149,6 +2253,11 @@
       "directories": [
        "m/x"
       ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [],
+      "above": false
      }
     }
    }
@@ -2180,6 +2289,11 @@
       "directories": [
        "m/x"
       ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [],
+      "above": false
      }
     }
    }
@@ -2289,6 +2403,11 @@
        "m/x",
        "shared"
       ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [],
+      "above": false
      }
     }
    }
@@ -2320,6 +2439,11 @@
        "m/x",
        "shared"
       ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [],
+      "above": false
      }
     }
    }
@@ -2334,7 +2458,7 @@
    },
    "cwd": ".",
    "operation": [
-    "typecheck",
+    "land",
     "m/x/a.ts"
    ],
    "scope": null
@@ -2607,6 +2731,28 @@
     "a"
    ],
    "scope": null
+  },
+  {
+   "id": "typecheck-reads-nothing-of-the-rust-lane",
+   "files": {
+    "m/x/a.ts": "export const a=1;\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "typecheck",
+    "m/x/a.ts"
+   ],
+   "scope": {
+    "version": 1,
+    "proof": "typescript-only",
+    "lanes": {
+     "rust": {
+      "files": [],
+      "directories": [],
+      "above": false
+     }
+    }
+   }
   }
  ],
  "stalenesses": [

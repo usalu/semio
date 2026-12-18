@@ -3,7 +3,7 @@
   "emoji": "🚜",
   "status": "closed",
   "description": "Optimize the work fleet system end to end and remove all blockers so the fleet is as productive as possible, tuned for the current topology (mainly Mac mini M4 with 16 GB RAM and 256 GB storage): disk, memory, swap, warden, install and stage failures, offload refusals.",
-  "summary": "Diagnosed wedged replica daemons (seeded launcher runtime removed by partition rebirth, boot shim looped on ENOENT); recovered m02, m03, m15 and m04; shim runtime reseed, healer wedge ladder, worker-replica-wedged finding; m12 needs an operator. See wedged-replica-daemons.md.",
+  "summary": "Removed fleet blockers for 16 GB / 256 GB Mac minis; details per row in summary.md.\n\n**Build**\n- The build role is now the `batch` priority class (nice 10, no Darwin background band).\n\n**Install**\n- The native release fallback covers absent compiler custody and absent lease databases.\n- Fixed the `PhysicalLock::try_take(mode)` callers.\n- New repo generation 71e53e7a is installed and published.\n\n**Workers**\n- The green adopter matches receipts by payload identity.\n- Unborn images are sized from the host's free space.\n- Unowned torn Native image state is retired and rebuilt.\n- The mesh collects `torn-*` and `*-stranded-*` retained partitions.\n\n**Readiness**\n- Implemented the missing ready blocker-report module that had frozen readiness fleet-wide.\n\n**Repository**\n- Path-only `Cargo.lock` refresh.\n- Node pin restored.\n\n**Operator items**\n- m04 (Linux) disk and `pacman` root.\n- m09 enrolment.\n- m05, m06 and m19 retirements.\n- g1-server nfsd threads.\n- m12 disk.\n\nWrite-ups: m04-linux-disk.md, native-image-envelope.md, torn-native-images.md.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2842"
   },
@@ -130,6 +130,150 @@
         },
         {
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/wedged-replica-daemons.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 02:06:48",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Continue removing fleet blockers: repo install, green adoption, native image sizing and torn state, readiness blocker-report module, lockfile.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 02:07:18",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "summary": "Removed fleet blockers for 16 GB / 256 GB Mac minis; details per row in summary.md.\n\n**Build**\n- The build role is now the `batch` priority class (nice 10, no Darwin background band).\n\n**Install**\n- The native release fallback covers absent compiler custody and absent lease databases.\n- Fixed the `PhysicalLock::try_take(mode)` callers.\n- New repo generation 71e53e7a is installed and published.\n\n**Workers**\n- The green adopter matches receipts by payload identity.\n- Unborn images are sized from the host's free space.\n- Unowned torn Native image state is retired and rebuilt.\n- The mesh collects `torn-*` and `*-stranded-*` retained partitions.\n\n**Readiness**\n- Implemented the missing ready blocker-report module that had frozen readiness fleet-wide.\n\n**Repository**\n- Path-only `Cargo.lock` refresh.\n- Node pin restored.\n\n**Operator items**\n- m04 (Linux) disk and `pacman` root.\n- m09 enrolment.\n- m05, m06 and m19 retirements.\n- g1-server nfsd threads.\n- m12 disk.\n\nWrite-ups: m04-linux-disk.md, native-image-envelope.md, torn-native-images.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🪜️priority/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🪜️priority/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🪜️priority/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🪜️priority/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🪜️priority/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🪜️priority/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback/🧪️tests/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback/🧪️tests/🐍️oracle.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback/🧪️tests/🟦️.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts"
+        },
+        {
+          "path": "package.json"
+        },
+        {
+          "path": "Cargo.lock"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📊️reporting/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🔒️lock/overlay.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/host-share.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/host-share.test.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🩹️torn"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🧪️tests/🩺️self-heal"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📖️texts/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🗑️retained.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🗑️retained.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📣️blocker-report/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📣️blocker-report/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📣️blocker-report/🧪️vectors.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📣️blocker-report/🐍️.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/m04-linux-disk.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/native-image-envelope.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/torn-native-images.md"
         }
       ]
     }

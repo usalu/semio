@@ -381,3 +381,19 @@ test("a signal cancels the promotion a current command waits for: nothing runs a
   expect(process.exitCode).toBe(130);expect(calls).toBe(1);
  }finally{process.exitCode=exit??0;}
 });
+
+test("a current command whose live tree cannot be promoted adopts a published green generation on the newest sound snapshot when it asked to, and refuses (exit 75) in every other case",async()=>{
+ const root=await fresh();
+ await promote(root);setFixtureTreeV1(root,"B");
+ const install=["run","repo-mcp:install"],sealed={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTER:"broken"};
+ const refused=await run(root,install,sealed);
+ expect(refused.code).toBe(75);expect(refused.out).toBe("");expect(refused.err).toContain("none could be promoted");
+ for(const source of["green","heal"]){
+  const adopting=await run(root,install,{...sealed,SEMIO_REPO_INSTALL_SOURCE:source});
+  expect(adopting,source).toMatchObject({code:0,out:"DOOR A run,repo-mcp:install\n"});
+  expect(adopting.err).toContain("adopt a published green generation and compiles nothing");expect(adopting.err).toContain("veröffentlichte grüne Generation");
+ }
+ for(const source of["live","adopt",""])expect((await run(root,install,{...sealed,SEMIO_REPO_INSTALL_SOURCE:source})).code,source).toBe(75);
+ const cold=await fresh();setFixtureTreeV1(cold,"B");
+ expect((await run(cold,install,{...sealed,SEMIO_REPO_INSTALL_SOURCE:"green"})).code,"without a sound snapshot nothing can run").toBe(75);
+},120_000);

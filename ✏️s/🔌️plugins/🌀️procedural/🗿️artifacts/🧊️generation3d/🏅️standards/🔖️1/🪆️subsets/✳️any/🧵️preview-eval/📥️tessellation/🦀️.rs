@@ -32,7 +32,7 @@ impl PreviewTessellateReceive{
  }
  pub fn demands(&self,payload:&FlowTessellateResolve,session:&FlowEvalSession,copy:usize)->Result<RetirementDemand,ValueError>{
   if let Some(receiver)=self.receiver.as_ref().filter(|receiver|!receiver.terminal_is_empty()){
-   return if self.discarding||!session.preview_tessellate_is_pending(payload.node_hash){receiver.next_close_demands(copy)}else{session.next_preview_tessellate_demands(receiver,copy)}
+   return if self.discarding||!session.preview_tessellate_is_pending(payload.node_hash){receiver.next_close_demands(copy)}else{receiver.next_session_demands(session,copy)}
   }
   if let Some(ledger)=self.ledger.as_ref(){return ledger.next_demands(session,&payload.window_id,copy)}
   if !self.folded{return Ok(RetirementDemand{copy_bytes:std::mem::size_of::<u64>()+std::mem::size_of::<semio_os_flow::PreviewTessellateProgress>(),depth:1,..Default::default()})}self.scope.demands(copy)
@@ -53,7 +53,7 @@ impl PreviewTessellateReceive{
     let receiver=self.receiver.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original preview reply was not donated"))?;
     if !receiver.terminal_is_empty(){
      let address=FlowPreviewCompletedAddress{window_id:&payload.window_id,window_kind_id:&payload.window_kind_id,handle:&payload.handle,node_hash:payload.node_hash,tolerance:payload.tolerance};
-     session.resolve_preview_tessellate(receiver,&address,cx)?;return Ok(false)
+     receiver.resolve(session,&address,cx)?;return Ok(false)
     }
     receiver.received_progress().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original preview receiving completed without a result"))?
    };

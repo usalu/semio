@@ -111,6 +111,30 @@ replay = {"id": "replay", "now": T + 10 * H, "steps": [
     confirm("g1-m03", T + 7 * H, "g1-m01-5", agent="w3"),
 ], "queries": [{}, {"status": ["duplicate"]}, {"origin": "g1-m02"}]}
 
+rollup = {"id": "rollup", "now": T + 10 * H, "steps": [
+    report("g1-m01", T, "Fleet readiness probe times out", "build", "blocking", sug("Cache the probe", "refactor", "fleet"), area="readiness"),
+    report("g1-m02", T + H, "Readiness check stalls on startup", "tooling", "degrading", sug("Cache the probe"), agent="w2", area="startup"),
+    report("g1-m03", T + 2 * H, "Worker never reaches ready state", "replica", "friction", sug("Cache the probe"), agent="w3", area="ready"),
+    report("g1-m04", T + 3 * H, "Readiness probe flakes during warmup", "flaky", "friction", sug("Cache the probe"), agent="w4", area="warmup"),
+    confirm("g1-m02", T + 4 * H, "g1-m02-1", agent="w2b"),
+    confirm("g1-m03", T + 5 * H, "g1-m03-1", agent="w3"),
+    triage("g1-co", T + 6 * H, "g1-m02-1", "duplicate", duplicateOf="g1-m01-1"),
+    triage("g1-co", T + 6 * H, "g1-m03-1", "duplicate", duplicateOf="g1-m01-1"),
+    triage("g1-co", T + 6 * H, "g1-m04-1", "duplicate", duplicateOf="g1-m01-1"),
+    report("g1-m05", T + 7 * H, "Chain head reports a stuck probe", "other", "friction", sug("Fix chain"), agent="w5", area="chain-b"),
+    report("g1-m06", T + 8 * H, "Chain middle reports a hung probe", "other", "friction", sug("Fix chain"), agent="w6", area="chain-c"),
+    report("g1-m07", T + 8 * H, "Chain target reports a dead probe", "other", "degrading", sug("Fix chain", "fix", "fleet"), agent="w7", area="chain-a"),
+    confirm("g1-m06", T + 9 * H, "g1-m06-1", agent="w6"),
+    triage("g1-co", T + 9 * H + MIN, "g1-m05-1", "duplicate", duplicateOf="g1-m06-1"),
+    triage("g1-co", T + 9 * H + 2 * MIN, "g1-m06-1", "duplicate", duplicateOf="g1-m07-1"),
+    report("g1-m08", T + 5 * H, "Lone probe wording that was filed twice", "other", "friction", sug("Merge them"), agent="w8", area="undo-a"),
+    report("g1-m09", T + 5 * H, "Second wording of the lone probe", "other", "friction", sug("Merge them"), agent="w9", area="undo-b"),
+    triage("g1-co", T + 6 * H, "g1-m09-1", "duplicate", duplicateOf="g1-m08-1"),
+    triage("g1-co", T + 7 * H, "g1-m09-1", "accepted", priority="p2"),
+    report("g1-m10", T + 6 * H, "Lone probe wording kept as duplicate", "other", "friction", sug("Merge them"), agent="w10", area="undo-c"),
+    triage("g1-co", T + 6 * H, "g1-m10-1", "duplicate", duplicateOf="g1-m08-1"),
+], "queries": [{}, {"status": ["duplicate"]}, {"origin": "g1-m04"}]}
+
 doc = {
     "schema": "semio.repo.blockers.scenarios/1",
     "$comment": "🧫️ Inputs of the blockers cases. Steps are applied in order, each as the origin it names; `at` is the event time. The expected outcomes are computed by 🔮️oracles/🐍️.py; regenerate them there, never edit by hand.",
@@ -127,7 +151,7 @@ doc = {
         ["alpha beta gamma", "alpha beta delta"],
         ["", ""],
     ],
-    "scenarios": [dedupe, ranking, lifecycle, replay],
+    "scenarios": [dedupe, ranking, lifecycle, replay, rollup],
     "schemaCases": [
         {"def": "ReportPayload", "valid": True, "value": {"at": 1, "origin": "g1-a", "agent": "w", "blocker": "g1-a-1", "summary": "s", "category": "build", "severity": "blocking", "suggestion": {"summary": "x", "kind": "fix", "scope": "local"}, "evidence": [], "fingerprint": "0" * 64}},
         {"def": "ReportPayload", "valid": False, "value": {"at": 1, "origin": "g1-a", "agent": "w", "blocker": "g1-a-1", "summary": "s", "category": "bogus", "severity": "blocking", "suggestion": {"summary": "x", "kind": "fix", "scope": "local"}, "evidence": [], "fingerprint": "0" * 64}},

@@ -120,6 +120,18 @@ describe("LayeredOverview", () => {
     } finally { sql.close(); }
   });
 
+  it("makes the strip-mode overlay a scroll area and the swipe-mode card layer none", () => {
+    const props = { panes: pages(HOME), cells: GRID, renderCard: card, labels: LABELS, lifecycle: LATER, routing: "none" as const };
+    const result = render(<LayeredOverview {...props} mode="strip" />);
+    const overlay = result.container.querySelector("[data-layered-overlay]")!;
+    expect(overlay.getAttribute("data-slot")).toBe("scroll-area");
+    expect(overlay.className).toContain("overflow-y-auto");
+    expect(overlay.className).toContain("[scroll-padding-top:var(--window-content-dead-line)]");
+    result.rerender(<LayeredOverview {...props} mode="swipe" />);
+    expect(result.container.querySelector("[data-layered-overlay]")).toBe(overlay);
+    expect(overlay.hasAttribute("data-slot")).toBe(false);
+  });
+
   it("retains each focused card and its overlay through layout mode transitions", () => {
     for (const vector of modeVectors.cases) {
       const props = { panes: pages(HOME), cells: GRID, renderCard: card, labels: LABELS, lifecycle: LATER, routing: "none" as const };

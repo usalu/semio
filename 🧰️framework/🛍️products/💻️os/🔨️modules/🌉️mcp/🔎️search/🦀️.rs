@@ -158,9 +158,15 @@ fn weighted_doc_length(fields: &[WeightedField]) -> f64 {
 }
 
 /// 🔎️ Ranks every capability in `catalog` (after `filters`) against `query` via BM25F-style scoring
-/// over the five weighted fields. Empty/no-match query → empty result (never all-zero-score noise).
+/// over the weighted fields. A blank query lists filtered capabilities in ID order with zero scores;
+/// nonblank tokenless or unmatched queries return no results.
 /// Ties broken by capability id — deterministic across repeated calls on the same catalog.
 pub fn search(catalog: &Catalog, query: &str, filters: &SearchFilters) -> Vec<RankedHit> {
+    if query.trim().is_empty() {
+        let mut hits: Vec<_> = catalog.entries.iter().filter(|capability| passes_filters(capability, filters)).map(|capability| RankedHit { capability_id: capability.id.as_str().to_owned(), score: 0.0 }).collect();
+        hits.sort_unstable_by(|left, right| left.capability_id.cmp(&right.capability_id));
+        return hits;
+    }
     let query_tokens = tokenize(query);
     if query_tokens.is_empty() {
         return Vec::new();

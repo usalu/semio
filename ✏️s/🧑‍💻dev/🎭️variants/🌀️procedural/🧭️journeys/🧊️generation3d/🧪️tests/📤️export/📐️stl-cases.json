@@ -1,0 +1,51 @@
+{
+  "cases": [
+    {
+      "id": "rounded-box",
+      "kind": "rounded",
+      "valid": true
+    },
+    {
+      "id": "coarse-rounded-box",
+      "kind": "coarse",
+      "valid": true
+    },
+    {
+      "id": "missing-facet",
+      "kind": "missing",
+      "valid": false
+    },
+    {
+      "id": "binary-slice",
+      "kind": "binary",
+      "valid": true
+    },
+    {
+      "id": "wrong-extension",
+      "kind": "extension",
+      "valid": false
+    },
+    {
+      "id": "wrong-bounds",
+      "kind": "bounds",
+      "valid": false
+    },
+    {
+      "id": "wrong-volume",
+      "kind": "volume",
+      "valid": false
+    },
+    {
+      "id": "empty",
+      "kind": "empty",
+      "valid": false
+    },
+    {
+      "id": "degenerate",
+      "kind": "degenerate",
+      "valid": false
+    }
+  ],
+  "radius": 0.15,
+  "topologyWeld": 0.00001
+}

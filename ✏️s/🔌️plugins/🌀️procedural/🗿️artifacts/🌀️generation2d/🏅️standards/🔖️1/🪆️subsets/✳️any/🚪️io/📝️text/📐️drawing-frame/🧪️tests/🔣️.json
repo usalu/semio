@@ -1,0 +1,126 @@
+{
+  "margin": 16,
+  "cases": [
+    {
+      "name": "initial rectangle",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          30,
+          0
+        ],
+        [
+          30,
+          10
+        ],
+        [
+          0,
+          10
+        ]
+      ],
+      "canvas": [
+        62,
+        42
+      ],
+      "translation": [
+        16,
+        16
+      ]
+    },
+    {
+      "name": "edited rectangle",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          31,
+          0
+        ],
+        [
+          31,
+          10
+        ],
+        [
+          0,
+          10
+        ]
+      ],
+      "canvas": [
+        63,
+        42
+      ],
+      "translation": [
+        16,
+        16
+      ]
+    },
+    {
+      "name": "offset outputs",
+      "points": [
+        [
+          -4,
+          3
+        ],
+        [
+          2,
+          -6
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "canvas": [
+        38,
+        41
+      ],
+      "translation": [
+        20,
+        22
+      ]
+    },
+    {
+      "name": "single text anchor",
+      "points": [
+        [
+          9,
+          8
+        ]
+      ],
+      "canvas": [
+        32,
+        32
+      ],
+      "translation": [
+        7,
+        8
+      ]
+    },
+    {
+      "name": "empty drawing",
+      "points": [],
+      "canvas": null,
+      "translation": null
+    },
+    {
+      "name": "unrepresentable width",
+      "points": [
+        [
+          -1e+308,
+          0
+        ],
+        [
+          1e+308,
+          0
+        ]
+      ],
+      "canvas": null,
+      "translation": null
+    }
+  ]
+}

@@ -16,6 +16,7 @@
     { "component": "Aside", "directory": "🎭️aside", "variants": ["Default", "Tones"] },
     { "component": "NotFound", "directory": "🎭️not-found", "variants": ["Default", "WithDescription", "LocalBackNavigation"] },
     { "component": "Catalogue", "directory": "🎭️catalogue", "variants": ["Default", "Empty", "Palette"] },
+    { "component": "Radio", "directory": "🎭️radio", "variants": ["Default", "Horizontal"], "companions": ["RadioGroup"] },
     { "component": "Pane", "directory": "🎭️pane", "variants": ["Default", "Open", "Expanded"], "companions": ["PaneHost"] },
     { "component": "WindowMeasuresTree", "directory": "🎭️window-measures-tree", "variants": ["Default", "LoadingAndWaiting", "Upward"], "companions": ["WindowMeasureTreeGroup", "WindowMeasureTreeLeaf"] }
   ]

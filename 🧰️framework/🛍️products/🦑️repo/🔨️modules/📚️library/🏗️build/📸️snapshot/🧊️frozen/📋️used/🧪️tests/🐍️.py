@@ -13,13 +13,13 @@ def local(directory,section):
         if isinstance(spec,dict) and "path" in spec: found.append(os.path.normpath(os.path.join(directory,spec["path"])))
     return found
 def closure(roots):
-    seen=[];stack=[(d,True) for d in roots]
+    seen=[];stack=list(roots)
     while stack:
-        directory,is_root=stack.pop()
+        directory=stack.pop()
         if directory in seen: continue
         seen.append(directory)
-        for section in ["dependencies","build-dependencies"]+(["dev-dependencies"] if is_root else []):
-            for child in local(directory,section): stack.append((child,False))
+        for section in ["dependencies","build-dependencies","dev-dependencies"]:
+            for child in local(directory,section): stack.append(child)
     return sorted(seen,key=lambda p:p.encode())
 def manifests(directories):
     found=set()

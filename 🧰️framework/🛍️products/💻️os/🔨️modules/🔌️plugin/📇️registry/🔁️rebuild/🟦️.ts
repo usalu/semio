@@ -1,4 +1,5 @@
 /** 🔁️ Validates owner-authored rebuild contributions and executes one cancellable leased chain. */
+import { closeDirectCargoV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🧰️direct/🟦️.ts";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -72,7 +73,9 @@ export class GuestFrameworkCheckScript extends BundleScript {
     for (const check of parseRebuildPlanV1(this.plan).guestFrameworkChecks) {
       const started = Date.now();
       console.log(`guest-framework-check ${check.target} (${check.workspace}): ${check.packages.join(", ")}`);
-      await runOwnedCommand("cargo", [...guestFrameworkCheckArgs(check), "--message-format=json"], this.repoRoot, "guest-framework-check", scriptInvocationBudget(this.invocation, 1200000), { signal: this.invocation.control.signal });
+      const closed = closeDirectCargoV1({ root: this.repoRoot, cwd: this.repoRoot, args: [...guestFrameworkCheckArgs(check), "--message-format=json"], signal: this.invocation.control.signal });
+      if (closed.notice !== undefined) console.error(`[guest-framework-check] ${closed.notice}`);
+      await runOwnedCommand("cargo", [...closed.args], this.repoRoot, "guest-framework-check", scriptInvocationBudget(this.invocation, 1200000), { signal: this.invocation.control.signal, ...closed.rewrite === undefined ? {} : { rewrite: closed.rewrite } });
       console.log(`guest-framework-check ${check.target} done in ${Math.round((Date.now() - started) / 1000)} s`);
     }
   }

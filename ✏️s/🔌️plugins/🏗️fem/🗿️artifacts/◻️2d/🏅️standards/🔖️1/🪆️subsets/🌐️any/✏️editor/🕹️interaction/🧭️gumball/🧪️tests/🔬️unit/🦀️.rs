@@ -16,6 +16,14 @@ fn gumball_meta_layer_emitted_when_transform_utility_and_selection() {
     assert_eq!(meta.pointer("/gumball/config/moveAxes").and_then(|value| value.as_bool()), Some(true));
 }
 
+/// 🧭️ The drag is previewed by the host alone: the meta layer asks for no streamed tick per pointer move, so the release is the one command.
+#[test]
+fn the_gumball_meta_layer_asks_for_no_live_dispatch() {
+    let doc = demo();
+    let meta = fem2d_gumball_meta_layer(&doc, &["scope:1:4:node2:n1".into()], FEM2D_UTILITY_TRANSFORM, &Fem2dGumballConfig::default()).expect("meta");
+    assert_eq!(meta.pointer("/gumball/liveDispatch").and_then(|value| value.as_bool()), Some(false));
+}
+
 #[test]
 fn gumball_meta_config_follows_the_window_flags() {
     let doc = demo();
@@ -47,6 +55,62 @@ fn a_tick_is_the_relative_leaf_over_the_selected_geometry() {
     let after = moved.nodes.iter().find(|node| node.id == "n1").expect("n1");
     assert_eq!((after.x, after.y), (n1.x + 1.0, n1.y + 2.0));
     assert!(fem2d_gumball_tick(&doc, &[], Fem2dGumballMotion::Rotate { angle: 0.5 }).is_none(), "an empty selection moves nothing");
+}
+
+#[test]
+fn selected_boundary_support_transforms_its_complete_host() {
+    use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::{FemRegion, FemSupport};
+
+    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("support-targets.json")).unwrap();
+    let mut snapshot = demo().to_reference();
+    let material_id = snapshot.materials[0].id.clone();
+    snapshot.regions.push(FemRegion {
+        id: "transform-region".into(),
+        name: "Transform region".into(),
+        outline: vec![[0.0, 0.0], [3.0, 0.0], [0.0, 2.0]],
+        holes: Vec::new(),
+        thickness: 0.2,
+        material_id,
+        mesh_size: None,
+    });
+    for vector in &vectors {
+        let support: FemSupport = semio_framework_pack_json::from_json_str(
+            &vector["support"].to_string(),
+            semio_framework_pack_json::JsonMemberPolicy::Reject,
+        ).unwrap();
+        let selection = [crate::editor::fem2d::interaction::fem2d_entity_target_id(FEM2D_GRANULARITY_SUPPORT, &support.id).unwrap()];
+        snapshot.supports.push(support);
+        let doc = Fem2dSnapshotRetiring::new(Fem2dSnapshot::from_reference(snapshot.clone()).unwrap());
+        let leaf = fem2d_gumball_tick(&doc, &selection, Fem2dGumballMotion::Translate { dx: 1.0, dy: 2.0 }).unwrap();
+        assert_eq!(serde_json::json!(leaf.node_ids), vector["nodes"]);
+        assert_eq!(serde_json::json!(leaf.region_ids), vector["regions"]);
+        assert_eq!((leaf.dx, leaf.dy), (1.0, 2.0));
+    }
+}
+
+#[test]
+fn selected_point_load_gets_its_own_pivot_and_deduplicates_with_its_region() {
+    let geometry: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🕸️mesh/🧬️schema/🧬️mutations/🧭️move-selection/🧪️tests/🔣️.json")).unwrap();
+    let points: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🕸️mesh/🧬️schema/🧬️mutations/🧭️move-selection/🧪️tests/point-loads.json")).unwrap();
+    let mut before = geometry["before"].clone();
+    before["loadCases"] = serde_json::json!([points["case"]]);
+    let mut second_region = before["regions"][0].clone();
+    second_region["id"] = serde_json::json!("r2");
+    before["regions"].as_array_mut().unwrap().push(second_region);
+    let before: Fem2dSnapshotValue = semio_framework_pack_json::from_json_str(
+        &before.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject,
+    ).unwrap();
+    let doc = Fem2dSnapshotRetiring::new(Fem2dSnapshot::from_reference(before).unwrap());
+    let target = crate::editor::fem2d::interaction::fem2d_load_target_id("p1").unwrap();
+    let motion = Fem2dGumballMotion::Translate { dx: 0.25, dy: 0.75 };
+    let tick = fem2d_gumball_tick(&doc, std::slice::from_ref(&target), motion).unwrap();
+    assert_eq!((tick.pivot_x, tick.pivot_y), (1.0, 0.5));
+    assert_eq!(tick.selected_point_load_ids, Some(vec!["p1".to_string()]));
+    assert!(tick.region_ids.is_empty());
+    let region = crate::editor::fem2d::interaction::fem2d_entity_target_id(FEM2D_GRANULARITY_REGION, "r1").unwrap();
+    let mixed = fem2d_gumball_tick(&doc, &[target, region], motion).unwrap();
+    assert_eq!(mixed.point_load_ids, Some(vec!["p1".to_string()]));
+    assert!(mixed.selected_point_load_ids.is_none());
 }
 
 /// 🛠️ Drives the tool the way the retained route does, on window `window` of `transient`.

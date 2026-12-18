@@ -89,7 +89,7 @@ semantics: ActionSemantics, };"####,
             typescript: r####"/**
  * 📨️ One addressed action invocation with named JSON arguments.
  */
-export type ActionInvocation = { address: ActionAddress, arguments: Record<string, unknown>, };"####,
+export type ActionInvocation = { address: ActionAddress, arguments: Record<string, unknown>, expectedDocumentRevision?: string, };"####,
         },
         SchemaMetadata {
             name: "ActionKind",

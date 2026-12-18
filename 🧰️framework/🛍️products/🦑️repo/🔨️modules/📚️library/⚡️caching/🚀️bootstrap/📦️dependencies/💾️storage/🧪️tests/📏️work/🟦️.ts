@@ -65,3 +65,18 @@ test("dependency Store input directory anchors tolerate sealing and refuse repla
  expect(javascriptDependencyAnchorKeptV1(anchor(1,2,0o40700),anchor(1,2,0o100700))).toBe(false);
  expect(javascriptDependencyAnchorKeptV1(anchor(1,2,0o40700),"not json")).toBe(false);
 });
+
+/** 🔒️ A staged immutable input that was sealed or touched by the host afterwards keeps its stamp; other bytes, a replacement, a widened mode or a changed size do not. */
+test("dependency Store input file stamps tolerate sealing and a changed change time and refuse replacement, widening or other extents",()=>{
+ const stamp=(inode:number,mode:number,nlink:number,size:number,mtime:number,ctime:number)=>JSON.stringify([1,inode,mode,nlink,size,mtime,ctime].map(String));
+ const staged=stamp(7,0o100644,1,12,100,100);
+ expect(javascriptDependencyAnchorKeptV1(staged,staged)).toBe(true);
+ expect(javascriptDependencyAnchorKeptV1(staged,stamp(7,0o100444,1,12,100,250))).toBe(true);
+ expect(javascriptDependencyAnchorKeptV1(staged,stamp(7,0o100644,1,12,100,250))).toBe(true);
+ expect(javascriptDependencyAnchorKeptV1(staged,stamp(7,0o100755,1,12,100,100))).toBe(false);
+ expect(javascriptDependencyAnchorKeptV1(staged,stamp(8,0o100644,1,12,100,100))).toBe(false);
+ expect(javascriptDependencyAnchorKeptV1(staged,stamp(7,0o100644,2,12,100,100))).toBe(false);
+ expect(javascriptDependencyAnchorKeptV1(staged,stamp(7,0o100644,1,13,100,100))).toBe(false);
+ expect(javascriptDependencyAnchorKeptV1(staged,stamp(7,0o100644,1,12,101,100))).toBe(false);
+ expect(javascriptDependencyAnchorKeptV1(undefined as unknown as string,staged)).toBe(false);
+});

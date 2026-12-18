@@ -1,6 +1,6 @@
 import {validateJsonSchemaSubset} from "../../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
-import {nativeImageCommitmentReserveBytesV1} from "../🟦️.ts";
+import {nativeImageCommitmentRequestCostBytesV1,nativeImageCommitmentReserveBytesV1} from "../🟦️.ts";
 
 export type HostCommitmentEventV1=
  |Readonly<{type:"reserved";id:string;target:string;bytes:number}>
@@ -10,7 +10,10 @@ type HostCommitmentRowV1=Readonly<{id:string;target:string;bytes:number;backing:
 export type HostCommitmentJournalV1=Readonly<{version:1;containerUuid:string;events:readonly HostCommitmentEventV1[]}>;
 export type HostCommitmentStateV1=Readonly<{containerUuid:string;heldBytes:number;rows:readonly HostCommitmentRowV1[]}>;
 
-/** 🧾️ Projects a bounded APFS commitment journal; unfinished reservations retain their full charge across process lifetimes. */
+/** 🪙️ What a reserved target charges its APFS container: the growth reserve every sparse image promises at its birth, never more than it declares (`nativeImageCommitmentRequestCostBytesV1`), so a 96 GiB declaration that holds almost nothing does not claim 96 GiB of a 256 GB disk. Pure and language-agnostic. */
+export function hostCommitmentChargeBytesV1(declaredBytes:number):number{return nativeImageCommitmentRequestCostBytesV1(declaredBytes);}
+
+/** 🧾️ Projects a bounded APFS commitment journal; unfinished reservations retain their charge (`hostCommitmentChargeBytesV1`) across process lifetimes. */
 export function projectHostCommitmentJournalV1(value:unknown,containerUuid:string):HostCommitmentStateV1{
  if(validateJsonSchemaSubset(schema,value).length)throw Error("Closed APFS commitment journal required");
  const journal=value as HostCommitmentJournalV1;
@@ -18,8 +21,8 @@ export function projectHostCommitmentJournalV1(value:unknown,containerUuid:strin
  const rows=new Map<string,HostCommitmentRowV1>(),usedIds=new Set<string>(),targets=new Set<string>(),backings=new Set<string>();let heldBytes=0;
  for(const event of journal.events){
   if(event.type==="reserved"){
-   if(usedIds.has(event.id)||targets.has(event.target)||!Number.isSafeInteger(heldBytes+event.bytes))throw Error("Distinct finite host commitment required");
-   usedIds.add(event.id);targets.add(event.target);heldBytes+=event.bytes;
+   if(usedIds.has(event.id)||targets.has(event.target)||!Number.isSafeInteger(heldBytes+hostCommitmentChargeBytesV1(event.bytes)))throw Error("Distinct finite host commitment required");
+   usedIds.add(event.id);targets.add(event.target);heldBytes+=hostCommitmentChargeBytesV1(event.bytes);
    rows.set(event.id,Object.freeze({id:event.id,target:event.target,bytes:event.bytes,backing:null}));continue;
   }
   const row=rows.get(event.id);
@@ -29,7 +32,7 @@ export function projectHostCommitmentJournalV1(value:unknown,containerUuid:strin
    backings.add(event.backing);rows.set(row.id,Object.freeze({...row,backing:event.backing}));continue;
   }
   if(row.backing!==event.backing)throw Error("Exact retired backing identity required");
-  rows.delete(row.id);targets.delete(row.target);if(row.backing!==null)backings.delete(row.backing);heldBytes-=row.bytes;
+  rows.delete(row.id);targets.delete(row.target);if(row.backing!==null)backings.delete(row.backing);heldBytes-=hostCommitmentChargeBytesV1(row.bytes);
  }
  return Object.freeze({containerUuid,heldBytes,rows:Object.freeze([...rows.values()])});
 }
@@ -44,7 +47,7 @@ export class HostCommitmentRoomErrorV1 extends Error{
  constructor(details:HostCommitmentRoomDetailsV1){super("APFS host commitment would exceed free space above its reserve: "+JSON.stringify(details));this.name="HostCommitmentRoomError";this.details=Object.freeze({...details});}
 }
 
-/** 📏️ Charges each outstanding promise at full value against the measured container free space above its floor. */
+/** 📏️ Charges the request and each outstanding promise (the amounts given, see `hostCommitmentChargeBytesV1`) against the measured container free space above its floor. */
 export function requireHostCommitmentRoomV1(state:HostCommitmentStateV1,sample:HostCommitmentCapacityV1,requestBytes:number):void{
  const {containerUuid,volumeBytes,availableBytes,minimumFreeBytes}=sample;
  if(containerUuid!==state.containerUuid||![volumeBytes,availableBytes,minimumFreeBytes,requestBytes].every(Number.isSafeInteger)||volumeBytes<=0||availableBytes<0||availableBytes>volumeBytes||minimumFreeBytes<0||requestBytes<=0)throw Error("Exact bounded APFS host capacity sample required");

@@ -6461,10 +6461,7 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-os-flow-extensions",
  "semio-os-flow-geometry",
- "semio-os-flow-host-errors",
- "semio-os-flow-host-ports",
  "semio-os-flow-host-source",
- "semio-os-flow-host-widget-size",
  "semio-os-flow-operators",
  "semio-os-flow-vcs",
  "semio-os-infinite",
@@ -6473,16 +6470,6 @@ dependencies = [
  "semio-os-kernel-neural-engine",
  "semio-ui-declaration",
  "semio-ui-styling",
-]
-
-[[package]]
-name = "semio-os-flow-host-errors"
-version = "0.1.0"
-dependencies = [
- "semio-framework-job",
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-os-infinite",
 ]
 
 [[package]]
@@ -6496,15 +6483,6 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-os-flow-host-read",
  "semio-os-flow-host-source",
- "semio-os-kernel-neural-engine",
-]
-
-[[package]]
-name = "semio-os-flow-host-ports"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-flow-flow",
- "semio-framework-replication",
  "semio-os-kernel-neural-engine",
 ]
 
@@ -6602,17 +6580,6 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
  "semio-framework-value-ordered",
- "semio-os-kernel-neural-engine",
-]
-
-[[package]]
-name = "semio-os-flow-host-widget-size"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-flow-flow",
- "semio-framework-replication",
- "semio-os-infinite",
- "semio-os-infinite-directed-presentation",
  "semio-os-kernel-neural-engine",
 ]
 
@@ -9502,6 +9469,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-decl-media-export-retirement"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin-decl-app",
+ "semio-plugin-decl-media",
+ "semio-plugin-decl-views",
+ "semio-plugin-ownership",
+ "semio-plugin-store-lifecycle",
+]
+
+[[package]]
 name = "semio-plugin-decl-natural-file-media"
 version = "0.1.0"
 dependencies = [
@@ -10107,6 +10087,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-media-export-retirement",
  "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
@@ -10770,6 +10751,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-job",
  "semio-framework-job-payload",
+ "semio-framework-replication",
  "semio-framework-tool-typing-edit",
  "semio-framework-value",
  "semio-os-kernel",

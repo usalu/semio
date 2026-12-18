@@ -17,22 +17,22 @@
       "blocked": false
     },
     {
-      "id": "missing published backing",
+      "id": "published receipt without backing is reborn",
       "layout": [
         "image.json",
         "m/"
       ],
       "disk": "none",
-      "blocked": true
+      "blocked": false
     },
     {
-      "id": "stale mounted predecessor",
+      "id": "stale predecessor without a mount is reborn",
       "layout": [
         "image.json",
         "m/"
       ],
       "disk": "none",
-      "blocked": true
+      "blocked": false
     },
     {
       "id": "published directory",
@@ -46,7 +46,11 @@
     },
     {
       "id": "published mounted image",
-      "layout": ["image.json", "fixed.dmg", "m/"],
+      "layout": [
+        "image.json",
+        "fixed.dmg",
+        "m/"
+      ],
       "disk": "none",
       "blocked": false
     },
@@ -56,6 +60,16 @@
         "image.json",
         "m/",
         "swap.json"
+      ],
+      "disk": "none",
+      "blocked": false
+    },
+    {
+      "id": "published receipt with a lone mount directory is reborn",
+      "layout": [
+        "image.json",
+        "m/",
+        "m/stale.bin"
       ],
       "disk": "none",
       "blocked": false

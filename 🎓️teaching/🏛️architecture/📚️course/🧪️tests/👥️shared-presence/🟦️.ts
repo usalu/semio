@@ -447,10 +447,10 @@ test("cooperative card scroll", async ({ device }) => {
   const [annaName, benName] = [handle("Scroll Observer"), handle("Scroll Player")];
   const anna = await device("en");
   const ben = await device("de");
-  await anna.page.setViewportSize({ width: 1440, height: 60 });
-  await ben.page.setViewportSize({ width: 375, height: 200 });
   await enter(anna, { kind: "pseudonym", handle: annaName }, true);
   await enter(ben, { kind: "pseudonym", handle: benName }, true);
+  await anna.page.setViewportSize({ width: 1440, height: 60 });
+  await ben.page.setViewportSize({ width: 375, height: 200 });
   await expect.poll(() => online(anna)).toBe(2);
   await swipeTo(ben, "badges");
   await follow(anna, benName);

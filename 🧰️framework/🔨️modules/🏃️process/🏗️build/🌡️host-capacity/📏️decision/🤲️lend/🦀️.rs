@@ -24,7 +24,7 @@ fn idle_reservations(policy:&Value,ledger:&[Value],waiters:&[Value],now:Number)-
     let mut lenders: Vec<_>=ledger.iter().filter_map(|grant|{
         let used=grant.optional("observedMegabytes")?;
         let default=if grant.text("operation")=="command"{"batch"}else{"interactive"};
-        if grant.has("lentSinceMs")||!grant.yes("retainReservation")||grant.yes("quiet")||grant.has("holder")||grant.text("operation")=="graph-plan"
+        if grant.has("mandatoryMegabytes")||grant.has("lentSinceMs")||!grant.yes("retainReservation")||grant.yes("quiet")||grant.has("holder")||grant.text("operation")=="graph-plan"
             ||grant.named("priority").unwrap_or(default)!="batch"||age(grant,now)<protocol.number("idleLendAfterMilliseconds")||used*10_000.>=reserved(grant)*basis{return None;}
         let keep=reserved(grant).min(protocol.number("idleLendKeepMegabytes").max(fraction(used,protocol.number("idleLendKeepBasisPoints")).ceil()));
         let len=reserved(grant)-keep;
@@ -59,7 +59,7 @@ pub(crate) fn blocked(policy:&Value,grant:&Value,now:Number)->bool{
     let Some(limit)=policy["wait"].optional("deadlockMilliseconds")else{return false;};
     let Some((low,used))=grant.optional("lowSinceMs").zip(grant.optional("observedMegabytes"))else{return false;};
     now-low>=limit&&used*10_000.<reserved(grant)*idle.optional("releaseBasisPoints").unwrap_or_else(||idle.number("observedBasisPoints"))
-        &&!grant.has("lentSinceMs")&&!grant.yes("quiet")&&!grant.has("holder")&&grant.text("operation")!="graph-plan"&&grant.text("label")!="graph-farm"&&!grant.text("label").starts_with("unit-growth:")
+        &&!grant.has("mandatoryMegabytes")&&!grant.has("lentSinceMs")&&!grant.yes("quiet")&&!grant.has("holder")&&grant.text("operation")!="graph-plan"&&grant.text("label")!="graph-farm"&&!grant.text("label").starts_with("unit-growth:")
 }
 
 /// ⛓️ Books every blocked grant outside the family of a stalled growth at what it holds: the break of a wait-for cycle.

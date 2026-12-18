@@ -779,6 +779,26 @@
 % opens on the navbar rule.
 \newif\ifsemio@list@closing
 \newif\ifsemio@list@shared
+% 📏️ A cell of the column pads its point like a paragraph between two frames:
+% each line lies one cell padding below the strut of the last line above it and
+% one cell padding above the strut of the first line below it, whatever the
+% ascenders and descenders of those lines, so every cell of one line has the
+% same height. The list's own glue (topsep, itemsep, parsep) is zeroed and a
+% point never breaks across a page: the only breaks of the list are its lines.
+\newcommand{\semio@list@pad}{\dimexpr\semio@window@bodypad+\semio@block@sep@skip\relax}
+\newcommand{\semio@list@gap}{\ifsemio@column@framed\dimexpr\itemsep+\parsep\relax\else\semio@list@pad\fi}
+\newcommand{\semio@list@settle}{%
+  \ifsemio@column@framed\else\ifdim\prevdepth>-\@m\p@\ifdim\prevdepth<\dp\strutbox
+    \nobreak\vskip\dimexpr\dp\strutbox-\prevdepth\relax
+  \fi\fi\fi
+}
+\newcommand{\semio@list@cells}{%
+  \ifsemio@column@framed\else
+    \topsep\z@ \partopsep\z@ \@topsep\z@ \@topsepadd\z@ \itemsep\z@ \parsep\z@ \parskip\z@
+    \@beginparpenalty\@M \interlinepenalty\@M
+  \fi
+}
+\AddToHook{cmd/list/after}{\semio@list@cells}
 \newcommand{\semio@list@divider}{%
   \par
   \global\semio@list@closingfalse
@@ -791,13 +811,15 @@
     \nointerlineskip
     \moveleft\dimen@ii\vbox to\z@{\vss\hbox{\textcolor{semio-chrome-border-normal}{\vrule width\dimexpr\hsize+2\dimen@ii\relax height\semio@stroke@hairline}}}%
     \nointerlineskip
-    \nobreak\vskip\dimexpr\itemsep+\parsep\relax
+    \nobreak\vskip\semio@list@gap
     \dimen@\z@
   \else
-    \nobreak\vskip\dimexpr\itemsep+\parsep\relax
+    \semio@list@settle
+    \nobreak\vskip\semio@list@gap
     \semio@frame@edge{\penalty-\@lowpenalty}{\dimen@ii}{\hsize+2\dimen@ii}%
+    \ifsemio@column@framed\else\nobreak\vskip\semio@list@pad\fi
   \fi
-  \prevdepth\dimen@
+  \ifsemio@column@framed\prevdepth\dimen@\else\prevdepth\dp\strutbox\fi
   \endgroup
 }
 \newcommand{\semio@list@install}{%
@@ -820,7 +842,8 @@
     \xdef\semio@list@closing@width{\the\dimexpr\hsize+2\dimexpr\semio@window@bodypad\relax\relax}%
   \else
     \par
-    \nobreak\vskip\dimexpr\itemsep+\parsep\relax
+    \semio@list@settle
+    \nobreak\vskip\semio@list@pad
     \semio@frame@edge{\penalty\@endparpenalty}{\z@}{\hsize}%
     \@endparpenalty\@M
   \fi
@@ -860,8 +883,17 @@
   \fi
 }
 \AtBeginDocument{\everydisplay\expandafter{\the\everydisplay\semio@display@inset}}
-% 🤝️ The closing line of a list is a frame edge: a frame that follows directly shares it.
-\newcommand{\semio@list@after}{\ifsemio@column@framed\else\semio@frame@record{\semio@list@tail}\fi}
+% ␣ One word space after every sentence in every language, so justified lines
+% never open a double gap after a full stop.
+\AtBeginDocument{\frenchspacing}
+% 🤝️ The closing line of a list is a frame edge: a frame that follows directly
+% shares it, and a paragraph that follows sits one cell padding below it.
+\newcommand{\semio@list@after}{%
+  \ifsemio@column@framed\else
+    \semio@frame@record{\semio@list@tail}%
+    \prevdepth\dimexpr\parskip+\dp\strutbox-\semio@list@pad\relax
+  \fi
+}
 \AddToHook{env/itemize/after}{\semio@list@after}
 \AddToHook{env/enumerate/after}{\semio@list@after}
 \AddToHook{env/description/after}{\semio@list@after}

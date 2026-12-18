@@ -10,8 +10,9 @@ import { runtimeNativeLibcV1 } from "../../../../📦️packages/🟦️typescri
 /** 🔐️ Retains exact physical compiler lock descriptors under the original process lifetime. */
 export interface PhysicalFileLocksV1 {readonly pid:number;readonly paths:readonly string[];check():void;close():void;}
 
-/** 🧱️ One host's kernel lock mechanism: `retain` opens and identifies a file, `tryLock` takes the exclusive lock on the file retained last (false = another holder; the failure code is read by a second foreign call, so a failure that is not the contention code is repeated up to `Protocol.attempts` times before it is refused), `verify` proves every retained file is still the named one, `close` releases everything. */
-export interface PhysicalLockBackendV1 {retain(path:string):void;tryLock():boolean;verify():void;close():void;}
+/** 🧱️ One host's kernel lock mechanism: `retain` opens and identifies a file, `tryLock` takes the requested mode on the file retained last (false = another holder; non-contention errors are retried up to `Protocol.attempts`), `verify` proves every retained file is still the named one, `close` releases everything. */
+export type PhysicalLockModeV1="shared"|"exclusive";
+export interface PhysicalLockBackendV1 {retain(path:string):void;tryLock(mode:PhysicalLockModeV1):boolean;verify():void;close():void;}
 
 type NativeSystemV1=ReturnType<typeof runtimeNativeSystemV1>;
 const messages=schema.definitions.Messages.const;
@@ -29,16 +30,16 @@ export type PhysicalDescriptorPortsV1=Partial<typeof DESCRIPTOR_PORTS_V1>;
 export function retainPhysicalDescriptorV1(path:string,held:{fd:number;path:string;dev:number;ino:number}[],ports:PhysicalDescriptorPortsV1={}):number{
  const {constants,openSync,closeSync,fstatSync,lstatSync,PhysicalLockErrorV1}={...DESCRIPTOR_PORTS_V1,...ports};
  const fd=openSync(path,constants.O_RDWR|constants.O_NOFOLLOW);let retained=false;
- try{const actual=fstatSync(fd),named=lstatSync(path);if(!actual.isFile()||named.isSymbolicLink()||actual.dev!==named.dev||actual.ino!==named.ino)throw new PhysicalLockErrorV1("identity");held.push({fd,path,dev:actual.dev,ino:actual.ino});retained=true;return fd;}finally{if(!retained)closeSync(fd);}
+ try{const actual=fstatSync(fd),named=lstatSync(path);if(!actual.isFile()||named.isSymbolicLink()||actual.nlink!==1||named.nlink!==1||actual.dev!==named.dev||actual.ino!==named.ino)throw new PhysicalLockErrorV1("identity");held.push({fd,path,dev:actual.dev,ino:actual.ino});retained=true;return fd;}finally{if(!retained)closeSync(fd);}
 }
 
 /** 🍎️ System flock through the required Bun runtime (macOS and Linux); the C library is bound by its loader name. See https://man7.org/linux/man-pages/man2/flock.2.html */
 export function createPosixPhysicalLockBackendV1(system:NativeSystemV1=runtimeNativeSystemV1(),platform:string=process.platform,libc:string=runtimeNativeLibcV1()):PhysicalLockBackendV1{
- const {dlopen,read}=system,errnoName=platform==="darwin"?"__error":"__errno_location",library=dlopen(libc,{flock:{args:["i32","i32"],returns:"i32"},[errnoName]:{args:[],returns:"ptr"}}),protocol=schema.definitions.Protocol.const,held:{fd:number;path:string;dev:number;ino:number}[]=[];let closed=false;
+ const {dlopen,read}=system,errnoName=platform==="darwin"?"__error":"__errno_location",library=dlopen(libc,{flock:{args:["i32","i32"],returns:"i32"},[errnoName]:{args:[],returns:"ptr"}}),protocol=schema.definitions.Protocol.const,held:{fd:number;path:string;dev:number;ino:number}[]=[],modes=new Map<number,PhysicalLockModeV1>();let closed=false;
  return Object.freeze({
   retain:(path:string)=>{retainPhysicalDescriptorV1(path,held);},
-  tryLock:()=>{for(let attempt=0;attempt<protocol.attempts;attempt++){if(library.symbols.flock!(held.at(-1)!.fd,protocol.exclusive|protocol.nonblocking)===0)return true;const pointer=library.symbols[errnoName]!();if(pointer!==null&&read.i32(pointer)===protocol.contentionErrno[platform as"darwin"|"linux"])return false;}throw new PhysicalLockErrorV1("admission");},
-  verify:()=>{for(const row of held){const actual=fstatSync(row.fd),named=lstatSync(row.path);if(!actual.isFile()||named.isSymbolicLink()||actual.dev!==row.dev||actual.ino!==row.ino||named.dev!==row.dev||named.ino!==row.ino)throw new PhysicalLockErrorV1("originalIdentity");}},
+  tryLock:(mode:PhysicalLockModeV1)=>{if(mode!=="shared"&&mode!=="exclusive")throw new PhysicalLockErrorV1("request");const fd=held.at(-1)!.fd,previous=modes.get(fd);if(previous){if(previous!==mode)throw new PhysicalLockErrorV1("admission");return true;}for(let attempt=0;attempt<protocol.attempts;attempt++){if(library.symbols.flock!(fd,protocol[mode]|protocol.nonblocking)===0){modes.set(fd,mode);return true;}const pointer=library.symbols[errnoName]!();if(pointer!==null&&read.i32(pointer)===protocol.contentionErrno[platform as"darwin"|"linux"])return false;}throw new PhysicalLockErrorV1("admission");},
+  verify:()=>{for(const row of held){const actual=fstatSync(row.fd),named=lstatSync(row.path);if(!actual.isFile()||named.isSymbolicLink()||actual.nlink!==1||named.nlink!==1||actual.dev!==row.dev||actual.ino!==row.ino||named.dev!==row.dev||named.ino!==row.ino)throw new PhysicalLockErrorV1("originalIdentity");}},
   close:()=>{if(closed)return;closed=true;try{for(const row of held.reverse()){library.symbols.flock!(row.fd,protocol.unlock);closeSync(row.fd);}}finally{library.close();}},
  });
 }
@@ -60,14 +61,14 @@ export function createWindowsPhysicalLockBackendV1(system:Pick<NativeSystemV1,"d
   CloseHandle:{args:["i64"],returns:"i32"},
   GetLastError:{args:[],returns:"u32"},
   GetFileInformationByHandle:{args:["i64","ptr"],returns:"i32"},
- }),symbols=kernel.symbols,rows:{handle:bigint;path:string;identity:string;locked:boolean}[]=[],overlapped=Buffer.alloc(win.overlappedBytes);let closed=false;
+ }),symbols=kernel.symbols,rows:{handle:bigint;path:string;identity:string;locked:boolean;mode?:PhysicalLockModeV1}[]=[],overlapped=Buffer.alloc(win.overlappedBytes);let closed=false;
  const fail=(key:"openFailed"|"unreadable"):never=>{throw new PhysicalLockErrorV1(key,Number(symbols.GetLastError!()));};
  const open=(path:string,access:number):bigint=>{const name=Buffer.from(windowsExtendedPathV1(path)+"\0","utf16le"),handle=symbols.CreateFileW!(system.ptr(name),access,win.share,null,win.creation,win.reparseFlag,0n) as bigint;return handle===invalid?fail("openFailed"):handle;};
- const identify=(handle:bigint):string=>{const bytes=Buffer.alloc(layout.bytes);if(symbols.GetFileInformationByHandle!(handle,system.ptr(bytes))===0)fail("unreadable");const attributes=bytes.readUInt32LE(layout.attributes);if(attributes&(win.reparseAttribute|win.directoryAttribute))throw new PhysicalLockErrorV1("identity");return bytes.readUInt32LE(layout.volume)+":"+bytes.readUInt32LE(layout.indexHigh)+":"+bytes.readUInt32LE(layout.indexLow);};
+ const identify=(handle:bigint):string=>{const bytes=Buffer.alloc(layout.bytes);if(symbols.GetFileInformationByHandle!(handle,system.ptr(bytes))===0)fail("unreadable");const attributes=bytes.readUInt32LE(layout.attributes);if(attributes&(win.reparseAttribute|win.directoryAttribute)||bytes.readUInt32LE(layout.links)!==1)throw new PhysicalLockErrorV1("identity");return bytes.readUInt32LE(layout.volume)+":"+bytes.readUInt32LE(layout.indexHigh)+":"+bytes.readUInt32LE(layout.indexLow);};
  const range=(handle:bigint,flags:number|null):number=>{overlapped.fill(0);return flags===null?symbols.UnlockFileEx!(handle,0,win.rangeLow,win.rangeHigh,system.ptr(overlapped)):symbols.LockFileEx!(handle,flags,0,win.rangeLow,win.rangeHigh,system.ptr(overlapped));};
  return Object.freeze({
   retain:(path:string)=>{const handle=open(path,win.access);try{rows.push({handle,path,identity:identify(handle),locked:false});}catch(error){symbols.CloseHandle!(handle);throw error;}},
-  tryLock:()=>{const row=rows.at(-1)!;let code=0;for(let attempt=0;attempt<schema.definitions.Protocol.const.attempts;attempt++){if(range(row.handle,win.exclusive|win.failImmediately)!==0){row.locked=true;return true;}code=Number(symbols.GetLastError!());if(code===win.contentionError)return false;}throw new PhysicalLockErrorV1("admissionWindows",code);},
+  tryLock:(mode:PhysicalLockModeV1)=>{if(mode!=="shared"&&mode!=="exclusive")throw new PhysicalLockErrorV1("request");const row=rows.at(-1)!;if(row.mode){if(row.mode!==mode)throw new PhysicalLockErrorV1("admission");return true;}let code=0;for(let attempt=0;attempt<schema.definitions.Protocol.const.attempts;attempt++){if(range(row.handle,(mode==="exclusive"?win.exclusive:0)|win.failImmediately)!==0){row.locked=true;row.mode=mode;return true;}code=Number(symbols.GetLastError!());if(code===win.contentionError)return false;}throw new PhysicalLockErrorV1("admissionWindows",code);},
   verify:()=>{for(const row of rows){if(identify(row.handle)!==row.identity)throw new PhysicalLockErrorV1("originalIdentity");const named=open(row.path,win.metadataAccess);try{if(identify(named)!==row.identity)throw new PhysicalLockErrorV1("originalIdentity");}finally{symbols.CloseHandle!(named);}}},
   close:()=>{if(closed)return;closed=true;try{for(const row of rows.reverse()){if(row.locked)range(row.handle,null);symbols.CloseHandle!(row.handle);}}finally{kernel.close();}},
  });
@@ -102,7 +103,7 @@ export async function holdPhysicalFileLocksV1(admitted:readonly string[],control
  const protocol=schema.definitions.Protocol.const;let closed=false;
  try{
   for(const path of admitted){checkResourceLeaseControl(control);backend.retain(path);
-   while(!backend.tryLock()){if(!request.wait)throw new PhysicalLockErrorV1("held");checkResourceLeaseControl(control);await control.publish({resource:"physical-compiler-lock:"+path,mode:"exclusive",elapsedMs:0});await control.yieldContinuation();const remaining=checkResourceLeaseControl(control);await new Promise<void>(accept=>setTimeout(accept,Math.min(remaining??protocol.retryMilliseconds,protocol.retryMilliseconds)));checkResourceLeaseControl(control);}
+   while(!backend.tryLock("exclusive")){if(!request.wait)throw new PhysicalLockErrorV1("held");checkResourceLeaseControl(control);await control.publish({resource:"physical-compiler-lock:"+path,mode:"exclusive",elapsedMs:0});await control.yieldContinuation();const remaining=checkResourceLeaseControl(control);await new Promise<void>(accept=>setTimeout(accept,Math.min(remaining??protocol.retryMilliseconds,protocol.retryMilliseconds)));checkResourceLeaseControl(control);}
   }
   const check=():void=>{checkResourceLeaseControl(control);if(closed)throw new PhysicalLockErrorV1("closed");backend.verify();},close=():void=>{closed=true;backend.close();};
   check();return Object.freeze({pid:process.pid,paths:Object.freeze([...admitted]),check,close});

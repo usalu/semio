@@ -1,10 +1,8 @@
 import protocol from "../🧬️background.json" with {type:"json"};
 
-/** 🔎️ Restricts optional refresh to bounded status requests. */
-export function backgroundRefreshCommandV1(argv:readonly string[]):boolean{
- const words=argv.filter(word=>!word.startsWith("--")),args=words[0]==="repo"?words.slice(1):words;
- return args.length===2&&["capacity","fleet","leases","scheduler","limits"].includes(args[0]!)&&args[1]==="status";
-}
+/** 🫥️ Whether this process is a detached promotion nobody waits for (the group promoter, the refresh worker): its tooling publication asks for memory in the `background` class, which holds back none of the work of the fleet.
+ * @see ../../🔁️promoter/🎟️capacity/🟦️.ts */
+export function backgroundPromotionV1(environment:Readonly<Record<string,string|undefined>>):boolean{return environment[protocol.environment]==="1";}
 
 /** 🧹️ Removes inherited scheduling authority from a detached promotion. */
 export function backgroundPromotionEnvironmentV1(environment:Readonly<Record<string,string|undefined>>):Record<string,string|undefined>{

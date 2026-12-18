@@ -3,5 +3,17 @@
   "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/xml/1.0/base/snapshot/text.json",
   "title": "XmlSnapshotText",
   "description": "Well-formed XML document text: optional XML declaration, optional DOCTYPE, root element.",
+  "$defs": {
+    "Format": {"const": {"attributeLineWidth": 120}},
+    "CodecCases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["escapes", "wraps"],
+      "properties": {
+        "escapes": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["mode", "input", "encoded"], "properties": {"mode": {"enum": ["text", "attribute"]}, "input": {"type": "string"}, "encoded": {"type": "string"}}}},
+        "wraps": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["column", "rendered", "closing", "wrap"], "properties": {"column": {"type": "integer", "minimum": 0}, "rendered": {"type": "integer", "minimum": 0}, "closing": {"type": "integer", "minimum": 0}, "wrap": {"type": "boolean"}}}}
+      }
+    }
+  },
   "type": "string"
 }

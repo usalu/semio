@@ -9,7 +9,7 @@ import{captureSourceInputInventoryV1,captureCargoLockInventoryV1}from"./📋️d
 import {projectSourcePathV1, isBuildGraphOwnerRecordPathV1, repositoryBuildGraphWriterDirectoryV1, withBuildGraphOptionalPublicationV1, withBuildGraphOptionalPublicationsV1, noteBuildGraphStagedLeafV1} from "./💾️storage/🟨️.mjs";
 export {relieveBuildGraphOptionalQuotaV1} from "./💾️storage/🟨️.mjs";
 import { brotliDecompressSync } from "node:zlib";
-import { createRequire } from "node:module";
+import { parseTomlV1 } from "../../../../../../🔨️modules/⚙️runtime/🪶️portable/📄️toml/🟦️.ts";
 import { createCargoResolutionContextV1, cargoResolutionPartsV1, flushCargoReceiptsV1, readCargoResolutionPolicyV1 } from "./🦀️resolution/🟦️.ts";
 import { createCargoReceiptWriterV1 } from "./🦀️resolution/💾️receipt/🟨️.mjs";
 import resolutionDocument from "./🦀️resolution/🔣️.json" with { type: "json" };
@@ -161,7 +161,6 @@ function capturedInventoryV1(files, workspaceRoot) {
 }
 
 const resolutionPolicy = readCargoResolutionPolicyV1(resolutionDocument), resolutionRuns = new WeakMap();
-let tomlParser;
 
 /** 🦀️ Refreshes the resolution receipts of one crate while the graph is built, under the graph writer's custody: every manifest of one graph construction is read and digested once through plain reads (the receipts are validated by digest when they are used, so these reads need no observation), a receipt whose digests still hold costs no derivation, and a failing crate simply has no receipt. */
 async function warmCargoResolutionV1(workspaceRoot, scripts, manifest, context) {
@@ -169,10 +168,9 @@ async function warmCargoResolutionV1(workspaceRoot, scripts, manifest, context) 
     const key = typeof scripts === "object" && scripts !== null ? scripts : context;
     let run = resolutionRuns.get(key);
     if (!run) {
-      tomlParser ??= createRequire(import.meta.url)("@iarna/toml").parse;
       const bytes = (path) => { try { return readFileSync(join(workspaceRoot, path)); } catch (error) { if (error?.code === "ENOENT" || error?.code === "ENOTDIR") return null; throw error; } };
       const digest = (buffer) => createHash("sha256").update(buffer).digest("hex");
-      const host = { read: async (path) => { const buffer = bytes(path); return buffer === null ? null : { value: tomlParser(buffer.toString("utf8")), sha: digest(buffer) }; }, digest: async (path) => { const buffer = bytes(path); return buffer === null ? null : digest(buffer); } };
+      const host = { read: async (path) => { const buffer = bytes(path); return buffer === null ? null : { value: parseTomlV1(buffer.toString("utf8")), sha: digest(buffer) }; }, digest: async (path) => { const buffer = bytes(path); return buffer === null ? null : digest(buffer); } };
       resolutionRuns.set(key, run = createCargoResolutionContextV1(host, resolutionPolicy, createCargoReceiptWriterV1(repositoryBuildGraphWriterDirectoryV1(workspaceRoot, "inference"), withBuildGraphOptionalPublicationV1, typeof scripts?.context?.cargoReceiptArchive === "string" ? scripts.context.cargoReceiptArchive : undefined), GRAPH_MEMORY_POLICY_V1.maximumParsedManifests));
     }
     await cargoResolutionPartsV1(run, manifest, { tolerant: true });

@@ -34,7 +34,7 @@ export function registerWhatLearnerAllowsTests(): void {
       expect(withPets(readPreferences(store), switchedPets(false, "calm"))).toMatchObject({ pets: "off", petsPlay: false, petsMischief: false });
     });
 
-    it("is two checkboxes in both languages that change only themselves, off and disabled with the reason while the pets are off or still", async () => {
+    it("is two switches in both languages that change only themselves, off and disabled with the reason while the pets are off or still", async () => {
       const user = userEvent.setup();
       const words = {
         en: { play: "Pets react to clicks and can be picked up", mischief: "Pets may play with the page", resting: "Only calm and lively pets play." },
@@ -44,8 +44,8 @@ export function registerWhatLearnerAllowsTests(): void {
         const onChange = vi.fn();
         const panel = (preferences: CoursePreferences): ReactElement => <PreferencesPanel preferences={preferences} locale={locale} text={courseText(locale)} onChange={onChange} />;
         const { rerender, unmount } = render(panel(PREFERENCES));
-        const play = (): HTMLInputElement => screen.getByRole("checkbox", { name: words[locale].play }) as HTMLInputElement;
-        const mischief = (): HTMLInputElement => screen.getByRole("checkbox", { name: words[locale].mischief }) as HTMLInputElement;
+        const play = (): HTMLInputElement => screen.getByRole("switch", { name: words[locale].play }) as HTMLInputElement;
+        const mischief = (): HTMLInputElement => screen.getByRole("switch", { name: words[locale].mischief }) as HTMLInputElement;
         const states = (): readonly boolean[] => [play().checked, play().disabled, mischief().checked, mischief().disabled];
         expect(states()).toEqual([true, false, true, false]);
         expect(screen.queryByText(words[locale].resting)).toBeNull();
@@ -61,8 +61,9 @@ export function registerWhatLearnerAllowsTests(): void {
           onChange.mockClear();
           rerender(panel({ ...PREFERENCES, pets, petsChosen: true }));
           expect(states(), pets).toEqual([false, true, false, true]);
-          const note = screen.getByText(words[locale].resting);
-          expect([play().getAttribute("aria-describedby"), mischief().getAttribute("aria-describedby")], pets).toEqual([note.id, note.id]);
+          const notes = screen.getAllByText(words[locale].resting);
+          expect(notes, pets).toHaveLength(2);
+          expect([play().getAttribute("aria-describedby"), mischief().getAttribute("aria-describedby")], pets).toEqual(notes.map((note) => note.id));
           await user.click(play());
           await user.click(mischief());
           await user.keyboard(" ");
@@ -112,8 +113,8 @@ export function registerWhatLearnerAllowsTests(): void {
       );
       await settle();
       expect(handed.at(-1)).toMatchObject({ mode: "calm", play: true, mischief: true });
-      expect((screen.getByRole("checkbox", { name: "Pets react to clicks and can be picked up" }) as HTMLInputElement).disabled).toBe(false);
-      expect((screen.getByRole("checkbox", { name: "Pets may play with the page" }) as HTMLInputElement).disabled).toBe(false);
+      expect((screen.getByRole("switch", { name: "Pets react to clicks and can be picked up" }) as HTMLInputElement).disabled).toBe(false);
+      expect((screen.getByRole("switch", { name: "Pets may play with the page" }) as HTMLInputElement).disabled).toBe(false);
       expect(screen.queryByText("Only calm and lively pets play.")).toBeNull();
       expect(screen.getByRole("group", { name: "Play with the pets" })).not.toBeNull();
     });

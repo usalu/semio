@@ -27,6 +27,7 @@ import vectors from "../🧫️fixtures/📐️adaptive-layout/🔣️.json";
 
 interface Fixture {
   readonly rooms: Readonly<Record<string, string>>;
+  readonly window: readonly string[];
   readonly tiers: readonly { readonly part: string; readonly room: string; readonly from: number }[];
   readonly fold: { readonly room: string; readonly query: number; readonly unit: string; readonly yardstick: number };
   readonly plot: { readonly item: number; readonly column: number; readonly size: number; readonly vectors: readonly { readonly tracks: number; readonly fold: number }[] };
@@ -48,7 +49,7 @@ interface RoomRule {
 
 interface ParsedStyle {
   readonly type: string;
-  readonly value: { readonly selectors?: readonly (readonly { readonly type: string; readonly name?: string; readonly operation?: { readonly value: string } }[])[]; readonly declarations?: { readonly declarations: readonly { readonly property: string; readonly value: unknown }[] } };
+  readonly value: { readonly selectors?: readonly (readonly { readonly type: string; readonly name?: string; readonly operation?: { readonly value: string } | null }[])[]; readonly declarations?: { readonly declarations: readonly { readonly property: string; readonly value: unknown }[] } };
 }
 
 interface ParsedContainer {
@@ -61,7 +62,7 @@ interface ParsedContainer {
 function read(css: string): { readonly rooms: readonly RoomRule[]; readonly declared: ReadonlyMap<string, Readonly<Record<string, unknown>>> } {
   const rooms: RoomRule[] = [];
   const declared = new Map<string, Record<string, unknown>>();
-  const named = (selector: readonly { readonly type: string; readonly name?: string; readonly operation?: { readonly value: string } }[]): string => selector.map((part) => (part.type === "class" ? `.${part.name}` : part.type === "attribute" ? `[${part.name}="${part.operation?.value}"]` : part.type === "combinator" ? " " : "?")).join("");
+  const named = (selector: readonly { readonly type: string; readonly name?: string; readonly operation?: { readonly value: string } | null }[]): string => selector.map((part) => (part.type === "class" ? `.${part.name}` : part.type === "attribute" ? `[${part.name}${(part.operation ?? null) === null ? "" : `="${part.operation!.value}"`}]` : part.type === "combinator" ? " " : "?")).join("");
   transform({
     filename: "🎨️.css",
     code: new TextEncoder().encode(css),
@@ -149,15 +150,15 @@ afterEach(cleanup);
 describe("📐️ the rooms the parts measure", () => {
   it("makes every room a named inline-size container, so a part asks the width of its own card, task, list or table frame", () => {
     for (const [name, selector] of Object.entries(fixture.rooms)) {
-      const rule = [...sheet.declared.entries()].find(([declared]) => declared === selector || declared.endsWith(` ${selector}`))?.[1];
+      const rule = sheet.declared.get(selector) ?? [...sheet.declared.entries()].find(([declared]) => declared.endsWith(` ${selector}`))?.[1];
       const container = rule?.container as { readonly name?: { readonly type: string; readonly value: readonly string[] }; readonly containerType?: string } | undefined;
       expect(container?.name, selector).toEqual({ type: "names", value: [name] });
       expect(container?.containerType, selector).toBe("inline-size");
     }
   });
 
-  it("uses container queries for every part's width", () => {
-    const widths = [...stylesheet.matchAll(/@media \((?:min|max)-width: [^)]*\)\s*\{\s*([^\s{]+)/gu)].map((found) => found[1]);
+  it("asks the width of the window only for the page-level layers the shared vectors name, and the width of the room for every part", () => {
+    const widths = [...stylesheet.matchAll(/@media \((?:min|max)-width: [^)]*\)\s*\{\s*([^\s{]+)/gu)].map((found) => found[1]!).filter((selector) => !fixture.window.some((name) => selector.includes(name)));
     expect(widths).toEqual([]);
   });
 });
@@ -177,11 +178,11 @@ describe("📐️ the tiers of the layout", () => {
   });
 
   it("folds every table by the one query of its frame, whose font size is the yardstick of its fold", () => {
-    const folds = sheet.rooms.filter((rule) => rule.operator !== "greater-than-equal");
+    const folds = sheet.rooms.filter((rule) => rule.operator !== "greater-than-equal" && rule.room === fixture.fold.room);
     expect(folds.length).toBeGreaterThan(0);
     for (const rule of folds) expect([rule.room, rule.operator, rule.value, rule.unit]).toEqual([fixture.fold.room, "less-than-equal", fixture.fold.query, fixture.fold.unit]);
     expect(folds.flatMap((rule) => rule.parts)).toEqual(expect.arrayContaining(["course-fold", "course-plot"]));
-    expect(/\.course-records \{[^}]*\}/u.exec(stylesheet)?.[0]).toContain(`font-size: calc(var(--course-fold, ${fixture.fold.yardstick}) / ${fixture.fold.yardstick} * 1rem);`);
+    expect(/(?:^|\n)\.course-records \{[^}]*\}/u.exec(stylesheet)?.[0]).toContain(`font-size: calc(var(--course-fold, ${fixture.fold.yardstick}) / ${fixture.fold.yardstick} * 1rem);`);
   });
 
   it("says in the frame of a folding table from how many rem it folds", () => {
@@ -200,8 +201,9 @@ describe("📐️ the tiers of the layout", () => {
       </Records>,
     );
     const table = screen.getByRole("table");
-    expect(table.parentElement?.className).toBe("course-records");
-    expect(table.parentElement?.style.getPropertyValue("--course-fold")).toBe("44");
+    const frame = table.closest<HTMLElement>(".course-records")!;
+    expect(frame).not.toBeNull();
+    expect(frame.style.getPropertyValue("--course-fold")).toBe("44");
     expect(within(table).getByRole("rowheader").textContent).toBe("Desert");
     expect(within(table).getByRole("cell").getAttribute("data-label")).toBe("Solution");
     expect(within(table).getByRole("row").parentElement?.getAttribute("role")).toBe("rowgroup");
@@ -214,7 +216,7 @@ describe("📐️ the tiers of the layout", () => {
     }
     const plot = /\n\.course-plot \{[^}]*\}/u.exec(stylesheet)?.[0] ?? "";
     expect(plot).toContain(`min-inline-size: calc(${fixture.plot.item}em + var(--course-plot-columns, 1) * ${fixture.plot.column}em);`);
-    expect(plot).toContain(`font-size: ${fixture.plot.size}rem;`);
+    expect(plot).toContain("font-size: var(--course-t-caption);");
   });
 });
 
@@ -257,7 +259,7 @@ describe("🗃️ content-driven table folding", () => {
     try {
       const view = render(<Records fold={44}><table {...TABLE.table} className="course-fold"><tbody {...TABLE.group}><tr {...TABLE.row}><th {...TABLE.name}>Physikalisches Verständnis</th><td {...TABLE.cell}>100 · Mittel</td></tr></tbody></table></Records>);
       const table = view.getByRole("table");
-      const frame = table.parentElement!;
+      const frame = table.closest<HTMLElement>(".course-records")!;
       for (const row of fitting) {
         widths.available = row.available;
         widths.content = row.content;

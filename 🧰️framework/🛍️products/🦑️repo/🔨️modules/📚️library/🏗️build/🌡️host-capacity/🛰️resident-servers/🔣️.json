@@ -1,19 +1,97 @@
 {
   "version": 1,
   "rows": [
-    { "segments": ["dev", "mcp", "stdio"], "serviceMegabytes": 1024 },
-    { "segments": ["dev", "hub"], "retainReservation": true },
-    { "segments": ["dev", "playground", "bitmap"], "retainReservation": true, "grantMegabytes": 2048 },
-    { "segments": ["dev", "playground", "grid2d"], "retainReservation": true, "grantMegabytes": 2048 },
-    { "segments": ["dev", "playground", "wfc2d"], "retainReservation": true, "grantMegabytes": 2048 },
-    { "segments": ["dev", "playground", "grid3d"], "retainReservation": true, "grantMegabytes": 2048 },
-    { "segments": ["dev", "playground", "wfc3d"], "retainReservation": true, "grantMegabytes": 2048 },
-    { "segments": ["dev", "playground"], "retainReservation": true, "grantMegabytes": 1024 },
-    { "segments": ["dev", "storybook"] },
-    { "segments": ["os", "run"], "flag": "--watch" }
+    {
+      "segments": [
+        "dev",
+        "mcp",
+        "stdio"
+      ],
+      "serviceMegabytes": 1024
+    },
+    {
+      "segments": [
+        "dev",
+        "hub"
+      ],
+      "retainReservation": true
+    },
+    {
+      "segments": [
+        "dev",
+        "playground",
+        "bitmap"
+      ],
+      "retainReservation": true,
+      "priorMegabytes": 2048
+    },
+    {
+      "segments": [
+        "dev",
+        "playground",
+        "grid2d"
+      ],
+      "retainReservation": true,
+      "priorMegabytes": 2048
+    },
+    {
+      "segments": [
+        "dev",
+        "playground",
+        "wfc2d"
+      ],
+      "retainReservation": true,
+      "priorMegabytes": 2048
+    },
+    {
+      "segments": [
+        "dev",
+        "playground",
+        "grid3d"
+      ],
+      "retainReservation": true,
+      "priorMegabytes": 2048
+    },
+    {
+      "segments": [
+        "dev",
+        "playground",
+        "wfc3d"
+      ],
+      "retainReservation": true,
+      "priorMegabytes": 2048
+    },
+    {
+      "segments": [
+        "dev",
+        "playground"
+      ],
+      "retainReservation": true,
+      "priorMegabytes": 1024
+    },
+    {
+      "segments": [
+        "dev",
+        "storybook"
+      ]
+    },
+    {
+      "segments": [
+        "os",
+        "run"
+      ],
+      "flag": "--watch"
+    }
   ],
   "messages": {
-    "en": { "background": "[capacity] {label} answers first; its own capacity grant is still waiting in the background, the work it starts later asks for capacity itself" },
-    "de": { "background": "[capacity] {label} antwortet zuerst; die eigene Kapazitätszusage wartet noch im Hintergrund, die später gestartete Arbeit fragt selbst nach Kapazität" }
+    "en": {
+      "background": "[capacity] {label} answers first; its own capacity grant is still waiting in the background, the work it starts later asks for capacity itself"
+    },
+    "de": {
+      "background": "[capacity] {label} antwortet zuerst; die eigene Kapazitätszusage wartet noch im Hintergrund, die später gestartete Arbeit fragt selbst nach Kapazität"
+    }
+  },
+  "learning": {
+    "stepMegabytes": 256
   }
 }

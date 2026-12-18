@@ -28,7 +28,7 @@ export function acquire(log:string,allowCreation:boolean,interrupt?:Interrupt):{
  const backend=physicalLockBackendV1();
  try{
   backend.retain(sidecar);
-  while(!backend.tryLock()){checkInterrupt(interrupt);pause(RETRY_MILLISECONDS);}
+  while(!backend.tryLock("exclusive")){checkInterrupt(interrupt);pause(RETRY_MILLISECONDS);}
   checkInterrupt(interrupt);
   [log,stage,next].forEach(verifyHistoryPath);
  }catch(error){backend.close();throw error;}

@@ -1,44 +1,77 @@
 /* 🎚 The keys and guesses of the challenges, with their forced-colours rules. */
 
-/* 🎚️ Challenges. The key of a sorting place stands where a guess would stand; a matching without cards gives its rows
-   the whole width of the task; a hint is a line of its own under its label, marked by its symbol on a warning fill and its question, which wraps (a long factor too) rather than widen its row; the clock of a timed task is text over a bar of the time left, warning in its last 30 s and tinted once
-   the time is up. The bar shortens in whole-second steps, without any transition, so it neither moves smoothly nor
-   asks about reduced motion. A guess field that takes no more answers is dashed and drops its example.
-   A guess that lies far off is underlined besides its word and symbol. The four challenges
-   to choose from stand below each other in a narrow card, two by two from 44rem and four in a row from 64rem, never
-   three and one. */
-.course-sort-key {
-  grid-area: guess;
+/* 🎚️ Challenges. The four challenges to choose from are radio cards: below each other in a narrow room, two by two from
+   30rem of the group's own width and four in a row from 56rem, never three and one. The key of a sorting place stands
+   where a guess would stand. */
+.course-challenges {
+  container: course-challenges / inline-size;
 }
 
-@container course-card (min-width: 44rem) {
-  .course-kinds[data-options="4"] {
+.course-challenge-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container course-challenges (min-width: 30rem) {
+  .course-challenge-grid[data-options="4"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@container course-card (min-width: 64rem) {
-  .course-kinds[data-options="4"] {
+@container course-challenges (min-width: 56rem) {
+  .course-challenge-grid[data-options="4"] {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-.course-slot > .course-guess {
-  grid-area: card;
+/* 📖️ The head of a quiz's page: the header and, under it, the quiz's tags; a task row is its number, glyph, title and kind. */
+.course-quiz-head {
+  display: flex;
+  flex-direction: column;
 }
 
-@container course-task (min-width: 64rem) {
-  .course-match[data-keys="hidden"] > .course-slots {
-    grid-column: 1 / -1;
-  }
+.course-plate-glyph {
+  font-size: 1.5rem;
+}
+
+.course-task-row {
+  min-block-size: 3.5rem;
+}
+
+.course-row-number {
+  inline-size: 2ch;
+  flex: none;
+  color: var(--course-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.course-row-end {
+  margin-inline-start: auto;
+}
+
+.course-task-row > .course-row-title {
+  min-inline-size: 0;
+}
+
+.course-crowd-task {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+}
+
+.course-sort-key {
+  grid-area: guess;
+  font-family: var(--font-mono, "Share Tech Mono", monospace);
+  font-variant-numeric: tabular-nums;
 }
 
 .course-hint {
   display: flex;
   align-items: baseline;
-  gap: var(--spacing-single);
-  margin-block-start: 0.125rem;
-  font-weight: 600;
+  gap: var(--course-s-2);
+  margin-block-start: var(--course-s-1);
+  font-size: var(--course-t-label);
+  line-height: var(--course-lh-label);
 }
 
 .course-hint-symbol {
@@ -47,49 +80,53 @@
   place-items: center;
   inline-size: 1.5em;
   block-size: 1.5em;
-  background: color-mix(in srgb, var(--color-warning) 35%, transparent);
+  border: 1px solid var(--course-warning);
+  color: var(--course-warning);
   line-height: 1;
 }
 
 .course-hint-question {
   min-inline-size: 0;
-  overflow-wrap: anywhere;
-  hyphens: auto;
+  overflow-wrap: break-word;
   text-wrap: pretty;
 }
 
-.course-clock:not([data-clock="closed"]) {
-  padding: var(--spacing-single) var(--spacing-double);
+.course-clock-allowed,
+.course-clock-time {
+  margin: 0;
+  font-size: var(--course-t-item);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--course-lh-item);
 }
 
 .course-clock[data-clock="thirty"],
 .course-clock[data-clock="ten"] {
-  background: color-mix(in srgb, var(--color-warning) 24%, transparent);
+  background: color-mix(in srgb, var(--course-warning) 14%, var(--course-surface-raised));
 }
 
 .course-clock[data-clock="up"] {
-  background: color-mix(in srgb, currentColor 8%, transparent);
+  background: var(--course-well);
 }
 
 .course-clock-bar {
   display: block;
   inline-size: calc(var(--course-clock-share, 1) * 100%);
-  block-size: 3px;
-  background: var(--active-base);
+  block-size: 4px;
+  background: var(--course-accent);
 }
 
 .course-clock[data-clock="thirty"] > .course-clock-bar,
 .course-clock[data-clock="ten"] > .course-clock-bar {
-  background: var(--color-warning);
+  background: var(--course-warning);
 }
 
 .course-miss {
-  text-decoration: underline wavy var(--color-warning);
+  text-decoration: underline wavy var(--course-warning);
   text-underline-offset: 3px;
 }
 
 .course-guess-entry > input.course-input:read-only {
-  background: transparent;
+  color: var(--course-ink-2);
 }
 
 .course-guess-entry > input.course-input:read-only::placeholder {
@@ -99,25 +136,16 @@
 @media (forced-colors: active) {
   .course-hint-symbol {
     forced-color-adjust: none;
-    background-color: CanvasText;
-    color: Canvas;
+    border-color: CanvasText;
+    background-color: Canvas;
   }
 
   .course-clock[data-clock="thirty"],
-  .course-clock[data-clock="ten"] {
-    forced-color-adjust: none;
-    background-color: Highlight;
-    color: HighlightText;
-  }
-
+  .course-clock[data-clock="ten"],
   .course-clock[data-clock="up"] {
     forced-color-adjust: none;
-    background-color: CanvasText;
-    color: Canvas;
-  }
-
-  .course-clock[data-clock="up"] > .text-muted-foreground {
-    color: inherit;
+    background-color: Canvas;
+    color: CanvasText;
   }
 
   .course-clock-bar {
@@ -127,7 +155,7 @@
 
   .course-clock[data-clock="thirty"] > .course-clock-bar,
   .course-clock[data-clock="ten"] > .course-clock-bar {
-    background-color: HighlightText;
+    background-color: Highlight;
   }
 
   .course-miss {

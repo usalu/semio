@@ -4,8 +4,9 @@ import { elementIdSelector } from "@semio-tech/ui/elements/ElementId";
 import type { IntroductionPlacement } from "@semio-tech/framework-onboarding/declaration";
 import { ephemeralMap } from "@semio-tech/framework-transient";
 import chromeParityConstants from "../../../🧬️schema/📐️chrome-parity-constants/🧮️values.json";
+import coachmarkConstants from "../../../🧬️schema/💬️introduction-coachmark/🧮️values.json";
 
-type IntroductionRect = { readonly top: number; readonly left: number; readonly width: number; readonly height: number };
+export type IntroductionRect = { readonly top: number; readonly left: number; readonly width: number; readonly height: number };
 
 /** 🎓️ Converts a viewport (getBoundingClientRect) box into coordinates local to `host`. */
 export function introductionRectRelativeToHost(rect: IntroductionRect, hostRect: IntroductionRect): IntroductionRect {
@@ -216,7 +217,7 @@ export function useIntroductionElevation(ids: readonly string[]): ReadonlySet<st
       const wantedVeiled = new Set<Element>();
       const veilBeside = (parent: Element): void => {
         for (const child of parent.children) {
-          if (wantedRoots.has(child)) continue;
+          if (wantedRoots.has(child) || child.getAttribute("data-slot")?.startsWith("introduction") === true) continue;
           if ([...wantedRoots].some((root) => child.contains(root)) || getComputedStyle(child).display === "contents") veilBeside(child);
           else wantedVeiled.add(child);
         }
@@ -450,4 +451,116 @@ export function registerIntroductionSurfaceResolver(windowId: string, resolver: 
 /** 🎬️ Pure NDC (`[-1, 1]`, y-up) → viewport-pixel conversion shared by every 3D scene resolver. */
 export function ndcToViewportPoint(ndc: { readonly x: number; readonly y: number }, rect: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): { readonly x: number; readonly y: number } {
   return { x: rect.left + ((ndc.x + 1) / 2) * rect.width, y: rect.top + ((1 - ndc.y) / 2) * rect.height };
+}
+
+/** 💬️ The coachmark geometry constants, from the schema the other targets read too. */
+export const INTRODUCTION_COACHMARK: typeof coachmarkConstants = coachmarkConstants;
+
+export type IntroductionCoachmarkSide = "bottom" | "top" | "right" | "left";
+
+/** 💬️ Where a coachmark sits: `anchored` beside its target on `side` with an arrow `arrow` px along the facing edge, `sheet` pinned to the bottom of a phone with an arrow notch, `center` in the middle of the viewport. */
+export type IntroductionCoachmarkPlacement = {
+  readonly mode: "anchored" | "sheet" | "center";
+  readonly side: IntroductionCoachmarkSide | null;
+  readonly top: number;
+  readonly left: number;
+  readonly width: number;
+  readonly maxHeight: number;
+  readonly arrow: number | null;
+};
+
+const rectRight = (rect: IntroductionRect): number => rect.left + rect.width;
+const rectBottom = (rect: IntroductionRect): number => rect.top + rect.height;
+
+/** 🧮️ Whether two rectangles share area; rectangles that only touch do not. */
+export function introductionRectsOverlap(a: IntroductionRect, b: IntroductionRect): boolean {
+  return a.left < rectRight(b) && b.left < rectRight(a) && a.top < rectBottom(b) && b.top < rectBottom(a);
+}
+
+/** ➕️ A rectangle grown by `by` px on every side. */
+export function growIntroductionRect(rect: IntroductionRect, by: number): IntroductionRect {
+  return { top: rect.top - by, left: rect.left - by, width: rect.width + 2 * by, height: rect.height + 2 * by };
+}
+
+function unionIntroductionRects(rects: readonly IntroductionRect[]): IntroductionRect {
+  const top = Math.min(...rects.map((rect) => rect.top));
+  const left = Math.min(...rects.map((rect) => rect.left));
+  return { top, left, width: Math.max(...rects.map(rectRight)) - left, height: Math.max(...rects.map(rectBottom)) - top };
+}
+
+/** 🔦️ The part of a target that matters: the target itself, or — when it is taller than {@link INTRODUCTION_COACHMARK}'s `tallTargetRatio` of the viewport — the union of its heading and its first row of controls (those starting within 8 px of the topmost one). Padded by `spotlightPadPx`. */
+export function introductionSpotlightRect(target: IntroductionRect, viewportHeight: number, parts: { readonly heading: IntroductionRect | null; readonly controls: readonly IntroductionRect[] }): IntroductionRect {
+  const { tallTargetRatio, spotlightPadPx } = INTRODUCTION_COACHMARK;
+  if (target.height <= tallTargetRatio * viewportHeight) return growIntroductionRect(target, spotlightPadPx);
+  const firstTop = Math.min(...parts.controls.map((rect) => rect.top));
+  const firstRow = parts.controls.filter((rect) => rect.top <= firstTop + 8);
+  const kept = [...(parts.heading === null ? [] : [parts.heading]), ...firstRow];
+  const head = kept.length === 0 ? { ...target, height: tallTargetRatio * viewportHeight } : { ...unionIntroductionRects(kept), left: target.left, width: target.width };
+  return growIntroductionRect({ ...head, top: target.top }, spotlightPadPx);
+}
+
+/** 💬️ Where the bubble of a step goes. Wide screens: the first of below, above, right, left of the (padded) spotlight where the whole bubble fits inside the viewport minus the margin without touching the spotlight or any `avoid` rectangle; when none fits, the side with the most room, with the bubble shrunk to it. Phones (`viewport.width` below `sheetBelowWidthPx`): a bottom sheet of at most `sheetMaxHeightRatio` of the height above `bottomInset` and, to leave the whole spotlight visible above it, no taller than what the spotlight leaves (never below `sheetMinHeightPx`), its arrow at the horizontal centre of the spotlight. No spotlight: centred, or a sheet of `welcomeSheetMaxHeightRatio` on phones. */
+export function placeIntroductionCoachmark(input: {
+  readonly viewport: { readonly width: number; readonly height: number };
+  readonly box: { readonly width: number; readonly height: number };
+  readonly spotlight: IntroductionRect | null;
+  readonly avoid?: readonly IntroductionRect[];
+  readonly bottomInset?: number;
+  readonly topInset?: number;
+}): IntroductionCoachmarkPlacement {
+  const { viewport, spotlight } = input;
+  const c = INTRODUCTION_COACHMARK;
+  const phone = viewport.width < c.sheetBelowWidthPx;
+  const bottomInset = input.bottomInset ?? 0;
+  if (phone) {
+    const ratio = spotlight === null ? c.welcomeSheetMaxHeightRatio : c.sheetMaxHeightRatio;
+    const width = viewport.width - 2 * c.sheetMarginPx;
+    const free = spotlight === null ? Infinity : viewport.height - bottomInset - (input.topInset ?? 0) - c.marginPx - spotlight.height - c.offsetPx - c.sheetMarginPx;
+    const maxHeight = Math.min(ratio * viewport.height, Math.max(free, c.sheetMinHeightPx), viewport.height - bottomInset - 2 * c.sheetMarginPx);
+    const height = Math.min(input.box.height, maxHeight);
+    const left = c.sheetMarginPx;
+    const arrow = spotlight === null ? null : Math.min(Math.max(spotlight.left + spotlight.width / 2 - left, c.arrowInsetPx), width - c.arrowInsetPx);
+    return { mode: "sheet", side: null, top: viewport.height - bottomInset - c.sheetMarginPx - height, left, width, maxHeight, arrow };
+  }
+  const inner = { left: c.marginPx, top: c.marginPx, right: viewport.width - c.marginPx, bottom: viewport.height - c.marginPx };
+  const width = Math.min(input.box.width, inner.right - inner.left);
+  const maxHeight = Math.min(c.bodyMaxHeightRatio * viewport.height, inner.bottom - inner.top);
+  const height = Math.min(input.box.height, maxHeight);
+  const clampX = (left: number): number => Math.min(Math.max(left, inner.left), inner.right - width);
+  const clampY = (top: number): number => Math.min(Math.max(top, inner.top), inner.bottom - height);
+  if (spotlight === null) return { mode: "center", side: null, top: clampY((viewport.height - height) / 2), left: clampX((viewport.width - width) / 2), width, maxHeight, arrow: null };
+  const reach = c.offsetPx;
+  const room = { bottom: inner.bottom - rectBottom(spotlight) - reach, top: spotlight.top - reach - inner.top, right: inner.right - rectRight(spotlight) - reach, left: spotlight.left - reach - inner.left } as const;
+  const at = (side: IntroductionCoachmarkSide, w: number, h: number): IntroductionCoachmarkPlacement => {
+    const clampTo = (top: number, left: number): { top: number; left: number } => ({ top: Math.min(Math.max(top, inner.top), Math.max(inner.top, inner.bottom - h)), left: Math.min(Math.max(left, inner.left), Math.max(inner.left, inner.right - w)) });
+    const midX = spotlight.left + spotlight.width / 2;
+    const midY = spotlight.top + spotlight.height / 2;
+    const { top, left } =
+      side === "bottom" ? clampTo(rectBottom(spotlight) + reach, midX - w / 2)
+      : side === "top" ? clampTo(spotlight.top - reach - h, midX - w / 2)
+      : side === "right" ? clampTo(midY - h / 2, rectRight(spotlight) + reach)
+      : clampTo(midY - h / 2, spotlight.left - reach - w);
+    const vertical = side === "bottom" || side === "top";
+    const arrow = Math.min(Math.max(vertical ? midX - left : midY - top, c.arrowInsetPx), (vertical ? w : h) - c.arrowInsetPx);
+    return { mode: "anchored", side, top, left, width: w, maxHeight, arrow };
+  };
+  const obstacles = [spotlight, ...(input.avoid ?? [])];
+  for (const side of ["bottom", "top", "right", "left"] as const) {
+    const fits = side === "bottom" || side === "top" ? room[side] >= height : room[side] >= width;
+    if (!fits) continue;
+    const placed = at(side, width, height);
+    const box = { top: placed.top, left: placed.left, width, height };
+    if (!obstacles.some((obstacle) => introductionRectsOverlap(box, obstacle))) return placed;
+  }
+  const side = (Object.keys(room) as IntroductionCoachmarkSide[]).sort((a, b) => room[b] - room[a])[0]!;
+  const vertical = side === "bottom" || side === "top";
+  return at(side, vertical ? width : Math.max(0, Math.min(width, room[side])), vertical ? Math.max(0, Math.min(height, room[side])) : height);
+}
+
+/** 📜️ How far the page must move (positive: down the screen) so the spotlight sits entirely above the phone sheet that begins at `sheetTop` — its top staying below `topInset` plus a margin — or, when it cannot sit above both, with its top visible first. */
+export function introductionSheetScrollDelta(spotlight: IntroductionRect, sheetTop: number, topInset: number): number {
+  const { offsetPx, marginPx } = INTRODUCTION_COACHMARK;
+  const wanted = sheetTop - offsetPx - rectBottom(spotlight);
+  const floor = topInset + marginPx - spotlight.top;
+  return Math.max(Math.min(0, wanted), floor);
 }

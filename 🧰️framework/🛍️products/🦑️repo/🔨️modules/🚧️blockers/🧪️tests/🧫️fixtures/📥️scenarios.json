@@ -938,6 +938,266 @@
      "origin": "g1-m02"
     }
    ]
+  },
+  {
+   "id": "rollup",
+   "now": 1800036000000,
+   "steps": [
+    {
+     "origin": "g1-m01",
+     "op": "report",
+     "at": 1800000000000,
+     "agent": "w1",
+     "summary": "Fleet readiness probe times out",
+     "category": "build",
+     "severity": "blocking",
+     "suggestion": {
+      "summary": "Cache the probe",
+      "kind": "refactor",
+      "scope": "fleet"
+     },
+     "area": "readiness"
+    },
+    {
+     "origin": "g1-m02",
+     "op": "report",
+     "at": 1800003600000,
+     "agent": "w2",
+     "summary": "Readiness check stalls on startup",
+     "category": "tooling",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Cache the probe",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "area": "startup"
+    },
+    {
+     "origin": "g1-m03",
+     "op": "report",
+     "at": 1800007200000,
+     "agent": "w3",
+     "summary": "Worker never reaches ready state",
+     "category": "replica",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Cache the probe",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "area": "ready"
+    },
+    {
+     "origin": "g1-m04",
+     "op": "report",
+     "at": 1800010800000,
+     "agent": "w4",
+     "summary": "Readiness probe flakes during warmup",
+     "category": "flaky",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Cache the probe",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "area": "warmup"
+    },
+    {
+     "origin": "g1-m02",
+     "op": "confirm",
+     "at": 1800014400000,
+     "agent": "w2b",
+     "blocker": "g1-m02-1"
+    },
+    {
+     "origin": "g1-m03",
+     "op": "confirm",
+     "at": 1800018000000,
+     "agent": "w3",
+     "blocker": "g1-m03-1"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800021600000,
+     "agent": "coordinator",
+     "blocker": "g1-m02-1",
+     "decision": "duplicate",
+     "duplicateOf": "g1-m01-1"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800021600000,
+     "agent": "coordinator",
+     "blocker": "g1-m03-1",
+     "decision": "duplicate",
+     "duplicateOf": "g1-m01-1"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800021600000,
+     "agent": "coordinator",
+     "blocker": "g1-m04-1",
+     "decision": "duplicate",
+     "duplicateOf": "g1-m01-1"
+    },
+    {
+     "origin": "g1-m05",
+     "op": "report",
+     "at": 1800025200000,
+     "agent": "w5",
+     "summary": "Chain head reports a stuck probe",
+     "category": "other",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Fix chain",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "area": "chain-b"
+    },
+    {
+     "origin": "g1-m06",
+     "op": "report",
+     "at": 1800028800000,
+     "agent": "w6",
+     "summary": "Chain middle reports a hung probe",
+     "category": "other",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Fix chain",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "area": "chain-c"
+    },
+    {
+     "origin": "g1-m07",
+     "op": "report",
+     "at": 1800028800000,
+     "agent": "w7",
+     "summary": "Chain target reports a dead probe",
+     "category": "other",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Fix chain",
+      "kind": "fix",
+      "scope": "fleet"
+     },
+     "area": "chain-a"
+    },
+    {
+     "origin": "g1-m06",
+     "op": "confirm",
+     "at": 1800032400000,
+     "agent": "w6",
+     "blocker": "g1-m06-1"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800032460000,
+     "agent": "coordinator",
+     "blocker": "g1-m05-1",
+     "decision": "duplicate",
+     "duplicateOf": "g1-m06-1"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800032520000,
+     "agent": "coordinator",
+     "blocker": "g1-m06-1",
+     "decision": "duplicate",
+     "duplicateOf": "g1-m07-1"
+    },
+    {
+     "origin": "g1-m08",
+     "op": "report",
+     "at": 1800018000000,
+     "agent": "w8",
+     "summary": "Lone probe wording that was filed twice",
+     "category": "other",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Merge them",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "area": "undo-a"
+    },
+    {
+     "origin": "g1-m09",
+     "op": "report",
+     "at": 1800018000000,
+     "agent": "w9",
+     "summary": "Second wording of the lone probe",
+     "category": "other",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Merge them",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "area": "undo-b"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800021600000,
+     "agent": "coordinator",
+     "blocker": "g1-m09-1",
+     "decision": "duplicate",
+     "duplicateOf": "g1-m08-1"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800025200000,
+     "agent": "coordinator",
+     "blocker": "g1-m09-1",
+     "decision": "accepted",
+     "priority": "p2"
+    },
+    {
+     "origin": "g1-m10",
+     "op": "report",
+     "at": 1800021600000,
+     "agent": "w10",
+     "summary": "Lone probe wording kept as duplicate",
+     "category": "other",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Merge them",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "area": "undo-c"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800021600000,
+     "agent": "coordinator",
+     "blocker": "g1-m10-1",
+     "decision": "duplicate",
+     "duplicateOf": "g1-m08-1"
+    }
+   ],
+   "queries": [
+    {},
+    {
+     "status": [
+      "duplicate"
+     ]
+    },
+    {
+     "origin": "g1-m04"
+    }
+   ]
   }
  ],
  "schemaCases": [

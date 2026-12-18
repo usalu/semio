@@ -118,6 +118,15 @@ impl GuestInstance {
   }
  }
 
+ /// 🔬️ Lends the raw diagnostics bytes written so far to `read` without copying them into a string; absent diagnostics lend nothing.
+ pub fn with_guest_diagnostics<R>(&self, read: impl FnOnce(&[u8]) -> R) -> Option<R> {
+  match &self.state {
+   GuestInstanceState::Wasmtime(state) => state.store.data().diagnostics.as_ref().map(|pipe| read(&pipe.contents())),
+   GuestInstanceState::Owned(state) => Some(read(state.diagnostics())),
+   GuestInstanceState::Mock(_) | GuestInstanceState::Closed => None,
+  }
+ }
+
  /// 🩺️ Everything this guest has written to `wasi:cli/stderr` so far — `None` unless the host's
  /// own diagnostics were armed when the instance was built, because that is the only condition
  /// under which the guest is given an environment that makes it print at all (see

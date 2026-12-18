@@ -1,0 +1,9 @@
+# Failed Door Quarantine
+
+A no-start top-level door launch can previously withdraw its pointer while the retained partition group remains selectable, causing another command to choose the same failed door. The partition store now retains at most 64 exact failed door identities (entry, snapshot digest and loader digest). Insertion requires the current process's live pin and the exact group digest it launched. New candidate and retained fallback admission exclude that door identity across kernel-set groups; existing reader pins and unrelated doors remain intact. The newest insertion is retained even when several arrive in one clock tick.
+
+The trampoline only quarantines an owned, non-inherited door that exited unsuccessfully without a signal before reporting readiness; spawn and timeout failures do not quarantine. It withdraws the failed door pointer only, rather than unrelated kernel pointers. The existing Windows launcher treats an unreported exit as an answer, so this no-start quarantine is not reached for that case on Windows.
+
+Exact production partition and no-start functions were executed with isolated Node VM ports and SQLite: owned identity and wrong-digest checks, exclusion across groups, predecessor fallback, active-pin retention, failure classification and the 64-entry eviction bound passed. Neutral JSON and independent SQLite Bun regressions were added; managed Bun tests were not run.
+
+A focused Bun SQLite regression now opens the real partition store with an empty quarantine table, asserts a missing Bun `.get()` row is null, verifies the candidate is authenticated, and confirms that admission commits and pins that exact group. This covers the Bun-specific empty-result behavior corrected by the parent. The file parses; the managed test is pending: `repo test-file -- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔀️partition/🛟️fallback.ts`.

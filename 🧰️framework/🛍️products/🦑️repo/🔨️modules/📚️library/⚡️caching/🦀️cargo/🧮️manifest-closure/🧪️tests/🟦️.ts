@@ -100,3 +100,10 @@ test("a path dependency outside the repository, a missing manifest and a patch t
  crate(root,"crates/patched","patched",`[patch.crates-io]\nx={path="../../libs/shared"}\n`);
  expect(manifestClosureV1(root,["crates/patched"]).unsupported).toEqual(["patch"]);
 });
+
+test("test dependencies of every crate join the closure only when all of them are asked for",()=>{
+ const root=fixture(),only=manifestClosureV1(root,["crates/a"],{tests:true}).crates.map(row=>row.directory),all=manifestClosureV1(root,["crates/a"],{tests:"all"}).crates.map(row=>row.directory);
+ expect(only).not.toContain("ext/leafdev");
+ expect(all).toContain("ext/leafdev");
+ expect(all).toEqual([...new Set([...only,"ext/leafdev"])].sort((left,right)=>Buffer.compare(Buffer.from(left),Buffer.from(right))));
+});

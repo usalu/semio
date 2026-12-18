@@ -53,8 +53,18 @@ interface ToggleStandardProps extends ToggleButtonProps, ElementProps {
   kind?: "default" | "icon" | "single";
   i18nPressed?: string;
   showLabel?: boolean;
-  icon: ControlIcon;
+  icon?: ControlIcon;
   text?: string;
+  /** 📝️ Second line of the cell in muted ink, read as the toggle's description. Setting it (or `stateWord`) turns the toggle into a full cell: label left, state word right. */
+  description?: React.ReactNode;
+  /** 🔤️ Visible words for the two states, shown at the cell's end next to a square mark that is filled while the toggle is on. The state itself is announced through `aria-pressed`, so the word is hidden from assistive technology. */
+  stateWord?: ToggleStateWord;
+}
+
+/** 🔤️ The visible words of a toggle's two states, for example `{ on: "On", off: "Off" }`. */
+export interface ToggleStateWord {
+  readonly on: string;
+  readonly off: string;
 }
 
 /**
@@ -119,6 +129,8 @@ function ToggleStandardButton({
   className,
   icon,
   text,
+  description,
+  stateWord,
   kind: _kind,
   i18nPressed: _i18nPressed,
   pressed,
@@ -143,6 +155,9 @@ function ToggleStandardButton({
   const tooltipText = useControlTooltipText(id, text);
   const ariaLabel = suppliedAriaLabel ?? (inlineText ? undefined : accessibleLabel);
   const title = suppliedTitle ?? tooltipText;
+  const cell = stateWord !== undefined || description !== undefined;
+  const descriptionId = React.useId();
+  const labelId = React.useId();
 
   const activate = () => {
     const nextPressed = !currentPressed;
@@ -179,6 +194,8 @@ function ToggleStandardButton({
       disabled={disabled}
       aria-label={ariaLabel}
       aria-pressed={currentPressed}
+      aria-labelledby={cell && inlineText && description !== undefined ? labelId : buttonProps["aria-labelledby"]}
+      aria-describedby={description !== undefined ? descriptionId : buttonProps["aria-describedby"]}
       title={title}
       data-slot="toggle-group-item"
       data-shared-border-cell=""
@@ -191,18 +208,26 @@ function ToggleStandardButton({
         "aspect-square",
         inlineText ? "w-auto shrink-0 focus:z-panel focus-visible:z-panel" : "min-w-0 flex-1 shrink-0 focus:z-panel focus-visible:z-panel",
         inlineText && "flex items-center gap-single py-single px-double aspect-auto",
+        cell && "w-full min-w-0 flex-1 justify-start gap-double text-start whitespace-normal disabled:opacity-100 disabled:text-muted-foreground",
       )}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       onKeyUp={handleKeyUp}
     >
-      {inlineText ? (
+      {cell ? <span data-slot="toggle-mark" aria-hidden="true" /> : null}
+      {inlineText && cell ? (
+        <span data-slot="toggle-text" className="flex min-w-0 flex-1 flex-col">
+          <span id={labelId} data-slot="inline-label" className="min-w-0 text-xs [overflow-wrap:anywhere]">{inlineText}</span>
+          {description !== undefined ? <span id={descriptionId} data-slot="toggle-description" className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{description}</span> : null}
+        </span>
+      ) : inlineText ? (
         <span data-slot="inline-label" className="text-xs whitespace-nowrap">
           {inlineText}
         </span>
       ) : null}
       <ControlHotkeyBadge id={id} allowInline={Boolean(inlineText)} />
-      <span>{renderControlIcon(addIconSize(icon))}</span>
+      {icon !== undefined ? <span>{renderControlIcon(addIconSize(icon))}</span> : null}
+      {stateWord ? <span data-slot="toggle-state" aria-hidden="true" className="shrink-0">{currentPressed ? stateWord.on : stateWord.off}</span> : null}
     </button>
   );
   const toggle = (

@@ -440,7 +440,7 @@ describe("🖼️ a figure on the page", () => {
     for (const drawn of document.querySelectorAll(".course-column, .course-plot-marks")) expect(drawn.getAttribute("aria-hidden")).toBe("true");
     expect(rule(".course-column-bar")).toMatch(/block-size: calc\(var\(--course-column\) \* \(100% - 1\.25em\)\);/u);
     expect(rule(".course-column[data-filled] > .course-column-bar")).toMatch(/min-block-size: 2px;/u);
-    expect(rule(".course-column[data-emphasis] > .course-column-bar")).toMatch(/background: var\(--active-base\);/u);
+    expect(rule(".course-column[data-emphasis] > .course-column-bar")).toMatch(/background: var\(--course-accent\);/u);
   });
 
   it("marks the learner's own answer, shows who thinks what right now as dots in their colours, and explains the marks", () => {
@@ -572,16 +572,14 @@ describe("🧘️ a page that stays still while the crowd arrives and the others
   }
 
   it("paints the columns of the others and of the learner at least 3 : 1 against the surface in both appearances", () => {
-    const token = (name: string): string => new RegExp(`--color-${name}: (#[0-9a-f]{6});`, "u").exec(palette)![1]!;
-    const share = Number(/background: color-mix\(in srgb, var\(--foreground\) (\d+)%, var\(--base\)\);/u.exec(rule(".course-column-bar"))![1]) / 100;
-    const [dark, light, accent] = [colord(token("dark")).toRgb(), colord(token("light")).toRgb(), colord(token("primary"))];
-    for (const [ink, surface] of [
-      [dark, light],
-      [light, dark],
-    ] as const) {
-      const quiet = colord({ r: ink.r * share + surface.r * (1 - share), g: ink.g * share + surface.g * (1 - share), b: ink.b * share + surface.b * (1 - share) });
-      expect(quiet.contrast(colord(surface)), `the others on ${colord(surface).toHex()}`).toBeGreaterThanOrEqual(3);
-      expect(accent.contrast(colord(surface)), `the learner on ${colord(surface).toHex()}`).toBeGreaterThanOrEqual(3);
+    const tokens = stylesheet;
+    const block = (head: string): string => new RegExp(`${head.replaceAll(/[.[\]*]/gu, "\\$&")} \\{([^}]*)\\}`, "u").exec(tokens)![1]!;
+    const token = (scope: string, name: string): string => new RegExp(`--course-${name}: (#[0-9a-f]{6});`, "u").exec(block(scope))![1]!;
+    expect(rule(".course-column-bar")).toMatch(/background: var\(--course-ink-2\);/u);
+    for (const scope of [".course-app", ".course-app.dark,\n.dark .course-app"]) {
+      const surface = colord(token(scope, "surface-raised"));
+      expect(colord(token(scope, "ink-2")).contrast(surface), `the others on ${surface.toHex()}`).toBeGreaterThanOrEqual(3);
+      expect(colord(token(scope, "accent")).contrast(surface), `the learner on ${surface.toHex()}`).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -776,17 +774,13 @@ describe("🏃️ the run, the results and a quiz's page", () => {
     expect(preferences.others).toBe("always");
     const onChange = vi.fn();
     render(<PreferencesPanel preferences={preferences} locale="en" text={courseText("en")} onChange={onChange} />);
-    const choice = screen.getByRole("group", { name: "Others' answers" });
-    expect(
-      within(choice)
-        .getAllByRole("button")
-        .map((button) => [button.textContent?.trim(), button.getAttribute("aria-pressed")]),
-    ).toEqual([
-      ["Never", "false"],
-      ["After I submit", "false"],
-      ["Always", "true"],
+    const choice = screen.getByRole("radiogroup", { name: "Others' answers" });
+    expect(within(choice).getAllByRole("radio").map((radio) => [["Never", "After I submit", "Always"].find((title) => radio.closest("label")?.textContent?.startsWith(title)), (radio as HTMLInputElement).checked])).toEqual([
+      ["Never", false],
+      ["After I submit", false],
+      ["Always", true],
     ]);
-    fireEvent.click(within(choice).getByRole("button", { name: "After I submit" }));
+    fireEvent.click(within(choice).getByRole("radio", { name: "After I submit" }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ others: "submitted", showCursors: true }));
     expect(screen.queryByRole("checkbox", { name: "Show what others think" })).toBeNull();
   });

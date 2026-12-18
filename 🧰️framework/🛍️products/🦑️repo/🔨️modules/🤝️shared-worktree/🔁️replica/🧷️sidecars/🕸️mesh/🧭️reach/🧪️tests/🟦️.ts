@@ -17,6 +17,11 @@ test("every cause case gets its verdict and the matrix names the ordered fix",()
  expect(rows).toEqual([{originId:"g1-m02",cause:"parked",fix:"none"},{originId:"g1-m09",cause:"never-enrolled",fix:"operator"}]);
 });
 
+test("a live sidecar refreshes its entry well inside the stale limit, so lag never makes a live peer stale",()=>{
+ expect(meshPolicyV1.reach.entryRefreshMilliseconds*3).toBeLessThanOrEqual(meshPolicyV1.reach.entryStaleMilliseconds);
+ expect(meshPolicyV1.reach).toMatchObject({entryRefreshMilliseconds:fixture.policy.reach.entryRefreshMilliseconds,entryStaleMilliseconds:fixture.policy.reach.entryStaleMilliseconds});
+});
+
 test("the address union puts the last good address first, a newer store row before the entry and respects the limit",()=>{
  for(const row of fixture.union)expect(meshAddressUnionV1(row.entry,row.store,fixture.policy,row.lastOk),row.name).toEqual(row.expected);
 });

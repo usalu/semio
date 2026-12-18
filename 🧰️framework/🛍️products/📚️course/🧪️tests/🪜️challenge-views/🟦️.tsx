@@ -224,7 +224,8 @@ describe("🏁️ results by challenge", () => {
       ],
     };
     results(submitted(sheet, result));
-    expect(screen.getByText(`Your score: ${formatScore(0.652, "en")}`)).toBeTruthy();
+    expect(screen.getByText("Your score")).toBeTruthy();
+    expect(document.querySelector("[data-score]")!.textContent).toBe(formatScore(0.652, "en"));
     expect(screen.getByText("Expert · Points: 260.8 of 400")).toBeTruthy();
     const tables = screen.getAllByRole("table");
     const [classification, ...rest] = tables;

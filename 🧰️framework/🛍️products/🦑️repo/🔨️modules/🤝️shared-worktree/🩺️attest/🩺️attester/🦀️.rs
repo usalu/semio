@@ -23,7 +23,7 @@ pub fn reflog_entries(text: &str, limit: usize) -> Vec<String> {
 
 /// 📸️ What the replica states at one tick.
 #[derive(Clone, Debug)]
-pub struct Snapshot { pub sync: bool, pub files: u64, pub expected: Option<u64>, pub unappliable: Option<serde_json::Value>, pub manifest_rows: Option<u64>, pub manifest_digest: Option<String>, pub manifest_finding: Option<String>, pub manifest_explained: Option<serde_json::Value>, pub manifest_judged: Option<serde_json::Value>, pub publish_ground: Option<String>, pub manifest_basis: Option<String>, pub manifest_heads: Option<String>, pub queue_blobs: Vec<String>, pub manifest: String, pub cursors: Cut, pub incoming: u64, pub hlc: String, pub buckets: Option<String>, pub busy: bool }
+pub struct Snapshot { pub sync: bool, pub files: u64, pub expected: Option<u64>, pub unappliable: Option<serde_json::Value>, pub manifest_rows: Option<u64>, pub manifest_digest: Option<String>, pub manifest_finding: Option<String>, pub manifest_explained: Option<serde_json::Value>, pub manifest_judged: Option<serde_json::Value>, pub publish_ground: Option<String>, pub manifest_basis: Option<String>, pub manifest_heads: Option<String>, pub queue_blobs: Vec<String>, pub manifest: String, pub cursors: Cut, pub incoming: u64, pub checkout: u64, pub hlc: String, pub buckets: Option<String>, pub busy: bool }
 
 /// 🌿️ What the git module observed.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -146,8 +146,10 @@ impl<P: Ports> Attester<P> {
     fn plain(&self, snapshot: &Snapshot, now: u64) -> Value {
         let mut failures: Vec<Value> = self.ports.failures().iter().take(7).map(|(kind, count, last)| json!({"kind": kind, "count": count, "lastMs": last})).collect();
         failures.push(json!({"kind": "attest-refused", "count": 1, "lastMs": now}));
-        json!({"version": 1, "originId": self.options.origin, "groupId": self.options.group, "platform": self.options.platform, "wallMs": now, "hlc": snapshot.hlc, "sync": false, "code": self.started, "daemonDigest": self.started, "capabilities": ["snapshot-resume"], "cursors": cut_to_value(&snapshot.cursors), "files": snapshot.files, "manifest": snapshot.manifest,
-            "head": null, "indexTree": null, "view": null, "guards": null, "latency": crate::record::silent_latency(), "queue": {"incoming": snapshot.incoming}, "failures": failures})
+        let mut record = json!({"version": 1, "originId": self.options.origin, "groupId": self.options.group, "platform": self.options.platform, "wallMs": now, "hlc": snapshot.hlc, "sync": false, "code": self.started, "daemonDigest": self.started, "capabilities": ["snapshot-resume"], "cursors": cut_to_value(&snapshot.cursors), "files": snapshot.files, "manifest": snapshot.manifest,
+            "head": null, "indexTree": null, "view": null, "guards": null, "latency": crate::record::silent_latency(), "queue": {"incoming": snapshot.incoming, "checkout": snapshot.checkout}, "failures": failures});
+        if let Some(reason) = &self.refusal { let text = crate::text::clip(reason, 512); record["faults"] = json!([{"kind": "attest-refused", "count": 1, "sinceMs": now, "lastMs": now, "en": text, "de": text}]); }
+        record
     }
 
     fn ask_git(&mut self) {
@@ -238,7 +240,7 @@ impl<P: Ports> Attester<P> {
         let head = git.filter(|state| state.present).and_then(|state| state.commit.as_ref().map(|commit| json!({"ref": state.head.clone().unwrap_or_else(|| "HEAD".into()), "commit": commit})));
         let index_tree = git.filter(|state| state.present && !failed).and_then(|state| state.index_tree.clone());
         let mut record = json!({"version": 1, "originId": self.options.origin, "groupId": self.options.group, "platform": self.options.platform, "wallMs": now, "hlc": snapshot.hlc, "sync": snapshot.sync, "code": self.started, "daemonDigest": self.started, "capabilities": ["snapshot-resume"], "cursors": cut_to_value(&snapshot.cursors), "files": snapshot.files, "manifest": snapshot.manifest,
-            "head": head, "indexTree": index_tree, "view": null, "guards": null, "latency": self.ports.latency(), "queue": {"incoming": snapshot.incoming}});
+            "head": head, "indexTree": index_tree, "view": null, "guards": null, "latency": self.ports.latency(), "queue": {"incoming": snapshot.incoming, "checkout": snapshot.checkout}});
         if !snapshot.queue_blobs.is_empty() { record["queue"]["blobs"] = json!(snapshot.queue_blobs); }
         if let Some(expected) = snapshot.expected { record["expected"] = json!(expected); }
         if let Some(unappliable) = &snapshot.unappliable { record["unappliable"] = unappliable.clone(); }

@@ -123,6 +123,7 @@ fn storage_backend(platform: &str, environment: &dyn Fn(&str) -> Option<OsString
     };
     match selected["id"].as_str()? {
         "directory-partition" => Some(GraphStoreBackend::Directory),
+        "mounted-image" => Some(GraphStoreBackend::Mounted),
         _ => None,
     }
 }
@@ -252,6 +253,7 @@ mod tests {
             };
             let observed = storage_backend(selection["platform"].as_str().unwrap_or_default(), &env).map(|backend| match backend {
                 GraphStoreBackend::Directory => "directory-partition",
+                GraphStoreBackend::Mounted => "mounted-image",
             });
             assert_eq!(observed, case["expect"].as_str(), "{}", case["id"]);
         }

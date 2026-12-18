@@ -285,6 +285,7 @@ pub struct MountedTypedCommandFullOperation<A: ArtifactApp> {
     pub verb: String,
     pub meta: ActionMeta,
     pub operation: semio_framework_job::Operation,
+    pub mounted_origin: Option<semio_framework::kernel::MountedUiActionOrigin>,
     pub source_identity:semio_framework_job::OriginalSourceBinding,
     pub original_emission_caller:Option<semio_framework_job::OriginalCallerSourceLoan>,
     pub original_emission_decoder:Option<(semio_framework_value::retained_clone::NativeAllocationIdentity,u64)>,
@@ -780,7 +781,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
     }
 
     pub fn acknowledge_result_page(&mut self, token: TypedOperationResultToken) -> Result<bool, Fault> {
-        if self.result_page.as_ref().is_some_and(|page| page.token == token && page.lane == TypedOperationResultLane::CommitWitness) && self.page_publication.unavailable_witness != Some(token) { return Ok(false) }
+        if self.result_page.as_ref().is_some_and(|page| page.token == token && (page.lane == TypedOperationResultLane::WindowSelection || (page.lane == TypedOperationResultLane::CommitWitness && self.page_publication.unavailable_witness != Some(token)))) { return Ok(false) }
         self.acknowledge_result_page_inner(token)
     }
 

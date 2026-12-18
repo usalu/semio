@@ -10,11 +10,33 @@ import Ajv from "ajv";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import laws from "./🔣️.json" with {type:"json"};
 import {ReservationSession} from "../../🗃️state/🟦️.ts";
+import {DocumentBrowserActorReservation} from "../../🟦️.ts";
 import {WorkerWitnessReceiversV1} from "../🟦️.ts";
 const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:25 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
 const request={...owner,kind:"browser-actor-action" as const,payload:{kind:"app-command" as const,bytes:[1]}};
+
+test("reservation facade settles and cancels only exact witness custody",async()=>{
+ const lease={fields:()=>({scope:{spaceId:"s",documentId:"d"},surface:{windowKindId:"w"}}),renderSurfaces:()=>({windows:[],panels:[]}),retirement:new AbortController().signal};
+ const reservation=new DocumentBrowserActorReservation({openClientInstanceId:"client",docAbort:new AbortController()} as any,lease as any,{} as any);
+ const session=(reservation as any).hub.session as ReservationSession,child={};session.child=child as any;
+ const r=session.witnessReceivers();r.reserve(request,child);expect(r.start(result,child)).toBe(true);
+ expect(reservation.markWitnessReplyPosted({...result,actionSequence:2})).toBe(false);expect(reservation.markWitnessReplyPosted(result)).toBe(true);
+ let offer:any;const pending=r.offer(owner,child,result.started,page,bytes=>session.witnessExchange().offer("client",owner,bytes,message=>{offer=message;}));
+ expect(reservation.settleWitnessAnswer({kind:"browser-actor-witness-answer",clientInstanceId:"foreign",owner,offerId:offer.offerId,accepted:true})).toBe(false);
+ reservation.cancelWitnessReceiver({...owner,instanceId:1});expect(r.has(owner,child)).toBe(true);
+ reservation.cancelWitnessReceiver(owner);expect(await pending).toBeNull();
+ expect(reservation.settleWitnessAnswer({kind:"browser-actor-witness-answer",clientInstanceId:"client",owner,offerId:offer.offerId,accepted:true})).toBe(false);session.abort.abort();
+});
 const result={...owner,kind:"browser-actor-action-result" as const,outcome:"guest-applied" as const,mutationCount:0,commit:null,hostEffects:[],historyPatches:[],started:{operationId:"17",generation:"4"}};
 const page={token:{receiver:0,operation:17n,generation:99n,sequence:2,attempt:1},lane:TYPED_OPERATION_LANE_COMMIT_WITNESS,payload:new Uint8Array([5]),acknowledgement:{kind:"message" as const,payload:{source:{tag:"shell" as const,val:0},payload:[1,2,3]}}};
+test("real reservation hub schedules retirement only for the exact cancelled child",async()=>{
+ const lease={fields:()=>({scope:{spaceId:"s",documentId:"d"},surface:{windowKindId:"w"}}),renderSurfaces:()=>({windows:[],panels:[]}),retirement:new AbortController().signal};
+ const reservation=new DocumentBrowserActorReservation({openClientInstanceId:"client",docAbort:new AbortController()} as any,lease as any,{} as any),hub=(reservation as any).hub,session=hub.session as ReservationSession,child={};session.child=child as any;
+ const r=session.witnessReceivers();r.reserve(request,child);expect(r.markDispatched(owner,child)).toBe(true);expect(r.start(result,child)).toBe(true);
+ let called!:(value:unknown)=>void;const crossed=new Promise(resolve=>{called=resolve;});hub.witnessTransport.step=async (...args:unknown[])=>{called(args);return {status:"rejected"};};
+ reservation.cancelWitnessReceiver({...owner,instanceId:1});expect(r.has(owner,child)).toBe(true);
+ reservation.cancelWitnessReceiver(owner);expect(await crossed).toEqual([request,child,"request"]);expect(r.retirementIdentity(owner,child)?.birth).toEqual(result.started);session.abort.abort();
+},1000);
 test("neutral worker receiver fixture has independent schema oracle",()=>{const check=new Ajv({strict:false}).compile(schema);for(const row of laws)expect(check(row)).toBe(true);expect(check({...laws[0],x:1})).toBe(false);});
 test("only accepted page returns the exact token acknowledgement",async()=>{const r=new WorkerWitnessReceiversV1(1),child={};r.reserve(request,child);expect(r.start({...result,actionSequence:2},child)).toBe(false);expect(r.start(result,child)).toBe(true);expect(r.markPosted(result,child)).toBe(true);expect(await r.offer(owner,child,{operationId:"17",generation:"5"},page,async()=>true)).toBeNull();expect(await r.offer(owner,{},result.started,page,async()=>true)).toBeNull();expect(await r.offer(owner,child,result.started,page,async()=>false)).toBeNull();expect(await r.offer(owner,child,result.started,page,async()=>true)).toEqual(page.acknowledgement);expect(()=>r.reserve({...request,actionSequence:2},child)).toThrow();r.close();});
 test("disconnect wins an in-flight browser acceptance",async()=>{let finish!:(v:boolean)=>void;const r=new WorkerWitnessReceiversV1(1),child={};r.reserve(request,child);expect(r.start(result,child)).toBe(true);expect(r.markPosted(result,child)).toBe(true);const offered=r.offer(owner,child,result.started,page,()=>new Promise(resolve=>{finish=resolve;}));r.close();finish(true);expect(await offered).toBeNull();expect(()=>r.reserve({...request,actionSequence:2},child)).toThrow();});

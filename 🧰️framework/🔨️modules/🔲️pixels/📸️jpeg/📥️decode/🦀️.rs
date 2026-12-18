@@ -1,5 +1,5 @@
 //! 📸️ Caller-funded JPEG reconstruction owns source, coefficients, samples and private output.
-use crate::RasterImage;
+use semio_framework_pixels_raster::RasterImage;
 use semio_framework_value::retained_clone::RetainedCloneProgress;
 use semio_framework_value::RetainedAllocationEffect;
 #[derive(Debug,semio_framework_value::RetireOwned)]

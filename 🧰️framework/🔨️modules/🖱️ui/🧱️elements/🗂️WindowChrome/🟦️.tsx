@@ -254,6 +254,8 @@ export interface WindowChromeProps {
   readonly borderKind?: WindowFrameBorderKind;
   readonly stackBindProps?: SurfaceActiveBindProps;
   readonly stackDataAttrs?: Record<string, string | undefined>;
+  /** 🔠️ `"prominent"` stamps `data-chip-size="prominent"` on the frame: its title chip is set in `--chip-prominent-size` (default `--course-title-size`, else 1.5rem) and the chip row grows to 1.9 times that, so a page title reads as one. Unset or `"default"` changes nothing. */
+  readonly chipSize?: "default" | "prominent";
   /** 💸️ Chip row shrink-wraps to its chips (context menus). */
   readonly capFitContent?: boolean;
   readonly centerCap?: boolean;
@@ -403,6 +405,7 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
       borderKind,
       stackBindProps,
       stackDataAttrs,
+      chipSize,
       capFitContent = false,
       centerCap = false,
       capReservesHeight = false,
@@ -459,13 +462,13 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
     if (chipOnly) {
       const chipCap = titleChips ? (
         <div className="relative flex min-w-0">
-          <div data-slot={chipSlot} data-window-frame-chip data-dock={capDock} data-level={chipLevel} data-ui-reveal-region="window-cap" data-dim className={cn("relative flex min-h-chip-row min-w-0 shrink items-stretch", chipSurfaceClass)}>
+          <div data-slot={chipSlot} data-chip-size={chipSize === "prominent" ? "prominent" : undefined} data-window-frame-chip data-dock={capDock} data-level={chipLevel} data-ui-reveal-region="window-cap" data-dim className={cn("relative flex min-h-chip-row min-w-0 shrink items-stretch", chipSurfaceClass)}>
             {chipContent(titleChips)}
           </div>
         </div>
       ) : null;
       return (
-        <div ref={setStackRef} data-slot={stackSlot} data-window-frame data-frame-state={geometry.state} data-level={level} className={cn("relative inline-flex min-w-0 bg-transparent", className, stackClassName)} style={style} {...stackDataAttrs}>
+        <div ref={setStackRef} data-slot={stackSlot} data-window-frame data-frame-state={geometry.state} data-level={level} data-chip-size={chipSize === "prominent" ? "prominent" : undefined} className={cn("relative inline-flex min-w-0 bg-transparent", className, stackClassName)} style={style} {...stackDataAttrs}>
           <WindowChromeFrameBorder stack={stackEl} geometry={geometry} active={active} borderKind={borderKind} frameBorderSlot={frameBorderSlot} />
           {false}
           {capDock === "bottom" ? null : chipCap}
@@ -488,7 +491,7 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
           style={WINDOW_CHROME_CHIP_ROW_STYLE}
         >
           {titleChips ? (
-            <div data-slot={chipSlot} data-window-frame-chip data-chip-reach="next" data-dock={capDock} data-level={chipLevel} className={cn("relative flex min-h-chip-row min-w-0 shrink items-stretch", chipSurfaceClass)}>
+            <div data-slot={chipSlot} data-chip-size={chipSize === "prominent" ? "prominent" : undefined} data-window-frame-chip data-chip-reach="next" data-dock={capDock} data-level={chipLevel} className={cn("relative flex min-h-chip-row min-w-0 shrink items-stretch", chipSurfaceClass)}>
               {chipContent(titleChips)}
             </div>
           ) : null}
@@ -536,6 +539,7 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
         className={cn("relative flex min-h-0 min-w-0 flex-col overflow-clip bg-transparent text-foreground", capReservesHeight && "grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]", stackClassName, className)}
         style={{ ...style, ...frameVars }}
         {...stackBindProps}
+        data-chip-size={chipSize === "prominent" ? "prominent" : undefined}
         {...stackDataAttrs}
       >
         <WindowChromeFrameBorder stack={stackEl} geometry={geometry} active={active} introduceTarget={introduceTarget} borderKind={borderKind} frameBorderSlot={frameBorderSlot} />

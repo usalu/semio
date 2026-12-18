@@ -26,8 +26,8 @@ import type { Category, ClassificationAnswer, Hint, SheetClassificationTask, She
 import { ItemMockup } from "../🖥️mockup/🟦️.tsx";
 import { localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { RadarChart, type RadarAxis } from "../🕸️radar/🟦️.tsx";
-import { CELL, GROUP, IconLabel, LiveRegion, ROW, RowList, useAnnouncement } from "../🪟️chrome/🟦️.tsx";
-import { DROP_ZONE_CLASS, DragGrip, HintNote, LockedNote, SELECT_ANNOUNCEMENT_DELAY_MS, SELECT_CLASS, describedBy, elementId, hintName, hintTerm, useFocusAfterRender, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
+import { CELL, GROUP, IconLabel, LiveRegion, Rows, useAnnouncement } from "../🪟️chrome/🟦️.tsx";
+import { DragGrip, Zone, HintNote, LockedNote, SELECT_ANNOUNCEMENT_DELAY_MS, SELECT_CLASS, describedBy, elementId, hintName, hintTerm, useFocusAfterRender, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { petProp, usePetTopic } from "../🐾️pets/🟦️.tsx";
 import { useGradualCount } from "../🧱️gradual-items/🟦️.ts";
@@ -111,9 +111,9 @@ export function ClassificationTaskView(props: TaskViewProps<SheetClassificationT
     const hint = asked.get(item.id);
     const hintId = hint === undefined ? undefined : elementId(scope, item.id, "hint");
     return (
-      <li key={item.id} data-icon-host="" data-course-drag="" data-course-item={item.id} data-presence-anchor={PRESENCE_ANCHORS.item(item.id)} data-pet-prop={petProp(topic, item.id)} {...ROW} className="course-chip">
+      <li key={item.id} {...GROUP} data-orientation="horizontal" data-icon-host="" data-course-drag="" data-course-item={item.id} data-presence-anchor={PRESENCE_ANCHORS.item(item.id)} data-pet-prop={petProp(topic, item.id)} className="course-chip">
         <DragGrip title={text("course.classification.drag", { item: itemLabel(item) })} locked={locked} onDrop={drop(item)} />
-        <span className="course-row-label min-w-0 text-sm font-semibold">
+        <span {...CELL} className="course-row-label">
           <IconLabel icon={item.icon}>
             {itemLabel(item)}
           </IconLabel>
@@ -125,12 +125,12 @@ export function ClassificationTaskView(props: TaskViewProps<SheetClassificationT
         </span>
         <select
           id={elementId(scope, item.id)}
+          {...CELL}
           aria-label={text("course.classification.categoryFor", { item: itemLabel(item) })}
           aria-describedby={describedBy(hintId, lockedId)}
           aria-disabled={locked || undefined}
           value={assignments[item.id] ?? ""}
           onChange={(event) => assign(item, event.target.value === "" ? undefined : event.target.value, true)}
-          {...CELL}
           className={SELECT_CLASS}
         >
           <option value="">{text("course.classification.unassigned")}</option>
@@ -151,51 +151,43 @@ export function ClassificationTaskView(props: TaskViewProps<SheetClassificationT
   const chips = "course-rows";
   return (
     <div {...GROUP} className="course-classify">
-      <section data-course-drop={POOL_ZONE} aria-labelledby={elementId(scope, "pool")} {...GROUP} {...CELL} className="course-pool flex min-w-0 flex-col">
-        <h3 id={elementId(scope, "pool")} {...CELL} className="m-0 p-double text-sm font-semibold">
+      <Zone data-course-drop={POOL_ZONE} aria-labelledby={elementId(scope, "pool")} className="course-pool" data-flush="">
+        <h3 {...CELL} id={elementId(scope, "pool")} className="course-pool-head">
           {text("course.classification.pool")}
         </h3>
         {pool.length === 0 ? (
-          <p {...CELL} className="m-0 p-double text-xs text-muted-foreground">
-            {text("course.classification.poolEmpty")}
-          </p>
+          <p {...CELL} className="course-empty-line">{text("course.classification.poolEmpty")}</p>
         ) : (
-          <RowList className={chips} aria-busy={busy}>{pool.filter((item) => shown.has(item.id)).map(chip)}</RowList>
+          <Rows className={chips} aria-busy={busy}>{pool.filter((item) => shown.has(item.id)).map(chip)}</Rows>
         )}
-      </section>
-      <section aria-labelledby={elementId(scope, "categories")} {...GROUP} {...CELL} className="course-categories flex min-w-0 flex-col">
-        <h3 id={elementId(scope, "categories")} {...CELL} className="m-0 p-double text-sm font-semibold">
+      </Zone>
+      <section {...GROUP} aria-labelledby={elementId(scope, "categories")} className="course-categories">
+        <h3 id={elementId(scope, "categories")} className="course-pool-head course-categories-head">
           {text("course.classification.categories")}
         </h3>
-        <div {...GROUP} {...CELL} className="course-bins">
+        <div {...GROUP} className="course-bins">
           {task.categories.map((category) => {
             const members = task.items.filter((item) => assignments[item.id] === category.id);
             const label = localized(category.label, locale);
             return (
-              <section key={category.id} data-course-drop={`${CATEGORY_ZONE}${category.id}`} data-presence-anchor={PRESENCE_ANCHORS.category(category.id)} aria-labelledby={elementId(scope, "category", category.id)} {...GROUP} {...CELL} className={DROP_ZONE_CLASS}>
-                <h4 data-icon-host="" id={elementId(scope, "category", category.id)} {...CELL} className="m-0 p-double text-sm font-semibold">
+              <Zone key={category.id} data-course-drop={`${CATEGORY_ZONE}${category.id}`} data-presence-anchor={PRESENCE_ANCHORS.category(category.id)} aria-labelledby={elementId(scope, "category", category.id)} data-flush="">
+                <h4 {...CELL} data-icon-host="" id={elementId(scope, "category", category.id)} className="course-bin-head">
                   <IconLabel icon={category.icon}>
                     {label}
                   </IconLabel>
                 </h4>
-                {category.description === undefined ? null : (
-                  <p {...CELL} className="m-0 p-double text-xs text-muted-foreground">
-                    {localized(category.description, locale)}
-                  </p>
-                )}
+                {category.description === undefined ? null : <p {...CELL} className="course-bin-text">{localized(category.description, locale)}</p>}
                 {category.profile === undefined || axes.length === 0 ? null : (
-                  <div {...CELL} className="p-double">
+                  <div {...CELL} className="course-bin-chart">
                     <RadarChart name={label} axes={axes} values={category.profile} normalised={normalised} text={text} locale={locale} />
                   </div>
                 )}
                 {members.length === 0 ? (
-                  <p {...CELL} className="m-0 p-double text-xs italic text-muted-foreground">
-                    {text("course.classification.binEmpty")}
-                  </p>
+                  <p {...CELL} className="course-empty-line">{text("course.classification.binEmpty")}</p>
                 ) : (
-                  <RowList className={chips} aria-busy={busy}>{members.filter((item) => shown.has(item.id)).map(chip)}</RowList>
+                  <Rows className={chips} aria-busy={busy}>{members.filter((item) => shown.has(item.id)).map(chip)}</Rows>
                 )}
-              </section>
+              </Zone>
             );
           })}
         </div>

@@ -7,7 +7,7 @@ import { documentCheckInStatusFromValueV1 } from "../../📄️document/📌️c
 import { parseInferencePortClosedV1, parseInferencePortOpeningResultV1 } from "../../💡️inference/🚪️opening/🟦️.ts";
 import { DIRECTORY_EVENT_PAGE_MAX_RAW_ROWS } from "../../📇️directory/🧬️schema/📄️event-page/🟦️.ts";
 import { parseBrowserActorUiPatchOfferV1, parseBrowserActorUiPatchResultV1 } from "../../🌐️browser-bundle/🩹️patch-handoff/🟦️.ts";
-import { parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🟦️.ts";
+import { parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🟦️.ts";
 import { parseBrowserActorViewStateRequest } from "../../🌐️browser-bundle/🪟️view-context/🟦️.ts";
 import { decodePackValue, encodePackValue } from "../../🎁️packs/🟦️.ts";
 import { parseArtifactActorMsg, parseArtifactEvent, wireArtifactActorMsg, wireArtifactEvent } from "../🎭️artifact-actor/🟦️.ts";
@@ -165,11 +165,11 @@ export function encodeBackboneWorkerResponse(response: BackboneWorkerResponse): 
 /** 🧵️ Decodes a worker response/event wire payload from the wasm actor. */
 export function decodeBackboneWorkerResponse(wire: Uint8Array): BackboneWorkerResponse {
   const parsed = parseBackboneWorkerWire(wire, (value) => value as Record<string, unknown>);
-  if (parsed.kind === "browser-actor-action-result") {
+  if (parsed.kind === "browser-actor-action-result" || parsed.kind === "browser-actor-claimed-download-offer") {
     const clientInstanceId = workerWireClientInstanceIdV1(parsed.clientInstanceId);
     if (clientInstanceId === null) throw new Error("backbone worker response: invalid client instance id");
     const { clientInstanceId: _client, ...response } = parsed;
-    return { ...parseBrowserActorActionResultV1(response), clientInstanceId };
+    return { ...(parsed.kind === "browser-actor-action-result" ? parseBrowserActorActionResultV1(response) : parseBrowserActorClaimedDownloadOfferV1(response)), clientInstanceId };
   }
   if (parsed.kind === "space-artifact-creation-status") return parseSpaceArtifactCreationStatusV1(parsed);
   if (parsed.kind === "directory-space-events" || parsed.kind === "directory-space-history-ready") {

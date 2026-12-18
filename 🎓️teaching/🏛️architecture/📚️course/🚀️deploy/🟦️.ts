@@ -41,6 +41,7 @@ import { type ProctorArtifact } from "../../../🛂️proctor/🏗️bootstrap/�
 import { acquireProctor } from "../../../🛂️proctor/🏗️bootstrap/🧾️product/🟦️.ts";
 import course from "../🔣️.json" with { type: "json" };
 import deployment from "./🔣️.json" with { type: "json" };
+import deploymentSchema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { runToolSyncV1, startToolV1 } from "../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 
 //#region 🔣️Constants
@@ -80,6 +81,9 @@ export const COURSE_IMAGE_STACK_ROOT = "/srv/course/deploy";
 /** 👣️ The whole footprint of a host besides Docker: these two files in one directory. */
 export const COURSE_STACK_FILES = ["compose.yaml", "Caddyfile"] as const;
 
+/** 🏷️ The compose reference of the proctor image tag: required, never defaulted, so no host ever follows a mutable tag. */
+export const COURSE_PROCTOR_TAG_REFERENCE = "${PROCTOR_TAG:?release-tag-required}";
+
 /** 🔏️ The directory beside the stack files Caddy loads the operator's own certificates from (`*.pem` bundles). */
 export const COURSE_STACK_CERTIFICATES = "certificates";
 
@@ -107,8 +111,11 @@ export function courseSiteTopology(proctorOrigin: string): CourseSiteTopology {
 }
 
 /** 📑️ `_headers` for CDNs that honour it (Cloudflare Pages, Netlify): every response hardened (the frame ban a `meta`
- * policy cannot carry included: other origins never frame the site, but its own pages frame its assignment PDFs), hashed assets immutable, documents revalidated. No two rules set the same header for
- * one path, because those CDNs join the values of every matching rule. GitHub Pages ignores the file. */
+ * policy cannot carry included: other origins never frame the site, but its own pages frame its assignment PDFs), hashed
+ * assets immutable, documents and the unhashed public files revalidated. No two rules set the same header for one path,
+ * because those CDNs join the values of every matching rule. GitHub Pages, the production host, ignores the file: what
+ * must hold there travels in the sealed document (its `meta` policy and referrer) and in the domain's HSTS setting
+ * (see the runbook). */
 export const COURSE_SITE_HEADERS =
   [
     "/*",
@@ -116,10 +123,18 @@ export const COURSE_SITE_HEADERS =
     "  X-Frame-Options: SAMEORIGIN",
     "  Content-Security-Policy: frame-ancestors 'self'",
     "  Referrer-Policy: no-referrer",
+    "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "  Strict-Transport-Security: max-age=31536000",
     "/assets/*",
     "  Cache-Control: public, max-age=31536000, immutable",
-    ...["/", "/index.html", "/404.html"].flatMap((path) => [path, "  Cache-Control: no-cache"]),
+    ...["/", "/index.html", "/404.html", "/assignments/*", "/manifest.webmanifest", "/robots.txt", "/favicon.svg"].flatMap((path) => [path, "  Cache-Control: no-cache"]),
   ].join("\n") + "\n";
+
+/** 🪪️ The legal pages a public release must link, from `site.legal` of `🔣️.json` (`$defs.PublicLegal` of the schema). */
+export const COURSE_LEGAL_PAGES = deploymentSchema.$defs.PublicLegal.required as unknown as readonly ["imprint", "privacy"];
+
+/** ⏱️ The most the clock of the proctor host may differ from true time: unlock times, windows and run clocks use it. */
+export const COURSE_CLOCK_SKEW_MS = 5_000;
 
 const SITE = "🎓️teaching/🏛️architecture/📚️course";
 export const DEPLOY = `${SITE}/🚀️deploy`;
@@ -292,7 +307,9 @@ export function deploymentDrift(repoRoot: string, read: (path: string) => string
     for (const fragment of fragments) if (!text.includes(fragment)) problems.push(`${path} lacks ${JSON.stringify(fragment)}`);
   };
   expect(DOCKERFILE, dockerfile, [`PROCTOR_PORT=${COURSE_IMAGE_PORT}`, `EXPOSE ${COURSE_IMAGE_PORT}`, `PROCTOR_ALLOWED_ORIGINS=${COURSE_SITE_ORIGIN}`, `PROCTOR_DATA=${COURSE_IMAGE_DATA_ROOT}`, `VOLUME ["${COURSE_IMAGE_DATA_ROOT}"]`, `USER ${COURSE_IMAGE_USER}`, `CMD [${COURSE_IMAGE_HEALTHCHECK.slice(1).map((word) => JSON.stringify(word)).join(", ")}]`, `COPY deploy ${COURSE_IMAGE_STACK_ROOT}`, 'COPY --chmod=0555 proctor /usr/local/bin/proctor', 'RUN ["/usr/local/bin/proctor", "check", "/srv/course/content/🏛️architecture/📚️course/🔣️.json"]']);
-  expect(`${DEPLOY}/compose.yaml`, compose, [`image: ${COURSE_IMAGE_REPOSITORY}:\${PROCTOR_TAG:-latest}`, `- "${COURSE_IMAGE_PORT}"`, `\${PROCTOR_ALLOWED_ORIGINS:-${COURSE_SITE_ORIGIN}}`, `\${PROCTOR_HOST:-${COURSE_PROCTOR_HOST}}`, `${COURSE_IMAGE_DATA_ROOT}`, `- ./${COURSE_STACK_CERTIFICATES}:/${COURSE_STACK_CERTIFICATES}:ro`]);
+  expect(`${DEPLOY}/compose.yaml`, compose, [`image: ${COURSE_IMAGE_REPOSITORY}:${COURSE_PROCTOR_TAG_REFERENCE}`, `- "${COURSE_IMAGE_PORT}"`, `\${PROCTOR_ALLOWED_ORIGINS:-${COURSE_SITE_ORIGIN}}`, `\${PROCTOR_HOST:-${COURSE_PROCTOR_HOST}}`, `${COURSE_IMAGE_DATA_ROOT}`, `- ./${COURSE_STACK_CERTIFICATES}:/${COURSE_STACK_CERTIFICATES}:ro`, `user: "${COURSE_IMAGE_USER}"`, "backup-schedule", "service_completed_successfully"]);
+  if (/^\s+cap_add:\s*$/mu.test(compose.slice(compose.indexOf("  caddy:"))) && /NET_BIND_SERVICE/u.test(compose.slice(compose.indexOf("  caddy:")))) problems.push(`${DEPLOY}/compose.yaml gives Caddy a capability: it binds its ports through net.ipv4.ip_unprivileged_port_start`);
+  expect(`${SITE}/README.md`, texts[`${SITE}/README.md`]!, ["NTPSynchronized", "Strict-Transport-Security"]);
   expect(`${DEPLOY}/Caddyfile`, caddyfile, [`{$PROCTOR_HOST:${COURSE_PROCTOR_HOST}} {`, `reverse_proxy proctor:${COURSE_IMAGE_PORT}`, `load /${COURSE_STACK_CERTIFICATES}`, "respond @oversized 413"]);
   const limits = new Set([...caddyfile.matchAll(/\{\$PROCTOR_LIMIT_BODY_BYTES:([^}\s]+)\}/gu)].map((placeholder) => placeholder[1]!));
   if (limits.size > 1) problems.push(`${DEPLOY}/Caddyfile defaults PROCTOR_LIMIT_BODY_BYTES to ${[...limits].join(" and ")}`);
@@ -309,10 +326,15 @@ export function deploymentDrift(repoRoot: string, read: (path: string) => string
   return problems;
 }
 
-/** ⚠️ What an owner still has to decide before the site is public, none of which stops a deployment: the legal pages
- * the site links (`site.legal` of `🔣️.json`). */
-export function deploymentWarnings(): string[] {
-  const legal: Readonly<{ imprint?: string; privacy?: string }> = (deployment.site as { legal?: { imprint?: string; privacy?: string } }).legal ?? {};
-  return (["imprint", "privacy"] as const).filter((page) => !legal[page]).map((page) => `site.legal.${page} is not set in ${DEPLOY}/🔣️.json: the public site links no ${page === "imprint" ? "imprint" : "privacy notice"}`);
+/** ⚖️ The legal pages a release is still missing: imprint and privacy notice are required before the site is public, so
+ * `publish` and `deploy-check` refuse while any is unset in `site.legal` of `🔣️.json`. The build itself needs neither. */
+export function courseLegalProblems(legal: Readonly<Partial<Record<"imprint" | "privacy", string>>> = (deployment.site as { legal?: Partial<Record<"imprint" | "privacy", string>> }).legal ?? {}): string[] {
+  return COURSE_LEGAL_PAGES.filter((page) => !/^https:\/\/\S+$/u.test(legal[page] ?? "")).map((page) => `site.legal.${page} is not set in ${DEPLOY}/🔣️.json: a public release must link the ${page === "imprint" ? "imprint" : "privacy notice"}`);
 }
+
+/** 🛂️ Refuses a release build baked for any proctor but the production one: a rehearsal artifact never reaches the CDN. */
+export function requireProductionProctor(proctorOrigin: string): void {
+  if (proctorOrigin !== COURSE_PROCTOR_ORIGIN) throw new Error(`a release is baked for ${COURSE_PROCTOR_ORIGIN}, not for ${proctorOrigin} (PROCTOR_URL); a rehearsal build is never published`);
+}
+
 //#endregion 📐️Drift

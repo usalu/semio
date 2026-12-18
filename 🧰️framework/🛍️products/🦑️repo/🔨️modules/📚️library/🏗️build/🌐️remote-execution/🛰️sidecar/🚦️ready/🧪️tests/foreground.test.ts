@@ -1,11 +1,12 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {readyAgedWaiterV1,readyForegroundDeferV1,readyDecideV1,runReadyV1,emptyReadyStateV1,createReadyPortsV1,type ReadyPortsV1} from "../🟦️.ts";
+import {READY_STAGES_V1,readyAgedWaiterV1,readyForegroundDeferV1,readyDecideV1,runReadyV1,emptyReadyStateV1,createReadyPortsV1,type ReadyPortsV1} from "../🟦️.ts";
 import {readProcessStartV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import fixture from "./foreground.json" with {type:"json"};
+import stagesFixture from "./foreground-stages.json" with {type:"json"};
 
 test("an aged managed waiter defers only a bounded background install",()=>{
  const db=new Database(":memory:");
@@ -24,8 +25,8 @@ test("an aged managed waiter defers only a bounded background install",()=>{
 
 test("the actual readiness loop waits once and starts after its bounded window",async()=>{
  const abort=new AbortController();let now=1000000000,waits=0,starts=0;
- const state={...emptyReadyStateV1(),readyMs:now-100,stages:{native:{digest:"native",doneMs:1}}};
- const stages=[{name:"native",kind:"bootstrap",arguments:[],timeoutMilliseconds:1000,inputs:[],bootstrapInput:false},{name:"repo-mcp",kind:"repo",arguments:[],timeoutMilliseconds:1000,inputs:[],bootstrapInput:false,installsBinary:true}];
+ const state={...emptyReadyStateV1(),readyMs:now-100,stages:{native:{digest:"old",doneMs:1}}};
+ const stages=[{name:"native",kind:"bootstrap",arguments:[],timeoutMilliseconds:1000,inputs:[],bootstrapInput:false,backgroundInstallation:true},{name:"repo-mcp",kind:"repo",arguments:[],timeoutMilliseconds:1000,inputs:[],bootstrapInput:false,installsBinary:true}];
  const ports={server:false,now:()=>now,jitter:0,cores:4,stages,digests:async()=>({digest:"overall",stages:[{name:"native",digest:"native"},{name:"repo-mcp",digest:"new"}]}),state:{read:()=>state,write:()=>{}},marker:{exists:()=>true,write:()=>{}},repoPresent:()=>true,generation:()=>"a".repeat(64),human:()=>false,foregroundBusy:()=>true,memory:()=>({ok:true,availableMegabytes:8192}),lease:{peek:()=>"free",acquire:()=>"own",renew:()=>{},release:()=>{}},status:{update:(value:{state?:string})=>{if(value.state==="waiting")waits++;}},sleep:async()=>{now+=150000;},say:()=>{},run:async()=>{starts++;abort.abort();return{exit:0,timedOut:false,spawnFailed:false,cancelled:false,stalled:false,detached:false,startedMs:now,peakMegabytes:null,tail:[]};}};
  await runReadyV1(ports as unknown as ReadyPortsV1,abort.signal);
  expect(waits).toBeGreaterThanOrEqual(2);expect(starts).toBe(1);expect(now).toBeGreaterThanOrEqual(1000300000);
@@ -43,3 +44,5 @@ test("the default foreground port reads the host-capacity queue, not the readine
   writeFileSync(join(capacityQueue,"dead.json"),JSON.stringify({...row,pid:99999999}));writeFileSync(join(capacityQueue,"bad.json"),"{");expect(ports.foregroundBusy?.()).toBe(false);
  }finally{rmSync(base,{recursive:true,force:true});}
 });
+
+test("authored native background install defers without taking binary ownership",()=>{const db=new Database(":memory:");try{for(const row of stagesFixture){const stage=READY_STAGES_V1.find(stage=>stage.name===row.name);expect(stage).toBeDefined();const background=stage?.backgroundInstallation===true,binary=stage?.installsBinary===true,oracle=db.query("select (?1 or ?2) as defer").get(Number(row.background),Number(row.binary)) as {defer:number};expect(background).toBe(row.background);expect(binary).toBe(row.binary);expect(Boolean(oracle.defer)).toBe(row.defer);expect(background||binary).toBe(row.defer);}expect(READY_STAGES_V1.filter(stage=>stage.installsBinary===true).map(stage=>stage.name)).toEqual(["repo-mcp"]);}finally{db.close();}});

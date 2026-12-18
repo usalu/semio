@@ -30,6 +30,12 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
         Ok((mount, operation, receipt))
     }
 
+    /// 🧷️ The exact mounted projection worker this Source owns, for the turn's one publication unit to select first.
+    pub fn projection_capture_worker(&self, cx: &StepContext<'_>) -> Option<OperationId> {
+        if !self.owns_projection_capture_source(cx) { return None; }
+        self.projection.mount
+    }
+
     /// ⏭️ Transfers the original projection payload or returns its exact worker for another turn.
     pub fn advance_projection_capture_output(&mut self, tools: &mut ToolOperations<A>, store: &ArtifactStore<A::Snapshot, A::Mutation>, cx: &mut StepContext<'_>) -> Result<Option<OperationId>, PluginLifecycleFailure> {
         let (mount, operation, receipt) = self.require_projection_output_current(store, cx)?;

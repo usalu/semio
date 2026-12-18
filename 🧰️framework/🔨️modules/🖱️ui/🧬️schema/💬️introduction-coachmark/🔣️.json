@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Introduction Coachmark Geometry",
+  "description": "Where an introduction bubble sits against the target it explains: sides tried in order, gaps, the phone sheet and the spotlight of a tall target.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["arrowPx", "offsetPx", "marginPx", "spotlightPadPx", "sheetMarginPx", "sheetMaxHeightRatio", "sheetMinHeightPx", "welcomeSheetMaxHeightRatio", "bodyMaxHeightRatio", "tallTargetRatio", "arrowInsetPx", "sheetBelowWidthPx"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "arrowPx": { "type": "number", "exclusiveMinimum": 0 },
+    "offsetPx": { "type": "number", "minimum": 0 },
+    "marginPx": { "type": "number", "minimum": 0 },
+    "spotlightPadPx": { "type": "number", "minimum": 0 },
+    "sheetMarginPx": { "type": "number", "minimum": 0 },
+    "sheetMaxHeightRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+    "sheetMinHeightPx": { "type": "number", "exclusiveMinimum": 0 },
+    "welcomeSheetMaxHeightRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+    "bodyMaxHeightRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+    "tallTargetRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+    "arrowInsetPx": { "type": "number", "minimum": 0 },
+    "sheetBelowWidthPx": { "type": "number", "exclusiveMinimum": 0 }
+  }
+}

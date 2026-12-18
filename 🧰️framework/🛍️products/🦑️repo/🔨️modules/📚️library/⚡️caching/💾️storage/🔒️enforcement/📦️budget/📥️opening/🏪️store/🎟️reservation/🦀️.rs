@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 const RECEIPT_SCHEMA: &str = include_str!("../🧬️schema/🔣️.json");
 const RECEIPT_LIMIT: u64 = 2048;
 const ADVANCED: [&str; 2] = ["child", "funding"];
-const SIMPLE: [&str; 4] = ["reserved", "rebudgeted", "regrown", "checkpoint"];
+const SIMPLE: [&str; 5] = ["reserved", "rebudgeted", "regrown", "checkpoint", "persistent-state-released"];
 const PHASES: [&str; 3] = ["committed", "retiring", "retired"];
 
 /// 🪙️ The partition charge a reservation is read for.
@@ -49,7 +49,7 @@ static CONTRACT: LazyLock<Contract> = LazyLock::new(|| {
         kind["const"].as_str().is_some_and(|tag| SIMPLE.contains(&tag)) ||
             kind["enum"].as_array().is_some_and(|rows| rows.iter().map(JsonValue::as_str).eq(PHASES.into_iter().map(Some)))
     });
-    assert_eq!(branches.len(), 5);
+    assert_eq!(branches.len(), 6);
     let mut schema = decode(r##"{"$ref":"#/definitions/Event","definitions":{}}"##, 128, &|| false).unwrap();
     let subset = schema.as_object_mut().unwrap().get_mut("definitions").unwrap().as_object_mut().unwrap();
     subset.insert("Allocation", allocation);
@@ -357,6 +357,17 @@ impl Journal {
                 }
                 self.used = within(self.used - row.bytes + bytes, capacity)?;
                 row.bytes = bytes;
+            }
+            "persistent-state-released" => {
+                let released = &event["allocation"];
+                let id = string(released, "id")?;
+                let row = self.rows.get(id).ok_or(Invalid)?;
+                if self.sequence != integer(event, "expectedSequence")? || row.kind != "persistent-state" || row.phase != "committed" ||
+                    *row != Allocation::capture(released)? {
+                    return Err(Invalid);
+                }
+                self.used -= row.bytes;
+                self.rows.remove(id);
             }
             "committed" | "retiring" | "retired" => {
                 let id = string(event, "id")?;

@@ -79,16 +79,15 @@ pub fn active_shell_connection(bridge: &BridgeHandle) -> Option<ShellConnectionI
 pub fn dispatch_shell_command_with_timeout(bridge: &BridgeHandle, command_json: serde_json::Value, timeout: Duration) -> Result<(), GatewayError> {
     let connection_id = active_shell_connection(bridge).ok_or_else(no_shell_attached_error)?;
     let seq = next_shell_command_seq();
+    let mut waiter = bridge.register_shell_command_result(connection_id, seq).ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, "the attached shell has no free reply capacity for this command").retryable())?;
     let payload = serde_json::to_vec(&command_json).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("failed to encode ShellCommand payload: {error}")))?;
     if !bridge.send_to(connection_id, GatewayToShell::ShellCommand { seq, command: payload }) {
         return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "the attached shell's connection closed while dispatching this command").retryable());
     }
     let deadline = Instant::now() + timeout;
     loop {
-        if let Some((in_reply_to, ok, fault)) = bridge.last_command_result(connection_id) {
-            if in_reply_to == seq {
-                return if ok { Ok(()) } else { Err(GatewayError::new(GatewayErrorCode::SideEffectRejected, fault.unwrap_or_else(|| "the shell rejected this command".to_string()))) };
-            }
+        if let Some((ok, fault)) = waiter.take() {
+            return if ok { Ok(()) } else { Err(GatewayError::new(GatewayErrorCode::SideEffectRejected, fault.unwrap_or_else(|| "the shell rejected this command".to_string()))) };
         }
         if Instant::now() >= deadline {
             return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("the attached shell did not reply to this command within {}ms", timeout.as_millis())).retryable());

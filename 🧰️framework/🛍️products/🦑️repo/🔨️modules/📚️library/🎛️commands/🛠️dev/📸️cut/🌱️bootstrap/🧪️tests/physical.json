@@ -1,0 +1,14 @@
+[
+  {
+    "name": "exact",
+    "valid": true
+  },
+  {
+    "name": "wrong-digest",
+    "valid": false
+  },
+  {
+    "name": "foreign-presented",
+    "valid": false
+  }
+]

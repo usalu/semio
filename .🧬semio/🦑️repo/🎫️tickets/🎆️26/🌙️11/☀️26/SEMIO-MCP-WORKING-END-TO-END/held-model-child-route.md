@@ -1,0 +1,7 @@
+# Held Model Child Route
+
+The root CLI dispatches DevScript through runWorkspaceScriptMain, which issues the root invocation and its capacity. The normal dev mcp stdio os path derives an issued control from that invocation, captures the managed checkout for release and holds it through withHeldMcpCheckoutV1. The standalone component script uses receiveScriptProcessInvocation and requires a parent Script envelope. A bare repo invocation does not create that authority.
+
+The component driver accepts snapshotSources and verifies a managed checkout. With a distinct snapshot and without a retained source claim, it selects schedulerFromPreparedCut and calls requireNativeBuildSchedulerCompatibilityV1. That function checks the selected scheduler admission protocol against the running broker. It does not compare the loaded TypeScript driver implementation with the captured driver implementation. The actual build still executes the already loaded driver. Consequently this check alone does not establish that the driver and captured checkout have compatible behavior; a digest or catalog argument must not be treated as Original authority.
+
+No receiving command, schema, fixture or production edits were added: the requested condition that captured driver/scheduler compatibility establish sound execution is not proven. A sound route requires a captured implementation execution or a complete verified compatibility contract before constructing the model operation. No native build was started.

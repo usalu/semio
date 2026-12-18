@@ -17,9 +17,9 @@ async function expectDocumentIn(device: Device, locale: Locale): Promise<void> {
   await expect.poll(async () => (await device.page.title()).split(" · ").at(-1)).toBe(COURSE.title[locale]);
 }
 
-/** 🔀️ Chooses `locale` with the language switch of the navigation. */
+/** 🔀️ Chooses `locale` with the language switch of the navigation, or with the one of the settings page, which has the navigation's given up. */
 async function choose(device: Device, locale: Locale): Promise<void> {
-  const choice = device.page.locator(`header button[lang="${locale}"]`);
+  const choice = device.page.locator(`button[lang="${locale}"][aria-pressed]`).and(device.page.locator(":not([inert] *)")).first();
   await choice.click();
   await expect(choice).toHaveAttribute("aria-pressed", "true");
   await expectDocumentIn(device, locale);
@@ -146,7 +146,7 @@ for (const locale of LOCALES) {
     await openGrid(learner, "quizzes");
     for (const topic of COURSE.topics) await expect(card(learner.page, topic.id).getByRole("heading")).toHaveText(topic.title[locale]);
     await expectBothLanguages(learner, locale, "topics overview", [name]);
-    for (const topic of COURSE.topics) {
+    for (const topic of COURSE.topics.filter((topic) => topic.quizzes.length > 0)) {
       await openGrid(learner, topic.id);
       for (const quiz of QUIZZES.filter(quiz => topic.quizzes.includes(quiz.id))) {
       await expect(card(learner.page, quiz.id).getByRole("heading")).toHaveText(quiz.title[locale]);

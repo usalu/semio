@@ -51,6 +51,24 @@ pub type ManifestOutcome=Result<InvocationResult,Fault>;
 pub fn refusal(message:&'static str)->OriginalTurnFailure{ValueError::literal(ValueRefusalKind::InvalidValue,message).into()}
 #[doc(hidden)]
 pub fn paid(cx:&mut StepContext<'_>,bytes:usize)->Result<bool,OriginalTurnFailure>{let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)}
+fn verify_manifest_invocation_fields(value: &DslValue, action: bool) -> Result<(), OriginalTurnFailure> {
+    let DslValue::Object(fields) = value else { return Err(refusal("original invocation requires an object")); };
+    if value.get("address").is_none() || value.get("arguments").is_none()
+        || fields.iter().any(|(name, _)| !matches!(name.as_str(), "address" | "arguments") && !(action && name == "expectedDocumentRevision"))
+    {
+        return Err(refusal("original invocation has invalid fields"));
+    }
+    Ok(())
+}
+
+fn expected_action_document_revision(value: Option<&DslValue>) -> Result<Option<[u8; 32]>, OriginalTurnFailure> {
+    match value.and_then(|value| value.get("expectedDocumentRevision")) {
+        None => Ok(None),
+        Some(DslValue::String(text)) => Ok(Some(protocol::local_interaction::parse_revision_hex(text)?)),
+        Some(_) => Err(refusal("staged expected document revision requires canonical text")),
+    }
+}
+
 fn field_mut<'a>(value:&'a mut DslValue,path:&[&str])->Result<&'a mut DslValue,OriginalTurnFailure>{let mut value=value;for name in path{let DslValue::Object(entries)=value else{return Err(refusal("original command address requires an object"))};value=&mut entries.iter_mut().find(|(key,_)|key==name).ok_or_else(||refusal("original command address field is missing"))?.1;}Ok(value)}
 impl OriginalManifestCommandReceiving{
  pub fn admit(source:&mut Vec<u8>,artifact:bool,limits:store::os_pack::PackLimits,cx:&mut StepContext<'_>)->Result<Option<Self>,OriginalTurnFailure>{
@@ -71,6 +89,10 @@ if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"
    match call{Some(Err(original))=>*self.raw_failure=Some(OriginalCommandPackFailure{original}),Some(Ok(step))if step.complete=>{if !paid(cx,size_of::<DslValue>())?{return Ok(false)}*self.parsed=parser.take_output();self.kind=if self.kind==6{6}else if self.parsed.as_ref().and_then(|value|value.get("address")).and_then(|value|value.get("actionId")).is_some(){5}else{0};self.phase=1},_=>{}}return Ok(false)
   }
   if self.phase==1{
+   if self.kind!=6{
+    let invocation=self.parsed.as_ref().ok_or_else(||refusal("original invocation is absent"))?;
+    verify_manifest_invocation_fields(invocation,self.is_action())?;
+   }
    let name=if self.kind==6{"args"}else{"arguments"};let present=self.parsed.as_ref().and_then(|value|value.get(name)).is_some();if self.kind!=6&&!matches!(self.parsed.as_ref().and_then(|value|value.get(name)),Some(DslValue::Object(_))){return Err(refusal("original invocation arguments require a named object"))}if !present&&self.kind!=6{return Err(refusal("original command arguments are missing"))}if !paid(cx,size_of::<DslValue>())?{return Ok(false)}if present{let value=field_mut(self.parsed.as_mut().unwrap(),&[name])?;*self.args=Some(std::mem::replace(value,DslValue::Null));}self.phase=2;return Ok(false)
   }
   if self.kind==6{if self.phase==2{let value=field_mut(self.parsed.as_mut().unwrap(),&["action"])?;if !matches!(value,DslValue::String(_)){return Err(refusal("original artifact command action requires text"))}if !paid(cx,size_of::<String>())?{return Ok(false)}let DslValue::String(text)=std::mem::replace(value,DslValue::Null)else{unreachable!()};self.fields[0]=Some(text);self.phase=3;return Ok(false)}return Ok(true)}
@@ -278,7 +300,7 @@ impl OriginalManifestCommandReceiving {
 }
 
 impl OriginalDecodedPluginCommand{
- pub async fn advance_manifest_step<PA:PluginApp>(&mut self,runtime:&PluginRuntime<PA>,instance_id:u32,commit_witness:bool,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<Option<(u64,ManifestOutcome)>,OriginalTurnFailure>{
+ pub async fn advance_manifest_step<PA:PluginApp>(&mut self,runtime:&PluginRuntime<PA>,instance_id:u32,commit_witness:bool,window_selection:bool,picker_custody:bool,mounted_origin:Option<semio_framework::kernel::MountedUiActionOrigin>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<Option<(u64,ManifestOutcome)>,OriginalTurnFailure>{
   let seq=self.command_seq.ok_or_else(||refusal("original manifest receiving lost its command sequence"))?;
   if self.receiving.is_none(){let artifact=self.artifact;let(source,_,receiving)=self.command_parts()?;let limits=ingress_pack_limits(runtime.mounted_policy.preparation,runtime.mounted_policy.turn_release_share(),Some(source.len()))?;*receiving=OriginalManifestCommandReceiving::admit(source,artifact,limits,cx)?;return Ok(None)}
   if !self.receiving.as_ref().unwrap().finished(){
@@ -286,6 +308,16 @@ impl OriginalDecodedPluginCommand{
    if receiving.metadata.is_none(){let limits=ingress_pack_limits(runtime.mounted_policy.preparation,runtime.mounted_policy.turn_release_share(),None)?;OriginalManifestMetadata::admit(view_state,limits,cx,&mut receiving.construction,&mut receiving.metadata)?;return Ok(None)}
    {let actors=runtime.instance_actors.try_borrow().map_err(|_|refusal("original actor registry is busy"))?;let actor=actors.get(instance_id).ok_or_else(||refusal("original actor authority is absent"))?;let actor=std::str::from_utf8(&actor.bytes[..usize::from(actor.len)]).map_err(|_|refusal("original actor authority is malformed"))?;if !step_slice(cx,|cx|receiving.metadata.as_mut().unwrap().advance(actor,instance_id,cx))?{cx.note_silent_gate("manifest#metadata-advance-pending",None);return Ok(None)}}
 
+   if picker_custody {
+    let address=receiving.action.as_ref().filter(|_|receiving.is_action()).ok_or_else(||refusal("picker demand requires an original window action"))?;
+    let program=runtime.plugin.borrow();let program=program.as_ref().ok_or_else(||refusal("picker demand has no plugin owner"))?;
+    if mounted_origin.is_none()||program.manifest.plugin_id!=address.plugin_id||!program.descriptor_extras().admits_picker_custody(address){return Err(refusal("picker demand is not declared for this mounted action"))}
+   }
+   if window_selection {
+    let address=receiving.action.as_ref().filter(|_|receiving.is_action()).ok_or_else(||refusal("selection demand requires an original window action"))?;
+    let program=runtime.plugin.borrow();let program=program.as_ref().ok_or_else(||refusal("selection demand has no plugin owner"))?;
+    if mounted_origin.is_none()||program.manifest.plugin_id!=address.plugin_id||!program.descriptor_extras().admits_window_selection(address){return Err(refusal("selection demand is not declared for this mounted action"))}
+   }
    if commit_witness && (receiving.is_artifact() || (!receiving.is_action() && !receiving.address.as_ref().is_some_and(|address|matches!(&address.owner,ManifestCommandOwnerAddress::App{..})))){
     return Err(refusal("commit witness requires an original application action or command address"));
    }
@@ -293,7 +325,7 @@ impl OriginalDecodedPluginCommand{
    let result=if receiving.is_artifact(){let(action,args,meta)=receiving.artifact_parts();if !DOCUMENT_COMMAND_ACTION_IDS.contains(&action){return Err(refusal("original ArtifactCommand action is not owned by this command channel"))}with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;drive_self_waking_ready(instance.app.handle_action(action,args,meta,identity,cx))}).await?}else if receiving.is_action(){
     if !receiving.context_ready{
      if receiving.projection.is_none(){
-      let expected=match receiving.parsed.as_ref().and_then(|value|value.get("expectedDocumentRevision")){None=>None,Some(DslValue::String(text))=>Some(protocol::local_interaction::parse_revision_hex(text)?),Some(_)=>return Err(refusal("staged expected document revision requires canonical text"))};
+      let expected=expected_action_document_revision(receiving.parsed.as_ref())?;
       if !paid(cx,size_of::<Option<[u8;32]>>())?{cx.note_silent_gate("manifest#revision-capture-unpaid",None);return Ok(None)}
       receiving.metadata.as_mut().unwrap().meta.as_mut().ok_or_else(||refusal("staged original metadata is absent"))?.expected_document_revision=expected;
       OriginalWindowViewBinding::admit(cx,&mut receiving.construction,&mut receiving.projection)?;return Ok(None)
@@ -304,7 +336,7 @@ impl OriginalDecodedPluginCommand{
     if !runtime.plugin.borrow().as_ref().is_some_and(|program|program.manifest.plugin_id==receiving.action.as_ref().unwrap().plugin_id){return Err(refusal("original action plugin owner is foreign"))}
     if receiving.begin_dispatch(){let refused=with_instances_turn_mut(runtime,|list|{let instance=find_instance(list,instance_id)?;Ok(instance.app.input_refusal(&receiving.action.as_ref().unwrap().action_id))}).await?;if let Some(fault)=refused{receiving.finish_refusal(fault);return Ok(None)}}
     let mode_active=receiving.action_mode_active;let(address,args,fault,meta)=receiving.action_parts();
-    with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;drive_self_waking_ready(instance.app.handle_action_invocation(address,args,fault,mode_active.then_some(address.mode_id.as_str()),commit_witness,meta,identity,cx))}).await?
+    with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;drive_self_waking_ready(instance.app.handle_action_invocation(address,args,fault,mode_active.then_some(address.mode_id.as_str()),commit_witness,window_selection,picker_custody,mounted_origin,meta,identity,cx))}).await?
    }else{
     if !receiving.context_ready{if let ManifestCommandOwnerAddress::Mode{mode_id,..}=&receiving.address.as_ref().unwrap().owner{if receiving.metadata.as_ref().unwrap().meta.as_ref().and_then(|meta|meta.view_state.as_deref()).and_then(|view|view.active_mode_id.as_deref())!=Some(mode_id.as_str()){return Err(refusal("original command mode is inactive"))}}receiving.context_ready=true;}
     if matches!(receiving.address.as_ref().unwrap().owner,ManifestCommandOwnerAddress::App{..}|ManifestCommandOwnerAddress::Mode{..})&&!receiving.advance_surface_refresh(runtime,instance_id,cx).await?{cx.note_silent_gate("manifest#command-surface-refresh-pending",None);return Ok(None)}

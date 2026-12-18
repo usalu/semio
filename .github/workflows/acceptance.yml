@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  NODE_VERSION: 24.15.0
+  NODE_VERSION: 24.22.3
   BUILD_TOOL: bazel
   CI: "true"
   SEMIO_LANGUAGE: en

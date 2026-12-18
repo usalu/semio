@@ -11,6 +11,11 @@ import { cargoTargetDirectory, devToolingEnv, resolveWorkspaceBin, runCmd } from
 import { runAdmittedCargoPackageTestsV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { BundleScript } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { COMPONENT_TARGET, type ComponentProfileV1 } from "../🏷️component-receipt/🟦️.ts";
+import { recordStoreContentV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🟨️.mjs";
+import { artifactReceiptPathV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🧾️receipt-path/🟦️.ts";
+import { repositoryCachePartitionRootDataV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+import { readNativeCallerAuthorityV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+import { descriptorEmitterRequestV1, readDescriptorEmitterIntentV1 } from "../🛠️emitter/📋️contract/🟦️.ts";
 export const CRATE_NAME = "semio-plugin-describe";
 export const DESCRIPTOR_PACK_FILENAME = "🛂️.descriptor.semio";
 export const DESCRIPTOR_JSON_FILENAME = "🔣️.json";
@@ -22,6 +27,15 @@ export class DescriptorBuildScript extends BundleScript {
     requireHostPlatformBuildArgumentsV1(segments,process.platform);
     const release=receivedDescriptorEmitterReleaseRequestV1(process.env,this.invocation);
     await ensureFreshDescriptorEmitterV1(this.repoRoot,this.invocation,scriptCompilerAdmissionControlV1(this.invocation,"descriptor:build",0),undefined,release);
+  }
+}
+
+/** 🧾️ `release-tool`: the release graph's emitter task. It builds exactly as `build` does and then records the published emitter, whether it was just built or kept as fresh, into the store receipt the task declares, so a worker's emitter reaches the coordinator through the fleet content store. */
+export class DescriptorReleaseToolScript extends DescriptorBuildScript {
+  async run(segments:string[]): Promise<void> {
+    await super.run(segments);
+    const intent=readDescriptorEmitterIntentV1({version:1,mode:readNativeCallerAuthorityV1(this.invocation.capabilities).original.buildMode,platform:process.platform}),request=descriptorEmitterRequestV1(repositoryCachePartitionRootDataV1(this.repoRoot,"products"),intent);
+    await recordStoreContentV1({workspaceRoot:this.repoRoot,paths:[artifactReceiptPathV1(this.repoRoot,request.path,"products")]});
   }
 }
 

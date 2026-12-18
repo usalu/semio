@@ -817,11 +817,18 @@
       }
     },
     {
+      "name": "--state",
+      "value": "required",
+      "valueName": "state",
+      "operations": ["fleet"],
+      "description": { "en": "fleet status --section=hosts: list only the machines in this state (free, busy, stale, offline, unknown).", "de": "fleet status --section=hosts: listet nur die Maschinen in diesem Zustand (free, busy, stale, offline, unknown)." }
+    },
+    {
       "name": "--section",
       "value": "required",
       "valueName": "section",
       "operations": ["fleet"],
-      "description": { "en": "fleet status: print one section of the full report only (summary, memory, runs, queues, bazel, storage, sealed, generation, scheduler, fleet, workers, cas, retention, offload, rates, broken, health, findings, sources); implies --detail.", "de": "fleet status: gibt nur einen Abschnitt des vollständigen Berichts aus (summary, memory, runs, queues, bazel, storage, sealed, generation, scheduler, fleet, workers, cas, retention, offload, rates, broken, health, findings, sources); schließt --detail ein." }
+      "description": { "en": "fleet status: print one section of the full report only (summary, memory, runs, queues, bazel, storage, sealed, generation, scheduler, fleet, workers, cas, retention, offload, rates, broken, health, findings, sources, hosts); implies --detail. hosts is the live view of every machine: cores, load, CPU, memory, swap, disk, power, thermal state, remote execution use, freshness, whether it is free and why not; it takes --json, --origin and --state.", "de": "fleet status: gibt nur einen Abschnitt des vollständigen Berichts aus (summary, memory, runs, queues, bazel, storage, sealed, generation, scheduler, fleet, workers, cas, retention, offload, rates, broken, health, findings, sources, hosts); schließt --detail ein. hosts ist die Live-Ansicht aller Maschinen: Kerne, Last, CPU, Speicher, Swap, Platte, Leistung, Temperaturzustand, Nutzung der Remote-Ausführung, Aktualität, ob sie frei ist und warum nicht; sie nimmt --json, --origin und --state." }
     },
     {
       "name": "--key",
@@ -1146,6 +1153,7 @@
       "effect": "command",
       "nativeGraphRequests": ["pinned-task-plan", "current-task-plan"],
       "kernel": "task",
+      "remote": {"mode": "allowed", "execution": "command", "capability": "run", "memoryMegabytes": 4096, "seconds": 3600, "arguments": [{"name": "configuration", "kind": "choice", "flag": "--configuration", "values": ["prototype", "release"]}, {"name": "excludeDependencies", "kind": "flag", "flag": "--exclude-dependencies"}, {"name": "source", "kind": "choice", "flag": "--source", "values": ["snapshot", "live"]}, {"name": "snapshot", "kind": "token", "flag": "--snapshot", "pattern": "^sha256:[0-9a-f]{64}$"}, {"name": "task", "kind": "words", "min": 1, "max": 1}]},
       "requires": "dependencies",
       "nativeHandlers": ["run_many_request::try_run_single"],
       "synopsis": "run <project:target[:configuration]>",
@@ -2296,11 +2304,11 @@
         {
           "name": "status",
           "effect": "query",
-          "flags": ["--json", "--detail", "--origin", "--section", "--limit"],
-          "synopsis": "fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--limit=<n>]",
+          "flags": ["--json", "--detail", "--origin", "--section", "--state", "--limit"],
+          "synopsis": "fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--state=<state>] [--limit=<n>]",
           "summary": {
-            "en": "Print the fleet summary (under 16 KB: totals per window, anomalous counters per origin, findings with counts, workers that need a look) as compact text, or with --json as one document whose schema is validated before it is printed; --detail, --origin and --section print the full report or a part of it.",
-            "de": "Gibt die Flottenzusammenfassung (unter 16 KB: Summen je Zeitfenster, auffällige Zähler je Origin, Befunde mit Anzahl, Worker mit Handlungsbedarf) als kompakten Text aus, mit --json als ein Dokument, dessen Schema vor der Ausgabe geprüft wird; --detail, --origin und --section geben den vollständigen Bericht oder einen Teil davon aus."
+            "en": "Print the fleet summary (under 16 KB: totals per window, anomalous counters per origin, findings with counts, workers that need a look) as compact text, or with --json as one document whose schema is validated before it is printed; --detail, --origin and --section print the full report or a part of it. The summary ends with the totals of the machines (workers reporting, cores, memory, power); --section=hosts prints one row per machine (state free, busy, stale, offline or unknown, with the reasons it is not free), filtered with --origin and --state.",
+            "de": "Gibt die Flottenzusammenfassung (unter 16 KB: Summen je Zeitfenster, auffällige Zähler je Origin, Befunde mit Anzahl, Worker mit Handlungsbedarf) als kompakten Text aus, mit --json als ein Dokument, dessen Schema vor der Ausgabe geprüft wird; --detail, --origin und --section geben den vollständigen Bericht oder einen Teil davon aus. Die Zusammenfassung endet mit den Summen der Maschinen (meldende Worker, Kerne, Speicher, Leistung); --section=hosts gibt eine Zeile je Maschine aus (Zustand free, busy, stale, offline oder unknown, mit den Gründen, warum sie nicht frei ist), gefiltert mit --origin und --state."
           }
         },
         {

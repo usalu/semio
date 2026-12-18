@@ -1,62 +1,49 @@
 [
   {
-    "name": "CAS image, host 45 GiB: bounded",
-    "partition": "/Users/ueli/.cache/semio/cas",
-    "mounts": [
-      "/Users/ueli/.cache/semio/cas",
-      "/Users/ueli/.lv"
+    "name": "least bytes",
+    "facts": [
+      {
+        "partition": "/data",
+        "totalBytes": 1000,
+        "freeBytes": 100
+      },
+      {
+        "partition": "/other",
+        "totalBytes": 500,
+        "freeBytes": 300
+      }
     ],
-    "hostFreeBytes": 48318382080,
-    "capacityBytes": 112000000000,
-    "allocatedBytes": 1100000000,
-    "bound": true
+    "expected": {
+      "partition": "/data",
+      "totalBytes": 1000,
+      "freeBytes": 100
+    }
   },
   {
-    "name": "the same image with a host that can back it all",
-    "partition": "/Users/ueli/.cache/semio/cas",
-    "mounts": [
-      "/Users/ueli/.cache/semio/cas",
-      "/Users/ueli/.lv"
+    "name": "unknown and inode",
+    "facts": [
+      null,
+      {
+        "partition": "/data",
+        "totalBytes": 1000,
+        "freeBytes": 100,
+        "totalFiles": 100,
+        "freeFiles": 20
+      },
+      {
+        "partition": "/other",
+        "totalBytes": 500,
+        "freeBytes": 300,
+        "totalFiles": 80,
+        "freeFiles": 5
+      }
     ],
-    "hostFreeBytes": 214748364800,
-    "capacityBytes": 112000000000,
-    "allocatedBytes": 1100000000,
-    "bound": false
-  },
-  {
-    "name": "a partition that is not a sparse image mount (the host volume itself)",
-    "partition": "/",
-    "mounts": [
-      "/Users/ueli/.cache/semio/cas",
-      "/Users/ueli/.lv"
-    ],
-    "hostFreeBytes": 48318382080,
-    "capacityBytes": 112000000000,
-    "allocatedBytes": 0,
-    "bound": false
-  },
-  {
-    "name": "overlay at 100 GB of 128 GiB held, host 45 GiB: it may still claim 37 GB, below the host free space",
-    "partition": "/Users/ueli/.lv",
-    "mounts": [
-      "/Users/ueli/.cache/semio/cas",
-      "/Users/ueli/.lv"
-    ],
-    "hostFreeBytes": 48318382080,
-    "capacityBytes": 137438953472,
-    "allocatedBytes": 99961630720,
-    "bound": false
-  },
-  {
-    "name": "overlay at 100 GB held with host 30 GiB: bound",
-    "partition": "/Users/ueli/.lv",
-    "mounts": [
-      "/Users/ueli/.cache/semio/cas",
-      "/Users/ueli/.lv"
-    ],
-    "hostFreeBytes": 32212254720,
-    "capacityBytes": 137438953472,
-    "allocatedBytes": 99961630720,
-    "bound": true
+    "expected": {
+      "partition": "/data",
+      "totalBytes": 1000,
+      "freeBytes": 100,
+      "totalFiles": 80,
+      "freeFiles": 5
+    }
   }
 ]

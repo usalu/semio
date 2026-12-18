@@ -116,7 +116,7 @@ rows=json.load(sys.stdin)
 names=set(rows["names"])
 print(json.dumps([{k:v for k,v in r["environment"].items() if k not in names} for r in rows["rows"]]))`;
  const answer=JSON.parse(Bun.spawnSync([python!,"-I","-c",oracle],{stdin:new TextEncoder().encode(JSON.stringify({names:policy.replacementUnset,rows:fixture.replacementEnvironment}))}).stdout.toString());
- expect([...policy.replacementUnset].sort(),"the declared names are the ones the sealed door sets").toEqual(["SEMIO_SEALED_DOOR_DIGEST","SEMIO_SEALED_PARTITION_PIN",partitionDigestVariableV1,partitionRootVariableV1].sort());
+ expect([...policy.replacementUnset].sort(),"the declared names are the ones the sealed door sets").toEqual(["SEMIO_SEALED_DOOR_DIGEST","SEMIO_SEALED_PARTITION_OWNER","SEMIO_SEALED_PARTITION_PIN",partitionDigestVariableV1,partitionRootVariableV1].sort());
  fixture.replacementEnvironment.forEach((row,index)=>{
   expect(valid(row),row.name).toBe(true);
   expect(answer[index],row.name).toEqual(row.expected);

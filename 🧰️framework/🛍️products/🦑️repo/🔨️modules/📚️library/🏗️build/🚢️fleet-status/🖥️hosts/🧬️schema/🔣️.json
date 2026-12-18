@@ -1,0 +1,246 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/build/fleet-status/hosts/v1",
+  "title": "Fleet hosts: the periodic host sample of every origin and the one coordinator view over all workers",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "record": {"name": "host.json", "intervalMilliseconds": 30000, "firstWindowMilliseconds": 1000, "commandTimeoutMilliseconds": 4000, "maximumBytes": 16384},
+        "freshness": {"liveSeconds": 120, "offlineSeconds": 900},
+        "free": {"cpuBusyBelowPercent": 60, "loadPerCoreBelow": 0.9, "availableMegabytesAtLeast": 2048, "diskFreeBytesAtLeast": 10737418240, "pressures": ["normal"], "thermals": ["nominal", "fair", "unknown"]},
+        "thermal": {"celsius": {"fair": 80, "serious": 90, "critical": 100}, "speedLimitPercent": {"fair": 100, "serious": 80, "critical": 50}},
+        "store": {"origins": "v1/origins", "power": "v1/fleet/power", "maximumRecordBytes": 1048576, "parallelReads": 8},
+        "scheduler": {"timeoutMilliseconds": 4000},
+        "exit": {"usage": 2, "unavailable": 1},
+        "table": {"origin": 11, "state": 8, "age": 6, "cores": 6, "cpu": 6, "load": 7, "memory": 13, "swap": 8, "disk": 9, "power": 11, "thermal": 9, "execution": 8}
+      }
+    },
+    "PowerModels": {
+      "const": {
+        "version": 1,
+        "basis": "Approximations rounded from the idle and maximum figures Apple publishes for the Mac mini and Mac Studio families; the wall outlets of the fleet (Shelly, `v1/fleet/power`) are the check. Estimated watts are idle + cpu x cpuBusy% + gpu x gpuBusy% and never exceed idle + cpu + gpu.",
+        "default": {"id": "apple-silicon-generic", "idleWatts": 7, "cpuWatts": 40, "gpuWatts": 20},
+        "chips": [
+          {"id": "apple-m1-ultra", "chip": "Apple M1 Ultra", "idleWatts": 33, "cpuWatts": 110, "gpuWatts": 70},
+          {"id": "apple-m1-max", "chip": "Apple M1 Max", "idleWatts": 18, "cpuWatts": 55, "gpuWatts": 40},
+          {"id": "apple-m1-pro", "chip": "Apple M1 Pro", "idleWatts": 10, "cpuWatts": 40, "gpuWatts": 20},
+          {"id": "apple-m1", "chip": "Apple M1", "idleWatts": 7, "cpuWatts": 22, "gpuWatts": 10},
+          {"id": "apple-m2-ultra", "chip": "Apple M2 Ultra", "idleWatts": 28, "cpuWatts": 110, "gpuWatts": 70},
+          {"id": "apple-m2-max", "chip": "Apple M2 Max", "idleWatts": 14, "cpuWatts": 60, "gpuWatts": 40},
+          {"id": "apple-m2-pro", "chip": "Apple M2 Pro", "idleWatts": 8, "cpuWatts": 50, "gpuWatts": 30},
+          {"id": "apple-m2", "chip": "Apple M2", "idleWatts": 7, "cpuWatts": 28, "gpuWatts": 15},
+          {"id": "apple-m3-max", "chip": "Apple M3 Max", "idleWatts": 18, "cpuWatts": 70, "gpuWatts": 45},
+          {"id": "apple-m3-pro", "chip": "Apple M3 Pro", "idleWatts": 9, "cpuWatts": 45, "gpuWatts": 25},
+          {"id": "apple-m3", "chip": "Apple M3", "idleWatts": 7, "cpuWatts": 28, "gpuWatts": 15},
+          {"id": "apple-m4-max", "chip": "Apple M4 Max", "idleWatts": 12, "cpuWatts": 120, "gpuWatts": 70},
+          {"id": "apple-m4-pro", "chip": "Apple M4 Pro", "idleWatts": 9, "cpuWatts": 90, "gpuWatts": 40},
+          {"id": "apple-m4", "chip": "Apple M4", "idleWatts": 4, "cpuWatts": 36, "gpuWatts": 20},
+          {"id": "intel-mac", "chip": "Intel", "idleWatts": 20, "cpuWatts": 90, "gpuWatts": 30}
+        ],
+        "generic": {"linux": {"id": "x86-generic", "idleWatts": 20, "cpuWatts": 75, "gpuWatts": 0}, "win32": {"id": "x86-generic", "idleWatts": 20, "cpuWatts": 75, "gpuWatts": 0}}
+      }
+    },
+    "Origin": {"type": "string", "pattern": "^g[0-9]+-(server|m[0-9]+)$"},
+    "Platform": {"enum": ["darwin", "linux", "win32"]},
+    "Pressure": {"enum": ["normal", "warn", "critical"]},
+    "ThermalState": {"enum": ["nominal", "fair", "serious", "critical", "unknown"]},
+    "PowerKind": {"enum": ["measured", "estimated", "unavailable"]},
+    "Number": {"oneOf": [{"type": "number", "minimum": 0}, {"type": "null"}]},
+    "Power": {
+      "type": "object", "additionalProperties": false, "required": ["watts", "kind", "basis"],
+      "properties": {
+        "watts": {"$ref": "#/definitions/Number"},
+        "kind": {"$ref": "#/definitions/PowerKind"},
+        "basis": {"enum": ["ioreg-telemetry", "battery", "rapl", "hwmon", "energy-meter", "model", "none"]},
+        "model": {"type": "string"}
+      }
+    },
+    "Thermal": {
+      "type": "object", "additionalProperties": false, "required": ["state", "celsius", "source"],
+      "properties": {
+        "state": {"$ref": "#/definitions/ThermalState"},
+        "celsius": {"$ref": "#/definitions/Number"},
+        "speedLimitPercent": {"$ref": "#/definitions/Number"},
+        "source": {"enum": ["pmset", "thermal-zone", "hwmon", "typeperf", "none"]}
+      }
+    },
+    "Record": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "origin", "host", "platform", "atMs", "intervalMilliseconds", "model", "cpu", "memory", "disk", "power", "thermal"],
+      "properties": {
+        "version": {"const": 1},
+        "origin": {"$ref": "#/definitions/Origin"},
+        "host": {"type": "string"},
+        "platform": {"$ref": "#/definitions/Platform"},
+        "atMs": {"type": "integer", "minimum": 0},
+        "intervalMilliseconds": {"type": "integer", "minimum": 0},
+        "model": {
+          "type": "object", "additionalProperties": false, "required": ["id", "chip"],
+          "properties": {"id": {"oneOf": [{"type": "string"}, {"type": "null"}]}, "chip": {"oneOf": [{"type": "string"}, {"type": "null"}]}}
+        },
+        "cpu": {
+          "type": "object", "additionalProperties": false, "required": ["cores", "physicalCores", "load", "busyPercent", "gpuBusyPercent"],
+          "properties": {
+            "cores": {"type": "integer", "minimum": 1},
+            "physicalCores": {"oneOf": [{"type": "integer", "minimum": 1}, {"type": "null"}]},
+            "load": {"oneOf": [{"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 3, "maxItems": 3}, {"type": "null"}]},
+            "busyPercent": {"$ref": "#/definitions/Number"},
+            "gpuBusyPercent": {"$ref": "#/definitions/Number"}
+          }
+        },
+        "memory": {
+          "type": "object", "additionalProperties": false, "required": ["totalMegabytes", "availableMegabytes", "pressure", "swapUsedMegabytes", "swapOutMegabytesPerSecond", "compressedMegabytes"],
+          "properties": {
+            "totalMegabytes": {"type": "integer", "minimum": 1},
+            "availableMegabytes": {"type": "integer", "minimum": 0},
+            "pressure": {"$ref": "#/definitions/Pressure"},
+            "swapUsedMegabytes": {"$ref": "#/definitions/Number"},
+            "swapOutMegabytesPerSecond": {"$ref": "#/definitions/Number"},
+            "compressedMegabytes": {"$ref": "#/definitions/Number"}
+          }
+        },
+        "disk": {
+          "oneOf": [
+            {"type": "null"},
+            {"type": "object", "additionalProperties": false, "required": ["totalBytes", "freeBytes"], "properties": {"totalBytes": {"type": "number", "minimum": 0}, "freeBytes": {"type": "number", "minimum": 0}}}
+          ]
+        },
+        "power": {"$ref": "#/definitions/Power"},
+        "thermal": {"$ref": "#/definitions/Thermal"}
+      }
+    },
+    "Execution": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object", "additionalProperties": false, "required": ["state", "running", "concurrency", "queued", "headroom"],
+          "properties": {
+            "state": {"enum": ["idle", "busy", "refusing", "absent"]},
+            "running": {"type": "integer", "minimum": 0},
+            "concurrency": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
+            "queued": {"type": "integer", "minimum": 0},
+            "headroom": {"type": "boolean"}
+          }
+        }
+      ]
+    },
+    "Worker": {
+      "type": "object", "additionalProperties": false,
+      "required": ["origin", "platform", "state", "reasons", "source", "ageSeconds", "model", "cores", "cpuBusyPercent", "load", "memory", "swapUsedMegabytes", "diskFreeBytes", "power", "thermal", "execution"],
+      "properties": {
+        "origin": {"$ref": "#/definitions/Origin"},
+        "platform": {"oneOf": [{"$ref": "#/definitions/Platform"}, {"type": "null"}]},
+        "state": {"enum": ["free", "busy", "stale", "offline", "unknown"]},
+        "reasons": {"type": "array", "items": {"enum": ["cpu", "load", "memory", "pressure", "thermal", "disk", "remote-execution", "headroom"]}},
+        "source": {"enum": ["host", "fallback", "none"]},
+        "ageSeconds": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
+        "model": {"oneOf": [{"type": "string"}, {"type": "null"}]},
+        "cores": {"oneOf": [{"type": "integer", "minimum": 1}, {"type": "null"}]},
+        "cpuBusyPercent": {"$ref": "#/definitions/Number"},
+        "load": {"$ref": "#/definitions/Number"},
+        "memory": {
+          "type": "object", "additionalProperties": false, "required": ["totalMegabytes", "availableMegabytes", "pressure"],
+          "properties": {
+            "totalMegabytes": {"oneOf": [{"type": "integer", "minimum": 1}, {"type": "null"}]},
+            "availableMegabytes": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
+            "pressure": {"oneOf": [{"$ref": "#/definitions/Pressure"}, {"type": "null"}]}
+          }
+        },
+        "swapUsedMegabytes": {"$ref": "#/definitions/Number"},
+        "diskFreeBytes": {"$ref": "#/definitions/Number"},
+        "power": {"$ref": "#/definitions/Power"},
+        "thermal": {"$ref": "#/definitions/ThermalState"},
+        "execution": {"$ref": "#/definitions/Execution"}
+      }
+    },
+    "Totals": {
+      "type": "object", "additionalProperties": false,
+      "required": ["workers", "cores", "memory", "power", "execution"],
+      "properties": {
+        "workers": {
+          "type": "object", "additionalProperties": false, "required": ["total", "free", "busy", "stale", "offline", "unknown"],
+          "properties": {"total": {"type": "integer", "minimum": 0}, "free": {"type": "integer", "minimum": 0}, "busy": {"type": "integer", "minimum": 0}, "stale": {"type": "integer", "minimum": 0}, "offline": {"type": "integer", "minimum": 0}, "unknown": {"type": "integer", "minimum": 0}}
+        },
+        "cores": {
+          "type": "object", "additionalProperties": false, "required": ["total", "used", "free", "reporting"],
+          "properties": {"total": {"type": "integer", "minimum": 0}, "used": {"type": "number", "minimum": 0}, "free": {"type": "number", "minimum": 0}, "reporting": {"type": "integer", "minimum": 0}}
+        },
+        "memory": {
+          "type": "object", "additionalProperties": false, "required": ["totalMegabytes", "availableMegabytes", "usedMegabytes"],
+          "properties": {"totalMegabytes": {"type": "integer", "minimum": 0}, "availableMegabytes": {"type": "integer", "minimum": 0}, "usedMegabytes": {"type": "integer", "minimum": 0}}
+        },
+        "power": {
+          "type": "object", "additionalProperties": false, "required": ["measuredWatts", "estimatedWatts", "totalWatts", "unavailable", "outletWatts"],
+          "properties": {"measuredWatts": {"type": "number", "minimum": 0}, "estimatedWatts": {"type": "number", "minimum": 0}, "totalWatts": {"type": "number", "minimum": 0}, "unavailable": {"type": "integer", "minimum": 0}, "outletWatts": {"$ref": "#/definitions/Number"}}
+        },
+        "execution": {
+          "type": "object", "additionalProperties": false, "required": ["workers", "running", "concurrency", "queued"],
+          "properties": {"workers": {"type": "integer", "minimum": 0}, "running": {"type": "integer", "minimum": 0}, "concurrency": {"type": "integer", "minimum": 0}, "queued": {"type": "integer", "minimum": 0}}
+        }
+      }
+    },
+    "Report": {
+      "type": "object", "additionalProperties": false, "required": ["version", "atMs", "workers", "totals", "sources"],
+      "properties": {
+        "version": {"const": 1},
+        "atMs": {"type": "integer", "minimum": 0},
+        "workers": {"type": "array", "items": {"$ref": "#/definitions/Worker"}},
+        "totals": {"$ref": "#/definitions/Totals"},
+        "sources": {
+          "type": "array",
+          "items": {"type": "object", "additionalProperties": false, "required": ["id", "ok"], "properties": {"id": {"enum": ["store", "scheduler", "power"]}, "ok": {"type": "boolean"}, "error": {"type": "string"}}}
+        }
+      }
+    },
+    "Messages": {
+      "const": {
+        "error.syntax": {"en": "Expected: repo fleet hosts [--json] [--origin=<id>] [--state=<free|busy|stale|offline|unknown>] [--language=<en|de>].", "de": "Erwartet: repo fleet hosts [--json] [--origin=<Kennung>] [--state=<free|busy|stale|offline|unknown>] [--language=<en|de>]."},
+        "error.origin": {"en": "`{origin}` is no origin id of the fleet store; known: {list}.", "de": "`{origin}` ist keine Origin-Kennung des Flottenspeichers; bekannt: {list}."},
+        "error.state": {"en": "`{state}` is no worker state; known: {list}.", "de": "`{state}` ist kein Worker-Zustand; bekannt: {list}."},
+        "error.store": {"en": "No fleet store is mounted on this machine (SEMIO_FLEET_STORE_ROOT or the store mount of the topology): no host sample can be read.", "de": "Auf dieser Maschine ist kein Flottenspeicher eingehängt (SEMIO_FLEET_STORE_ROOT oder der Speicher-Mount der Topologie): keine Host-Messung lesbar."},
+        "error.invalid": {"en": "The hosts report violates its schema: {details}", "de": "Der Hosts-Bericht verletzt sein Schema: {details}"},
+        "title": {"en": "Fleet hosts at {time} UTC: {workers} workers, {free} free, {busy} busy, {stale} stale, {offline} offline, {unknown} without sample.", "de": "Flotten-Hosts um {time} UTC: {workers} Worker, {free} frei, {busy} ausgelastet, {stale} veraltet, {offline} offline, {unknown} ohne Messung."},
+        "column.origin": {"en": "ORIGIN", "de": "ORIGIN"},
+        "column.state": {"en": "STATE", "de": "ZUSTAND"},
+        "column.age": {"en": "AGE", "de": "ALTER"},
+        "column.cores": {"en": "CORES", "de": "KERNE"},
+        "column.cpu": {"en": "CPU%", "de": "CPU%"},
+        "column.load": {"en": "LOAD", "de": "LAST"},
+        "column.memory": {"en": "MEM FREE/TOT", "de": "RAM FREI/GES"},
+        "column.swap": {"en": "SWAP GB", "de": "SWAP GB"},
+        "column.disk": {"en": "DISK GB", "de": "PLATTE GB"},
+        "column.power": {"en": "POWER W", "de": "LEISTUNG W"},
+        "column.thermal": {"en": "THERMAL", "de": "THERMIK"},
+        "column.execution": {"en": "RE RUN/CC", "de": "RE LAUF/PAR"},
+        "column.reasons": {"en": "WHY NOT FREE", "de": "WARUM NICHT FREI"},
+        "state.free": {"en": "free", "de": "frei"},
+        "state.busy": {"en": "busy", "de": "belegt"},
+        "state.stale": {"en": "stale", "de": "veraltet"},
+        "state.offline": {"en": "offline", "de": "offline"},
+        "state.unknown": {"en": "no-sample", "de": "ohne-Messung"},
+        "reason.cpu": {"en": "cpu", "de": "cpu"},
+        "reason.load": {"en": "load", "de": "last"},
+        "reason.memory": {"en": "memory", "de": "speicher"},
+        "reason.pressure": {"en": "pressure", "de": "druck"},
+        "reason.thermal": {"en": "thermal", "de": "thermik"},
+        "reason.disk": {"en": "disk", "de": "platte"},
+        "reason.remote-execution": {"en": "re-full", "de": "re-voll"},
+        "reason.headroom": {"en": "no-headroom", "de": "kein-spielraum"},
+        "power.measured": {"en": "measured", "de": "gemessen"},
+        "power.estimated": {"en": "estimated", "de": "geschätzt"},
+        "power.unavailable": {"en": "n/a", "de": "k.A."},
+        "totals.cores": {"en": "Cores: {used} of {total} busy, {free} free ({reporting} workers reporting).", "de": "Kerne: {used} von {total} ausgelastet, {free} frei ({reporting} Worker melden)."},
+        "totals.memory": {"en": "Memory: {available} GB available of {total} GB, {used} GB used.", "de": "Arbeitsspeicher: {available} GB verfügbar von {total} GB, {used} GB belegt."},
+        "totals.power": {"en": "Power: {total} W = {measured} W measured + {estimated} W estimated ({unavailable} workers without figure); wall outlets {outlets}.", "de": "Leistung: {total} W = {measured} W gemessen + {estimated} W geschätzt ({unavailable} Worker ohne Wert); Steckdosen {outlets}."},
+        "totals.execution": {"en": "Remote execution: {running} running of {concurrency} slots on {workers} registered workers, {queued} queued.", "de": "Remote-Ausführung: {running} laufen von {concurrency} Plätzen auf {workers} angemeldeten Workern, {queued} wartend."},
+        "totals.outlets": {"en": "{watts} W (unattributed)", "de": "{watts} W (nicht zugeordnet)"},
+        "totals.noOutlets": {"en": "unavailable", "de": "nicht verfügbar"},
+        "legend": {"en": "Power: (m) measured, (e) estimated from CPU and GPU use by a per-model watt model. Age in seconds; a sample older than {live} s is stale, older than {offline} s offline.", "de": "Leistung: (m) gemessen, (e) aus CPU- und GPU-Last mit einem Watt-Modell je Gerät geschätzt. Alter in Sekunden; eine Messung über {live} s ist veraltet, über {offline} s offline."},
+        "source.fallback": {"en": "Rows marked * have no host record yet; cores, load and memory come from the scheduler and the memory mirror.", "de": "Zeilen mit * haben noch keine Host-Messung; Kerne, Last und Speicher stammen vom Scheduler und der Speicher-Spiegelung."},
+        "source.failed": {"en": "Source {id} unavailable: {error}", "de": "Quelle {id} nicht verfügbar: {error}"},
+        "sidecar.failed": {"en": "Host sampling failed", "de": "Host-Messung fehlgeschlagen"}
+      }
+    }
+  }
+}

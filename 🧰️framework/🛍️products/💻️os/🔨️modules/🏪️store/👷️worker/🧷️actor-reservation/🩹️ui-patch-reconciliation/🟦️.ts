@@ -23,7 +23,9 @@ export class ReservationUiPatches {
 
   captureUiPatch(value: BrowserActorChildValue, lifetime: ActorInstanceLifetime) {
     const result = browserActorTurnResult(value);
-    return captureBrowserActorUiPatchV1(result.uiPatches, browserActorUiPatchReceipt(result.uiPatchReceipt), lifetime, this.session.surfaceKeys, { decodePack: decodePackWire, natural: packWireNatural });
+    const roster = this.session.paintingWindowRoster ?? this.session.currentWindowRoster();
+    const surfaces = roster && roster.generation === this.session.generation ? new Set([...this.session.surfaceKeys, ...roster.windows.map(window => window.id)]) : this.session.surfaceKeys;
+    return captureBrowserActorUiPatchV1(result.uiPatches, browserActorUiPatchReceipt(result.uiPatchReceipt), lifetime, surfaces, { decodePack: decodePackWire, natural: packWireNatural });
   }
 
   /** 🩻️ Names a failure the reservation resolves by itself. `refreshHostView`'s catch reports only
@@ -73,6 +75,7 @@ export class ReservationUiPatches {
     assertCurrent: () => void,
     publication: BrowserActorActionPublication | null = null,
     receiveReply?: (payload: Uint8Array) => boolean,
+    observeIngress?: (ingress:unknown)=>void,
   ): Promise<Readonly<{ moreWork: boolean; mutations: number }>> {
     const lifetime = this.session.lifetime;
     if (lifetime === null) throw new Error("document browser actor: missing patch lifetime");
@@ -84,7 +87,8 @@ export class ReservationUiPatches {
     let patchCount = 0;
     try {
       for (let turn = 0; turn < DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT; turn += 1) {
-        const routed = await this.hub.effects.routeTurnEffects(value, publication ?? "ordinary", receiveReply);
+        observeIngress?.(browserActorTurnResult(value).commandIngress);
+        const routed = await this.hub.effects.routeTurnEffects(value, publication ?? "ordinary", receiveReply, {child,assertCurrent});
         mutations += routed.mutations;
         jobs.push(...routed.jobs);
         owed.push(...routed.acknowledgements);
@@ -126,7 +130,10 @@ export class ReservationUiPatches {
         assertCurrent();
         const feedback = result.verdicts.map((verdict, index) => {
           if (verdict.outcome === "acknowledged" && verdict.revision !== captured.patches[index]!.revision) throw new Error("document browser actor: acknowledged revision mismatch");
-          if (verdict.outcome === "acknowledged") this.session.renderedSurfaceRevisions.set(verdict.surface, verdict.revision);
+          if (verdict.outcome === "acknowledged") {
+            this.session.renderedSurfaceRevisions.set(verdict.surface, verdict.revision);
+            this.session.recordAcknowledgedWindow(verdict.surface, verdict.revision);
+          }
           else lastRejection = verdict.reason ?? "<unnamed>";
           return {
             tag: verdict.outcome === "acknowledged" ? "patch-ack" : "patch-rejected",
@@ -158,6 +165,7 @@ export class ReservationUiPatches {
     assertCurrent: () => void,
     publication: BrowserActorActionPublication | null = null,
     receiveReply?: (payload: Uint8Array) => boolean,
+    observeIngress?: (ingress:unknown)=>void,
   ): Promise<number> {
     let value: BrowserActorChildValue | null = initial,
       mutations = 0;
@@ -165,10 +173,10 @@ export class ReservationUiPatches {
       for (let turn = 0; turn < DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT; turn += 1) {
         const owned = value;
         value = null;
-        const settled = await this.reconcileUiPatches(owned, child, assertCurrent, publication, receiveReply);
+        const settled = await this.reconcileUiPatches(owned, child, assertCurrent, publication, receiveReply, observeIngress);
         mutations += settled.mutations;
         if (mutations > BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM) throw new Error("document browser actor: mutation effect limit");
-        if (!settled.moreWork) {
+        if (!settled.moreWork || publication?.claimedDownload === true) {
           this.hub.surfaces.publishMountedIfReady();
           return mutations;
         }

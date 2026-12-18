@@ -1,0 +1,17 @@
+{
+ "identity": [
+  {"row": {"dev": "16777234", "ino": "9876", "size": "58325709", "mtimeNs": "1797546277572000000", "ctimeNs": "1797546277573000000"}, "identity": "16777234:9876:58325709:1797546277572000000:1797546277573000000"},
+  {"row": {"dev": "1", "ino": "2", "size": "0", "mtimeNs": "3", "ctimeNs": "4"}, "identity": "1:2:0:3:4"}
+ ],
+ "keeps": [
+  {"name": "nothing moved", "previous": [["a.ts", "1"], ["bun.lock", "9"]], "tree": [["a.ts", "1"], ["bun.lock", "9"]], "keeps": true},
+  {"name": "a changed file is no removal", "previous": [["a.ts", "1"], ["bun.lock", "9"]], "tree": [["a.ts", "2"], ["bun.lock", "9"]], "keeps": true},
+  {"name": "an added file is no removal", "previous": [["a.ts", "1"], ["bun.lock", "9"]], "tree": [["a.ts", "1"], ["b.ts", "5"], ["bun.lock", "9"]], "keeps": true},
+  {"name": "a stamped file that no snapshot holds is part of both trees", "previous": [["a.ts", "1"], ["bun.lock", "9"]], "tree": [["a.ts", "1"], ["bun.lock", "10"]], "keeps": true},
+  {"name": "a removed code file", "previous": [["a.ts", "1"], ["b.ts", "5"], ["bun.lock", "9"]], "tree": [["a.ts", "1"], ["bun.lock", "9"]], "keeps": false},
+  {"name": "a removed stamped file", "previous": [["a.ts", "1"], ["bun.lock", "9"]], "tree": [["a.ts", "1"]], "keeps": false},
+  {"name": "no previous tree", "previous": null, "tree": [["a.ts", "1"]], "keeps": false},
+  {"name": "no candidate tree", "previous": [["a.ts", "1"]], "tree": null, "keeps": false},
+  {"name": "a path held twice (captured and stamped) counts once", "previous": [["package.json", "1"], ["a.ts", "1"], ["package.json", "1"]], "tree": [["package.json", "1"], ["a.ts", "1"]], "keeps": true}
+ ]
+}

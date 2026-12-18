@@ -1,7 +1,6 @@
 import { runToolSyncV1, startToolV1 } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import { accessSync, constants as fsConstants, readFileSync, statSync } from "node:fs";
 import { posix, win32 } from "node:path";
-import { createInterface } from "node:readline";
 import { cargoTargetDirectory } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { CARGO_BUILD_OWNER_PID_ENV, cargoBinarySourcesFreshnessV1, parseCargoBinarySourcesV1 } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 
@@ -71,7 +70,25 @@ export function runMcpRepoChildV1(repoRoot: string, args: readonly string[], pro
   return new Promise((resolveStatus) => {
     const child = startToolV1("repo", args, { cwd: repoRoot, shell: false, env: mcpStagingEnvironment(environment), stdio: ["ignore", "pipe", "pipe"], signal });
     let failed = false;
-    for (const stream of [child.stdout, child.stderr]) createInterface({ input: stream }).on("line", (line) => void (line.trim() && progress(line)));
+    for (const stream of [child.stdout, child.stderr]) {
+      const limit = 8192, buffer = Buffer.allocUnsafe(limit);
+      let used = 0, truncated = false, afterCR = false;
+      const emit = () => {
+        const line = new TextDecoder("utf-8", { ignoreBOM: true }).decode(buffer.subarray(0, used), { stream: truncated });
+        if (line.trim() || truncated) progress(line + (truncated ? "… [truncated]" : ""));
+        used = 0;
+        truncated = false;
+      };
+      stream.on("data", (chunk: Buffer) => {
+        for (const byte of chunk) {
+          if (afterCR) { afterCR = false; if (byte === 10) continue; }
+          if (byte === 10 || byte === 13) { emit(); afterCR = byte === 13; }
+          else if (used < limit) buffer[used++] = byte;
+          else truncated = true;
+        }
+      });
+      stream.on("end", () => { if (used || truncated) emit(); });
+    }
     child.on("error", (error) => {
       failed = true;
       progress(`[semio-os-mcp] ${error.message}`);

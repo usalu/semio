@@ -8,8 +8,8 @@ import fixture from"./🔣️.json"with{type:"json"};
 import{createNativeImageVolumeSilenceSeedV1}from"../../../🤫️silence/🟦️.ts";
 import{nativeImageIsAsifV1}from"../../../🩺️storagekit/🟦️.ts";
 import{createNativeImageDarwinKickPortV1,kickNativeImageV1}from"../../../👟️kick/🟦️.ts";
-import{nativeImageAsifMagicV1,nativeImageAsifSupportedV1,nativeImageBirthPlanV1,nativeImageDarwinMajorV1,nativeImageIsAsifFileV1,runNativeImageBirthV1}from"../🟦️.ts";
-const oracle=()=>{const run=spawnSync("/usr/bin/python3",["-I",join(import.meta.dir,"🐍️.py")],{input:JSON.stringify(fixture),encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout)as{plans:[string,string[]][][];platforms:boolean[]};};
+import{nativeImageAsifBlankArgumentsV1,nativeImageAsifCaseProbeArgumentsV1,nativeImageAsifNoMountArgumentsV1,nativeImageAsifFormatArgumentsV1,nativeImageAsifDetachArgumentsV1,nativeImageAsifMagicV1,nativeImageAsifSupportedV1,nativeImageBirthPlanV1,nativeImageDarwinMajorV1,nativeImageIsAsifFileV1,runNativeImageBirthV1}from"../🟦️.ts";
+const oracle=()=>{const run=spawnSync("/usr/bin/python3",["-I",join(import.meta.dir,"🐍️.py")],{input:JSON.stringify(fixture),encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout)as{plans:[string,string[]][][];platforms:boolean[];blank:string[][];caseProbe:string[][];deviceCommands:string[][][]};};
 test("the birth plan of every fixture case equals the independent Python model: legacy seeds in place and stretches with hdiutil, ASIF seeds in a staging directory, converts and stretches with diskutil",()=>{
  const expected=oracle().plans;
  fixture.cases.forEach((c,index)=>{
@@ -29,7 +29,7 @@ test("the ASIF header is recognised whatever the file is called, and nothing els
  try{
   writeFileSync(join(directory,"fixed.dmg"),Buffer.from("shdw\x00\x00\x00\x01"));writeFileSync(join(directory,"raw.dmg"),Buffer.alloc(16));
   expect(nativeImageIsAsifFileV1(join(directory,"fixed.dmg"))).toBe(true);expect(nativeImageIsAsifV1(join(directory,"fixed.dmg"))).toBe(true);
-  expect(nativeImageIsAsifFileV1(join(directory,"raw.dmg"))).toBe(false);expect(nativeImageIsAsifV1(join(directory,"raw.dmg"))).toBe(false);expect(nativeImageIsAsifV1(join(directory,"gone.asif"))).toBe(true);expect(nativeImageIsAsifFileV1(join(directory,"gone.dmg"))).toBe(false);
+  expect(nativeImageIsAsifFileV1(join(directory,"raw.dmg"))).toBe(false);expect(nativeImageIsAsifV1(join(directory,"raw.dmg"))).toBe(false);expect(nativeImageIsAsifV1(join(directory,"gone.asif"))).toBe(false);expect(nativeImageIsAsifFileV1(join(directory,"gone.dmg"))).toBe(false);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 test("a failed step still removes the staging directory and the later steps do not run",async()=>{
@@ -56,3 +56,9 @@ test.skipIf(!darwin)("empirical canary: a mounted ASIF image born by the birth p
   }finally{await run("/usr/bin/hdiutil",["detach",mount,"-force"]).catch(()=>undefined);}
  }finally{seed.dispose();rmSync(root,{recursive:true,force:true});}
 },120000);
+
+test("direct blank ASIF arguments match the independent Python oracle and remain unformatted",()=>{const expected=oracle().blank;fixture.blank.forEach((row,index)=>expect(nativeImageAsifBlankArgumentsV1(row.filesystemBytes,row.image)).toEqual(expected[index]!));expect(()=>nativeImageAsifBlankArgumentsV1(1,"/x")).toThrow();});
+
+test("the APFSX case probe stays a distinct candidate command",()=>{const expected=oracle().caseProbe;fixture.blank.forEach((row,index)=>expect(nativeImageAsifCaseProbeArgumentsV1(row.filesystemBytes,row.image)).toEqual(expected[index]!));});
+
+test("device command arguments preserve the proven whole-disk target",()=>{const expected=oracle().deviceCommands;fixture.deviceCommands.forEach((row,index)=>expect([nativeImageAsifNoMountArgumentsV1(row.image),nativeImageAsifFormatArgumentsV1(row.device,row.name),nativeImageAsifDetachArgumentsV1(row.device)]).toEqual(expected[index]!));for(const bad of ["/dev/disk22s1","disk22","/dev/disk22;echo"]){expect(()=>nativeImageAsifFormatArgumentsV1(bad,"semio-asif-0123456789abcdef01234567")).toThrow();expect(()=>nativeImageAsifDetachArgumentsV1(bad)).toThrow();}expect(()=>nativeImageAsifFormatArgumentsV1("/dev/disk22","semio")).toThrow();});

@@ -46,7 +46,7 @@ pub async fn plugin_manifest<PA: PluginApp>(runtime: &PluginRuntime<PA>) -> Plug
             topic_contributions: vec![],
             commands: vec![],
             artifact_kinds: vec![],
-            hosted_artifact_kinds: Vec::new(), child_slots: Vec::new(), action_sets: Vec::new(),
+            hosted_artifact_kinds: Vec::new(), action_sets: Vec::new(),
             dependencies: vec![],
             contributions: vec![],
         };
@@ -62,7 +62,7 @@ pub async fn plugin_manifest<PA: PluginApp>(runtime: &PluginRuntime<PA>) -> Plug
             topic_contributions: vec![],
             commands: vec![],
             artifact_kinds: vec![],
-            hosted_artifact_kinds: Vec::new(), child_slots: Vec::new(), action_sets: Vec::new(),
+            hosted_artifact_kinds: Vec::new(), action_sets: Vec::new(),
             dependencies: vec![],
             contributions: vec![],
         },

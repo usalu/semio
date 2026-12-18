@@ -3,7 +3,7 @@
  * @see ../../../../🤝️shared-worktree/🚧️boundary/🟦️.ts
  * @see https://git-scm.com/docs/git-check-ignore */
 import {spawnSync} from "node:child_process";
-import {existsSync,lstatSync,readdirSync,readlinkSync,rmSync} from "node:fs";
+import {existsSync,lstatSync,readdirSync,readlinkSync,renameSync,rmSync} from "node:fs";
 import {join} from "node:path";
 
 const plain=name=>name.normalize("NFC").replaceAll("\uFE0F","");
@@ -93,6 +93,27 @@ export function buildOutputsHoldersV1(paths,platform=process.platform,spawn=run,
  return held;
 }
 
+/** 🪤️ Removes a tree whose holders nobody can list (Windows) by trying: every path is first renamed beside itself, which an operating system refuses for a file or folder that a process holds open, and only a path that moved is deleted. A refused folder is entered and each child is tried alone, so every unheld part goes and every held part stays whole; nothing held is ever damaged, whatever holds it. Returns the number of paths that stayed (0 when the tree is gone), at most until `deadline`. */
+export function buildOutputsTryRemoveV1(path,io={},deadline=Infinity){
+ const {move=renameSync,erase=rmSync,list=readdirSync,stat=lstatSync,present=existsSync,pid=process.pid}=io;
+ let stayed=0;
+ const visit=current=>{
+  if(Date.now()>=deadline){stayed++;return;}
+  const tomb=`${current}.reap-${pid}`;
+  try{move(current,tomb);}catch{
+   let info;try{info=stat(current);}catch{return;}
+   let items;try{items=info.isDirectory()&&!info.isSymbolicLink()?list(current):undefined;}catch{items=undefined;}
+   if(items===undefined){stayed++;return;}
+   stayed++;for(const item of items)visit(join(current,item));
+   return;
+  }
+  try{erase(tomb,{recursive:true,force:true});}catch{}
+  if(present(tomb))stayed++;
+ };
+ visit(path);
+ return stayed;
+}
+
 /** 🔌️ The ports of a real machine: the root-`.gitignore` verdict and the tracked check through git, the holders through `lsof` or `/proc`, the removal of a tree (`rmSync`, links never followed). */
 export function buildOutputsPortsV1(worktree,options={}){
  const {platform=process.platform,spawn=run}=options;
@@ -101,6 +122,7 @@ export function buildOutputsPortsV1(worktree,options={}){
   tracked:rels=>buildOutputsGitTrackedV1(worktree,rels,spawn),
   open:paths=>buildOutputsHoldersV1(paths,platform,spawn),
   remove:path=>rmSync(path,{recursive:true,force:true}),
+  ...platform==="win32"?{tryRemove:path=>buildOutputsTryRemoveV1(path)}:{},
  };
 }
 
@@ -161,7 +183,14 @@ export function buildOutputsCollectV1(worktree,policy,nowMs,ports,options){
   let outcome;
   if(info.isSymbolicLink())outcome=keep("link");
   else if(row.kind==="log"?info.mtimeMs>cutoff:buildOutputsTouchedV1(row.path,cutoff,Math.min(deadline,Date.now()+policy.sizeMilliseconds)))outcome=keep("young");
-  else if(holders===null)outcome=keep("holders-unknown");
+  else if(holders===null&&ports.tryRemove===undefined)outcome=keep("holders-unknown");
+  else if(holders===null&&dryRun)outcome={rel:row.rel,kind:row.kind,bytes:size.bytes,files:size.files,state:"would-remove"};
+  else if(holders===null){
+   let failure;try{ports.tryRemove(row.path);}catch(error){failure=String(error?.code??error?.message??error);}
+   const left=existsSync(row.path)?buildOutputsSizeV1(row.path,Math.min(deadline,Date.now()+policy.sizeMilliseconds)):{bytes:0,files:0};
+   const freed=Math.max(0,size.bytes-left.bytes);
+   outcome=freed===0&&left.files>0?keep("in-use",failure===undefined?{}:{error:failure}):{rel:row.rel,kind:row.kind,bytes:freed,files:Math.max(0,size.files-left.files),state:"removed"};
+  }
   else if((holders.get(row.path)??[]).length>0)outcome=keep("held",{holders:holders.get(row.path)});
   else if(dryRun)outcome={rel:row.rel,kind:row.kind,bytes:size.bytes,files:size.files,state:"would-remove"};
   else{

@@ -1,0 +1,5 @@
+import{readFileSync,writeFileSync}from"node:fs";import{resolve}from"node:path";
+const root=resolve(import.meta.dir,"../../../../../../.."),file=resolve(root,"🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts");let s=readFileSync(file,"utf8");const replace=(a:string,b:string)=>{if(s.split(a).length!==2)throw Error("Expected unique platform retirement anchor: "+a.slice(0,100));s=s.replace(a,b);};
+replace('if(!absent)await withNativePlatformChildStorageV1(parent,Object.freeze({...options,control:actual}),async(image)=>{','if(!absent)await withNativePlatformFundedRetirementChildV1(parent,Object.freeze({...options,control:actual}),owner,request,enrollment,async(image)=>{');
+replace('if(cleanup)try{if(custody)await settleSuccessfulNativeStorageChildV1(cleanup,enrollment,custody);else if(absent)await settleAbsentNativeStorageChildV1(cleanup,enrollment);','if(cleanup)try{if(custody&&!failed)await settleSuccessfulNativeStorageChildV1(cleanup,enrollment,custody);else if(absent&&!failed)await settleAbsentNativeStorageChildV1(cleanup,enrollment);');
+writeFileSync(file,s);

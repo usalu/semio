@@ -4,7 +4,7 @@
 
 use super::atomic_write::write_text_atomic;
 use semio_framework_hash::sha256_hex;
-use semio_framework_physical_lock::PhysicalLock;
+use semio_framework_physical_lock::{PhysicalLock, PhysicalLockMode};
 use serde_json::{json, Value};
 use std::borrow::Borrow;
 use std::cmp::Reverse;
@@ -193,7 +193,7 @@ pub fn ensure(root: &Path) -> Option<Value> {
     fs::create_dir_all(&fleet).ok()?;
     let lock_path = std::path::absolute(fleet.join(rule["lockFile"].as_str()?)).ok()?;
     let flight = PhysicalLock::open(&lock_path).ok()?;
-    if !flight.try_take().ok()? { return None; }
+    if !flight.try_take(PhysicalLockMode::Exclusive).ok()? { return None; }
     let pid = refresh_stamp(&mut facts);
     facts["nowMs"] = json!(now_ms());
     let stale_process_alive = retry_liveness(&mut facts, policy, || pid.is_some_and(alive))?;

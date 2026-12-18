@@ -29,6 +29,11 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
     pub fn owns_projection_capture_source(&self, cx: &StepContext<'_>) -> bool {
         self.projection.identity.as_ref().is_some_and(|(source, _, _)| source.matches(cx))
     }
+    /// 🔒️ Whether this Source's projection capture is already closing through acknowledgement or cancellation.
+    pub fn projection_capture_closing(&self, cx: &StepContext<'_>) -> bool {
+        self.owns_projection_capture_source(cx) && (self.projection.ack.is_some() || self.projection.cancel.is_some())
+    }
+
     pub(crate) fn projection_capture_identity(&self, cx: &StepContext<'_>) -> Option<(u64, [u8; 16], [u8; 32])> {
         if !self.projection.ready.as_ref().is_some_and(|owner| owner.owns_source(cx)) && !self.projection.birth.as_ref().is_some_and(|owner| owner.owns_source(cx)) { return None; }
         let (source, operation, receipt) = self.projection.identity.as_ref()?;

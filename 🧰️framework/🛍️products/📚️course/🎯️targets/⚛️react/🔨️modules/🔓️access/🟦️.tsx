@@ -1,7 +1,7 @@
 /** 🪟️ Scheduled UI access, a hidden author-preview argument and visible inert previews. */
 import { useEffect, useState, type ReactNode } from "react";
 import { courseAccess, courseRelease, type CourseView } from "@semio-tech/course";
-import { Icon, SharedBorderRow, SharedBorderRowCell, useLevel, windowFrameChipLevel } from "@semio-tech/ui-react/chrome";
+import { Notice } from "../🪟️chrome/🟦️.tsx";
 import type { CourseLocale, CourseText } from "../🌐️i18n/🟦️.ts";
 
 /** 🗝️ Author preview is available only through the explicit URL argument. */
@@ -40,25 +40,33 @@ export function useReleaseClock(course: CourseView | undefined, now: () => numbe
 
 /** 🌫️ The tint every content that is not available yet wears, over the content it leaves loaded and visible beneath: the one look of a locked page, a locked task and a clip that is not hosted yet. */
 export function UnavailableTint(props: { readonly children?: ReactNode }): ReactNode {
-  return <div data-course-unavailable-tint="" className={`course-access-tint absolute inset-0 z-10 flex items-center justify-center p-double text-foreground ${props.children === undefined ? "pointer-events-none" : "pointer-events-auto"}`}>{props.children}</div>;
+  return <div data-course-unavailable-tint="" className={`course-access-tint absolute inset-0 z-10 flex items-center justify-center text-foreground ${props.children === undefined ? "pointer-events-none" : "pointer-events-auto"}`}>{props.children}</div>;
 }
 
-/** 🔒️ Keeps a locked preview rendered exactly as its unlocked self (the same card filling the same cell, with the same chips) behind a theme-aware tint with no operable descendants; the gate is its own stacking context, so the tint never covers the footer chips of a neighbouring card that share its seam. */
-export function AccessGate(props: { readonly course: CourseView | undefined; readonly page: string; readonly task?: string; readonly at: number; readonly locale: CourseLocale; readonly text: CourseText; readonly children: ReactNode }): ReactNode {
-  const level = windowFrameChipLevel(useLevel());
+/** 📅️ A release instant as the date of the learner's language ("12.01.2027"); `undefined` while the release is unknown or not a date. */
+export function releaseDate(release: number | null | undefined, locale: CourseLocale): string | undefined {
+  return release == null || !Number.isFinite(new Date(release).getTime()) ? undefined : new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(release);
+}
+
+/** 🔒️ What a locked page or task shows. A locked page with a `frame` (its page header) shows no content at all: the frame, an info notice "this topic opens on <date>" and `back`, the way out. Any other locked content (a task, a page without a frame) stays rendered exactly as its unlocked self behind a tint with no operable descendants, with the notice on top; the gate is its own stacking context, so the tint never covers a neighbour. */
+export function AccessGate(props: { readonly course: CourseView | undefined; readonly page: string; readonly task?: string; readonly at: number; readonly locale: CourseLocale; readonly text: CourseText; readonly frame?: ReactNode; readonly back?: ReactNode; readonly children: ReactNode }): ReactNode {
   if (clientAccess(props.course, props.page, props.at, props.task)) return props.children;
   const release = props.course === undefined ? undefined : courseRelease(props.course, props.page, props.task);
-  const date = release == null || !Number.isFinite(new Date(release).getTime()) ? undefined : new Intl.DateTimeFormat(props.locale, { dateStyle: "medium", timeStyle: "short" }).format(release);
+  const date = releaseDate(release, props.locale);
+  const lockKey = props.task === undefined ? props.page : `${props.page}/${props.task}`;
+  if (props.frame !== undefined) {
+    return (
+      <div data-course-locked={lockKey} className="course-container course-stack">
+        {props.frame}
+        <Notice tone="info" icon="lock" className="course-locked-notice mx-auto w-full max-w-[44rem]" action={props.back}>{date === undefined ? props.text("course.access.locked") : props.text("course.access.lockedPage", { date })}</Notice>
+      </div>
+    );
+  }
   return (
-    <div data-course-locked={props.task === undefined ? props.page : `${props.page}/${props.task}`} className="course-access-gate relative flex h-full min-h-0 w-full flex-1 flex-col" style={{ isolation: "isolate" }}>
+    <div data-course-locked={lockKey} className="course-access-gate relative flex h-full min-h-0 w-full flex-1 flex-col" style={{ isolation: "isolate" }}>
       <div inert aria-hidden="true" className="course-access-preview flex min-h-0 flex-1 flex-col pointer-events-none select-none" onClickCapture={(event) => { event.preventDefault(); event.stopPropagation(); }} onKeyDownCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}>{props.children}</div>
       <UnavailableTint>
-        <SharedBorderRow role="status" className="ui-glass" data-glass-chip="" data-level={level}>
-          <SharedBorderRowCell className="flex items-center gap-single px-double py-single text-sm">
-            <Icon icon="lock" size="small" />
-            {date === undefined ? props.text("course.access.locked") : props.text("course.access.opens", { date })}
-          </SharedBorderRowCell>
-        </SharedBorderRow>
+        <Notice tone="info" icon="lock">{date === undefined ? props.text("course.access.locked") : props.text("course.access.opens", { date })}</Notice>
       </UnavailableTint>
     </div>
   );

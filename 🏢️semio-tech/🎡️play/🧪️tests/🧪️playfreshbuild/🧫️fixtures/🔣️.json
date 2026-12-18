@@ -107,7 +107,7 @@
     ],
     "prerequisites": [
       "workspace:deps-wasm",
-      "@semio-tech/plugin-registry:generate",
+      "@semio-tech/s-dev-composition:generate",
       "@semio-tech/assets:build"
     ],
     "stdioCatalogJob": {
@@ -118,7 +118,8 @@
       "profile": "release",
       "target": "host",
       "workerProtocol": "reserved",
-      "policies": ["process"]
+      "policies": ["process"],
+      "task": "@semio-tech/stdio-preparation:prepare-catalog-definition"
     },
     "stdioCatalogConsumers": [
       "semio-hub-gis-component",

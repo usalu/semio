@@ -236,6 +236,11 @@ pub enum AppFrame {
     DocumentIdentity { in_reply_to: u64, identity: AppDocumentIdentity },
     /// 🪆️ Reply to `AppCommand::ReadChildHeads`: one entry per owned child. CHANNEL_VERSION 21 wire addition.
     ChildHeads { in_reply_to: u64, entries: Vec<ChildHeadPackEntry> },
+    /// 📊️ Progress or terminal state of one projection capture; `state` is 0 pending, 1 running, 2 ready, 3 cancelled, 4 fault.
+    /// A ready state carries the exact 32-byte `receipt`, a fault state its `fault` detail, every other state neither.
+    ProjectionCaptureStatus { in_reply_to: u64, operation: u64, state: u8, completed: u64, total: u64, receipt: Vec<u8>, fault: Vec<u8> },
+    /// 📄️ One bounded page of a ready projection capture at its exact `offset`; the terminal page ends the capture.
+    ProjectionCapturePage { in_reply_to: u64, operation: u64, offset: u64, data: Vec<u8>, terminal: bool },
 }
 //#endregion 🔖️AppFrame
 

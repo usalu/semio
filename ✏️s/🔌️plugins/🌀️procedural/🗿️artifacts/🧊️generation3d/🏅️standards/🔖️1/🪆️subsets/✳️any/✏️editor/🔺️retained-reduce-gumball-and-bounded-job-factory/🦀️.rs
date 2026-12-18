@@ -113,7 +113,7 @@ pub(super) fn generation3d_component_targets<'a>(command: &'a Generation3dComman
 /// 🧵️ The retained-session twin of `BoundedArtifactCommandWork`: identical one-shot reduce, except
 /// the reducer runs against the app instance's RETAINED [`Generation3dInstanceOperationOwner`]
 /// session instead of a session born and destroyed inside the same dispatch. That is what makes
-/// `flowEvalResolve`'s `seed_node_cache` and `flowTessellateResolve`'s `resolve_preview_tessellate`
+/// `flowEvalResolve`'s `seed_node_cache` and `flowTessellateResolve`'s `FlowPreviewCompletedReceiver::resolve`
 /// land on the same cache the next render reads.
 pub(super) struct Generation3dSessionCommandWork {
     pub(super) tool_id: &'static str,

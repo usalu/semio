@@ -86,6 +86,7 @@
   ],
   "componentModelTarget": {
     "name": "component-model",
+    "driver": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts",
     "output": "{receipt}"
   }
 }

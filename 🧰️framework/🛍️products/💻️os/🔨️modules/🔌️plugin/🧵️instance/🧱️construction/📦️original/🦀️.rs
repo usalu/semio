@@ -24,6 +24,7 @@ impl<A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+Send+'static> OriginalVc
 impl<A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+Send+'static> PluginAppDelegate for OriginalVcsApp<A,M>{
  type Target=VcsArtifactApp<A,M>;
  fn document_incarnation(&self)->Option<u64>{self.original.as_deref().and_then(PluginApp::document_incarnation)}
+ fn document_witness_state(&self)->Option<(u64,u64)>{self.original.as_deref().and_then(PluginApp::document_witness_state)}
  fn delegate_ref(&self)->&Self::Target{self.original.as_deref().expect("closed original App cannot serve another live request")}
  fn delegate_mut(&mut self)->&mut Self::Target{self.original.as_deref_mut().expect("closed original App cannot serve another live request")}
  fn close_retirement_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{match self.original.as_deref(){None=>Ok(Default::default()),Some(original)if PluginApp::close_terminal_is_empty(original)=>Ok(Self::frame_demands()),Some(original)=>PluginApp::close_retirement_demands(original,body)}}

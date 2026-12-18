@@ -1,0 +1,1 @@
+import {resolve} from "node:path";const base="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🛫️single-flight/";const child=Bun.spawn([process.execPath,"test",resolve(base+"task-log-bounded.test.ts"),resolve(base+"task-log.test.ts")],{stdout:"inherit",stderr:"inherit"});process.exitCode=await child.exited;

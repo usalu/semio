@@ -1,0 +1,21 @@
+{
+  "neighbours": [
+    { "pages": ["learner", "quizzes", "board", "badges", "preferences"], "closed": [], "page": "board", "previous": "quizzes", "next": "badges" },
+    { "pages": ["learner", "quizzes", "board", "badges", "preferences"], "closed": [], "page": "learner", "previous": null, "next": "quizzes" },
+    { "pages": ["learner", "quizzes", "board", "badges", "preferences"], "closed": [], "page": "preferences", "previous": "badges", "next": null },
+    { "pages": ["learner", "quizzes", "board", "badges", "preferences"], "closed": ["badges"], "page": "board", "previous": "quizzes", "next": "preferences" },
+    { "pages": ["learner", "quizzes", "board", "badges", "preferences"], "closed": ["quizzes", "learner"], "page": "board", "previous": null, "next": "badges" },
+    { "pages": ["learner", "quizzes"], "closed": [], "page": "missing", "previous": null, "next": null }
+  ],
+  "swipes": [
+    { "dx": -120, "dy": 10, "ms": 200, "direction": 1 },
+    { "dx": 120, "dy": -10, "ms": 200, "direction": -1 },
+    { "dx": -79, "dy": 0, "ms": 100, "direction": 0 },
+    { "dx": -80, "dy": 0, "ms": 100, "direction": 1 },
+    { "dx": -200, "dy": 101, "ms": 100, "direction": 0 },
+    { "dx": -200, "dy": 100, "ms": 100, "direction": 1 },
+    { "dx": -200, "dy": 0, "ms": 801, "direction": 0 },
+    { "dx": -200, "dy": 0, "ms": 800, "direction": 1 },
+    { "dx": 0, "dy": 300, "ms": 100, "direction": 0 }
+  ]
+}

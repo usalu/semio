@@ -91,3 +91,22 @@ Modified:
 
 Store:
 - `v1/fleet/power/inventory.json` (one outlet added)
+
+## Shutdown-based plug mapping (aborted, 2026-12-17 22:00–22:50)
+
+- Goal: shut each Mac mini down (except g1-m04, g1-m05, g1-m12), see which outlet stops metering, cut it, check nothing else went off, restore it and confirm the boot.
+- Remote shutdown is impossible from g1-server:
+  - port 22 is closed on the minis;
+  - sudo needs a password;
+  - the fleet mesh key is forced to the closed gate verb set, which has no shutdown verb;
+  - only g1-m01/02/03/07/15/16 answered the mesh probe.
+- The chosen route was manual shutdowns watched by `shutdown-watch.mjs`, which pairs a falling outlet with the machine that stopped answering ping, then cuts, checks, restores and waits for the boot. No shutdown happened in 45 minutes, and the user aborted the mapping. No outlet was switched.
+- Observations:
+  - Strip `semio-01-p4-g4-01` (`e8f60a6396c8`, 192.168.178.155) was off the network from about 21:32 to 22:35. On return it read 14.3 / 9.5 / 12.5 / 2.4 W.
+  - The wiring has changed since the afternoon correlation:
+    - `e8f60a63969c` ch0 and ch3 now draw about 3.5 W (they were empty);
+    - `d885aced6718` ch1 now draws 3.3 W (never used before);
+    - `d885acec7c04` ch2 (correlated to g1-m14) is switched off at 0 W.
+    - The correlation bindings in `🔌️power/🔣️plugs.json` for g1-m14, and for whichever machines were moved, are therefore suspect.
+  - Outlets that were already off and were left untouched: `d885acec7c04` ch2, `d885acf15258` ch3.
+- Rerun: `repo ./shutdown-watch.mjs <out.jsonl>` in this ticket, then shut down minis one at a time, about 3–4 minutes each.

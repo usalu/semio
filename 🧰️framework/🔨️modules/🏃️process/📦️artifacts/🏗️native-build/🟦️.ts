@@ -16,7 +16,7 @@ import {HostWardenCancelledErrorV1,readHostWardenCancelsSinceV1} from "../../�
 import {CargoSourceAttemptV1,CargoSourceWitnessV1} from "./🧾️receipt/📎️source-witness/🟦️.ts";
 import {captureAdmittedCargoSourcesV1,deferCargoSourceDriftV1} from "./📥️source/📎️retained/🟦️.ts";
 import {CargoCompilationSnapshotPoolV1,type CargoCompilationRetentionContextV1,type PendingCargoCompilationSnapshotV1,type CompletedCargoCompilationViewV1} from "./🧾️receipt/📦️retention/📥️snapshot/🟦️.ts";
-import { ensureCargoLockCurrentV1 } from "../../🦀️cargo-workspace/🟦️.ts";
+import { closeCargoPlanningV1, ensureCargoLockCurrentV1 } from "../../🦀️cargo-workspace/🟦️.ts";
 import {cargoLockRootsV1,cargoRecipeInputsV1} from "../../🦀️cargo-workspace/🔒️lock/📐️closure/🟦️.ts";
 import {cargoResolverLockArgumentsV1,cargoResolverLockPathV1,cargoResolverLockViewV1,recheckCargoResolverLockV1,withCargoResolverLockV1,type CargoResolverLockV1} from "./🎯️recipe/🔒️resolver-lock/🟦️.ts";
 import {completedCargoClosureRosterV1,completedCargoOutputClaimsV1,type CompletedCargoOriginV1} from "./🧾️receipt/📦️retention/📋️inventory/🟦️.ts";
@@ -1362,7 +1362,8 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
   report("leased",{granted:facts.parallelism,seconds:Math.round((performance.now()-waitStarted)/1000)});
   const baseEnvironment:Record<string,string|undefined>={...inherited,SEMIO_COMPILER_PARALLELISM:String(facts.parallelism)};delete baseEnvironment.SEMIO_COMPILER_CAPACITY_HELD;
   const run=async(compilerEnvironment:Readonly<Record<string,string|undefined>>)=>{const environment={...compilerEnvironment},options={...captureOptions,control,environment};compilerAdmissionBudgetV1(control);
-  await measureV1<unknown>("lock-current",()=>resolverLock?recheckCargoResolverLockV1(resolverLock,control):ensureCargoLockCurrentV1({ workspaceRoot: policy.cwd, cwd: policy.cwd, program: commandPort.command, prefix: commandPort.args, args: [options.command ?? "build", "--manifest-path", path], environment, control, force: false,lockCustody:{leaseDirectory:policy.leaseDirectory,receiptWorkspace:options.ledgerWorkspace??options.liveSourceOrigin?.workspace??policy.cwd,immutable:resolve(options.ledgerWorkspace??options.liveSourceOrigin?.workspace??policy.cwd)!==resolve(policy.cwd)} }));
+  const closing=resolverLock?undefined:closeCargoPlanningV1({root:policy.cwd,cwd:policy.cwd,args:[options.command ?? "build","--locked","--manifest-path",path,...cargoArgs,...compilerArgs],environment,signal:control.signal});
+  await measureV1<unknown>("lock-current",()=>resolverLock?recheckCargoResolverLockV1(resolverLock,control):closing?Promise.resolve():ensureCargoLockCurrentV1({ workspaceRoot: policy.cwd, cwd: policy.cwd, program: commandPort.command, prefix: commandPort.args, args: [options.command ?? "build", "--manifest-path", path], environment, control, force: false,lockCustody:{leaseDirectory:policy.leaseDirectory,receiptWorkspace:options.ledgerWorkspace??options.liveSourceOrigin?.workspace??policy.cwd,immutable:resolve(options.ledgerWorkspace??options.liveSourceOrigin?.workspace??policy.cwd)!==resolve(policy.cwd)} }));
   checkResourceLeaseControl(control);
   const physical=()=>cargoProvenancePhysicalControlV1({cancelled:()=>control.signal.aborted,remainingMs:()=>checkResourceLeaseControl(control),onProgress:()=>checkResourceLeaseControl(control)});
   const witness=sourceWitness;
@@ -1379,7 +1380,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
   }
   checkResourceLeaseControl(control);
   const pool=jobserver?undefined:await openCargoJobPoolV1({environment:options.environment??process.env,granted:facts.parallelism,report:line=>{try{process.stderr.write(line+"\n");}catch{}}});
-  const endCargo=phaseLedgerV1().begin("cargo"),cargoStartedMs=Date.now();const child = spawn(commandPort.command, [...commandPort.args, options.command ?? "build", "--locked", "--manifest-path", path, ...cargoArgs, ...cargoTimingsArgumentsV1(options.command,environment), "--message-format=json-render-diagnostics", ...compilerArgs], {windowsHide:true,
+  const endCargo=phaseLedgerV1().begin("cargo"),cargoStartedMs=Date.now();const closedArguments=closing?.arguments([options.command ?? "build","--locked","--manifest-path",path,...cargoArgs,...cargoTimingsArgumentsV1(options.command,environment),"--message-format=json-render-diagnostics",...compilerArgs]);const child = spawn(commandPort.command, closedArguments?[...commandPort.args,...closedArguments]:[...commandPort.args, options.command ?? "build", "--locked", "--manifest-path", path, ...cargoArgs, ...cargoTimingsArgumentsV1(options.command,environment), "--message-format=json-render-diagnostics", ...compilerArgs], {windowsHide:true,
     cwd: policy.cwd,
     env: { ...(pool?.environment ?? options.environment ?? process.env), SEMIO_COMPILER_RESOURCE_ROOT: join(policy.buildDirectory, COMPILER_RESOURCE_DIRECTORY_V1), CARGO_TARGET_DIR:targetDirectory, CARGO_BUILD_BUILD_DIR: policy.buildDirectory },
     detached: process.platform !== "win32",
@@ -1394,7 +1395,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
   const diagnosticsLog = openSync(diagnosticsPath, "w");
   let diagnosticsOpen = true;
   diagnostics = new BoundedDiagnosticsV1(diagnosticsLog, (line) => process.stderr.write(`${line}\n`));
-  const diagnosticsDrained = new Promise<void>((accept) => { createInterface({ input: child.stderr!, crlfDelay: Infinity }).on("line", (line) => diagnostics.line(line)).once("close", accept); });
+  const diagnosticsDrained = new Promise<void>((accept) => { createInterface({ input: closedArguments ? closing!.stream(child.stderr!) : child.stderr!, crlfDelay: Infinity }).on("line", (line) => diagnostics.line(line)).once("close", accept); });
   let stopLiveSourceWatch:ReturnType<typeof watchCargoSourceDriftV1>|undefined;
   const cancel = (): void => {
     cancelled = true;
@@ -1424,7 +1425,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
   const stopProgress = startNativeProgress(`artifact-rust:${owner}:build`);
     try {
       try {
-        for await (const line of createInterface({ input: child.stdout!, crlfDelay: Infinity })) {
+        for await (const line of createInterface({ input: closedArguments ? closing!.stream(child.stdout!) : child.stdout!, crlfDelay: Infinity })) {
           let message;
           try {
             message = JSON.parse(line);

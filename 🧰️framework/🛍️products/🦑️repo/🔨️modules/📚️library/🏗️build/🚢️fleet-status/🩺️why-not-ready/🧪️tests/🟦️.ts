@@ -85,6 +85,7 @@ test("a store directory is read into the same verdict, one worker or all, and a 
  origin("g1-m04",{"ready.json":record({ready:true,stage:null,stageIndex:5,lastFailure:null}),"fleet-auth.json":{version:1}});
  origin("g1-m05",{"ready.json":record({ready:true,stage:null,stageIndex:0,lastFailure:null,degraded:{stage:"native",capabilitiesWithheld:["tools","cargo"],fault:"boom"}}),"fleet-auth.json":{version:1}});
  origin("g1-m07",{"fleet-auth.json":{version:1},"retired.json":{retired:true}});
+ origin("g1-server",{"fleet-auth.json":{version:1}});
  const all=fleetWhyNotReadyV1({storeRoot:store,nowMs:1000,language:"en"});
  expect(all.map(row=>[row.origin,row.kind])).toEqual([["g1-m04","ready"],["g1-m05","degraded"],["g1-m07","retired"],["g1-m12","stage"]]);
  expect(all.find(row=>row.origin==="g1-m05")!.text).toBe("g1-m05: ready but degraded: stage native keeps failing (boom); withholds tools, cargo, retrying in the background.");
@@ -93,6 +94,8 @@ test("a store directory is read into the same verdict, one worker or all, and a 
  expect(fleetWhyNotReadyV1({storeRoot:store,nowMs:1000,language:"de",worker:"m05"})[0]!.text).toBe("g1-m05: bereit, aber eingeschränkt: Stufe native scheitert immer wieder (boom); hält tools, cargo zurück, Wiederholung im Hintergrund.");
  expect(one).toHaveLength(1);expect(one[0]!.text).toBe("g1-m12: arbeitet in Stufe repo-mcp 2/5: boom");
  expect(fleetWhyNotReadyV1({storeRoot:store,nowMs:1000,language:"en",worker:"m99"})).toEqual([]);
+ expect(fleetWhyNotReadyV1({storeRoot:store,nowMs:1000,language:"en",worker:"g1-server"})).toEqual([]);
+ expect(fleetWhyNotReadyV1({storeRoot:store,nowMs:1000,language:"en",worker:"server"})).toEqual([]);
  origin("g1-m20",{"ready.json":record({ready:true,updatedMs:300000}),"fleet-auth.json":{version:1},"head.json":{}});
  const heartbeat=join(store,"v1","origins","g1-m20","head.json");
  utimesSync(heartbeat,920,920);

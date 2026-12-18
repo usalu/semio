@@ -947,6 +947,19 @@ ensure_power() {
   [ -z "$unsupported" ] || say "power: this Mac has no pmset setting for$unsupported, skipped"
   [ -z "$failed" ] || say "WARNING: pmset refused$failed: the machine may sleep or stay off after a power loss"
 }
+# 🔑️ Services of a macOS worker are LaunchAgents of its graphical session: after any restart (power loss, watchdog, update, hand) the machine answers ping but runs nothing until that account is logged in, so the account must log in by itself (no FileVault: its unlock screen cannot be passed unattended). Eight workers sat silent for hours exactly so on 2026-12-17.
+# @see https://support.apple.com/guide/mac-help/mchlp1011
+interactive() { [ -t 0 ]; }
+ensure_autologin() {
+  local have vault
+  [ "$PLATFORM" = macos ] || return 0
+  have=$(defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null || true)
+  if [ "$have" = "$WORKER_USER" ]; then say "auto-login: $WORKER_USER logs in by itself after every restart"; return 0; fi
+  vault=$(fdesetup status 2>/dev/null || true)
+  case $vault in *"FileVault is On"*) say "WARNING: FileVault is on, so $WORKER_USER cannot log in by itself after a restart: the machine waits at the unlock screen and stays silent until someone types the password. Turn FileVault off (System Settings > Privacy & Security) and run this script again / FileVault ist an: nach einem Neustart bleibt die Maschine stumm, bis jemand das Passwort tippt"; return 0 ;; esac
+  if interactive && sysadminctl -autologin set -userName "$WORKER_USER" -password - ; then say "auto-login: set for $WORKER_USER (it takes effect at the next restart)"; return 0; fi
+  say "WARNING: auto-login is not set for $WORKER_USER (now: ${have:-off}): after a restart the machine answers ping and runs nothing until someone logs in. Run once on the machine: sudo sysadminctl -autologin set -userName $WORKER_USER -password - / Einmal auf der Maschine ausführen, sonst bleibt sie nach einem Neustart stumm"
+}
 ensure_limits() {
   local target definition
   [ "$PLATFORM" = macos ] || return 0
@@ -982,8 +995,9 @@ ensure_identity() {
   say "code identity: $result"
   say "host of the services: ${app:-unknown}: the one grant per machine is Full Disk Access for this app (System Settings > Privacy & Security > Full Disk Access, plus button); it holds for every rebuild and update because the host is signed with the certificate of this machine"
 }
-say "step 4c: host availability (sleep, restart after power loss, launchd file limit)"
+say "step 4c: host availability (sleep, restart after power loss, auto-login, launchd file limit)"
 ensure_power
+ensure_autologin
 ensure_limits
 
 xml_escape() {

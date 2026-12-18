@@ -25,8 +25,9 @@ const pathsV1=home=>{const directory=machineDirectoryV1(home);return{directory,k
 /** 🔬️ The SHA-1 of the DER of a PEM certificate as 40 lower-case hex digits (the value `certificate leaf = H"…"` names; `openssl x509 -fingerprint -sha1` prints the same). */
 export const certificateSha1V1=pem=>new X509Certificate(pem).fingerprint.replaceAll(":","").toLowerCase();
 
-/** 🏷️ The subject of the certificate of a host: the host name reduced to letters, digits, dot and dash. */
-export const subjectV1=name=>machine.subject.replace("{host}",String(name).replace(/[^A-Za-z0-9.-]/gu,"-").slice(0,60)||"machine");
+/** 🏷️ The subject of the certificate of a host: the host name reduced to letters, digits, dot and dash and cut so the whole common name stays within the 64 characters of X.509 (`ub-common-name`).
+ * @see https://www.rfc-editor.org/rfc/rfc5280#appendix-A.1 */
+export const subjectV1=name=>machine.subject.replace("{host}",String(name).replace(/[^A-Za-z0-9.-]/gu,"-").slice(0,Math.max(1,64-machine.subject.replace("{host}","").length))||"machine");
 
 /** 📜️ The OpenSSL configuration of the certificate: a distinguished name and the extensions of the policy (not a CA, digital signature, code signing, all critical). */
 export const certificateConfigurationV1=subject=>["[req]","distinguished_name=dn","x509_extensions=ext","prompt=no","[dn]",`CN=${subject}`,"[ext]",...machine.extensions,""].join("\n");

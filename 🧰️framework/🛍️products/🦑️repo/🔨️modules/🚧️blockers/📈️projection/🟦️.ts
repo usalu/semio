@@ -43,6 +43,18 @@ const kindOf=(event:Event):string=>`blocker.${event.kind}`;
 const order=(left:Event&{origin:string;sequence:number},right:Event&{origin:string;sequence:number}):number=>
  Number(left.kind!=="report")-Number(right.kind!=="report")||left.data.at-right.data.at||byBytes(left.origin,right.origin)||left.sequence-right.sequence;
 
+/** 🧺️ Adds the own history of every duplicate (1 + its confirmations, reporters, origins, last seen) to the row its duplicate chain ends in; the duplicate keeps its own counts. Every share comes from the own counts before the roll-up, so a chain counts each row once. */
+function rollUp(rows:Map<string,Blocker>):void{
+ const find:Lookup=id=>rows.get(id),shares=[...rows.values()].filter(row=>row.status==="duplicate").flatMap(row=>{
+  const target=canonical(find,row);
+  return target.id===row.id||target.status==="duplicate"?[]:[{target:target.id,occurrences:1+row.confirmations,reporters:[...row.reporters],origins:[...row.origins],lastAt:row.lastAt}];
+ });
+ for(const share of shares){
+  const row=rows.get(share.target)!;
+  row.confirmations+=share.occurrences;share.reporters.forEach(value=>push(row.reporters,value));share.origins.forEach(value=>push(row.origins,value));row.lastAt=Math.max(row.lastAt,share.lastAt);
+ }
+}
+
 /** 🧬️ Folds the events of every origin into unranked rows scored at `now`. Every line passes the replay gate; a failing line is skipped and warned about. Reports apply first, so a reaction from a machine whose clock runs behind still finds its row, then by time, origin and sequence. */
 export function fold(records:readonly LogRecord[],now:number):Folded{
  const warnings:Warning[]=[],events:(Event&{origin:string;sequence:number})[]=[];
@@ -77,6 +89,7 @@ export function fold(records:readonly LogRecord[],now:number):Folded{
    else if(row.status!=="resolved"){row.status="resolved";row.resolution=data.resolution;}
   }
  }
+ rollUp(rows);
  const folded=[...rows.keys()].sort(byBytes).map(id=>rows.get(id)!);
  folded.forEach(row=>{row.score=score(row,now);});
  warnings.sort((left,right)=>byBytes(left.origin,right.origin)||left.sequence-right.sequence);

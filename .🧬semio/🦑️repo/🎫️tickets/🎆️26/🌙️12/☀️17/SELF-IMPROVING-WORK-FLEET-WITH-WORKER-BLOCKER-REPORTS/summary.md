@@ -81,12 +81,67 @@ in `native-cargo-fallback.md`.
 - **Hook smoke test:** run through the Go hook command path, a `PostToolUseFailure` emits
   `hookSpecificOutput.additionalContext`.
 
-## Rollout dependency
+## Rollout
 
-Workers get the new commands only once the fleet installs a `repo` binary built from this
-checkout, which flights do on demand. Until then, the skill tells agents to work around a broken
-`repo` with native tools and to report as soon as `repo` runs again. That install is blocked by
-`g1-server-3` (p1, tracked in `26/07/23/GET-PROCESS-WORKING-END-TO-END`).
+Rollout does not wait for a fresh binary: blocker reporting already works on every worker.
+
+- **TypeScript twin.** `🚧️blockers` has a TypeScript implementation that writes the same per-origin log, documented in `blockers-typescript-twin.md`. Stale launchers run it as a script, so every worker can report today:
+  `repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/📦️packages/🟦️typescript/📜️script.ts report|confirm|list|show …`
+- **Verified on a stale launcher.** `list` shows the entries written by the Rust code, and `report` created g1-server-42.
+- **Workers told.** The skill, the hook reminder text and the `CLEAR-WORKFLEET-BLOCKERS` brief and coordination log all point to this entry point.
+- **Native CLI and MCP tools.** These reach workers once a `repo` built from this checkout installs. The install is still blocked by g1-server-3 and g1-server-42, the "Existing lease database required" install failure.
+
+## Harness results
+
+- **Unit tests.** `repo test-file …/🚧️blockers/🧪️tests/🔬️unit/🟦️.test.ts` passes: 8 tests pass and 5 native cross-tests are skipped.
+- **Five blocker feature cases.** Each now has a Python oracle adapter, and in all five the TypeScript and Python rows agree with full parity (2/2, 1/1, 1/1, 2/2 and 1/1). The harness still marks each case FAILED, but only because "rust subject host preparation exited 2": the installed `repo` is older than the checkout's Cargo contract, which is blocker g1-server-3. The Rust side passes natively: 13 crate tests and an exact fixture match with the oracle.
+- **Go.** In the event-kind catalog case, 4 of 4 runs pass with 2/2 parity, Go included. Rust subject preparation fails there for the same reason.
+- **Fixes found by the harness:**
+  - The TS store called `tryLock()` without a mode, which the physical lock now requires; it is now `tryLock("exclusive")`.
+  - A repeated `--evidence` kept only its last value, because the command framework did not accumulate repeated list flags. It now accumulates them the way Go pflag does.
+
+## Round 2: the fleet reports by itself
+
+### Fresh `repo` installed fleet-wide
+- **Install:** the install now succeeds on macOS through the peers' native fallback. g1-server installed and published two generations (71e53e7a, then 691b1e63), so `repo blocker …` and the MCP tools are native.
+- **Fixed on the way, unrelated to blockers:**
+  - `semio-os-store-sync-native`: `DocumentRecord::Pair` now records the pack and SPR (the document's two data fields) byte ranges.
+  - Test-run retention: the bulky-child sweep retries a bounded, schema-declared number of times and then holds the run, so a straggler process writing into the folder (ENOTEMPTY) no longer fails a case that passed.
+  - The cleanup command schema now declares `maximumInventoryMilliseconds`, and the missing `window.json` fixture exists. Without the key, every Rust subject host preparation panicked.
+  - Rust cargo and test-rust sessions fall back to the plain native store on darwin hosts without the case-sensitive compiler partition. The decision is declared in the same schema as the install fallback. See `rust-compiler-custody-native-fallback.md`.
+  - The workspace release build has 9 fewer errors (see `workspace-release-build-fixes.md`). The remaining one, the projection capture wire protocol, is blocker g1-server-187.
+
+### Workers report automatically
+- **Readiness reporter:** the worker readiness supervisor reports every failed stage (blocking) and every degraded readiness (degrading) as a fleet-scoped blocker for its own origin, in parallel to its work. It never blocks the supervisor. See `worker-readiness-auto-reports.md`.
+- **Live result:** 10 workers (g1-m02, m03, m07, m08, m11, m12, m15, m16, m18, m20) now write `.🧬semio/🦑️repo/🚧️blockers/<origin>.jsonl` themselves. The Node.js pin mismatch was confirmed by 6 workers through fingerprint dedupe alone.
+- **Cause line:** the summary comes from the declared cause line (`First failure:`, `Internal error:`), not from the last log line. Run ids, pids and the German half of bilingual lines are normalized away. TypeScript and the Python model agree on the shared vectors (6 tests).
+
+### Coordinator acted on the ranked output
+- **Folding the noise:** 134 noisy auto-reports filed before the cause-line fix were folded with `fold-readiness-duplicates.py` into 11 real fleet blockers through duplicate triage.
+- **Duplicate history:** a blocker's occurrences, origins and score now include every duplicate folded into it (Rust, TypeScript and Python oracle, plus a new `rollup` scenario). See `duplicate-history-rollup.md`. g1-m11-1 shows 68 occurrences.
+- **Decisions:**
+
+| Decision | Blockers |
+| --- | --- |
+| Accepted p0 | g1-server-42 (install lease database), g1-server-48 (Rust custody), g1-m15-16 (install fallback compile) |
+| Accepted p1 | worker-status service, native storage placeholder, native image missing, leases partition |
+| Rejected | g1-server-43 (wrong cause, disproven with `cargo tree`) |
+| Resolved | g1-server-42, -46 and -48, and g1-m08-1 (Node pin, fixed by a peer) |
+
+### Harness: all seven cases pass end to end
+`repo test-file` now gives a plain **passed** for the five blocker cases and the two hooks cases. Each run includes the Rust, TypeScript, Go and Python adapters and full oracle parity. To get there, these fixes landed:
+
+| Blocker | Fix | Report |
+| --- | --- | --- |
+| g1-server-48 | Rust compiler custody falls back to the native store | `rust-compiler-custody-native-fallback.md` |
+| g1-server-189 | The hermetic host `Cargo.lock` is seeded from the workspace lock, so the yanked but pinned `serde` stays selectable | `hermetic-host-lock-seeding.md` |
+| g1-server-191 | Writable Go module caches, sweeps that unlock read-only trees, and removal-only retention on full partitions | `full-partition-reclamation.md` |
+
+Still open and recorded in the log for the coordinator:
+- g1-server-187: the projection capture wire protocol, owned by a peer.
+- g1-server-195: `repo cache gc` tools repair fails at a wasm-bindgen path boundary.
+- g1-server-47: two cache-store tests fail.
+- The accepted p1 worker readiness faults.
 
 ## Follow-ups (recorded as blockers or deferred audit items)
 

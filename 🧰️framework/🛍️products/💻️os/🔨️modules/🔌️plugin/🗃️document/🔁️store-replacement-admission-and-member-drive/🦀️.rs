@@ -368,7 +368,7 @@ where
                 let mut result = None;
                 if cx.with_native_receiving(&mut result, |_, _| Ok(()))? {
                     let result = result.expect("original member decoder received its native turn");
-                    result.into_result()?;
+                    result.into_result().map_err(semio_framework_job::OriginalTurnFailure::from)?;
                     cx.settle_receiving_scope()?;
                 }
                 "member-open.local-genesis.await-receiving"

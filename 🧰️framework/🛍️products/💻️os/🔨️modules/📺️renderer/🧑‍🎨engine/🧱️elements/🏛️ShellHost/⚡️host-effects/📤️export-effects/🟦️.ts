@@ -7,6 +7,7 @@ import { type Effect } from "@semio-tech/framework";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { downloadMediaExportBytes, downloadDataUrl, downloadMediaExport, mediaExportEncodingText, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { drainSegmentedMediaExport, SEGMENTED_DOWNLOAD_MARKER_PREFIX } from "../../../📤️SegmentedDownload/🟦️.ts";
+import { claimedDownloadHandle, CLAIMED_DOWNLOAD_MARKER_PREFIX, drainClaimedDownload } from "../../../📤️ClaimedDownload/🟦️.ts";
 import { browserVideoRenderEnvironmentV1, runVideoRenderExportV1 } from "../../../🎥️VideoRenderHost/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import type { ShellEffectOwnerForward } from "../../🧩️shell-core-state/🟦️.ts";
@@ -19,7 +20,33 @@ export async function applyDownloadMediaExportEffect({ segmentedDownloadAbortRef
 }) {
   const { filename, mimeType, data, encoding } = effect.downloadMediaExport;
   const encodingText = mediaExportEncodingText(encoding);
-  if (encodingText?.startsWith(SEGMENTED_DOWNLOAD_MARKER_PREFIX)) {
+  if (encodingText?.startsWith(CLAIMED_DOWNLOAD_MARKER_PREFIX)) {
+    const { source, maximumBytes } = claimedDownloadHandle(data, encodingText);
+    const step = effectOwner.browserActor?.mountedDownloadStep;
+    if (!step) throw new Error("claimed-download-owner-missing");
+    const assertCurrent = () => {
+      if (!isCurrentEffectOwner(effectOwner)) throw new Error("claimed-download-owner-retired");
+    };
+    assertCurrent();
+    await drainClaimedDownload({
+      source, maximumBytes, filename, mimeType, signal: segmentedDownloadAbortRef.current.signal,
+      transport: { step: async (action, offset, length) => {
+        assertCurrent();
+        const reply = await step({ action, offset: offset.toString(), length, operationId: source.operation.toString(), generation: source.generation.toString() });
+        assertCurrent();
+        const chunk = reply.chunk;
+        return {
+          acknowledged: reply.acknowledged, sourceClosed: reply.sourceClosed,
+          receipt: { operation: BigInt(reply.operationId), generation: BigInt(reply.generation) },
+          ...(chunk === null ? {} : { chunk: { offset: BigInt(chunk.offset), bytes: chunk.bytes === null ? undefined : Uint8Array.from(chunk.bytes), outputClosed: chunk.outputClosed } }),
+        };
+      } },
+      sinkFactory: async (name, type) => {
+        const sink = await shellSegmentedDownloadSinkFactory(name, type);
+        return { ...sink, close: async () => { assertCurrent(); await sink.close(); } };
+      },
+    });
+  } else if (encodingText?.startsWith(SEGMENTED_DOWNLOAD_MARKER_PREFIX)) {
     const plugin = effectOwner.plugin;
     const read = effectOwner.browserActor?.takeSegmentedDownloadChunk
       ?? (plugin === null ? undefined : (operationId: bigint) => plugin.takeSegmentedDownloadChunk(baseSession.instanceId, operationId));

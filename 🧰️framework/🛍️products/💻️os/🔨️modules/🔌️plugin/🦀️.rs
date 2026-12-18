@@ -129,7 +129,7 @@ pub mod app {
         WindowConfigNativePairReceiving,window_config_native_pair_demands,admit_window_config_native_pair,bounded_window_config_preparation_source_birth, bounded_window_config_preparation_factory, bounded_window_config_store_disposer,bounded_window_config_store_disposer_birth, bounded_window_config_store_owners, RejectedWindowConfigEmission, WindowConfigAuthorityIdentity, WindowConfigBorrow, WindowConfigMutation, WindowConfigOwner, WindowConfigOwnerRegistry, WindowConfigPack,
         WindowConfigPackLoad, WindowConfigPackLoadDiagnostic, WindowConfigPackLoadPhase, WindowConfigPackLoadProgress, WindowConfigPackLoadStep, WindowConfigApplyCursor, WindowConfigApplyEdit, WindowConfigApplyMutation, WindowConfigReplaceCursor, WindowConfigReplaceEdit, WindowConfigReplaceMutation, WindowConfigSnapshot,
     };
-    pub use super::window_transient::{owners_factory_birth_demands, transfer_owners_birth_demands, OriginalWindowTransientOwnerRegistration, TransientView, WindowTransientMutation, WindowTransientOwner, WindowTransientOwnerBundle, WindowTransientOwnerRegistry, WindowTransientSnapshot};
+    pub use super::window_transient::{owners_factory_birth_demands, transfer_owners_birth_demands, OriginalWindowTransientOwnerRegistration, TransientView, CommittedWindowTextSelection, WindowTransientCommittedRead, WindowTransientMutation, WindowTransientOwner, WindowTransientOwnerBundle, WindowTransientOwnerRegistry, WindowTransientSnapshot};
     /// 🪪️ Declarative app manifest shared by plugin builders and surface registrations.
     pub use semio_framework::AppDefinition;
     pub use semio_ui_contract::BuiltNode;
@@ -229,6 +229,7 @@ pub mod plugin_app_close_prelude {
     pub use crate::app::*;
     pub use crate::app::{tree_item, PeerMark};
     pub use semio_plugin_reactor_app::OriginalMediaImport;
+    pub use semio_framework_job::{OriginalTurnFailure, StepContext};
     pub use semio_framework;
     pub use semio_framework::kernel::ActionId;
     pub use semio_framework::kernel::*;
@@ -563,6 +564,8 @@ pub use app::{
     WindowConfigSnapshot,
     WindowKindSpec,
     WindowKit,
+    CommittedWindowTextSelection,
+    WindowTransientCommittedRead,
     WindowTransientMutation,
     WindowTransientOwner,
     WindowTransientOwnerBundle,

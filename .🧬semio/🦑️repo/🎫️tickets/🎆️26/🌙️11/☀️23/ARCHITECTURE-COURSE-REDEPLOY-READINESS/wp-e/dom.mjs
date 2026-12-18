@@ -1,0 +1,14 @@
+import { createRequire } from "node:module";
+import { join } from "node:path";
+const root = "/Users/ueli/Documents/semio";
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(root, ".🧬semio/🦑️repo/⚡️cache/tools/ms-playwright");
+const { chromium } = createRequire(join(root, "node_modules") + "/")("playwright-core");
+const browser = await chromium.launch({ channel: "chromium" });
+const [w, h] = (process.argv[2] ?? "375x812").split("x").map(Number);
+const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale: "de-DE" });
+const page = await ctx.newPage();
+await page.goto("http://127.0.0.1:6070/", { waitUntil: "domcontentloaded" });
+await page.waitForSelector('[data-slot="introduction-coachmark"][data-ready]', { timeout: 120000 });
+page.on("console", m => { if (m.text().startsWith("DBG")) console.log(m.text()); });
+console.log(await page.evaluate(process.argv[3] ?? `(() => { const d = (e, n=0) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + [...e.classList].slice(0,3).join('.') + ' ' + [...e.attributes].filter(a => a.name.startsWith('data-')).map(a => a.name).join(','); const app = document.querySelector('.course-app'); return [...app.children].map(c => d(c) + ' ' + JSON.stringify(c.getBoundingClientRect())).join('\\n') })()`));
+await browser.close();

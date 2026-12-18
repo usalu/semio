@@ -100,6 +100,15 @@
       "quizzes": [
         "optimization-decisions"
       ]
+    },
+    {
+      "id": "ai",
+      "emoji": "🤖",
+      "title": {
+        "en": "Artificial Intelligence",
+        "de": "Künstliche Intelligenz"
+      },
+      "quizzes": []
     }
   ],
   "badges": [
@@ -333,7 +342,8 @@
     "grasshopper": null,
     "excel": null,
     "bim": null,
-    "optimization": null
+    "optimization": null,
+    "ai": null
   },
   "assignments": [
     {
@@ -391,6 +401,33 @@
       }
     },
     {
+      "id": "highrise",
+      "topic": "parametric",
+      "emoji": "🌆",
+      "title": {
+        "en": "Assignment 2: Parametric Design of a Modular High-Rise",
+        "de": "Aufgabe 2: Parametrischer Entwurf eines modularen Hochhauses"
+      },
+      "description": {
+        "en": "Aggregate the façade modules of Assignment 1 into an own high-rise in Grasshopper, generate three façade variants and compare heating demand and cooling load of the lower segment.",
+        "de": "Aggregiere die Fassadenmodule aus Aufgabe 1 in Grasshopper zu einem eigenen Hochhaus, erzeuge drei Fassadenvarianten und vergleiche Heizwärmebedarf und Kühllast des unteren Segments."
+      },
+      "documents": {
+        "en": {
+          "namespace": "course",
+          "id": "architecture-parametric-highrise-en",
+          "producer": "@teaching/architecture-course:build-highrise-en",
+          "file": "architecture-parametric-highrise-en.pdf"
+        },
+        "de": {
+          "namespace": "course",
+          "id": "architecture-parametric-highrise-de",
+          "producer": "@teaching/architecture-course:build-highrise-de",
+          "file": "architecture-parametric-highrise-de.pdf"
+        }
+      }
+    },
+    {
       "id": "heating-cooling",
       "topic": "energy",
       "emoji": "🌡",
@@ -414,6 +451,33 @@
           "id": "architecture-energy-heating-cooling-de",
           "producer": "@teaching/architecture-course:build-heating-cooling-de",
           "file": "architecture-energy-heating-cooling-de.pdf"
+        }
+      }
+    },
+    {
+      "id": "llm",
+      "topic": "ai",
+      "emoji": "🤖",
+      "title": {
+        "en": "Finger Exercise: Large Language Models",
+        "de": "Fingerübung Large-Language-Models"
+      },
+      "description": {
+        "en": "Examine one thesis about an uninsulated reinforced-concrete house in Oulu with a large language model three times (neutral, positive and negative prompt) and obtain a clean chain of arguments each time.",
+        "de": "Untersuche eine These über ein ungedämmtes Stahlbetonhaus in Oulu dreimal mit einem Large Language Model (neutraler, positiver und negativer Prompt) und erhalte jedes Mal eine saubere Argumentationskette."
+      },
+      "documents": {
+        "en": {
+          "namespace": "course",
+          "id": "architecture-ai-llm-en",
+          "producer": "@teaching/architecture-course:build-llm-en",
+          "file": "architecture-ai-llm-en.pdf"
+        },
+        "de": {
+          "namespace": "course",
+          "id": "architecture-ai-llm-de",
+          "producer": "@teaching/architecture-course:build-llm-de",
+          "file": "architecture-ai-llm-de.pdf"
         }
       }
     }

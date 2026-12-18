@@ -14,6 +14,7 @@ use semio_plugin_mounted_owner::MountedOwnerPhaseV1;
 use semio_plugin_mounted_owner::MountedOwnerTurnV1;
 use semio_plugin_window_config::WindowConfigPack;
 use semio_framework_value::DslValue;
+use semio_framework_job::{OriginalTurnFailure,StepContext};
 use semio_framework::kernel::FixedCommandPage;
 use semio_framework::kernel::UiDirtyScope;
 use semio_framework::kernel::AppEvent;
@@ -257,6 +258,12 @@ pub trait PluginApp: Send + 'static {
     fn take_typed_operation_result_page(&mut self, receiver: u32, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(Option<TypedOperationResultPage>,RetainedCloneProgress),Fault>;
     /// 📨️ ACKs one exact receiver/operation/generation/sequence/attempt token.
     fn acknowledge_typed_operation_result(&mut self, token: TypedOperationResultToken) -> Result<bool, Fault>;
+    /// 🪟️ Admits only the exact mounted selection ACK to its operation owner.
+    fn enqueue_selection_ack_request(&mut self,_token:TypedOperationResultToken,_birth:u64,_origin:semio_framework::kernel::MountedUiActionOrigin,_request_id:u64,_cx:&mut StepContext<'_>)->Result<Option<bool>,OriginalTurnFailure>{Ok(None)}
+    /// 🔎️ Observes the same operation-owned selection ACK receipt.
+    fn selection_ack_receipt_settled(&mut self,_token:TypedOperationResultToken,_birth:u64,_origin:semio_framework::kernel::MountedUiActionOrigin,_request_id:u64)->Option<bool>{None}
+    /// ♻️ Returns the matching settled selection ACK receipt.
+    fn release_selection_ack(&mut self,_token:TypedOperationResultToken,_birth:u64,_origin:semio_framework::kernel::MountedUiActionOrigin,_request_id:u64,_cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{Ok(false)}
     /// 📨️ Retains the exact witness acknowledgement under its original Source.
     fn enqueue_witness_ack_request(&mut self,token:TypedOperationResultToken,birth:u64,request_id:u64,cx:&mut StepContext<'_>)->Result<Option<bool>,OriginalTurnFailure>;
     /// 👁️ Reads the matching retained witness acknowledgement.
@@ -273,6 +280,10 @@ pub trait PluginApp: Send + 'static {
     fn take_typed_operation_effect(&mut self) -> Option<Effect>;
     /// 📪️ Borrows the exact pending file-open effect until the picker adopts its source.
     fn original_picker_effect(&mut self) -> Option<&mut Effect> { None }
+    /// 🧷️ Borrows the mounted action and exact operation of the pending picker head.
+    fn original_picker_custody(&self) -> Option<(semio_framework::kernel::MountedUiActionOrigin,u64,u64,u32)> { None }
+    /// 📏️ Inline bytes of the pending picker owner and its outbox slot.
+    fn original_picker_retained_bytes(&self)->usize { std::mem::size_of::<Option<Effect>>() }
     /// 🚮️ Removes a refused picker effect after the caller accounts for its retained bytes.
     fn discard_original_picker_effect(&mut self) {}
     /// 📤️ Drains one event already accepted by the typed-operation host receiver.
@@ -322,7 +333,7 @@ pub trait PluginApp: Send + 'static {
         None
     }
     /// 📍️ Validates and dispatches a window-instance-owned action invocation.
-    async fn handle_action_invocation(&mut self, address: &semio_framework::manifest::ActionAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, commit_witness:bool, meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>;
+    async fn handle_action_invocation(&mut self, address: &semio_framework::manifest::ActionAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, commit_witness:bool, window_selection:bool, picker_custody:bool, mounted_origin: Option<semio_framework::kernel::MountedUiActionOrigin>, meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>;
     /// 🎯️ Dispatches the manifest protocol's structurally addressed app- or mode-owned
     /// command. This is deliberately `ManifestCommandInvocation`, not the kernel execution envelope
     /// re-exported under the same unqualified name; the active mode is mandatory for mode ownership.
@@ -342,7 +353,7 @@ pub trait PluginApp: Send + 'static {
     /// `ArtifactApp::command_from_intent` and dispatches it through the SAME internal path
     /// `handle_command_frame` uses (view/shell kind discipline, the command log, undo grouping,
     /// `AsyncTask` spawning all apply automatically; no parallel dispatch path to keep in sync).
-    async fn handle_intent_frame(&mut self, intent: &UiIntent, args:&mut Option<DslValue>,original_fault:&mut Option<Fault>,meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>;
+    async fn handle_intent_frame(&mut self, intent: &UiIntent, args:&mut Option<DslValue>,original_fault:&mut Option<Fault>,meta: &mut Option<ActionMeta>, origin: Option<semio_framework::kernel::MountedUiActionOrigin>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>;
     /// 🧵️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (design-abi.md §4): resumes an `AsyncTask`
     /// whose future resolved with `TaskResolution::Emit` — `artifact_ops`/`config_ops`/
     /// `draft_ops` are the SAME `protocol::encode_ops_vec`/`OpBinary::encode_op`-wire triple
@@ -532,6 +543,8 @@ pub trait PluginApp: Send + 'static {
     }
     /// 🪪️ Returns the owned document replacement generation; unsupported apps return none.
     fn document_incarnation(&self) -> Option<u64> { None }
+    /// 🔭️ Reads the document replacement incarnation and its store generation together under one app borrow; unsupported apps return none.
+    fn document_witness_state(&self) -> Option<(u64, u64)> { None }
     /// 🪪️ Reads the canonical document revision used by native media capture.
     fn document_base_revision(&self) -> Result<u64, Fault> {
         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "canonical document revision is unavailable for this app"))
@@ -666,6 +679,8 @@ pub trait PluginApp: Send + 'static {
     }
     /// 🛑️ Retires one operation-owned segmented download.
     async fn retire_segmented_download(&mut self, _operation_id: u64) -> Result<(), Fault> { Err(plugin_sdk_fault("segmented download retirement not implemented")) }
+    /// 🌊️ Advances only the mounted download retained by this exact app owner.
+    fn mounted_download_step(&mut self, _operation:u64, _generation:u64, _offset:u64, _length:u32, _action:u8, _cx:&mut StepContext<'_>)->Result<(Option<(u64,Option<Vec<u8>>,bool)>,bool,bool),OriginalTurnFailure> { Err(semio_framework_value::ValueError::invariant("mounted download owner is unavailable").into()) }
     /// 🎟️ Borrows the live document identity and exact revision for the picker lease.
     fn original_media_live_document(&self) -> Option<semio_plugin_decl_media::original_media::runtime::RawLiveDocument<'_>> { None }
     /// 🚪️ Whether the app has returned all owners of a picker format operation.

@@ -10,10 +10,11 @@ import{closeSync,fstatSync,openSync,rmSync}from"node:fs";
 import{fileURLToPath}from"node:url";
 import{repositoryCommandKernelV1,repositoryCommandKernelKeyV1,repositoryCommandKindNestsV1,repositoryCommandMemoryCappedV1}from"../../⌨️command/🧭️selection/🟦️.ts";
 import kernelSchema from"../../⌨️command/🧭️selection/🧬️schema/🔣️.json"with{type:"json"};
-import{acquirePartitionGroupV1,adoptPartitionPinV1,partitionGroupDigestV1,partitionGroupV1,partitionUsableV1,readPartitionPinV1,releasePartitionPinV1}from"../🔀️partition/📌️retention/🟦️.ts";
+import{ownedPinEnvironmentV1,scopedPinEnvironmentV1}from"../🪪️pin-scope/🟦️.ts";
+import{acquirePartitionGroupV1,adoptPartitionPinV1,partitionGroupDigestV1,partitionGroupV1,partitionServesV1,partitionUsableV1,readPartitionPinV1,releasePartitionPinV1}from"../🔀️partition/📌️retention/🟦️.ts";
 import door from"../../🚪️door/🔣️.json"with{type:"json"};
 import stamps from"../../🧷️format-stamps/🧬️schema/🔣️.json"with{type:"json"};
-import{implementationModeV1,retireOrphanedSealedEntriesV1,readSealedBlockedV1,readSealedCheckedV1,readSealedLoaderV1,readSealedPointerV1,readSealedReceiptV1,sealedChangedAtV1,sealedCurrentCommandV1,sealedEntryOfV1,sealedExplicitActionV1,sealedErrorTextV1,sealedLanguagesV1,sealedLightActionV1,sealedLightCommandV1,sealedPolicyV1,sealedTextV1,sealedTreeDriftV1,writeSealedCheckedV1,type ImplementationModeV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1}from"../🟦️.ts";
+import{implementationModeV1,retireOrphanedSealedEntriesV1,readSealedBlockedV1,readSealedCheckedV1,readSealedLoaderV1,readSealedPointerV1,readSealedReceiptV1,sealedChangedAtV1,sealedAdoptionEnvironmentV1,sealedCurrentCommandV1,sealedEntryOfV1,sealedExplicitActionV1,sealedErrorTextV1,sealedLanguagesV1,sealedLightActionV1,sealedLightCommandV1,sealedPolicyV1,sealedTextV1,sealedTreeDriftV1,writeSealedCheckedV1,type ImplementationModeV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1}from"../🟦️.ts";
 
 /** 🛂️ Whether an inherited candidate partition may stand in for the live promotion: the pin token named a readable group whose door is this entry and its digest, and the group covers every kernel the command needs; any missing proof refuses.
  * @see ./🧪️tests/custody.json */
@@ -37,9 +38,9 @@ export function idleStoredOnlyV1(argv:readonly string[]):boolean{const words=arg
 export function collectorStoredOnlyV1(argv:readonly string[],environment:Readonly<Record<string,string|undefined>>):boolean{const words=argv[0]==="repo"?argv.slice(1):argv;return idleStoredOnlyV1(argv)||environment.SEMIO_CACHE_BACKGROUND==="1"&&words[0]==="cache"&&(words[1]==="gc"||words[1]==="cas"&&words[2]==="gc");}
 /** 🤝️ How often a start re-promotes the door and its kernels from the moving live tree until their captures agree. */
 const partitionAttemptsV1=4;
-/** 🔁️ Whether a start chases the coherence of the door and its kernels with another round of promotions: only while a round is left, the promotions were accepted and none was a `drifted-served` fallback (the promotion in flight is still flying), the group is not yet coherent, and the command has not spent its own wait bound (`lock.followerMaximumMilliseconds`, `lock.currentMaximumMilliseconds` for a command that needs the current tree). Under continuous edits the captures of the door and the kernels never agree, so without the time bound every start would promote every kernel again and again; the start then admits the newest coherent group instead (`acquirePartitionGroupV1`).
+/** 🔁️ Whether a start chases the coherence of the door and its kernels with another round of promotions: never when a stored coherent group already serves it (`served`: it runs that group at once and asks one background promoter to bring the captures together, see `🧲️group`; only a command that needs the current tree chases), only while a round is left, while the round it would start is not expected to end after its bound (the last round took `lastAttemptMilliseconds`), the promotions were accepted and none was a `drifted-served` fallback (the promotion in flight is still flying), the group is not yet coherent, and the command has not spent its own wait bound (`lock.followerMaximumMilliseconds`, `lock.currentMaximumMilliseconds` for a command that needs the current tree). Under continuous edits the captures of the door and the kernels never agree, so without the time bound every start would promote every kernel again and again; the start then admits the newest coherent group instead (`acquirePartitionGroupV1`).
  * @see ../🧪️tests/⏱️bounded-wait/🟦️.ts */
-export const partitionRetryAllowedV1=(input:Readonly<{attempt:number;accepted:boolean;driftedServed:boolean;coherent:boolean;elapsedMilliseconds:number;current:boolean}>,policy:SealedPolicyV1=sealedPolicyV1):boolean=>input.attempt<partitionAttemptsV1&&input.accepted&&!input.driftedServed&&!input.coherent&&input.elapsedMilliseconds<(input.current?policy.lock.currentMaximumMilliseconds:policy.lock.followerMaximumMilliseconds);
+export const partitionRetryAllowedV1=(input:Readonly<{attempt:number;accepted:boolean;driftedServed:boolean;coherent:boolean;served?:boolean;elapsedMilliseconds:number;lastAttemptMilliseconds?:number;current:boolean}>,policy:SealedPolicyV1=sealedPolicyV1):boolean=>input.attempt<partitionAttemptsV1&&input.accepted&&!input.driftedServed&&!input.coherent&&(input.current||input.served!==true)&&input.elapsedMilliseconds+(input.lastAttemptMilliseconds??0)<(input.current?policy.lock.currentMaximumMilliseconds:policy.lock.followerMaximumMilliseconds);
 /** 🧺️ Runs `run` for every path, at most `limit` at a time (`promotion.verify.stageParallel`), and answers one row per path in the order of the paths: its value or its error. The kernels of one start are promoted this way under one read generation, so a command leads one batch of promotions instead of one promotion after the other.
  * @see ../🧪️tests/🧺️shared-generation/🟦️.ts */
 export async function promoteBatchV1<T>(paths:readonly string[],run:(path:string)=>Promise<T>,limit:number):Promise<readonly(Readonly<{value:T}>|Readonly<{error:unknown}>)[]>{
@@ -53,7 +54,7 @@ export interface TrampolinePromotionV1{readonly status:string;readonly pointer:R
 /** 🔏️ What a command that runs only an implementation sealed from the current live tree asks of a promotion: never join one in flight, wait for it, and stop when the signal aborts. */
 export interface TrampolineDemandV1{readonly current?:true;readonly signal:AbortSignal;readonly due?:()=>Promise<void>}
 /** 🔌️ What the trampoline needs beyond Node: the entry of the store and the promotion of a drifted tree (live code, loaded only when the tree drifted). */
-export interface TrampolineOptionsV1{readonly entry?:string;readonly promote?:(root:string,entry:string,environment:NodeJS.ProcessEnv,write:(text:string)=>void,stage?:boolean,generation?:NxAuthorizerReadSessionV1,demand?:TrampolineDemandV1,startedAtMs?:number)=>Promise<TrampolinePromotionV1>;readonly commit?:(root:string,entry:string,staged:SealedStagedV1,environment:NodeJS.ProcessEnv,write:(text:string)=>void,tested:Readonly<Record<string,unknown>>|null,signal?:AbortSignal)=>Promise<SealedStagedV1>;readonly discard?:(root:string,entry:string,staged:SealedStagedV1)=>unknown;readonly refresh?:(argv:readonly string[],environment:NodeJS.ProcessEnv)=>number|undefined;readonly refreshIdle?:(environment:NodeJS.ProcessEnv)=>boolean;readonly promotionCapacity?:(environment:NodeJS.ProcessEnv,write:(text:string)=>void,signal:AbortSignal|undefined,work:(admitted:NodeJS.ProcessEnv,signal:AbortSignal,due?:()=>Promise<void>)=>Promise<number>,ports?:Readonly<{phased?:boolean}>)=>Promise<number>;readonly policy?:SealedPolicyV1}
+export interface TrampolineOptionsV1{readonly entry?:string;readonly promote?:(root:string,entry:string,environment:NodeJS.ProcessEnv,write:(text:string)=>void,stage?:boolean,generation?:NxAuthorizerReadSessionV1,demand?:TrampolineDemandV1,startedAtMs?:number)=>Promise<TrampolinePromotionV1>;readonly commit?:(root:string,entry:string,staged:SealedStagedV1,environment:NodeJS.ProcessEnv,write:(text:string)=>void,tested:Readonly<Record<string,unknown>>|null,signal?:AbortSignal)=>Promise<SealedStagedV1>;readonly discard?:(root:string,entry:string,staged:SealedStagedV1)=>unknown;readonly refresh?:(argv:readonly string[],environment:NodeJS.ProcessEnv)=>number|undefined;readonly refreshIdle?:(environment:NodeJS.ProcessEnv)=>boolean;readonly promotionCapacity?:(environment:NodeJS.ProcessEnv,write:(text:string)=>void,signal:AbortSignal|undefined,work:(admitted:NodeJS.ProcessEnv,signal:AbortSignal,due?:()=>Promise<void>)=>Promise<number>,ports?:Readonly<{phased?:boolean}>)=>Promise<number>;readonly groupRefresh?:(root:string,entry:string,kernels:readonly string[],environment:NodeJS.ProcessEnv)=>number|undefined;readonly policy?:SealedPolicyV1}
 /** ⏳️ What a start does with the pointer it found. Under explicit promotion (the policy's `promotion.rule`) every command runs the promoted snapshot and a drift is only announced (`changed`), unless the snapshot is aged or this start is the restart of a command whose implementation yielded to a moved format stamp, see `sealedExplicitActionV1`. Under `drift` a heavy command promotes a drifted tree (or a snapshot without a receipt); a light command never waits for the stat walk while its snapshot is fresh, checks the tree once it is older, and then promotes before it runs only when the snapshot is old enough that running it would be wrong, or starts a detached promotion while it runs the snapshot. The facts of a check are kept in the store, so the next light commands skip it.
  * @see ../🟦️.ts the policy `light` and the plan, ../🧪️tests/🗂️store/🟦️.ts the laws */
 function startVerdictV1(root:string,store:SealedEntryV1,mode:ImplementationModeV1,pointer:SealedPointerV1|undefined,light:boolean,policy:SealedPolicyV1,restarted:boolean,current=false,now=Date.now()):Readonly<{action:"run"|"promote"|"refresh";start:boolean;changed:readonly string[]}>{
@@ -110,11 +111,23 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
   return;
  }
  let backgroundStarted=false;
+ let groupRefreshRequested=false;
+ const requestGroupRefreshV1=async(pointer:SealedPointerV1,incoherent:boolean)=>{
+  if(groupRefreshRequested||mode!=="sealed"||currentCommand||storedOnly||deferDrift||inheritedGroup||allKernels.length===0||Date.now()-pointer.promotedAtMs<policy.promotion.group.debounceMilliseconds)return;groupRefreshRequested=true;
+  try{
+   const {claimBackgroundPromotionV1,nameBackgroundPromotionV1}=await import("../📤️promotion/🟦️.ts"),joined=claimBackgroundPromotionV1(store,Date.now(),policy);
+   if(joined!==undefined){say(sealedTextV1(languages,"joined",{pid:joined,digest:pointer.digest.slice(0,12)},policy)+"\n");return;}
+   const pid=options.groupRefresh?options.groupRefresh(root,entry,allKernels,environment):(await import("./🧲️group/🟦️.ts")).startGroupRefreshV1(root,entry,allKernels,environment);
+   if(pid!==undefined){nameBackgroundPromotionV1(store,pid,Date.now());say(sealedTextV1(languages,incoherent?"groupRefresh":"background",{pid,digest:pointer.digest.slice(0,12),promoted:new Date(pointer.promotedAtMs).toTimeString().slice(0,8)},policy)+"\n");}
+  }catch(error){say(sealedTextV1(languages,"promoter",{reason:sealedErrorTextV1(error,languages).replace(/\s+/gu," ").slice(0,200)},policy)+"\n");}
+ };
  const startBackgroundV1=async(pointer:SealedPointerV1)=>{
-  if(backgroundStarted||!backgroundRefreshCommandV1(argv))return;backgroundStarted=true;
+  if(backgroundStarted)return;
+  if(!backgroundRefreshCommandV1(argv)){await requestGroupRefreshV1(pointer,false);return;}
+  backgroundStarted=true;
   try{
    const {backgroundRefreshIdleV1,withIdleBackgroundRefreshClaimV1}=await import("./📟️refresh.ts");
-   if(!(options.refreshIdle??backgroundRefreshIdleV1)(environment))return;
+   if(!(options.refreshIdle??backgroundRefreshIdleV1)(environment)){await requestGroupRefreshV1(pointer,false);return;}
    const {claimBackgroundPromotionV1,nameBackgroundPromotionV1}=await import("../📤️promotion/🟦️.ts");
    const start=()=>{
     const joined=claimBackgroundPromotionV1(store,Date.now(),policy);
@@ -135,7 +148,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
   let outcomes:readonly(Readonly<{value:TrampolinePromotionV1}>|Readonly<{error:unknown}>)[]=[];
   const status=await capacity(environment,say,stop.signal,async(admitted,signal,due)=>{
    const generation=createNxAuthorizerReadSessionV1(),demand:TrampolineDemandV1={signal,...currentCommand?{current:true as const}:{},...due?{due}:{}};
-   const run=async(path:string)=>{signal.throwIfAborted();const result=await promote(root,path,admitted,say,undefined,generation,demand,startedAtMs);if(result.status==="drifted-served"){driftedServed=true;promoted.add(path);}else if(["fresh","refreshed","promoted","served"].includes(result.status))promoted.add(path);else{promotionAccepted=false;failedEntry??=path;if(failedStatus==="error")failedStatus=result.status;}return result;};
+   const run=async(path:string)=>{signal.throwIfAborted();const entry=(await import("./🧲️group/🟦️.ts")).entrySessionV1(generation,due);try{const result=await promote(root,path,admitted,say,undefined,entry.session,demand,startedAtMs);if(result.status==="drifted-served"){driftedServed=true;promoted.add(path);}else if(["fresh","refreshed","promoted","served"].includes(result.status))promoted.add(path);else{promotionAccepted=false;failedEntry??=path;if(failedStatus==="error")failedStatus=result.status;}return result;}finally{entry.release();}};
    try{
     const first=doorFirst?await promoteBatchV1(paths.slice(0,1),run,1):[];
     outcomes=first.some(row=>"error" in row)?first:[...first,...await promoteBatchV1(doorFirst?paths.slice(1):paths,run,stageParallelOnHostV1(policy,admitted))];
@@ -178,8 +191,13 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
  try{for(const[index,row]of(await promoteGroup(due)).entries())if("error" in row){promotionAccepted=false;failedEntry??=due[index];say(sealedErrorTextV1(row.error,languages)+"\n");}}catch(error){promotionAccepted=false;failedEntry??=due[0];say(sealedErrorTextV1(error,languages)+"\n");}
  if(stop.signal.aborted){releaseSignals();process.exitCode=130;return;}
  for(const selectedEntry of inheritedGroup?[]:allKernels){const selected=readSealedPointerV1(sealedEntryOfV1(root,selectedEntry,policy));if(selected)selectedPointers.push(selected);}
- for(let attempt=0;!storedOnly&&!deferDrift&&!inheritedGroup&&allKernels.length&&pointer&&selectedPointers.length===allKernels.length&&partitionRetryAllowedV1({attempt,accepted:promotionAccepted,driftedServed,coherent:partitionUsableV1(root,partitionGroupV1(pointer,selectedPointers),policy),elapsedMilliseconds:Date.now()-startedAtMs,current:currentCommand},policy);attempt++){
+ let lastAttemptMilliseconds=0;
+ for(let attempt=0;!storedOnly&&!deferDrift&&!inheritedGroup&&allKernels.length&&pointer&&selectedPointers.length===allKernels.length;attempt++){
+  const coherent=partitionUsableV1(root,partitionGroupV1(pointer,selectedPointers),policy),served=!coherent&&!currentCommand&&partitionServesV1(root,entry,allKernels,policy);
+  if(!partitionRetryAllowedV1({attempt,accepted:promotionAccepted,driftedServed,coherent,served,elapsedMilliseconds:Date.now()-startedAtMs,lastAttemptMilliseconds,current:currentCommand},policy)){if(served)await requestGroupRefreshV1(pointer,true);break;}
+  const began=Date.now();
   try{const failed=(await promoteGroup([entry,...allKernels],true)).find(row=>"error" in row);if(failed&&"error" in failed)throw failed.error;}catch(error){promotionAccepted=false;say(sealedErrorTextV1(error,languages)+"\n");break;}
+  lastAttemptMilliseconds=Date.now()-began;
   pointer=readSealedPointerV1(store);selectedPointers.length=0;
   for(const selectedEntry of allKernels){const selected=readSealedPointerV1(sealedEntryOfV1(root,selectedEntry,policy));if(selected)selectedPointers.push(selected);}
  }
@@ -188,7 +206,10 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
  if(currentCommand&&!inheritedGroup&&!promotionAccepted){
   if(stop.signal.aborted){say(sealedTextV1(languages,"currentCancelled",{command:commandLabel},policy)+"\n");process.exitCode=130;return;}
   const rows=(failedEntry?readSealedBlockedV1(sealedEntryOfV1(root,failedEntry,policy))?.rows:undefined)??[],shown=rows.slice(0,policy.shownBlockedRows).map(row=>sealedTextV1(["en"],"blockedRow",{path:row.path,line:row.line,column:row.column,message:row.message})).join("; ")||"-";
-  say(sealedTextV1(languages,"currentRefused",{command:commandLabel,status:failedStatus,rows:shown},policy)+"\n");process.exitCode=75;return;
+  const adoption=pointer!==undefined&&readSealedLoaderV1(store,pointer)!==undefined?sealedAdoptionEnvironmentV1(environment,policy):undefined;
+  if(adoption===undefined){say(sealedTextV1(languages,"currentRefused",{command:commandLabel,status:failedStatus,rows:shown},policy)+"\n");process.exitCode=75;return;}
+  say(sealedTextV1(languages,"currentAdopting",{command:commandLabel,status:failedStatus,rows:shown,digest:pointer!.digest.slice(0,12)},policy)+"\n");
+  environment={...environment,...adoption};
  }
  if(inheritedToken&&!inheritedGroup){say("Strict inherited partition admission required / Strikte Zulassung der geerbten Partition erforderlich\n");process.exitCode=1;return;}
  if(inheritedGroup&&inheritedToken){try{pin=adoptPartitionPinV1(pinRoot,inheritedToken,policy);pinned=partitionGroupDigestV1(inheritedGroup);}catch(error){say(sealedErrorTextV1(error,languages)+"\n");process.exitCode=1;return;}}
@@ -210,6 +231,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
 /** 🛰️ Starts the front door and supervises its restarts: this process is the one restart loop of the command, so a worker that yielded to a moved implementation (it ends with the restart exit code and leaves a request) is replaced by the next start of the same command in this process, which promotes the current implementation again, instead of starting a door below the door. The chain stays this process and one worker however often the implementation changes, and the replacement is never a door for a command that already has one.
  * @see ../../🧷️format-stamps/🔄️reexec/🤝️supervision/🟨️.mjs the loop, ../../🧷️format-stamps/🔄️reexec/🟨️.mjs the worker side */
 export async function startImplementationV1(root:string,argv:readonly string[],environment:NodeJS.ProcessEnv,options:TrampolineOptionsV1={}):Promise<void>{
+ environment=scopedPinEnvironmentV1(environment) as NodeJS.ProcessEnv;
  const code=await superviseWorkersV1({argv,environment,run:async(next,env)=>{process.exitCode=undefined;await startOnceV1(root,next,env as NodeJS.ProcessEnv,options);return typeof process.exitCode==="number"?process.exitCode:undefined;}});
  process.exitCode=code;
 }

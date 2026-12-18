@@ -37,6 +37,7 @@ import { sharedBorderlessBoxProps } from "../../🗂️WindowChrome/shared-borde
 export const TreeItem: React.FC<TreeItemProps> = ({
   focusPath,
   label,
+  ariaLabel,
   id,
   icon,
   children,
@@ -106,6 +107,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
       <SortableTreeItem
         id={sortableId}
         label={resolvedLabel}
+        ariaLabel={ariaLabel}
         icon={icon}
         className={className}
         isSelected={isSelected}
@@ -210,6 +212,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
         data-tree-row-kind={isExpandable ? "group" : "property"}
         data-activatable={activatable ? "true" : undefined}
         role="treeitem"
+        aria-label={ariaLabel}
         {...sharedBorderlessBoxProps}
         {...windowRowAria}
         aria-level={level}
@@ -350,6 +353,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
               data-draggable={draggable ? "true" : undefined}
               {...treeRowDragPayloadAttributes(dragData)}
               role="treeitem"
+              aria-label={ariaLabel}
               {...sharedBorderlessBoxProps}
               {...windowRowAria}
               aria-level={level}
@@ -495,6 +499,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
         data-draggable={draggable ? "true" : undefined}
         {...treeRowDragPayloadAttributes(dragData)}
         role="treeitem"
+        aria-label={ariaLabel}
         {...sharedBorderlessBoxProps}
         {...windowRowAria}
         aria-level={level}

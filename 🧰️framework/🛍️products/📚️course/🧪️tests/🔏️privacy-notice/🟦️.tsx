@@ -102,7 +102,7 @@ describe("🔏️ legal links", () => {
     expect(neutral.hasAttribute("lang")).toBe(false);
     expect(within(neutral).queryByRole("button")).toBeNull();
     const links = within(neutral).getAllByRole("link");
-    expect(links.map((link) => [...link.querySelectorAll(":scope > [lang]")].map((part) => [part.getAttribute("lang"), part.textContent]))).toEqual([
+    expect(links.map((link) => [...link.querySelectorAll(":scope > .course-cell-word > [lang]")].map((part) => [part.getAttribute("lang"), part.textContent]))).toEqual([
       [
         ["en", "Imprint"],
         ["de", "Impressum"],

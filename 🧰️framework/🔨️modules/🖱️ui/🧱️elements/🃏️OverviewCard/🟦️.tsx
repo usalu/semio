@@ -31,6 +31,8 @@ export interface OverviewCardBaseProps {
    * cells (`data-shared-border-cell`, each with its own padding) whose single dividers lie between them (framed controls placed directly in it are cells too, see `data-shared-border-cells`) and whose outer
    * edges are the card's own frame, so no frame of a child lies inside the card's frame with a gap. */
   readonly flush?: boolean;
+  /** 🔠️ `"prominent"` sets the title chip as a page title, see {@link WindowChrome}'s `chipSize`. */
+  readonly chipSize?: "default" | "prominent";
   readonly data?: Readonly<Record<`data-${string}`, string | undefined>>;
 }
 
@@ -65,7 +67,7 @@ const CARD_STACK_DATA = { "data-overview-card-stack": "", "data-shared-border-ho
  * @see ../🗂️WindowChrome/🟦️.tsx
  * @see https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/ — sections named by their heading */
 export function OverviewCard(props: OverviewCardProps): React.ReactElement {
-  const { slot, icon, title, titleAdornment, children, footerLeft, footerRight, className, bodyClassName, contentClassName, flush = false, data } = props;
+  const { slot, icon, title, titleAdornment, children, footerLeft, footerRight, className, bodyClassName, contentClassName, flush = false, chipSize, data } = props;
   const level = useLevel();
   const owner = useSurface();
   const Heading = props.as === "section" ? (`h${props.headingLevel ?? 2}` as const) : "span";
@@ -74,6 +76,7 @@ export function OverviewCard(props: OverviewCardProps): React.ReactElement {
       level={level}
       bodySurfaceFill={owner?.level === "dialog" && owner.fill === "none" ? "glass" : "inherit"}
       active={false}
+      chipSize={chipSize}
       stackSlot={`${slot}-stack`}
       stackDataAttrs={CARD_STACK_DATA}
       stackClassName="h-full w-full min-w-0"

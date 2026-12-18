@@ -1,0 +1,16 @@
+{
+  "registry": {
+    "crate": "yankedcrate",
+    "version": "1.0.0",
+    "index": "index/ya/nk/yankedcrate",
+    "yanked": true
+  },
+  "host": {
+    "name": "seeded-host",
+    "requirement": "1"
+  },
+  "workspaceLock": {
+    "pinned": "yankedcrate",
+    "unused": "unusedcrate"
+  }
+}

@@ -1,0 +1,36 @@
+semio procedural.generation2d.dsl v1
+schema=flow.host_snapshot
+camera {
+  x=0 y=0 zoom=1
+}
+widgets {
+  neuron id=label neuron-kind=draw.text preview=false input-ports=[ "x" "y" "text" "size" "family" ] output-ports=[ ]
+  params [key:TEXT value:BLOCK] {
+    "x" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=10}} ]}
+    "y" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=20}} ]}
+    "text" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="Grüße 東京 🐈\nA&B"}} ]}
+    "size" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=14}} ]}
+    "family" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="Noto Emoji"}} ]}
+  }
+  neuron id=translate neuron-kind=draw.xform.translate preview=false input-ports=[ "drawing" "dx" "dy" ] output-ports=[ ]
+  params [key:TEXT value:BLOCK] {
+    "dx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=5}} ]}
+    "dy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=6}} ]}
+  }
+  neuron id=scale neuron-kind=draw.xform.scale preview=true input-ports=[ "drawing" "sx" "sy" ] output-ports=[ ]
+  params [key:TEXT value:BLOCK] {
+    "sx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=2}} ]}
+    "sy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=3}} ]}
+  }
+  output-preview id=preview expanded=[ ]
+  preview [key:TEXT value:BLOCK] {
+  }
+}
+layout={ label={x=80 y=0} translate={x=240 y=0} scale={x=400 y=0} preview={x=560 y=0} }
+synapses [id:TEXT wire:WIRE] {
+  s1 label@draw.drawing->translate@drawing
+  s2 translate@draw.drawing->scale@drawing
+  s3 scale@draw.drawing->preview
+}
+generations [id:TEXT name:TEXT values:MAP] {
+}

@@ -48,6 +48,10 @@ export class ReservationColdPairTransfer {
     this.session.coldApplied = null;
     this.session.renderedUiPatch = false;
     this.session.renderedSurfaceRevisions.clear();
+    this.session.renderedWindowRoster = null;
+    this.session.paintingWindowRoster = null;
+    this.session.paintingWindowRevisions.clear();
+    this.session.paintedWindowRevisions.clear();
     this.session.acknowledgedUiRevision = 0;
     this.session.mountedUiRevision = 0;
     this.session.lastActionSequence = 0;

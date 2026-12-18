@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["object","faceIds","expected"],"properties":{"object":{"type":"string","minLength":1},"faceIds":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"integer","minimum":0}},"expected":{"type":"string","minLength":1}}}

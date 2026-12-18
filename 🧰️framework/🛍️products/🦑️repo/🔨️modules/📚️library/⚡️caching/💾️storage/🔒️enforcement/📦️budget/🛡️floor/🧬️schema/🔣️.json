@@ -9,6 +9,7 @@
         "volumeBytes",
         "minimumBytes",
         "volumePercent",
+        "maximumBytes",
         "expected"
       ],
       "properties": {
@@ -25,6 +26,10 @@
           "minimum": 1
         },
         "volumePercent": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maximumBytes": {
           "type": "integer",
           "minimum": 1
         },

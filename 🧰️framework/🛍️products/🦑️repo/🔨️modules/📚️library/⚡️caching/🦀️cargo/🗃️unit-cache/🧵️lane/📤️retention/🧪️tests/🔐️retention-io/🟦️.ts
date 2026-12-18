@@ -10,7 +10,7 @@ import {requireTestToolV1} from "../../../../../../../../../../../🔨️modules
 import {bindCargoTargetStoreV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔒️lease/🎯️target/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../../../🔏️key/🟦️.ts";
 import {acquirePooledLaneV1,readPoolV1,trimPoolV1} from "../../../🏊️pool/🟦️.ts";
-import {retainLaneOutputsV1,retirementChangesV1,withLaneRetentionV1} from "../../🟦️.ts";
+import {retainLaneOutputsV1,retainRemovedLaneV1,retirementChangesV1,withLaneRetentionV1} from "../../🟦️.ts";
 
 const rules=UNIT_CACHE_POLICY_V1.retention,here=fileURLToPath(new URL(".",import.meta.url)),worker=resolve(here,"📥️worker/🟦️.ts"),base=resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),python=requireTestToolV1("python");
 mkdirSync(base,{recursive:true});
@@ -153,4 +153,17 @@ test("a lane receipt is retired unless its file, size, links or bytes changed: a
  rmSync(path);writeFileSync(path,"alpha-longer");
  const replaced=retirementChangesV1(before,lstatSync(path),sha(path),sha(path));expect(replaced).toContain("size");expect(replaced).toContain("ino");
  rmSync(root,{recursive:true,force:true});
+});
+
+test("the live lane owner binds only its exact recipe targets to its own destination",async()=>{
+ const fixture=(await import("./recipe-target.json")).default,schema=(await import("./recipe-target-schema.json")).default,{default:Ajv}=await import("ajv"),{Database}=await import("bun:sqlite"),db=new Database(":memory:");expect(new Ajv({strict:true}).validate(schema,fixture)).toBe(true);
+ try{for(const row of fixture.cases){const root=scratch(),dir=layout(root),target=join(dir.lane,"t","a".repeat(32)),outside=join(root,"outside"),baseTarget=join(dir.lane,"target");mkdirSync(target,{recursive:true});mkdirSync(outside,{recursive:true});mkdirSync(baseTarget,{recursive:true});mkdirSync(dir.shared,{recursive:true});
+ const chosen=row.binding==="outside"?outside:target,build=row.binding==="foreign"?outside:dir.lane;writeFileSync(join(chosen,".cargo-store.json"),JSON.stringify({version:1,buildDirectory:build,targetDirectory:chosen})+"\n");if(row.binding==="conflict")writeFileSync(join(target,"lane.ledger"),JSON.stringify({version:1,targetDirectory:target,sharedBuild:outside})+"\n");let retained:any;
+ try{await withLaneRetentionV1({lane:{paths:{id:"ab12",base:dir.lane,build:dir.lane,target:baseTarget},release(){}},shared:dir.shared,language:"en"},async bind=>{retained=bind;const expected=Boolean((db.query("select ?1='owned' as yes").get(row.binding) as {yes:number}).yes);expect(expected).toBe(row.accept);if(expected){mkdirSync(join(target,"prototype"));writeFileSync(join(target,"prototype","binary"),"built");let failure:unknown;expect(retainRemovedLaneV1({id:"ab12",base:dir.lane,build:dir.lane},error=>{failure=error;})).toEqual(["unresolved lane custody"]);expect((failure as NodeJS.ErrnoException).code).toBe("ENOENT");await bind(chosen);const marker=JSON.parse(readFileSync(join(chosen,"lane.ledger"),"utf8"));expect(marker).toEqual({version:1,targetDirectory:chosen,sharedBuild:dir.shared});}else await expect(Promise.resolve().then(()=>bind(chosen))).rejects.toThrow();});await expect(Promise.resolve().then(()=>retained(target))).rejects.toThrow();if(row.accept)expect(retainRemovedLaneV1({id:"ab12",base:dir.lane,build:dir.lane})).toEqual([]);}finally{rmSync(root,{recursive:true,force:true});}}
+ }finally{db.close();}
+});
+
+test("the producer binds its held recipe before compiler capture",()=>{
+ const root=process.cwd(),plan=readFileSync(join(root,"🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts"),"utf8"),owner=readFileSync(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts"),"utf8"),lane=readFileSync(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🛤️lane/🟦️.ts"),"utf8");
+ const acquire=plan.indexOf('lease=await measureV1("lease:target"'),bind=plan.indexOf('options.recipeTarget?.(lease.targetDirectory)',acquire),capture=plan.indexOf('const verifySources=',bind);expect(acquire).toBeGreaterThan(0);expect(bind).toBeGreaterThan(acquire);expect(capture).toBeGreaterThan(bind);expect(owner).toContain('recipeTarget:compilerLaneRecipeTargetV1(view)');expect(lane).toContain('recipeTargetBindingsV1.delete(view)');
 });

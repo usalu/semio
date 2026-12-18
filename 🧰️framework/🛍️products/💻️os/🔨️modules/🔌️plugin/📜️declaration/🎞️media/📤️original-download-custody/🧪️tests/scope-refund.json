@@ -1,0 +1,6 @@
+{
+  "cases": [
+    { "serialDelta": 1, "refused": true },
+    { "serialDelta": 0, "refused": false }
+  ]
+}

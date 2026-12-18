@@ -1,0 +1,9 @@
+# Replica sweep ticket recovery
+
+The local replica reports origin `g1-m16` and daemon PID 74045. A preserved sweep root `.cache/f/lost/1797503423511-sweep` is dated by its stamp 2026-12-17 10:30:23.511 UTC and contains `.🧬semio`, `✏️s` and `🧰️framework` subtrees. Its exact CAD ticket directory contained 208 regular files; at comparison, 207 names were absent from the ticket, one was byte-identical and none differed. The prior `cargo-paired-restoration-replica-audit.md` was among the preserved files.
+
+At the coordinator's instruction, 157 missing ticket-authored `.md`, `.ts`, `.py` and `.json` files with December 17 modification times, totaling 307,589 bytes, were restored via exclusive creation after checking regular single-link source and stable ticket root. All 157 were re-read and SHA-256 matched their preserved originals; no existing destination was overwritten. Older ticket files, Source paths and cache indices were not restored. The preserved originals were not removed.
+
+The `sweep-lost` mesh gate passes caller-supplied path rows to `lostSweepV1`; the latter moves only listed files or links, checks optional size and mtime, and preserves their path under lost. The local bounded evidence does not reveal the caller, full 4228-row request or selection reason. Recent bounded shared origin segments had no CAD-ticket-path event in the 10:26–10:32 HLC window; this does not prove no older event was applied later. A replica-origin `reassert` can be automatic and does not by itself identify a person or process.
+
+Current CAD run `20261217T103135319Z-75624-tiqusp` requested `--snapshot=sha256:f29f445adcd40a1d3f2cc2fb4e04d9de94be4d3334054f24bc3f5936c2177536`. At observation it was still promoting tooling and had not logged source snapshot acquisition; this shows intended F29 selection, not yet proof that the held cut was served. No source, service or process was changed in this audit.

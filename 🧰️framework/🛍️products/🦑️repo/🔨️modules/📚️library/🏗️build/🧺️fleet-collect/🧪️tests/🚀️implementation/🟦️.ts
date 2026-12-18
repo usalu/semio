@@ -2,7 +2,7 @@
  * @see ../../🚀️implementation/🟦️.ts */
 import{expect,test}from"bun:test";
 import{FLEET_COLLECT_CLASSES_V1,FLEET_COLLECT_POLICY_V1 as P,createFleetCollectRequestV1}from"../../🟦️.ts";
-import{collectImplementationV1,promotionReasonV1,type ImplementationPortsV1}from"../../🚀️implementation/🟦️.ts";
+import{collectImplementationV1,promotionReasonV1,realImplementationPortsV1,type ImplementationPortsV1}from"../../🚀️implementation/🟦️.ts";
 import{realFleetCollectorsV1}from"../../🔌️real/🟦️.ts";
 
 const signal=new AbortController().signal;
@@ -74,4 +74,11 @@ test("the recent errors of a replica that applies nothing are named with their w
  expect(rows.length).toBe(8);expect(rows[0]!.path.startsWith("error:path0: EACCES")).toBe(true);expect(rows[0]!.path.length).toBeLessThanOrEqual(364);
  const healthy={...ports(0,"Promoted the sealed snapshot abc"),replica:()=>({incoming:0,failures:[]}),errors:()=>errors};
  expect((await collectImplementationV1("/w",healthy,{dryRun:false,signal,report:()=>{},environment:{}})).kept).toEqual([{reason:"promotion-output",count:1,bytes:0}]);
+});
+
+test.skipIf(process.platform==="win32")("an aborted launcher waits for its child to close before answering",async()=>{
+ const controller=new AbortController(),ports=realImplementationPortsV1(()=>process.execPath,process.cwd()),started=Date.now();
+ const pending=ports.start(process.execPath,["-e",'process.on("SIGTERM",()=>setTimeout(()=>process.exit(17),400));setInterval(()=>{},1000)'],process.env,controller.signal,5000);
+ setTimeout(()=>controller.abort(),700);const result=await pending;
+ expect(Date.now()-started).toBeGreaterThanOrEqual(1000);expect(result.code).toBeNull();
 });

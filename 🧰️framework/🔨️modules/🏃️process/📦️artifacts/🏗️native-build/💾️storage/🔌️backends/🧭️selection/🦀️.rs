@@ -4,6 +4,7 @@
 
 use serde_json::Value;
 use std::ffi::OsString;
+use std::path::Path;
 use std::sync::LazyLock;
 
 /// 🗂️ The storage declaration a physical caller checks against its checkout.
@@ -45,17 +46,63 @@ pub fn platform_for_target(os: &str) -> Option<&'static str> {
     match os { "macos" => Some("darwin"), "linux" => Some("linux"), "windows" => Some("win32"), _ => None }
 }
 
-/// 🌐️ Selects the declared native backend from the host platform and original environment.
-pub fn select_environment(platform: &str, environment: &dyn Fn(&str) -> Option<OsString>) -> Option<Backend> {
+fn selection_of(platform: &str, environment: &dyn Fn(&str) -> Option<OsString>) -> Option<Selection> {
     let [backend, require, prefer] = environment_names();
     let setting = |name| Some(environment(name).map(OsString::into_string).transpose().ok()?.filter(|text| !text.is_empty()));
     let list = |value: String| value.split(',').map(str::trim).filter(|word| !word.is_empty()).map(str::to_owned).collect();
-    select(&Selection {
+    Some(Selection {
         platform: Some(platform.to_owned()),
         backend: setting(backend)?,
         require: setting(require)?.map(list).unwrap_or_default(),
         prefer: setting(prefer)?.map(list),
-    }, &BACKENDS).ok()
+    })
+}
+
+/// 🌐️ Selects the declared native backend from the host platform and original environment.
+pub fn select_environment(platform: &str, environment: &dyn Fn(&str) -> Option<OsString>) -> Option<Backend> {
+    select(&selection_of(platform, environment)?, &BACKENDS).ok()
+}
+
+/// ⚓️ Observes which declared backings lie in one partition directory without following links; a backing that is not a regular file refuses the observation.
+pub fn observe_anchors(directory: &Path, platform: &str) -> Option<Vec<String>> {
+    let mut found = Vec::new();
+    for row in BACKENDS.iter().filter(|row| row.platforms.iter().any(|name| name == platform)) {
+        match std::fs::symlink_metadata(directory.join(&row.backing_filename)) {
+            Ok(facts) if facts.is_file() => found.push(row.id.clone()),
+            Ok(_) => return None,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return None,
+        }
+    }
+    Some(found)
+}
+
+/// 🧭️ Chooses the owner of observed backings: a unique backing selects its owner when the explicit backend and the required capabilities agree, preferences apply only when no backing exists, and several owners resolve to the selected one or by the neutral selection among them; `reuse` retains the original owner of a retirement.
+pub fn select_anchored(selection: &Selection, observed: &[String], reuse: bool, candidates: &[Backend]) -> Result<Backend, Refusal> {
+    let selected = select(selection, candidates)?;
+    let mut anchors: Vec<&String> = Vec::new();
+    for id in observed { if !anchors.contains(&id) { anchors.push(id); } }
+    let platform = selection.platform.as_deref().unwrap_or_default();
+    let hosted = |id: &str| candidates.iter().find(|row| row.id == id && row.platforms.iter().any(|name| name == platform));
+    match anchors.as_slice() {
+        [] => Ok(selected),
+        [only] => {
+            let owner = hosted(only).ok_or_else(|| refuse("unavailable", Some(only.as_str())))?;
+            let agrees = selection.backend.as_deref().is_none_or(|id| id == owner.id) && selection.require.iter().all(|name| owner.capabilities.contains(name));
+            if reuse || agrees { Ok(owner.clone()) } else { Err(refuse("unsatisfied", Some(owner.id.as_str()))) }
+        }
+        _ => {
+            let rows: Vec<Backend> = anchors.iter().filter_map(|id| hosted(id)).cloned().collect();
+            if anchors.iter().any(|id| **id == selected.id) && rows.iter().any(|row| row.id == selected.id) { return Ok(selected); }
+            if rows.is_empty() { return Err(refuse("unavailable", None)); }
+            select(&Selection { backend: None, ..selection.clone() }, &rows)
+        }
+    }
+}
+
+/// 🌐️ Selects the declared native backend from the host platform, the original environment and the observed backing owners of the host.
+pub fn select_anchored_environment(platform: &str, environment: &dyn Fn(&str) -> Option<OsString>, observed: &[String]) -> Option<Backend> {
+    select_anchored(&selection_of(platform, environment)?, observed, false, &BACKENDS).ok()
 }
 
 fn refuse(key: &'static str, detail: Option<&str>) -> Refusal {

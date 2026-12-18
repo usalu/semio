@@ -1,0 +1,278 @@
+[
+ {
+  "name": "a typecheck needs no Cargo at all, a missing member is not looked at",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/a\", \"libs/shared\", \"crates/gone\"]\n",
+   "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { path = \"../../libs/shared\" }\n",
+   "crates/a/src/lib.rs": "",
+   "libs/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "libs/shared/src/lib.rs": ""
+  },
+  "operation": [
+   "typecheck",
+   "x.ts"
+  ],
+  "need": {
+   "kind": "none"
+  },
+  "blocking": [],
+  "held": []
+ },
+ {
+  "name": "a test-file needs no Cargo at all",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/a\", \"libs/shared\", \"crates/gone\"]\n",
+   "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { path = \"../../libs/shared\" }\n",
+   "crates/a/src/lib.rs": "",
+   "libs/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "libs/shared/src/lib.rs": ""
+  },
+  "operation": [
+   "test-file",
+   "x.test.ts"
+  ],
+  "need": {
+   "kind": "none"
+  },
+  "blocking": [],
+  "held": []
+ },
+ {
+  "name": "run-many reads every crate, so the missing member blocks",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/a\", \"libs/shared\", \"crates/gone\"]\n",
+   "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { path = \"../../libs/shared\" }\n",
+   "crates/a/src/lib.rs": "",
+   "libs/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "libs/shared/src/lib.rs": ""
+  },
+  "operation": [
+   "run-many",
+   "--target=build"
+  ],
+  "need": {
+   "kind": "workspace"
+  },
+  "blocking": [
+   "crates/gone"
+  ],
+  "held": []
+ },
+ {
+  "name": "affected reads every crate, so the missing member blocks",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/a\", \"libs/shared\", \"crates/gone\"]\n",
+   "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { path = \"../../libs/shared\" }\n",
+   "crates/a/src/lib.rs": "",
+   "libs/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "libs/shared/src/lib.rs": ""
+  },
+  "operation": [
+   "affected",
+   "--target=build"
+  ],
+  "need": {
+   "kind": "workspace"
+  },
+  "blocking": [
+   "crates/gone"
+  ],
+  "held": []
+ },
+ {
+  "name": "a run of a crate project needs only its closure, the missing member is held back",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/a\", \"libs/shared\", \"crates/gone\"]\n",
+   "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { path = \"../../libs/shared\" }\n",
+   "crates/a/src/lib.rs": "",
+   "libs/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "libs/shared/src/lib.rs": "",
+   "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"@t/a\", \"root\": \"crates/a\", \"manifest\": \"crates/a/Cargo.toml\"}], \"catalogProviders\": []}"
+  },
+  "operation": [
+   "run",
+   "@t/a:build"
+  ],
+  "need": {
+   "kind": "crates",
+   "roots": [
+    "crates/a"
+   ]
+  },
+  "blocking": [],
+  "held": [
+   "crates/gone"
+  ]
+ },
+ {
+  "name": "options before the task do not hide it",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/a\", \"libs/shared\", \"crates/gone\"]\n",
+   "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { path = \"../../libs/shared\" }\n",
+   "crates/a/src/lib.rs": "",
+   "libs/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "libs/shared/src/lib.rs": "",
+   "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"@t/a\", \"root\": \"crates/a\", \"manifest\": \"crates/a/Cargo.toml\"}], \"catalogProviders\": []}"
+  },
+  "operation": [
+   "run",
+   "--skip-cache",
+   "@t/a:build"
+  ],
+  "need": {
+   "kind": "crates",
+   "roots": [
+    "crates/a"
+   ]
+  },
+  "blocking": [],
+  "held": [
+   "crates/gone"
+  ]
+ },
+ {
+  "name": "a run of a TypeScript project owns no crate and needs no Cargo",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/a\", \"libs/shared\", \"crates/gone\"]\n",
+   "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { path = \"../../libs/shared\" }\n",
+   "crates/a/src/lib.rs": "",
+   "libs/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "libs/shared/src/lib.rs": "",
+   "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"@t/ts\", \"root\": \"apps/ts\", \"manifest\": \"apps/ts/\\ud83d\\udccb\\ufe0fproject.json\"}], \"catalogProviders\": []}",
+   "apps/ts/📋️project.json": "{\"targets\": {\"build\": {\"executor\": \"repo:script\"}}}"
+  },
+  "operation": [
+   "run",
+   "@t/ts:build"
+  ],
+  "need": {
+   "kind": "none"
+  },
+  "blocking": [],
+  "held": []
+ },
+ {
+  "name": "a run of a project that declares crate roots needs those closures",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/a\", \"libs/shared\", \"crates/gone\"]\n",
+   "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { path = \"../../libs/shared\" }\n",
+   "crates/a/src/lib.rs": "",
+   "libs/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "libs/shared/src/lib.rs": "",
+   "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"@t/orch\", \"root\": \"apps/orch\", \"manifest\": \"apps/orch/\\ud83d\\udccb\\ufe0fproject.json\"}], \"catalogProviders\": []}",
+   "apps/orch/📋️project.json": "{\"targets\": {\"build\": {\"metadata\": {\"semio\": {\"release\": {\"jobs\": [{\"id\": \"j\", \"root\": \"crates/a\"}, {\"id\": \"k\", \"root\": \"apps/orch/media\"}, {\"id\": \"l\", \"root\": \"../outside\"}]}}}}}}"
+  },
+  "operation": [
+   "run",
+   "@t/orch:build"
+  ],
+  "need": {
+   "kind": "crates",
+   "roots": [
+    "crates/a"
+   ]
+  },
+  "blocking": [],
+  "held": [
+   "crates/gone"
+  ]
+ },
+ {
+  "name": "a run of an unknown project cannot say and reads the workspace",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/a\", \"libs/shared\", \"crates/gone\"]\n",
+   "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { path = \"../../libs/shared\" }\n",
+   "crates/a/src/lib.rs": "",
+   "libs/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "libs/shared/src/lib.rs": ""
+  },
+  "operation": [
+   "run",
+   "@t/unknown:build"
+  ],
+  "need": {
+   "kind": "workspace"
+  },
+  "blocking": [
+   "crates/gone"
+  ],
+  "held": []
+ },
+ {
+  "name": "a run of a crate whose path dependency is missing blocks on its closure",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/a\", \"crates/d\", \"crates/gone\"]\n",
+   "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { path = \"../../libs/shared\" }\n",
+   "crates/a/src/lib.rs": "",
+   "libs/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "libs/shared/src/lib.rs": "",
+   "crates/d/Cargo.toml": "[package]\nname = \"d\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nmissing = { path = \"../../libs/missing\" }\n",
+   "crates/d/src/lib.rs": "",
+   "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"@t/d\", \"root\": \"crates/d\", \"manifest\": \"crates/d/Cargo.toml\"}], \"catalogProviders\": []}"
+  },
+  "operation": [
+   "run",
+   "@t/d:build"
+  ],
+  "need": {
+   "kind": "crates",
+   "roots": [
+    "crates/d"
+   ]
+  },
+  "blocking": [
+   "crates/d"
+  ],
+  "held": []
+ },
+ {
+  "name": "a run of a crate with an unreadable manifest blocks on its closure",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/a\", \"crates/h\", \"crates/gone\"]\n",
+   "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { path = \"../../libs/shared\" }\n",
+   "crates/a/src/lib.rs": "",
+   "libs/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "libs/shared/src/lib.rs": "",
+   "crates/h/Cargo.toml": "[package\nname =",
+   "crates/h/src/lib.rs": "",
+   "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"@t/h\", \"root\": \"crates/h\", \"manifest\": \"crates/h/Cargo.toml\"}], \"catalogProviders\": []}"
+  },
+  "operation": [
+   "run",
+   "@t/h:build"
+  ],
+  "need": {
+   "kind": "crates",
+   "roots": [
+    "crates/h"
+   ]
+  },
+  "blocking": [
+   "crates/h"
+  ],
+  "held": []
+ },
+ {
+  "name": "a crate with every member present has nothing held",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/a\", \"libs/shared\"]\n",
+   "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { path = \"../../libs/shared\" }\n",
+   "crates/a/src/lib.rs": "",
+   "libs/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "libs/shared/src/lib.rs": "",
+   "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"@t/a\", \"root\": \"crates/a\", \"manifest\": \"crates/a/Cargo.toml\"}], \"catalogProviders\": []}"
+  },
+  "operation": [
+   "run",
+   "@t/a:build"
+  ],
+  "need": {
+   "kind": "crates",
+   "roots": [
+    "crates/a"
+   ]
+  },
+  "blocking": [],
+  "held": []
+ }
+]

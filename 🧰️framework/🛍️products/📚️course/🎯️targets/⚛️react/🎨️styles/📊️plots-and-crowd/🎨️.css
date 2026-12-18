@@ -10,7 +10,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  border-block-end: var(--stroke-hairline) solid var(--border-normal-color);
+  border-block-end: 1px solid var(--course-line);
 }
 
 .course-column-cap {
@@ -21,7 +21,7 @@
   flex: none;
   inline-size: min(1.5rem, 72%);
   block-size: calc(var(--course-column) * (100% - 1.25em));
-  background: color-mix(in srgb, var(--foreground) 50%, var(--base));
+  background: var(--course-ink-2);
   animation: course-column-rise 240ms ease-out;
   transition: block-size 240ms ease-out;
 }
@@ -31,7 +31,7 @@
 }
 
 .course-column[data-emphasis] > .course-column-bar {
-  background: var(--active-base);
+  background: var(--course-accent);
 }
 
 @keyframes course-column-rise {
@@ -47,7 +47,7 @@
   min-inline-size: 0;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--spacing-double);
+  gap: var(--course-s-3);
 }
 
 .course-figures > .course-figure {
@@ -70,20 +70,20 @@
   min-inline-size: calc(9em + var(--course-plot-columns, 1) * 3.5em);
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: 0.75rem;
+  font-size: var(--course-t-caption);
 }
 
 .course-plot th,
 .course-plot td {
-  padding: var(--spacing-single);
+  padding: var(--course-s-2);
   font-weight: 400;
   text-align: center;
   vertical-align: bottom;
 }
 
 .course-plot thead {
-  border-block-end: var(--stroke-hairline) solid var(--border-normal-color);
-  color: var(--muted-foreground);
+  border-block-end: 1px solid var(--course-line);
+  color: var(--course-ink-2);
 }
 
 .course-plot .course-plot-item {
@@ -96,10 +96,6 @@
   vertical-align: middle;
 }
 
-.course-plot tbody th {
-  font-weight: 600;
-}
-
 .course-plot-marks {
   display: flex;
   min-block-size: 1.25em;
@@ -110,7 +106,7 @@
 }
 
 .course-plot-own {
-  color: var(--active-base);
+  color: var(--course-accent-ink);
 }
 
 /* 🧱️ In a card much wider than the figure needs, the items stand side by side as tiles instead of in one tall column
@@ -135,15 +131,15 @@
   .course-plot > tbody {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(calc(14em + var(--course-plot-columns, 1) * 6em), 1fr));
-    column-gap: var(--spacing-double);
+    column-gap: var(--course-s-3);
   }
 
   .course-plot > tbody > tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) repeat(var(--course-plot-columns, 1), minmax(3.5em, 6em));
     align-items: end;
-    padding-block: var(--spacing-single);
-    border-block-end: var(--stroke-hairline) solid var(--border-normal-color);
+    padding-block: var(--course-s-2);
+    border-block-end: 1px solid var(--course-line);
   }
 
   .course-plot > tbody > tr > * {
@@ -154,14 +150,14 @@
   .course-plot > tbody > tr > .course-plot-item {
     inline-size: auto;
     align-self: center;
-    padding: var(--spacing-single);
+    padding: var(--course-s-2);
   }
 
   .course-plot > tbody > tr > td[data-label]::after {
     content: attr(data-label);
     display: block;
-    color: var(--muted-foreground);
-    font-size: 0.625rem;
+    color: var(--course-ink-2);
+    font-size: var(--course-t-caption);
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
@@ -172,7 +168,7 @@
 
   .course-plot[data-sparse] > tbody > tr {
     grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
-    row-gap: var(--spacing-single);
+    row-gap: var(--course-s-2);
   }
 
   .course-plot[data-sparse] > tbody > tr > .course-plot-item {
@@ -184,7 +180,7 @@
   }
 
   .course-plot .course-column-cap {
-    font-size: 0.625rem;
+    font-size: var(--course-t-caption);
   }
 }
 
@@ -212,11 +208,11 @@
   .course-plot > tbody > tr {
     display: grid;
     grid-template-columns: repeat(var(--course-plot-columns, 1), minmax(0, 1fr));
-    padding-block: var(--spacing-single);
+    padding-block: var(--course-s-2);
   }
 
   .course-plot > tbody > tr:not(:last-child) {
-    border-block-end: var(--stroke-hairline) solid var(--border-normal-color);
+    border-block-end: 1px solid var(--course-line);
   }
 
   .course-plot > tbody > tr > * {
@@ -228,25 +224,25 @@
   .course-plot > tbody > tr > .course-plot-item {
     grid-column: 1 / -1;
     inline-size: auto;
-    padding: var(--spacing-single);
+    padding: var(--course-s-2);
   }
 
   .course-plot > tbody > tr > td[data-label]::after {
     content: attr(data-label);
     display: block;
-    color: var(--muted-foreground);
-    font-size: 0.625rem;
+    color: var(--course-ink-2);
+    font-size: var(--course-t-caption);
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
 
   .course-plot .course-column-cap {
-    font-size: 0.625rem;
+    font-size: var(--course-t-caption);
   }
 
   .course-plot[data-sparse] > tbody > tr {
     grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
-    row-gap: var(--spacing-single);
+    row-gap: var(--course-s-2);
   }
 
   .course-plot[data-sparse] > tbody > tr > td[data-empty] {
@@ -256,36 +252,91 @@
 
 /* 📉️ How all runs scored: ten distinct bins over a continuous baseline, with the percent axis directly below it. */
 .course-scores {
-  max-inline-size: 17rem;
+  max-inline-size: none;
+}
+
+.course-figure {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: var(--course-s-2);
+  margin: 0;
+}
+
+.course-figure-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--course-s-1) var(--course-s-2);
+  margin: 0;
+  color: var(--course-ink-2);
+  font-size: var(--course-t-caption);
+  line-height: var(--course-lh-caption);
+}
+
+.course-figure-title {
+  color: var(--course-ink);
+}
+
+.course-figure-stack {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+}
+
+.course-figure-stack > .course-figures {
+  padding-block: var(--course-s-2);
+}
+
+.course-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--course-s-1);
+}
+
+.course-crowd-door > p {
+  flex: 1 1 14rem;
 }
 
 .course-histogram {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  column-gap: 2px;
-  border-block-end: var(--stroke-hairline) solid var(--border-normal-color);
-  font-size: 0.75rem;
+  border-block-end: 1px solid var(--course-line);
+  font-size: var(--course-t-caption);
+}
+
+.course-histogram {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.course-histogram > li {
+  position: relative;
 }
 
 .course-histogram .course-column {
-  block-size: calc(3.5em - var(--stroke-hairline));
+  block-size: 10rem;
   border-block-end-width: 0;
 }
 
 .course-histogram .course-column-bar {
   inline-size: 100%;
+  border-inline: 1px solid var(--course-surface-raised);
 }
 
 .course-histogram-axis {
   display: flex;
   justify-content: space-between;
+  color: var(--course-ink-2);
+  font-size: var(--course-t-caption);
 }
 
 /* 👆️ The cell or bin under the pointer answers it: a wash of the ink behind its column. */
 .course-plot td:hover,
 .course-histogram > li:hover {
-  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  background: color-mix(in srgb, var(--course-ink) 6%, transparent);
 }
 
 .course-online {

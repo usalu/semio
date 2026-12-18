@@ -1,0 +1,14 @@
+[
+  {
+    "name": "@semio-tech/value-native-decoding-rs",
+    "registered": true
+  },
+  {
+    "name": "@semio-tech/value-native-decoding-tests-rs",
+    "registered": true
+  },
+  {
+    "name": "semio-framework-value-native-decoding-retirement",
+    "registered": false
+  }
+]

@@ -19,11 +19,7 @@ maxActiveLines = 4000
 workspace = true
 
 [lib]
-path = "../../🦀️.rs"
+path = "🦀️.rs"
 
 [dependencies]
-semio-framework = { path = "../../../../../../../../../../📦️packages/🦀️rust" }
-semio-framework-job = { path = "../../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
-semio-framework-value = { path = "../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
-semio-plugin-original-job-ownership = { path = "../../../../../👷️job/🧱️ownership/📦️packages/🦀️rust" }
 semio-plugin-decl-app = { path = "../../../../../🧩️app/📦️packages/🦀️rust" }

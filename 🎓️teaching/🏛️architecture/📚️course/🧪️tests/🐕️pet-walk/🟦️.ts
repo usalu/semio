@@ -33,7 +33,7 @@ import {dropColumnV1} from "./📐️geometry/🟦️.ts";
  * @see ../../../../../🧰️framework/🛍️products/🐾️pets/🎯️targets/⚛️react/🔨️modules/🤏️grasp/🟦️.ts — how a press reaches a pet
  * @see https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html — why `still` and `off` exist
  * @see https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures.html — why the settings offer every deed of the hand */
-import {QUIZZES, card, expect, layoutQuiet, pane, primary, test, way} from "../../🎭️e2e/🚶️learner/🟦️.ts";
+import {QUIZZES, card, titleLink, expect, layoutQuiet, pane, test, way} from "../../🎭️e2e/🚶️learner/🟦️.ts";
 import { ANSWER_MS, APPEAR_MS, bodies, eventually, type Body, CHIPS, carry, choosePets, CIRCLE_LAP_MS, CIRCLE_LAPS, CIRCLE_POINTS, circled, circleRound, CONTROLS, CURSOR, DEEDS, DROP_HEIGHT, EDGES, enterWithPets, expectCast, expectMoving, expectPerched, floorSpot, framesPass, HOME, inOrder, instrumented, type Instruments, KINDS, LANDING_MS, layer, LIVELY_MS, middleOf, misplaced, overControls, OVERLAP_SLACK, paceTo, pets, PLAY_LABEL, reachable, RECAST_MS, RELEASE_DEPTH, said, seenBoxes, takenTargets, trailOf, TEMPO } from "./🧰️pet-kit/🟦️.ts";
 
 /** 🔂️ How often a spec that lets a pet fall tries again when another pet's head broke the fall or the pet was not seen in front of the card: the casts and their places are random, a host that is busy sees fewer frames of a fall. */
@@ -67,7 +67,7 @@ test("pets live on the home screen as decoration: hidden from assistive technolo
   expect(await takenTargets(learner)).toEqual([]);
   await expect.poll(() => misplaced(learner.page), { timeout: RECAST_MS }).toEqual([]);
 
-  await primary(card(learner.page, "board")).click();
+  await titleLink(learner.page, "board").click();
   await expect(pane(learner.page, "board")).toHaveAttribute("data-opened", "");
   expect(await takenTargets(learner)).toEqual([]);
   await way(learner.page, "overview").click();

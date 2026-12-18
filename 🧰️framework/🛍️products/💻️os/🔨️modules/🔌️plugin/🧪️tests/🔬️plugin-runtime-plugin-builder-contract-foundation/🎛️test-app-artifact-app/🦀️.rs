@@ -234,7 +234,7 @@ pub fn test_transient_preparation_factory() -> std::sync::Arc<dyn store::Artifac
             if body.is_none() && !request.as_ref().is_some_and(|request| matches!(request.tool_id.as_str(), "copy" | "cut" | "paste")) {
                 return Ok(false);
             }
-            semio_plugin_decl_reserved_work::admit_reserved_work::<Self, TestClipboardJob<RETAINED, TOOLS>>(request, body, construction, cx)
+            semio_plugin_decl_app::tool_contract::admit_reserved_work::<Self, TestClipboardJob<RETAINED, TOOLS>>(request, body, construction, cx)
         }
 
         async fn clipboard_media_type() -> Option<MediaType> {

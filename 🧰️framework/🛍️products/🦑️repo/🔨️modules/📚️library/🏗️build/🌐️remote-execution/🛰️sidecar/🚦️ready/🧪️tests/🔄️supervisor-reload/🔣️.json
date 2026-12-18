@@ -1,0 +1,11 @@
+{
+  "startedMs": 0,
+  "started": "a",
+  "scenarios": [
+    {"name": "the digest it started with never reloads", "steps": [{"nowMs": 100000, "current": "a", "action": "same"}, {"nowMs": 900000, "current": "a", "action": "same"}]},
+    {"name": "a difference waits for the minimum interval since the start, then for quiet", "steps": [{"nowMs": 100000, "current": "b", "action": "waiting"}, {"nowMs": 200000, "current": "b", "action": "waiting"}, {"nowMs": 300000, "current": "b", "action": "reload"}]},
+    {"name": "a difference seen first after the interval settles for the quiet time", "steps": [{"nowMs": 300000, "current": "b", "action": "settling"}, {"nowMs": 359999, "current": "b", "action": "settling"}, {"nowMs": 360000, "current": "b", "action": "reload"}]},
+    {"name": "a tree edited without a pause reloads after the maximum deferral", "steps": [{"nowMs": 300000, "current": "b", "action": "settling"}, {"nowMs": 330000, "current": "c", "action": "settling"}, {"nowMs": 360000, "current": "d", "action": "settling"}, {"nowMs": 599999, "current": "e", "action": "settling"}, {"nowMs": 600000, "current": "f", "action": "reload"}]},
+    {"name": "an edit that is reverted cancels the wait and starts a new one", "steps": [{"nowMs": 300000, "current": "b", "action": "settling"}, {"nowMs": 330000, "current": "a", "action": "same"}, {"nowMs": 400000, "current": "b", "action": "settling"}, {"nowMs": 459999, "current": "b", "action": "settling"}, {"nowMs": 460000, "current": "b", "action": "reload"}]}
+  ]
+}

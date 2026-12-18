@@ -2044,6 +2044,14 @@ diff --git a/dist/bin/nx.js b/dist/bin/nx.js
      // Tab-completion fast path. Bare env-var read so nothing runs before
      // the try/catch — a throw here would splice a stack trace into the
      // user's command line.
+@@ -102,6 +108,6 @@
+         let localNx;
+         try {
+-            localNx = workspace && resolveNx(workspace);
++            localNx = process.argv[2] === "--version" ? workspace && resolveNx(workspace) : resolveNx(null);
+         }
+         catch {
+             localNx = null;
 diff --git a/dist/bin/init-local.js b/dist/bin/init-local.js
 --- a/dist/bin/init-local.js
 +++ b/dist/bin/init-local.js

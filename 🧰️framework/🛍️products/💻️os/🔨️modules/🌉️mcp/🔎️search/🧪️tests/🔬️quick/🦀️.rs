@@ -68,6 +68,25 @@ fn whitespace_query_lists_the_matching_capabilities_in_id_order() {
     assert_eq!(hits.iter().map(|hit| hit.capability_id.as_str()).collect::<Vec<_>>(), ids);
 }
 
+#[test]
+fn blank_queries_list_filtered_results_and_tokenless_text_stays_empty() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("blank-queries.json")).unwrap();
+    let mut catalog = compile(&source_builders::note_and_cad_source(), Locale::En, Terminology::Native).unwrap();
+    catalog.entries.reverse();
+    for filters in [SearchFilters::default(), SearchFilters { owner: Some("note".into()), ..Default::default() }, SearchFilters { owner: Some("absent".into()), ..Default::default() }] {
+        let mut expected: Vec<_> = catalog.entries.iter().filter(|entry| match &filters.owner { None => true, Some(owner) => matches!(&entry.owner, CapabilityOwner::Plugin { plugin_id, .. } if plugin_id == owner) }).map(|entry| entry.id.to_string()).collect();
+        expected.sort();
+        for query in fixture["list"].as_array().unwrap() {
+            let hits = search(&catalog, query.as_str().unwrap(), &filters);
+            assert_eq!(hits.iter().map(|hit| hit.capability_id.as_str()).collect::<Vec<_>>(), expected);
+            assert!(hits.iter().all(|hit| hit.score == 0.0));
+        }
+        for query in fixture["empty"].as_array().unwrap() {
+            assert!(search(&catalog, query.as_str().unwrap(), &filters).is_empty());
+        }
+    }
+}
+
 //#region 🧪️M5aAgentUsabilityLaws
 
 /// 🎯️ M5a law 1 — an agent's query DISCRIMINATES. Before this slice `"draw rectangle"` returned 20

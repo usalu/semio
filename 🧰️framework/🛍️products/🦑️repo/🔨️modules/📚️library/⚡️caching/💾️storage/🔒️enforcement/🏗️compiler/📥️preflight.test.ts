@@ -51,3 +51,8 @@ test("a funded compiler lane is present only when its directory exists and the l
   expect(run(placement),JSON.stringify(row)).toBe(row.present);expect(probes.every(lease=>lease==="/l")).toBe(true);
  }
 });
+
+test("the compiler parent setup recovers an existing parent only when its custody was published",()=>{
+ const text=readFileSync(new URL("./🍎️substrate/🌱️birth/🏪️parent.ts",import.meta.url),"utf8"),recovered=text.indexOf("withRecoveredDarwinHostCommitmentV1({targetAncestor"),guard=text.lastIndexOf("if(",recovered);
+ expect(text.slice(guard,recovered)).toContain("nativePlatformExistingImageCustodyPublishedV1(repositoryLeaseDirectoryV1(workspace),declaration.directory)");
+});

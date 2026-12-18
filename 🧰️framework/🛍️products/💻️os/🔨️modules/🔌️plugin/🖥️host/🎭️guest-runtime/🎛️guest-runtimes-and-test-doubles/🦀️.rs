@@ -144,6 +144,8 @@ impl From<Arc<crate::RecordingRuntime>> for GuestRuntimes {
 
 /// 🛂️ Generated concurrent imports forward the real inline admission slot to the original caller pump.
 impl semio_plugin_host_wit::actor_bindings::semio::framework::pure::HostWithStore<ActorHostState> for wasm::component::HasSelf<ActorHostState> {
+ async fn original_query_actor(_accessor:&Accessor<ActorHostState,Self>,_index:u32)->i32{-1}
+ async fn post_apply_edge_context(_accessor:&Accessor<ActorHostState,Self>,_index:u32)->i32{-1}
  async fn operation_begin(accessor:&Accessor<ActorHostState,Self>)->Result<u64,u32>{match semio_plugin_host_operation::request(accessor,semio_plugin_host_operation::OperationRequest::Begin).await{semio_plugin_host_operation::OperationReply::Begin(value)=>value,_=>Err(4)}}
  async fn operation_progress(accessor:&Accessor<ActorHostState,Self>,completed:u64,total:u64,owned:u64)->u32{match semio_plugin_host_operation::request(accessor,semio_plugin_host_operation::OperationRequest::Progress{completed,total,owned}).await{semio_plugin_host_operation::OperationReply::Code(value)=>value,_=>4}}
  async fn operation_allocation(accessor:&Accessor<ActorHostState,Self>,bytes:u64,owned:u64,next:u64,maximum:u64)->u32{match semio_plugin_host_operation::request(accessor,semio_plugin_host_operation::OperationRequest::Allocation{bytes,owned,next,maximum}).await{semio_plugin_host_operation::OperationReply::Code(value)=>value,_=>4}}

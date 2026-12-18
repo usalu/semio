@@ -5,14 +5,18 @@
 # the proctor image (`/srv/course/deploy`), so the host needs no clone:
 #
 #   docker compose up --detach --wait                                 first start; it never updates a running stack
-#   docker compose exec -T proctor proctor backup - > proctor.sqlite  backup while serving, and before every update
+#   docker compose exec -T proctor proctor backup - > proctor.sqlite  backup by hand while serving, and before every update
+#                                                                     (the `backup` service takes one every PROCTOR_BACKUP_EVERY on its own)
 #   docker compose pull proctor && docker compose up --detach --wait  update; the volumes stay
 #   docker compose up --detach --force-recreate caddy                 after a certificate in `certificates` changed
 #   docker compose down --volumes                                     NEVER on a host: it deletes the database
 #
-# The proctor image is pulled when the host does not have its tag (`pull_policy: missing`), so an image loaded from a
+# PROCTOR_TAG is required and has no default: it names the content-addressed `sha-<commit>-<image id>` tag of a release,
+# which cannot be re-pointed, so no host ever follows a mutable tag. The proctor image is pulled when the host does not have its tag (`pull_policy: missing`), so an image loaded from a
 # file (`docker load --input proctor-image.tar`, the bundle of `docker-stack-bundle`) or built through the registered native Linux x64 release image command is used as it is. Every default is overridable from an `.env` file beside this file (or, for
 # the first five, the environment): PROCTOR_HOST, PROCTOR_TAG, PROCTOR_ALLOWED_ORIGINS, COURSE_HTTP_PORT, COURSE_HTTPS_PORT,
+# PROCTOR_BACKUP_EVERY, PROCTOR_BACKUP_KEEP, PROCTOR_BACKUP_DIR (a named volume by default; a host path, for example a mounted
+# off-host disk, takes the copies there),
 # and every other variable of the proctor (its limits per client address — requests, sockets and sign-ups:
 # PROCTOR_LIMIT_SIGNUPS_PER_HOUR, PROCTOR_LIMIT_SIGNUPS_BURST — and its caps, PROCTOR_MAX_LEARNERS; see the proctor's
 # README) — both services read that file as their environment, so a variable both need (PROCTOR_LIMIT_BODY_BYTES) is set
@@ -36,7 +40,7 @@ x-overrides: &overrides
 
 services:
   proctor:
-    image: ghcr.io/usalu/architecture-course-proctor:${PROCTOR_TAG:-latest}
+    image: ghcr.io/usalu/architecture-course-proctor:${PROCTOR_TAG:?release-tag-required}
     pull_policy: missing
     # 🔒️ Reachable by Caddy on the compose network only, never published: `PROCTOR_TRUSTED_FORWARDING=proxy` (baked into
     # the image with the rest of the production configuration) is true by construction.
@@ -49,6 +53,8 @@ services:
       # 🗄️ The whole durable state: proctor.sqlite with its WAL and SHM siblings (volume `architecture-course_proctor-data`).
       - proctor-data:/srv/course/data
     # 🧱️ The process writes the data volume and nothing else, as an unprivileged user without any capability.
+    # 🧠️ 2G covers the working set and what stalled presence sockets can hold at most: the instance-wide presence budget
+    # (16 MiB/s by default) for the 60 s a silent socket is kept.
     read_only: true
     cap_drop:
       - ALL
@@ -62,12 +68,77 @@ services:
       resources:
         limits:
           cpus: "2"
-          memory: 1G
+          memory: 2G
           pids: 512
+
+  volumes-owner:
+    image: caddy:2.11.4@sha256:0c994536bddb66445885237f1a5dcc1916bccea922661c76b4e9fc24061f9b52
+    pull_policy: missing
+    # 🔑️ Runs once as root and hands the Caddy and backup volumes to the unprivileged account of the services, then exits.
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c", "chown -R 65532:65532 /data /config && chown 65532:65532 /backups"]
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+      - ${PROCTOR_BACKUP_DIR:-proctor-backups}:/backups
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 64M
+          pids: 32
+
+  backup:
+    image: ghcr.io/usalu/architecture-course-proctor:${PROCTOR_TAG:?release-tag-required}
+    pull_policy: missing
+    # 💾️ A verified copy of the database every PROCTOR_BACKUP_EVERY into PROCTOR_BACKUP_DIR, the newest PROCTOR_BACKUP_KEEP
+    # kept: `proctor backup-schedule` takes the same snapshot as `proctor backup` while the proctor serves.
+    command: ["backup-schedule", "/srv/course/backups/", "--every", "${PROCTOR_BACKUP_EVERY:-6h}", "--keep", "${PROCTOR_BACKUP_KEEP:-28}"]
+    env_file: *overrides
+    volumes:
+      - proctor-data:/srv/course/data
+      - ${PROCTOR_BACKUP_DIR:-proctor-backups}:/srv/course/backups
+    depends_on:
+      proctor:
+        condition: service_healthy
+      volumes-owner:
+        condition: service_completed_successfully
+    # 🩺️ The image's health probe asks a listener this service does not run.
+    healthcheck:
+      disable: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 256M
+          pids: 64
 
   caddy:
     image: caddy:2.11.4@sha256:0c994536bddb66445885237f1a5dcc1916bccea922661c76b4e9fc24061f9b52
     pull_policy: missing
+    # 👤️ Unprivileged like the proctor; ports 80 and 443 bind through the namespaced sysctl below, not a capability.
+    user: "65532:65532"
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
     ports:
       - "${COURSE_HTTP_PORT:-80}:80"
       - "${COURSE_HTTPS_PORT:-443}:443"
@@ -75,6 +146,8 @@ services:
     env_file: *overrides
     environment:
       PROCTOR_HOST: ${PROCTOR_HOST:-semio.iek.uni-hannover.de}
+      # 🧠️ Go's collector works to 80 % of the container's 256M limit instead of meeting the limit first and being killed.
+      GOMEMLIMIT: 200MiB
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # 🪪️ Certificates the operator supplies, one `*.pem` bundle each (chain, then key); empty when Caddy obtains its own.
@@ -86,20 +159,21 @@ services:
     depends_on:
       proctor:
         condition: service_healthy
-    # 🩺️ Caddy's admin endpoint answers on the container's loopback once the configuration is loaded.
+      volumes-owner:
+        condition: service_completed_successfully
+    # 🩺️ Caddy's admin endpoint answers on the container's loopback once the configuration is loaded, and the proctor
+    # answers Caddy on the compose network the way Caddy asks it.
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:2019/config/"]
+      test: ["CMD-SHELL", "wget --quiet --spider http://127.0.0.1:2019/config/ && wget --quiet --spider --header 'X-Forwarded-Proto: https' http://proctor:8791/instance"]
       interval: 15s
       timeout: 5s
       start_period: 30s
       start_interval: 2s
       retries: 3
-    # 🧱️ Caddy writes its two volumes only and keeps the one capability that binds ports 80 and 443.
+    # 🧱️ Caddy writes its two volumes only, with no capability at all.
     read_only: true
     cap_drop:
       - ALL
-    cap_add:
-      - NET_BIND_SERVICE
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
@@ -113,5 +187,6 @@ services:
 
 volumes:
   proctor-data:
+  proctor-backups:
   caddy-data:
   caddy-config:

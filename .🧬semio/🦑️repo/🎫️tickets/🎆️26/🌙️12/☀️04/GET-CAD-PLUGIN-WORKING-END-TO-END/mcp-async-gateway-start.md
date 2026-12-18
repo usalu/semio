@@ -1,0 +1,5 @@
+# Asynchronous warm gateway startup
+
+The warm gateway now accepts a synchronous or asynchronous launch command and passes one per-attempt abort signal through command admission and the child claim. Pending starts preserve queued requests; EOF and superseding starts abort their attempt, and a late returned port is stopped. Failed admission aborts its signal. Child readiness is reported only on the actual spawn event for a current or candidate child; settlement remains tied to child closure. This is a prerequisite only: it does not change capacity grants or staging callers.
+
+The adjacent `async-start.json` vectors and gateway tests cover deferred delivery, late resolution after EOF, rejection, candidate supersession, and child claim signal/readiness order. Exact production class execution in a bounded Node VM passed the four asynchronous scenarios. Node TypeScript stripping parsed both production and test files. The Bun suite was not run while the active CAD command holds capacity; run the existing gateway test file through the repository test owner when capacity permits.

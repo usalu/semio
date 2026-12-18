@@ -421,6 +421,6 @@ pub fn resolve_tessellate_cancel_for<'a>(payload: &FlowTessellateCancelResolve, 
 /// the surface continues the chain here whenever
 /// [`FlowEvalSession::inline_continuation_admitted`] says the turn still has room.
 pub fn resolve_tessellate(payload:&FlowTessellateResolve,receiver:&mut semio_os_flow::FlowPreviewCompletedReceiver,session:&mut FlowEvalSession,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-    let address=semio_os_flow::FlowPreviewCompletedAddress{node_hash:payload.node_hash,window_id:&payload.window_id,window_kind_id:&payload.window_kind_id,handle:&payload.handle,tolerance:payload.tolerance};session.resolve_preview_tessellate(receiver,&address,cx)
+    let address=semio_os_flow::FlowPreviewCompletedAddress{node_hash:payload.node_hash,window_id:&payload.window_id,window_kind_id:&payload.window_kind_id,handle:&payload.handle,tolerance:payload.tolerance};receiver.resolve(session,&address,cx)
 }
 //#endregion ⏱️Tick

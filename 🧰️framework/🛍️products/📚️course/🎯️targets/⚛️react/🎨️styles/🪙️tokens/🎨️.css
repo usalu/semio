@@ -1,0 +1,214 @@
+/* 🪙 The course design tokens, scoped to `.course-app` so the design system's palette and the other products stay as they are. They declare exactly the values of `🧬️schema/🎨️design-tokens/🔣️.json` (the token test compares both and recomputes every contrast ratio): colour roles of the light and the dark appearance, the type scale, spacing and sizes of the phone, which wider device classes override, and the conditional overrides of fine pointers, short screens and reduced motion. Every other section of the course takes its values from `var(--course-*)`. */
+
+.course-app {
+  color-scheme: light;
+  --course-canvas: #f7f3e3;
+  --course-surface-raised: #fcfaf1;
+  --course-well: #f0ecdd;
+  --course-bar: #e6e4d5;
+  --course-line: #c4c4b9;
+  --course-line-control: #6a736e;
+  --course-ink: #001117;
+  --course-ink-2: #3e494a;
+  --course-ink-3: #5a645f;
+  --course-accent: #ff344f;
+  --course-on-accent: #001117;
+  --course-accent-ink: #b00f29;
+  --course-accent-tint: #f8e0d4;
+  --course-danger: #a60009;
+  --course-danger-fill: #a60009;
+  --course-danger-on-fill: #ffffff;
+  --course-success: #2d452d;
+  --course-warning: #544300;
+  --course-focus: #001117;
+  --course-scrim: rgb(0 17 23 / 0.45);
+  --course-s-0: 0;
+  --course-s-1: 0.25rem;
+  --course-s-2: 0.5rem;
+  --course-s-3: 0.75rem;
+  --course-s-4: 1rem;
+  --course-s-5: 1.5rem;
+  --course-s-6: 2rem;
+  --course-s-7: 3rem;
+  --course-s-8: 4rem;
+  --course-s-9: 6rem;
+  --course-t-display: clamp(2.75rem, 2.4rem + 1vw, 3.5rem);
+  --course-lh-display: 1.05;
+  --course-t-title: clamp(1.75rem, 1.2rem + 1.5vw, 2.5rem);
+  --course-lh-title: 1.15;
+  --course-ls-title: -0.01em;
+  --course-t-card: clamp(1.25rem, 1.1rem + 0.4vw, 1.5rem);
+  --course-lh-card: 1.25;
+  --course-t-item: clamp(1.0625rem, 1rem + 0.15vw, 1.125rem);
+  --course-lh-item: 1.3;
+  --course-t-body: clamp(1rem, 0.9375rem + 0.16vw, 1.125rem);
+  --course-lh-body: 1.5;
+  --course-t-control: 1rem;
+  --course-lh-control: 1.25;
+  --course-ls-control: 0.01em;
+  --course-t-label: 0.875rem;
+  --course-lh-label: 1.3;
+  --course-t-caption: 0.8125rem;
+  --course-lh-caption: 1.4;
+  --course-t-mono: 0.9375rem;
+  --course-measure: 72ch;
+  --course-measure-form: 44rem;
+  --course-measure-table: 60rem;
+  --course-title-size: clamp(1.25rem, 1rem + 0.9vw, 1.75rem);
+  --course-section-size: clamp(1rem, 0.9rem + 0.4vw, 1.125rem);
+  --course-body-size: var(--text-base);
+  --course-meta-size: var(--text-sm);
+  --course-touch: 1.8rem;
+  --course-tile-min: 100%;
+  --course-pad: calc(var(--ui-spacing) * 3);
+  --course-measure-wide: 48rem;
+  --course-wide: 100%;
+  --course-gutter: 1rem;
+  --course-page-top: 1rem;
+  --course-card-pad: 1rem;
+  --course-tile-cols: 1;
+  --course-control-h: 3rem;
+  --course-control-h-compact: 2.25rem;
+  --course-target-min: 3rem;
+  --course-bar-h: 3.5rem;
+  --course-foot-h: 3.5rem;
+  --course-motion-state: 120ms;
+  --course-motion-sheet: 200ms;
+}
+
+.course-app.dark,
+.dark .course-app {
+  color-scheme: dark;
+  --course-canvas: #001117;
+  --course-surface-raised: #0c1c21;
+  --course-well: #07181d;
+  --course-bar: #112025;
+  --course-line: #243235;
+  --course-line-control: #6f7a76;
+  --course-ink: #f7f3e3;
+  --course-ink-2: #c4c4b9;
+  --course-ink-3: #a2a59d;
+  --course-accent: #ff5a70;
+  --course-on-accent: #001117;
+  --course-accent-ink: #ff5a70;
+  --course-accent-tint: #291720;
+  --course-danger: #ff8a90;
+  --course-danger-fill: #ff8a90;
+  --course-danger-on-fill: #001117;
+  --course-success: #93c294;
+  --course-warning: #fccf05;
+  --course-focus: #f7f3e3;
+  --course-scrim: rgb(0 0 0 / 0.6);
+}
+
+/* 📐 phone-wide: from 480 px */
+@media (min-width: 480px) {
+  .course-app {
+    --course-gutter: 1.5rem;
+    --course-page-top: 1.5rem;
+    --course-card-pad: 1.25rem;
+    --course-tile-cols: 2;
+    --course-foot-h: 3rem;
+  }
+}
+
+/* 📐 tablet: from 768 px */
+@media (min-width: 768px) {
+  .course-app {
+    --course-tile-min: 13rem;
+    --course-wide: 56rem;
+    --course-gutter: 2rem;
+  }
+}
+
+/* 📐 laptop-s: from 1024 px */
+@media (min-width: 1024px) {
+  .course-app {
+    --course-tile-min: 15rem;
+    --course-wide: 70rem;
+    --course-page-top: 2rem;
+    --course-card-pad: 1.5rem;
+    --course-tile-cols: 3;
+  }
+}
+
+/* 📐 laptop: from 1280 px */
+@media (min-width: 1280px) {
+  .course-app {
+    --course-t-control: 0.9375rem;
+    --course-t-caption: 0.875rem;
+    --course-wide: 80rem;
+  }
+}
+
+/* 📐 desktop: from 1600 px */
+@media (min-width: 1600px) {
+  .course-app {
+    --course-wide: 96rem;
+    --course-gutter: 2.5rem;
+    --course-page-top: 2.5rem;
+  }
+}
+
+@media (pointer: coarse), (max-width: 1023px) {
+  .course-app {
+    --course-touch: 3rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .course-app {
+    --course-pad: calc(var(--ui-spacing) * 4.5);
+  }
+}
+
+@media (min-width: 1024px) and (pointer: fine) {
+  .course-app {
+    --course-control-h: 2.5rem;
+    --course-target-min: 2.25rem;
+    --course-bar-h: 3.25rem;
+  }
+}
+
+@media (min-width: 480px) and (max-height: 419px) and (pointer: coarse) {
+  .course-app {
+    --course-bar-h: 3rem;
+  }
+}
+
+@media (min-width: 1280px) and (max-height: 799px) and (pointer: fine) {
+  .course-app {
+    --course-bar-h: 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .course-app {
+    --course-motion-state: 0ms;
+    --course-motion-sheet: 0ms;
+  }
+}
+
+@media (forced-colors: active) {
+  .course-app {
+    --course-canvas: Canvas;
+    --course-surface-raised: Canvas;
+    --course-well: Canvas;
+    --course-bar: Canvas;
+    --course-line: ButtonBorder;
+    --course-line-control: ButtonBorder;
+    --course-ink: CanvasText;
+    --course-ink-2: CanvasText;
+    --course-ink-3: GrayText;
+    --course-accent: Highlight;
+    --course-on-accent: HighlightText;
+    --course-accent-ink: Highlight;
+    --course-accent-tint: Canvas;
+    --course-danger: CanvasText;
+    --course-danger-fill: Highlight;
+    --course-danger-on-fill: HighlightText;
+    --course-success: CanvasText;
+    --course-warning: CanvasText;
+    --course-focus: Highlight;
+  }
+}

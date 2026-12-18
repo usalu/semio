@@ -15,7 +15,7 @@ export type ImplementationModeV1="sealed"|"promote";
 /** 🌍️ One message of the policy in every declared language. */
 export type SealedTextV1=Readonly<Record<SealedLanguageV1,string>>;
 /** 📐️ The closed policy of the store exactly as its schema declares it: modes, languages, bounds, timings, lock, check and the bilingual texts. */
-export interface SealedPolicyV1{readonly version:1;readonly modeVariable:string;readonly defaultMode:"sealed";readonly modes:readonly ImplementationModeV1[];readonly languages:readonly SealedLanguageV1[];readonly cacheDirectory:string;readonly stampedFiles:readonly(string|Readonly<{ecosystem:string;role:"locks"|"scope"}>)[];readonly keepPrevious:number;readonly quietMilliseconds:number;readonly stageLeaseMilliseconds:number;readonly maximumBytes:number;readonly maximumTextCharacters:number;readonly maximumPathCharacters:number;readonly maximumCommandLineCharacters:number;readonly settleMilliseconds:number;readonly captureRounds:number;readonly moduleCompanions:readonly string[];readonly captureAttempts:number;readonly blockedRetryMilliseconds:number;readonly startReportMilliseconds:number;readonly coalesceMilliseconds:number;readonly helpTokens:readonly string[];readonly leadingWords:readonly string[];readonly maximumBlockedRows:number;readonly maximumBlockedDetailCharacters:number;readonly shownBlockedRows:number;readonly lock:Readonly<{leaderMaximumMilliseconds:number;pollMilliseconds:number;busyTimeoutMilliseconds:number;followerMaximumMilliseconds:number;currentMaximumMilliseconds:number}>;readonly light:Readonly<{freshMilliseconds:number;promoteAfterMilliseconds:number;refuseAfterMilliseconds:number;refreshDebounceMilliseconds:number;refreshClass:"interactive"|"batch"|"speculative";idleResidentMaximumMegabytes:number}>;readonly promotion:Readonly<{rule:"explicit"|"drift";verdictKeep:number;agedMilliseconds:number;settleMilliseconds:number;noticeMilliseconds:number;current:readonly(readonly string[])[];verify:Readonly<{operations:readonly string[];maximumMilliseconds:number;restageAttempts:number;stageParallel:number;stageMegabytes:number;checkMegabytes:number;publicationMegabytes:number;stageCoreShare:number}>}>;readonly check:Readonly<{argument:string;floorMilliseconds:number;ceilingMilliseconds:number;baselineMultiplierBasisPoints:number;loadStretchMaximumBasisPoints:number;loadAttempts:number;loadRetryGrowthBasisPoints:number;maximumOutputBytes:number;commands:readonly(readonly string[])[];commandMilliseconds:number}>;readonly readyDescriptor:number;readonly codeLoaders:Readonly<Record<string,"ts"|"tsx"|"js"|"jsx">>;readonly texts:Readonly<Record<string,SealedTextV1|Readonly<Record<string,SealedTextV1>>>>}
+export interface SealedPolicyV1{readonly version:1;readonly modeVariable:string;readonly defaultMode:"sealed";readonly modes:readonly ImplementationModeV1[];readonly languages:readonly SealedLanguageV1[];readonly cacheDirectory:string;readonly stampedFiles:readonly(string|Readonly<{ecosystem:string;role:"locks"|"scope"}>)[];readonly keepPrevious:number;readonly quietMilliseconds:number;readonly stageLeaseMilliseconds:number;readonly maximumBytes:number;readonly maximumTextCharacters:number;readonly maximumPathCharacters:number;readonly maximumCommandLineCharacters:number;readonly settleMilliseconds:number;readonly captureRounds:number;readonly moduleCompanions:readonly string[];readonly captureAttempts:number;readonly blockedRetryMilliseconds:number;readonly startReportMilliseconds:number;readonly coalesceMilliseconds:number;readonly helpTokens:readonly string[];readonly leadingWords:readonly string[];readonly maximumBlockedRows:number;readonly maximumBlockedDetailCharacters:number;readonly shownBlockedRows:number;readonly lock:Readonly<{leaderMaximumMilliseconds:number;pollMilliseconds:number;busyTimeoutMilliseconds:number;followerMaximumMilliseconds:number;currentMaximumMilliseconds:number}>;readonly light:Readonly<{freshMilliseconds:number;promoteAfterMilliseconds:number;refuseAfterMilliseconds:number;refreshDebounceMilliseconds:number;refreshClass:"interactive"|"batch"|"speculative";idleResidentMaximumMegabytes:number}>;readonly promotion:Readonly<{rule:"explicit"|"drift";verdictKeep:number;agedMilliseconds:number;settleMilliseconds:number;noticeMilliseconds:number;current:readonly(readonly string[])[];adoption:Readonly<{environment:string;from:readonly string[];to:string}>;group:Readonly<{rounds:number;maximumMilliseconds:number;debounceMilliseconds:number}>;verify:Readonly<{operations:readonly string[];maximumMilliseconds:number;restageAttempts:number;stageParallel:number;stageMegabytes:number;checkMegabytes:number;publicationMegabytes:number;publication:Readonly<{capBasisPoints:number;marginBasisPoints:number;marginMaximumMegabytes:number;windowSamples:number;segmentMegabytes:number;degradeAfterMilliseconds:number;deferAfterMilliseconds:number}>;stageCoreShare:number}>}>;readonly check:Readonly<{argument:string;floorMilliseconds:number;ceilingMilliseconds:number;baselineMultiplierBasisPoints:number;loadStretchMaximumBasisPoints:number;loadAttempts:number;loadRetryGrowthBasisPoints:number;maximumOutputBytes:number;commands:readonly(readonly string[])[];commandMilliseconds:number}>;readonly readyDescriptor:number;readonly codeLoaders:Readonly<Record<string,"ts"|"tsx"|"js"|"jsx">>;readonly texts:Readonly<Record<string,SealedTextV1|Readonly<Record<string,SealedTextV1>>>>}
 
 /** 📜️ The closed policy of the store. */
 export const sealedPolicyV1:SealedPolicyV1=policyData as unknown as SealedPolicyV1;
@@ -181,6 +181,12 @@ export function sealedCurrentCommandV1(argv:readonly string[],policy:SealedPolic
  const rest=words.slice(start);
  return policy.promotion.current.some(row=>row.length>0&&row.length<=rest.length&&row.every((word,index)=>rest[index]===word));
 }
+/** 🛟️ The environment a `current` command continues with when no implementation of the live tree could be promoted: the install source set to `promotion.adoption.to` when the command asked to adopt a published green generation (the variable holds one of `promotion.adoption.from`), `undefined` for every other command line, so the refusal with exit 75 stays. A pure function.
+ * @see ./🚦️trampoline/🟦️.ts the caller, ./🧬️schema/🔣️.json `promotion.adoption` */
+export function sealedAdoptionEnvironmentV1(environment:Readonly<Record<string,string|undefined>>,policy:SealedPolicyV1=sealedPolicyV1):Readonly<Record<string,string>>|undefined{
+ const {environment:name,from,to}=policy.promotion.adoption,value=environment[name];
+ return value!==undefined&&from.includes(value)?Object.freeze({[name]:to}):undefined;
+}
 /** 🕰️ The newest local change time (`ctime`, which a replicated file takes when it arrives, `mtime` if later) of the paths a drift names; a path that is gone counts by its nearest existing directory. A drifted closure is quiet when this lies `promotion.settleMilliseconds` in the past.
  * @see sealedExplicitActionV1 who asks, sealedTreeDriftV1 who names the paths */
 export function sealedChangedAtV1(workspace:string,changed:readonly string[]):number{
@@ -193,8 +199,34 @@ export function sealedChangedAtV1(workspace:string,changed:readonly string[]):nu
 }
 /** 📖️ The text of a stored snapshot when the file is there, as long as its pointer says and hashes to its name; anything else is no snapshot. */
 export function readSealedSnapshotV1(entry:SealedEntryV1,pointer:SealedPointerV1):string|undefined{
- try{const value=readFileSync(entry.snapshot(pointer.digest),"utf8");return Buffer.byteLength(value)===pointer.bytes&&sealedHashV1(value)===pointer.digest?value:undefined;}catch{return undefined;}
+ try{
+  const path=entry.snapshot(pointer.digest),identity=sealedFileIdentityV1(lstatSync(path,{bigint:true})),value=readFileSync(path,"utf8");
+  if(Buffer.byteLength(value)!==pointer.bytes||sealedFileIdentityV1(lstatSync(path,{bigint:true}))!==identity)return undefined;
+  if(sealedSnapshotTrustedV1(entry,pointer.digest,identity))return value;
+  if(sealedHashV1(value)!==pointer.digest)return undefined;
+  trustSealedSnapshotV1(entry,pointer.digest,identity);return value;
+ }catch{return undefined;}
 }
+/** 🧾️ The identity of a stored file: device, inode, size and both times in nanoseconds. A write, a rename over the name, a link or a mode change moves one of them, so a file whose identity is the one it had when its content was hashed holds the bytes that were hashed. */
+export const sealedFileIdentityV1=(row:Readonly<{dev:bigint;ino:bigint;size:bigint;mtimeNs:bigint;ctimeNs:bigint}>):string=>[row.dev,row.ino,row.size,row.mtimeNs,row.ctimeNs].join(":");
+const verifiedPathV1=(entry:Pick<SealedEntryV1,"directory">):string=>join(entry.directory,"verified.json");
+/** 🧾️ The identities of the stored snapshots of an entry whose bytes were hashed against their name once (digest to identity), so the next start does not read and hash 58 MB again per entry and per check. A file that is not listed, or listed with another identity, is hashed.
+ * @see ./🧪️tests/🧾️verified-identity/🟦️.ts */
+export function readSealedVerifiedV1(entry:Pick<SealedEntryV1,"directory">):Readonly<Record<string,string>>{
+ const value=parse(verifiedPathV1(entry));
+ return value!==null&&typeof value==="object"&&!Array.isArray(value)?Object.fromEntries(Object.entries(value as Record<string,unknown>).filter(([key,item])=>/^[0-9a-f]{64}$/u.test(key)&&typeof item==="string")) as Record<string,string>:{};
+}
+/** 🧾️ Whether the stored snapshot of a digest still has the identity it was verified with. */
+export const sealedSnapshotTrustedV1=(entry:Pick<SealedEntryV1,"directory">,digest:string,identity:string):boolean=>readSealedVerifiedV1(entry)[digest]===identity;
+/** 🧾️ Records that the stored snapshot of a digest, with this identity, hashes to its name (the newest `keepPrevious` + 4 records are kept; a lost record only costs one more hash). */
+export function trustSealedSnapshotV1(entry:Pick<SealedEntryV1,"directory">,digest:string,identity:string,policy:SealedPolicyV1=sealedPolicyV1):void{
+ try{
+  const known=readSealedVerifiedV1(entry);if(known[digest]===identity)return;
+  writeSealedFileV1(verifiedPathV1(entry),JSON.stringify(Object.fromEntries([...Object.entries(known).filter(([key])=>key!==digest).slice(-(policy.keepPrevious+4)),[digest,identity]])));
+ }catch{}
+}
+/** 🧾️ Trusts the snapshot file this process just wrote under the digest it computed from the same text. */
+export function trustWrittenSealedSnapshotV1(entry:SealedEntryV1,digest:string,policy:SealedPolicyV1=sealedPolicyV1):void{try{trustSealedSnapshotV1(entry,digest,sealedFileIdentityV1(lstatSync(entry.snapshot(digest),{bigint:true})),policy);}catch{}}
 
 /** 🌊️ Verifies a canonical UTF-8 snapshot through a bounded buffer and a stable, non-symlink file descriptor. */
 export function verifySealedSnapshotV1(entry:SealedEntryV1,pointer:SealedPointerV1):boolean{
@@ -203,10 +235,13 @@ export function verifySealedSnapshotV1(entry:SealedEntryV1,pointer:SealedPointer
   if(!Number.isSafeInteger(pointer.bytes)||pointer.bytes<0||!hex.test(pointer.digest))return false;
   const path=entry.snapshot(pointer.digest),before=lstatSync(path,{bigint:true});if(!before.isFile()||before.isSymbolicLink()||before.size!==BigInt(pointer.bytes))return false;
   fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0));const opened=fstatSync(fd,{bigint:true});if(!opened.isFile()||opened.dev!==before.dev||opened.ino!==before.ino)return false;
+  const identity=sealedFileIdentityV1(opened);
+  if(sealedSnapshotTrustedV1(entry,pointer.digest,identity))return sealedFileIdentityV1(lstatSync(path,{bigint:true}))===identity;
   const hash=createHash("sha256"),decoder=new TextDecoder("utf-8",{fatal:true}),buffer=Buffer.allocUnsafe(65536);let total=0;
   for(;;){const count=readSync(fd,buffer,0,buffer.length,null);if(!count)break;total+=count;if(total>pointer.bytes)return false;const bytes=buffer.subarray(0,count);decoder.decode(bytes,{stream:true});hash.update(bytes);}
   decoder.decode();const after=fstatSync(fd,{bigint:true}),current=lstatSync(path,{bigint:true});
-  return total===pointer.bytes&&hash.digest("hex")===pointer.digest&&[after,current].every(stat=>stat.isFile()&&!stat.isSymbolicLink()&&stat.dev===opened.dev&&stat.ino===opened.ino&&stat.size===opened.size&&stat.mtimeNs===opened.mtimeNs&&stat.ctimeNs===opened.ctimeNs);
+  const verified=total===pointer.bytes&&hash.digest("hex")===pointer.digest&&[after,current].every(stat=>stat.isFile()&&!stat.isSymbolicLink()&&stat.dev===opened.dev&&stat.ino===opened.ino&&stat.size===opened.size&&stat.mtimeNs===opened.mtimeNs&&stat.ctimeNs===opened.ctimeNs);
+  if(verified)trustSealedSnapshotV1(entry,pointer.digest,identity);return verified;
  }catch{return false;}finally{if(fd!==undefined)closeSync(fd);}
 }
 

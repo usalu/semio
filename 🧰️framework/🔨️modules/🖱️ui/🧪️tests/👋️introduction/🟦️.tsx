@@ -107,4 +107,44 @@ describe("independent introduction contract", () => {
   it("retains paragraph layout from the language neutral fixture", () => {
     expect(splitIntroductionBodyParagraphs(fixture.paragraphs.input)).toEqual(fixture.paragraphs.expected);
   });
+
+  it("presents the coachmark as a titled dialog with progress, never dismisses on a veil click, skips on Escape and leaves the shared chrome untouched", () => {
+    initUiLocaleSync("en");
+    const onDismiss = vi.fn();
+    const onStep = vi.fn();
+    const steps = (fixture.introduction as IntroductionDefinition).steps.length;
+    const { container, rerender } = render(<UIIntroduction presentation="coachmark" coachmark={{ formatProgress: (current, total) => `step ${current} of ${total}` }} introduction={fixture.introduction as IntroductionDefinition} stepIndex={0} onStepIndexChange={onStep} onDismiss={onDismiss} />);
+    const box = document.querySelector<HTMLElement>('[data-slot="introduction-coachmark"]')!;
+    expect(box.getAttribute("role")).toBe("dialog");
+    expect(document.querySelector('[data-slot="introduction-info-box"]')).toBeNull();
+    expect(box.querySelector('[data-slot="introduction-progress"]')?.textContent).toBe(`step 1 of ${steps}`);
+    expect(box.querySelectorAll('[data-slot="introduction-body-paragraph"]')).toHaveLength(fixture.paragraphs.expected.length);
+    expect(document.activeElement).toBe(box.querySelector('[data-slot="introduction-info-box-title"]'));
+    fireEvent.pointerDown(document.querySelector(".ui-veil")!);
+    fireEvent.click(document.querySelector(".ui-veil")!);
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.click(box.querySelector('button[data-kind="primary"]')!);
+    expect(onDismiss).toHaveBeenLastCalledWith(true);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onDismiss).toHaveBeenLastCalledWith(false);
+    expect(onStep).not.toHaveBeenCalled();
+    rerender(<UIIntroduction introduction={fixture.introduction as IntroductionDefinition} stepIndex={0} onStepIndexChange={vi.fn()} onDismiss={vi.fn()} />);
+    expect(container.ownerDocument.querySelector('[data-slot="introduction-coachmark"]')).toBeNull();
+    expect(container.ownerDocument.querySelector('[data-slot="introduction-info-box"]')).not.toBeNull();
+  });
+
+  it("renders the logos of a step in the title row before its heading and the progress with the dots in one cell", () => {
+    initUiLocaleSync("en");
+    const base = fixture.introduction as IntroductionDefinition;
+    const withLogos = { ...base, steps: base.steps.map((step, index) => (index === 0 ? { ...step, logos: [{ src: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", alt: "Logo" }] } : step)) } as IntroductionDefinition;
+    render(<UIIntroduction presentation="coachmark" introduction={withLogos} stepIndex={0} onStepIndexChange={vi.fn()} onDismiss={vi.fn()} />);
+    const head = document.querySelector('[data-slot="introduction-coachmark-head"]')!;
+    const logos = head.querySelector('[data-slot="introduction-coachmark-logos"]')!;
+    expect(logos.querySelector("img")?.getAttribute("alt")).toBe("Logo");
+    expect(logos.compareDocumentPosition(head.querySelector("h2")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector('[data-slot="introduction-coachmark-body"] [data-slot="introduction-coachmark-logos"]')).toBeNull();
+    const chip = document.querySelector('[data-slot="introduction-step-chip"]')!;
+    expect(chip.querySelector('[data-slot="introduction-progress"]')).not.toBeNull();
+    expect(chip.querySelector('[data-slot="introduction-dots"]')).not.toBeNull();
+  });
 });

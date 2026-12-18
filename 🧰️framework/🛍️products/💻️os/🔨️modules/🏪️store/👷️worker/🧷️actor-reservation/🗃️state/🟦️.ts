@@ -4,10 +4,15 @@ import type { ResolvedPluginViewState } from "@semio-tech/framework-manifest";
 import type { ActorDocumentBindingV1 } from "@semio-tech/framework/backbone/binding";
 import type { BrowserActorEphemeralSnapshotV1 } from "@semio-tech/framework/browser-bundle/action-handoff/publication";
 import { BROWSER_ACTOR_VISIBLE_SURFACES_V1 } from "../../🪟️visible-surfaces/🟦️.ts";
+import type {BrowserActorWindowRosterV1} from "../../🪟️visible-surfaces/🪪️roster/🟦️.ts";
 import type { DocumentBrowserActorChild, DocumentBrowserActorGrant } from "../../🧩️actor-wire-helpers/🟦️.ts";
 import type { VerifiedColdDocumentPair } from "../../🧊️cold-pair/🟦️.ts";
 import type { ArtifactState } from "../../🧾️document-state/🟦️.ts";
 import type { DocumentExecutionTargetLease } from "../../🪪️execution-lease/🟦️.ts";
+import { WorkerWitnessReceiversV1, WorkerWitnessEscrowV1 } from "../📥️commit-witness/🟦️.ts";
+import { WorkerWitnessControlV1 } from "../📥️commit-witness/🛑️control/🟦️.ts";
+import { WorkerWitnessExchangeV1 } from "../📥️commit-witness/🔀️exchange/🟦️.ts";
+import { post } from "../../🧾️document-state/🟦️.ts";
 
 /** 🗃️ The single private session object of one {@link DocumentBrowserActorReservation}: the artifact state, the lease and grant it answers to and every mutable lane, ledger and flag of the child; the facade and its collaborators share it instead of holding many private fields. */
 export class ReservationSession {
@@ -35,6 +40,14 @@ export class ReservationSession {
   acknowledgedUiRevision = 0;
   mountedUiRevision = 0;
   renderedViewState: ResolvedPluginViewState | null = null;
+  renderedWindowRoster: BrowserActorWindowRosterV1 | null = null;
+  announcedWindowRoster: BrowserActorWindowRosterV1 | null = null;
+  paintingWindowRoster: BrowserActorWindowRosterV1 | null = null;
+  readonly paintingWindowRevisions = new Map<string, number>();
+  readonly paintedWindowRevisions = new Map<string, number>();
+  private readonly retiredWindowIds = new Set<string>();
+  private observedWindows = new Map<string, string>();
+  private windowHistoryExhausted = false;
   viewRefresh: Promise<void> | null = null;
   documentBinding: ActorDocumentBindingV1 | null = null;
   documentBindingGeneration = 0n;
@@ -50,6 +63,12 @@ export class ReservationSession {
   lastEphemeral: BrowserActorEphemeralSnapshotV1 | null = null;
   retirement: Promise<"retired" | "unconfirmed"> | null = null;
   closed = false;
+  private receivers: WorkerWitnessReceiversV1 | null = null;
+  private escrow: WorkerWitnessEscrowV1 | null = null;
+  private control: WorkerWitnessControlV1 | null = null;
+  private exchange: WorkerWitnessExchangeV1 | null = null;
+  private deliveryWake: (() => void) | null = null;
+  private retirementWake: ((owner: Parameters<WorkerWitnessReceiversV1["cancel"]>[0], child: object) => void) | null = null;
   readonly artifact: ArtifactState;readonly lease: DocumentExecutionTargetLease;public grant: DocumentBrowserActorGrant;readonly retire: () => void;
   constructor(artifact: ArtifactState, lease: DocumentExecutionTargetLease, grant: DocumentBrowserActorGrant, retire: () => void, nextGeneration: () => bigint) {
     this.artifact = artifact;
@@ -62,9 +81,79 @@ export class ReservationSession {
     this.windowKeys = new Set(lease.renderSurfaces().windows.map(({ key }) => key));
     this.surfaceKeys = new Set([...this.windowKeys, ...lease.renderSurfaces().panels.map(({ key }) => key), ...BROWSER_ACTOR_VISIBLE_SURFACES_V1.sections.map(({ bodyKey }) => bodyKey)]);
     this.generation = nextGeneration();
+    this.observeHostWindowRoster();
+    this.abort.signal.addEventListener("abort", () => { this.control?.close(); this.exchange?.close(); this.receivers?.close(); }, { once: true });
+  }
+
+  witnessReceivers(): WorkerWitnessReceiversV1 {
+    if (this.abort.signal.aborted) throw Error("worker witness: session closed");
+    return this.receivers ??= new WorkerWitnessReceiversV1(8, 30000, (owner, child) => this.retirementWake?.(owner, child));
+  }
+  witnessEscrow(): WorkerWitnessEscrowV1 { const receivers = this.witnessReceivers(); return this.escrow ??= new WorkerWitnessEscrowV1(receivers); }
+  witnessExchange(): WorkerWitnessExchangeV1 {
+    if (this.abort.signal.aborted) throw Error("worker witness: session closed");
+    return this.exchange ??= new WorkerWitnessExchangeV1();
+  }
+  witnessControl(): WorkerWitnessControlV1 {
+    if (this.abort.signal.aborted || !this.receivers) throw Error("worker witness: no live custody");
+    return this.control ??= new WorkerWitnessControlV1(this.receivers, child => !this.abort.signal.aborted && this.child === child, (owner, child, birth, token) => this.witnessEscrow().retireSettled(owner, child, birth, token));
+  }
+  setWitnessDeliveryWake(wake: () => void): void { this.deliveryWake = wake; }
+  setWitnessRetirementWake(wake: (owner: Parameters<WorkerWitnessReceiversV1["cancel"]>[0], child: object) => void): void { this.retirementWake = wake; }
+  wakeWitnessDelivery(): void { this.deliveryWake?.(); }
+  markWitnessReplyPosted(result: Parameters<WorkerWitnessReceiversV1["markPosted"]>[0]): boolean { const posted = !!this.child && !!this.receivers?.markPosted(result, this.child); if (posted) this.deliveryWake?.(); return posted; }
+  witnessRetirementIdentity(owner: Parameters<WorkerWitnessReceiversV1["retirementIdentity"]>[0], child: object) { return this.receivers?.retirementIdentity(owner, child) ?? null; }
+  nextWitnessDelivery(child: object) { return this.escrow?.next(child) ?? null; }
+  cancelWitnessReceiver(owner: Parameters<WorkerWitnessReceiversV1["cancel"]>[0]): void { this.receivers?.cancel(owner); this.exchange?.cancel(owner); }
+  settleWitnessAnswer(answer: unknown): boolean { return this.exchange?.answer(answer) ?? false; }
+  async offerWitnessPage(owner: Parameters<WorkerWitnessReceiversV1["offer"]>[0], child: object, birth: Parameters<WorkerWitnessReceiversV1["offer"]>[2], page: Parameters<WorkerWitnessReceiversV1["offer"]>[3], terminal = false) {
+    if (this.child !== child || this.abort.signal.aborted) return null;
+    return this.witnessReceivers().offer(owner, child, birth, page, async bytes => {
+      const accepted = await this.witnessExchange().offer(this.artifact.openClientInstanceId, owner, bytes, post);
+      try { this.lease.assertBrowserActorCurrent(); return accepted && this.child === child && !this.abort.signal.aborted; } catch { return false; }
+    }, terminal);
+  }
+  async acknowledgeWitnessPage(owner: Parameters<WorkerWitnessEscrowV1["acknowledge"]>[0], child: object, confirm: Parameters<WorkerWitnessEscrowV1["acknowledge"]>[2]): Promise<boolean> {
+    return this.witnessEscrow().acknowledge(owner, child, async ack => { const accepted = await confirm(ack); try { this.lease.assertBrowserActorCurrent(); return accepted && this.child === child && !this.abort.signal.aborted; } catch { return false; } });
   }
 
   get renderedUiRevision(): number {
     return this.renderedSurfaceRevisions.get(this.windowKindId) ?? 0;
+  }
+
+  /** 🪟️ Returns host roster data only while its rendered view and actor generation remain current. */
+  currentWindowRoster(): BrowserActorWindowRosterV1 | null {
+    const roster = this.renderedWindowRoster;
+    if (this.closed || this.abort.signal.aborted || roster?.generation !== this.generation || roster.view !== this.artifact.browserActorViewState) return null;
+    try { this.lease.assertBrowserActorCurrent(); return roster; } catch { return null; }
+  }
+
+  /** 🎨️ A revision witnessed by an acknowledgement in the current rendered host-view turn. */
+  paintedWindowRevision(id: string): number | null {
+    return this.currentWindowRoster()?.windows.some(window => window.id === id) ? this.paintedWindowRevisions.get(id) ?? null : null;
+  }
+
+  /** 🪪️ Retires identities removed or rebound during this actor activation, including updates between turns. */
+  observeHostWindowRoster(): void {
+    const next = new Map((this.artifact.browserActorViewState?.windowInstances ?? []).map(window => [window.id, window.windowKindId] as const));
+    for (const [id, kind] of this.observedWindows) if (next.get(id) !== kind) {
+      if (this.retiredWindowIds.size >= 4096 && !this.retiredWindowIds.has(id)) this.windowHistoryExhausted = true;
+      else this.retiredWindowIds.add(id);
+    }
+    this.observedWindows = next;
+  }
+
+  /** 🛂️ Requires a current exact paint and an instance identity never retired in this activation. */
+  admitsPaintedSecondaryWindow(id: string, kind: string, revision: number): boolean {
+    if (this.windowHistoryExhausted || this.retiredWindowIds.has(id) || this.observedWindows.get(id) !== kind) return false;
+    const roster = this.currentWindowRoster();
+    return !!roster?.windows.some(window => window.id === id && window.windowKindId === kind) && this.paintedWindowRevision(id) === revision && revision >= 1;
+  }
+
+  /** 🩹️ Records an already validated patch acknowledgement only for its still-current render turn. */
+  recordAcknowledgedWindow(id: string, revision: number): void {
+    const roster = this.paintingWindowRoster;
+    if (roster && roster.generation === this.generation && roster.view === this.artifact.browserActorViewState && roster.windows.some(window => window.id === id)) this.paintingWindowRevisions.set(id, revision);
+    else if (!roster && this.currentWindowRoster()?.windows.some(window => window.id === id)) this.paintedWindowRevisions.set(id, revision);
   }
 }

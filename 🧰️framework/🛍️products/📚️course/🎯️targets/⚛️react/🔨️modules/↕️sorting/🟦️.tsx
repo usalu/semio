@@ -32,8 +32,8 @@ import { useId, useState, type FocusEvent, type ReactElement } from "react";
 import type { CompareHint, Hint, SheetSortingTask, Slug, SortingAnswer } from "@semio-tech/course";
 import { ItemMockup } from "../🖥️mockup/🟦️.tsx";
 import { localized } from "../🌐️i18n/🟦️.ts";
-import { BodyButton, CELL, CardIcon, CardSection, IconLabel, LiveRegion, ROW, RowList, useAnnouncement } from "../🪟️chrome/🟦️.tsx";
-import { DragGrip, GuessField, HintNote, ICON_BUTTON_CLASS, LockedNote, compareText, describedBy, elementId, exampleGuess, hintName, useFocusAfterRender, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
+import { Aside, BodyButton, CELL, CardIcon, GROUP, IconLabel, LiveRegion, Rows, useAnnouncement } from "../🪟️chrome/🟦️.tsx";
+import { DragGrip, GuessField, Zone, HintNote, ICON_BUTTON_CLASS, LockedNote, compareText, describedBy, elementId, exampleGuess, hintName, useFocusAfterRender, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { formatQuantity } from "../📏️quantity/🟦️.ts";
 import { petProp, usePetTopic } from "../🐾️pets/🟦️.tsx";
@@ -141,32 +141,32 @@ export function SortingTaskView(props: TaskViewProps<SheetSortingTask, SortingAn
 
   return (
     <>
-      <CardSection className="gap-single">
-        <p className="course-prose m-0 text-sm leading-normal">{text("course.sorting.hint", { quantity })}</p>
-        <p className="course-prose m-0 text-xs leading-normal text-muted-foreground">{keys === undefined ? text("course.sorting.guessHint", { example: exampleGuess(task.quantity) }) : text("course.sorting.keysHint")}</p>
-        {keys === undefined ? <p className="m-0 text-xs text-muted-foreground tabular-nums">{text("course.sorting.guessCount", { done: guessed, total: task.items.length })}</p> : null}
-      </CardSection>
+      <Aside>
+        <p className="course-notice-line">{text("course.sorting.hint", { quantity })}</p>
+        <p className="course-notice-line">{keys === undefined ? text("course.sorting.guessHint", { example: exampleGuess(task.quantity) }) : text("course.sorting.keysHint")}</p>
+        {keys === undefined ? <p className="course-notice-line tabular-nums">{text("course.sorting.guessCount", { done: guessed, total: task.items.length })}</p> : null}
+      </Aside>
       {keys !== undefined && answer === undefined && !locked ? (
-        <>
-          <CardSection className="gap-single">
-            <p className="m-0 text-xs text-muted-foreground">{text("course.sorting.keepHint")}</p>
-          </CardSection>
-          <BodyButton icon="check" row onClick={keep}>{text("course.sorting.keep")}</BodyButton>
-        </>
+        <div {...GROUP} {...CELL} data-orientation="horizontal" className="course-actions">
+          <p {...CELL} className="course-block-caption">{text("course.sorting.keepHint")}</p>
+          <BodyButton icon="check" onClick={keep}>{text("course.sorting.keep")}</BodyButton>
+        </div>
       ) : null}
-      <p {...CELL} className="m-0 px-double py-single text-xs text-muted-foreground" aria-hidden="true">
+      <Zone data-flush="" aria-label={text("course.sorting.list", { quantity })}>
+      <p {...CELL} className="course-sort-edge" aria-hidden="true">
         ▲ {text("course.sorting.smallest")}
       </p>
-      <RowList as="ol" id={listId} tabIndex={-1} aria-busy={shownCount < task.items.length ? true : undefined} className="course-rows outline-none" aria-label={text("course.sorting.list", { quantity })} onBlur={release}>
+      <Rows as="ol" id={listId} tabIndex={-1} aria-busy={shownCount < task.items.length ? true : undefined} className="course-rows outline-none" aria-label={text("course.sorting.list", { quantity })} onBlur={release}>
         {shownOrder.slice(0, shownCount).map((id, index) => {
           const hint = far.get(id);
           const hintId = hint === undefined ? undefined : elementId(scope, id, "hint");
           const described = describedBy(hintId, lockedId);
           return (
             <li
+              {...GROUP}
+              data-orientation="horizontal"
               data-icon-host=""
               key={id}
-              {...ROW}
               className="course-sort"
               data-course-item={id}
               data-presence-anchor={PRESENCE_ANCHORS.item(id)}
@@ -175,11 +175,11 @@ export function SortingTaskView(props: TaskViewProps<SheetSortingTask, SortingAn
               data-pet-prop={petProp(topic, id)}
             >
               {keys === undefined ? null : <DragGrip title={text("course.sorting.drag", { item: label(id) })} locked={locked} onDrop={(zone) => zone.startsWith(ITEM_ZONE) && move(index, order.indexOf(zone.slice(ITEM_ZONE.length)))} />}
-              <span className="course-sort-place text-center text-sm font-semibold text-muted-foreground tabular-nums" aria-hidden={keys === undefined ? "true" : undefined}>
+              <span {...CELL} className="course-sort-place" aria-hidden={keys === undefined ? "true" : undefined}>
                 <span aria-hidden="true">{index + 1}</span>
                 {keys === undefined ? null : <span className="sr-only">{text("course.sorting.place", { position: index + 1, value: keyText(index) })}</span>}
               </span>
-              <span className="course-sort-label course-row-label min-w-0 text-sm">
+              <span {...CELL} className="course-sort-label course-row-label">
                 <IconLabel icon={task.items.find((item) => item.id === id)?.icon}>
                   {label(id)}
                 </IconLabel>
@@ -204,13 +204,13 @@ export function SortingTaskView(props: TaskViewProps<SheetSortingTask, SortingAn
                 />
               ) : (
                 <>
-                  <span className="course-sort-key text-sm font-semibold tabular-nums" aria-hidden="true">
+                  <span {...CELL} className="course-sort-key" aria-hidden="true">
                     {keyText(index)}
                   </span>
-                  <button type="button" id={elementId(scope, id, "up")} {...CELL} className={`course-sort-up ${ICON_BUTTON_CLASS}`} aria-label={text("course.sorting.up", { item: label(id) })} aria-describedby={described} aria-disabled={locked || index === 0} onClick={() => move(index, index - 1, "up")}>
+                  <button type="button" {...CELL} id={elementId(scope, id, "up")} className={`course-sort-up ${ICON_BUTTON_CLASS}`} aria-label={text("course.sorting.up", { item: label(id) })} aria-describedby={described} aria-disabled={locked || index === 0} onClick={() => move(index, index - 1, "up")}>
                     <CardIcon icon="arrow-up" />
                   </button>
-                  <button type="button" id={elementId(scope, id, "down")} {...CELL} className={`course-sort-down ${ICON_BUTTON_CLASS}`} aria-label={text("course.sorting.down", { item: label(id) })} aria-describedby={described} aria-disabled={locked || index === order.length - 1} onClick={() => move(index, index + 1, "down")}>
+                  <button type="button" {...CELL} id={elementId(scope, id, "down")} className={`course-sort-down ${ICON_BUTTON_CLASS}`} aria-label={text("course.sorting.down", { item: label(id) })} aria-describedby={described} aria-disabled={locked || index === order.length - 1} onClick={() => move(index, index + 1, "down")}>
                     <CardIcon icon="arrow-down" />
                   </button>
                 </>
@@ -219,10 +219,11 @@ export function SortingTaskView(props: TaskViewProps<SheetSortingTask, SortingAn
             </li>
           );
         })}
-      </RowList>
-      <p {...CELL} className="m-0 px-double py-single text-xs text-muted-foreground" aria-hidden="true">
+      </Rows>
+      <p {...CELL} className="course-sort-edge" aria-hidden="true">
         ▼ {text("course.sorting.largest")}
       </p>
+      </Zone>
       {lockedId === undefined ? null : <LockedNote id={lockedId} text={text} />}
       <LiveRegion announcement={announcement} />
       <LiveRegion announcement={hinted} />

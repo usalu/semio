@@ -219,6 +219,8 @@
         "settleMilliseconds",
         "noticeMilliseconds",
         "current",
+        "adoption",
+        "group",
         "verify"
       ],
       "properties": {
@@ -255,6 +257,28 @@
             }
           }
         },
+        "adoption": {
+          "description": "🛟️ What a `current` command does when no implementation of the current live tree could be promoted (a peer's half-edit, a replica that has not delivered every file yet): when its `environment` variable holds one of `from` (the install takes a published green generation before it compiles anything), it runs the newest sound snapshot with the variable set to `to` instead of refusing with exit 75, because adopting a published binary reads no source of the live tree; the install then adopts or refuses and never compiles. Without a sound snapshot, or with another value, the refusal stays.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["environment", "from", "to"],
+          "properties": {
+            "environment": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
+            "from": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+            "to": {"type": "string", "minLength": 1}
+          }
+        },
+        "group": {
+          "description": "🧲️ How the door and its kernels are brought to one coherent group without any command chasing a moving tree: a start that finds the captures of the door and its kernels in disagreement runs the last coherent group at once and asks ONE detached promoter (single flight under `background.json`, admitted through the host capacity queue) to capture them again from one read generation; the promoter commits a group only when the captures agree, in at most `rounds` rounds and `maximumMilliseconds`, and a start that was promoted within `debounceMilliseconds` does not ask again.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rounds", "maximumMilliseconds", "debounceMilliseconds"],
+          "properties": {
+            "rounds": {"type": "integer", "minimum": 1, "maximum": 8},
+            "maximumMilliseconds": {"type": "integer", "minimum": 1000},
+            "debounceMilliseconds": {"type": "integer", "minimum": 0}
+          }
+        },
         "verify": {
           "description": "🧪️ A promotion tests before it seals: it stages a candidate for every entry, runs the start that asked for it against the candidate when that start is one of these test operations (the suites it names), and moves the pointers only when they pass; any failure moves none. The promotion record of the entry says what was tested.",
           "type": "object",
@@ -267,6 +291,7 @@
             "stageMegabytes",
             "checkMegabytes",
             "publicationMegabytes",
+            "publication",
             "stageCoreShare"
           ],
           "properties": {
@@ -292,6 +317,21 @@
             "stageMegabytes": {"type": "integer", "minimum": 1},
             "checkMegabytes": {"description": "🔎️ The reservation a standalone tooling freshness check starts from before its machine has measured one: a check that finds nothing to promote holds under 100 MB, the reservation is taught larger by the stored peaks of the checks that promoted nothing and is upgraded to `publicationMegabytes` only when a promotion is due.", "type": "integer", "minimum": 1},
             "publicationMegabytes": {"description": "🎟️ The reservation a standalone tooling publication starts from before its machine has measured one: the peak footprint of the promoting process walking a tree of about 550000 paths (3979 MB measured) plus the class margin, rounded; the reservation is taught larger by the stored peaks of the machine and never smaller than this.", "type": "integer", "minimum": 1},
+            "publication": {
+              "description": "📐️ How a standalone tooling publication is sized and how it degrades instead of waiting for ever. Size: the learned peak of the newest `windowSamples` completed publications of the machine plus a bounded margin (`marginBasisPoints` of the peak, at most `marginMaximumMegabytes`; a run the memory guard had to stop teaches its footprint as a lower bound without any margin, so a stop never compounds), never above `capBasisPoints` of the physical memory of the machine (28 % is 4587 MB on a 16 GB mini, which fits beside its 3276 MB floor) and never below `segmentMegabytes`; `publicationMegabytes` stays the first size before the machine learned one, capped the same way. Degrade: an explicit publication that did not get its size within `degradeAfterMilliseconds` asks for `segmentMegabytes` instead and publishes segmented (one entry at a time, the read generation released after each entry); a phased one (a check that finds a promotion due) grows in the fair queue and a machine that otherwise idles grows it partially to what is free, which is segmented too when it stays under the size; one that got nothing within `deferAfterMilliseconds` ends with the typed refusal `SEMIO_PUBLICATION_DEFERRED`, so the start runs on the snapshot it has (a command that needs the new code stops with the refusal) and the background promoter asks again.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["capBasisPoints", "marginBasisPoints", "marginMaximumMegabytes", "windowSamples", "segmentMegabytes", "degradeAfterMilliseconds", "deferAfterMilliseconds"],
+              "properties": {
+                "capBasisPoints": {"type": "integer", "minimum": 500, "maximum": 5000},
+                "marginBasisPoints": {"type": "integer", "minimum": 0, "maximum": 5000},
+                "marginMaximumMegabytes": {"type": "integer", "minimum": 0},
+                "windowSamples": {"type": "integer", "minimum": 1, "maximum": 256},
+                "segmentMegabytes": {"type": "integer", "minimum": 256},
+                "degradeAfterMilliseconds": {"type": "integer", "minimum": 1000},
+                "deferAfterMilliseconds": {"type": "integer", "minimum": 1000}
+              }
+            },
             "stageCoreShare": {"type": "integer", "minimum": 1},
             "stageParallel": {
               "description": "⚡️ How many entries of one verified promotion are staged (captured, parsed, booted) at the same time, further bounded by the cores and the free memory of the host; 1 stages them one after another.",
@@ -495,8 +535,10 @@
         "driftedServed",
         "exportMissing",
         "joined",
+        "groupRefresh",
         "current",
         "currentRefused",
+        "currentAdopting",
         "currentCancelled",
         "background",
         "promoted",
@@ -656,10 +698,16 @@
         "joined": {
           "$ref": "#/definitions/Text"
         },
+        "groupRefresh": {
+          "$ref": "#/definitions/Text"
+        },
         "current": {
           "$ref": "#/definitions/Text"
         },
         "currentRefused": {
+          "$ref": "#/definitions/Text"
+        },
+        "currentAdopting": {
           "$ref": "#/definitions/Text"
         },
         "currentCancelled": {

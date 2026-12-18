@@ -454,6 +454,7 @@ impl<PA:semio_plugin_reactor_app::PluginApp> NativeLifetimeSlot<PA>{
     pub fn admit_original_media(
         &mut self, key: NativeCloseKey, offered: &mut Option<raw_media::RawMediaIntent>,
         current: semio_plugin_decl_media::original_media::OriginalMediaLoan<'_>,
+        origin: Option<semio_framework::kernel::MountedUiActionOrigin>,
         format_closed: bool,
         cx: &mut semio_framework_job::StepContext<'_>,
     ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
@@ -461,6 +462,7 @@ impl<PA:semio_plugin_reactor_app::PluginApp> NativeLifetimeSlot<PA>{
         if intent.loan() != current || intent.kind() != semio_framework::kernel::ORIGINAL_MEDIA_COMMAND_KIND {
             return Err(crate::life_reactor_close::reactor_close_fault("original picker changed before runtime admission").into());
         }
+        if origin.is_some_and(|origin|origin.activation_generation!=key.lifetime.activation_generation||origin.action_sequence==0){return Err(crate::life_reactor_close::reactor_close_fault("mounted picker origin changed its native activation").into())}
         if key.instance() != current.instance_id || !self.admit_command_origin(key, cx)? { return Ok(false); }
         if self.raw_media.picker.issued_loan() == Some(current) {
             return Err(crate::life_reactor_close::reactor_close_fault("original picker was already issued").into());
@@ -472,7 +474,7 @@ impl<PA:semio_plugin_reactor_app::PluginApp> NativeLifetimeSlot<PA>{
             }
             if !self.folder_archive.cancel(cx)? || !self.raw_media.close(cx)? { return Ok(false); }
         }
-        self.raw_media.admit_issued(offered, current, cx)
+        self.raw_media.admit_issued(offered, current, origin, cx)
     }
 
     /// 🪪 Admits one command Source only under the exact current native allocation and lifetime.

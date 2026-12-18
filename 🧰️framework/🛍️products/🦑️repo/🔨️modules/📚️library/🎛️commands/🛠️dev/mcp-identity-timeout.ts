@@ -3,6 +3,11 @@ import schema from "../../../../../💻️os/🔨️modules/🌉️mcp/📡️st
 /** ⏱️ The maximum lifetime of optional MCP source identity work. */
 export const mcpIdentityMaximumMillisecondsV1=schema.definitions.Policy.const.identityMaximumMilliseconds;
 
+/** 🎟️ Starts the identity budget only after admission. */
+export function admittedMcpIdentityV1(signal:AbortSignal,maximumMilliseconds:number,admit:(body:()=>Promise<string|undefined>)=>Promise<string|undefined>,compute:(signal:AbortSignal)=>Promise<string|undefined>):Promise<string|undefined>{
+ return admit(()=>boundedMcpIdentityV1(signal,maximumMilliseconds,compute));
+}
+
 /** ⏳️ Bounds optional identity work while joining its cancellation before returning. */
 export async function boundedMcpIdentityV1(signal:AbortSignal,maximumMilliseconds:number,compute:(signal:AbortSignal)=>Promise<string|undefined>):Promise<string|undefined>{
  signal.throwIfAborted();

@@ -1,11 +1,12 @@
 import {createHash} from "node:crypto";
-import {mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
-import {dirname,join,resolve,sep} from "node:path";
+import {closeSync,constants,fstatSync,mkdirSync,openSync,readFileSync,readSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {runToolSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {errorTextsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {manifestClosureV1} from "../🧮️manifest-closure/🟦️.ts";
+import {runtimeParseTomlV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const policy=schema.definitions.Policy.const;
@@ -41,14 +42,44 @@ const settle=(milliseconds:number,signal?:AbortSignal)=>new Promise<void>((done,
  if(signal?.aborted)abort();else signal?.addEventListener("abort",abort,{once:true});
 });
 
-type Snapshot=Readonly<{key:string;workspaces:readonly string[]}>|undefined;
+type BoundaryFinding=Readonly<{manifest:string;message:string}>;
+type Snapshot=Readonly<{key:string;workspaces:readonly string[];boundary?:BoundaryFinding}>|undefined;
 
-/** 🔑️ The digest key of every manifest the root workspace closure reads, with the manifests that declare a workspace; `undefined` when the closure cannot be derived from manifests alone (Cargo stays the authority then and nothing is stamped). */
-function snapshotV1(root:string):Snapshot{
+/** 🧱️ Recognizes only a first unconditional crate-root parent import; attributes and block comments are left to Rust. */
+export function crateRootEscapesV1(source:string):boolean{
+ return /^(?:\uFEFF)?(?:[ \t\r\n]|\/\/[^\n]*(?:\n|$))*use\s+super\s*::/u.test(source);
+}
+
+/** 🔑️ Reads the existing manifest closure and checks only bounded prefixes of explicit local library roots. */
+function selectedRootV1(root:string,args:readonly string[]):string|undefined{
+ if(args[0]!=="run"||args.slice(2).filter(arg=>arg==="--exclude-dependencies").length!==1||args.slice(2).some(arg=>arg!=="--exclude-dependencies"&&arg!=="--source=snapshot"&&!/^--parallel=[1-9][0-9]*$/u.test(arg)&&arg!=="--output=stream"))return undefined;
+ const match=/^([^:]+):([^:]+)(?::([^:]+))?$/u.exec(args[1]??"");if(!match)return undefined;
  try{
-  const closure=manifestClosureV1(root,["."],{scope:"workspace",tests:true}),workspaces=closure.inputs.filter(row=>row.digest!==null&&!row.path.startsWith("ls:")&&row.path.endsWith("Cargo.toml")&&/^\[workspace\]/mu.test(readFileSync(resolve(root,row.path),"utf8"))).map(row=>posix(row.path)).slice(0,policy.maximumWorkspaces);
-  return Object.freeze({key:sha256(JSON.stringify([policy.version,closure.inputs])),workspaces:Object.freeze(workspaces.length?workspaces:["Cargo.toml"])});
+  const registry=JSON.parse(readFileSync(join(root,"📋️build-owners.json"),"utf8")),owners=registry.owners.filter((row:any)=>row.name===match[1]);
+  if(registry.version!==1||owners.length!==1)return undefined;
+  const owner=owners[0],base=resolve(root),directory=resolve(base,owner.root),local=relative(base,directory);
+  if(isAbsolute(local)||local===".."||local.startsWith(".."+sep)||resolve(base,owner.manifest)!==join(directory,"Cargo.toml"))return undefined;
+  const manifest=runtimeParseTomlV1(readFileSync(join(directory,"Cargo.toml"),"utf8")) as {package?:{name?:unknown}};
+  return manifest.package?.name===match[1]?local||".":undefined;
  }catch{return undefined;}
+}
+
+function snapshotV1(root:string,args:readonly string[],signal?:AbortSignal):Snapshot{
+ try{
+  const base=resolve(root),selected=selectedRootV1(root,args);let closure:ReturnType<typeof manifestClosureV1>;
+  try{closure=selected===undefined?manifestClosureV1(root,["."],{scope:"workspace",tests:true}):manifestClosureV1(root,[selected],{scope:"package",tests:false});}catch(error){if(selected===undefined)throw error;closure=manifestClosureV1(root,["."],{scope:"workspace",tests:true});}
+  if(closure.unsupported.length)closure=manifestClosureV1(root,["."],{scope:"workspace",tests:true});
+  const crates=new Set(closure.crates.map(row=>resolve(base,row.directory,"Cargo.toml"))),workspaces:string[]=[];let boundary:BoundaryFinding|undefined;
+  for(const row of closure.inputs){
+   signal?.throwIfAborted();if(row.digest===null||row.path.startsWith("ls:")||!row.path.endsWith("Cargo.toml"))continue;
+   const path=resolve(base,row.path),text=readFileSync(path,"utf8");if(/^\[workspace\]/mu.test(text)&&workspaces.length<policy.maximumWorkspaces)workspaces.push(posix(row.path));
+   if(boundary||!crates.has(path)||!/^\s*\[lib\]/mu.test(text))continue;
+   const table=runtimeParseTomlV1(text) as {lib?:{path?:unknown}},lib=table.lib?.path;if(typeof lib!=="string"||lib==="")continue;
+   const source=resolve(dirname(path),lib),inside=relative(base,source);if(isAbsolute(inside)||inside===".."||inside.startsWith(".."+sep))continue;
+   let fd:number|undefined;try{fd=openSync(source,constants.O_RDONLY|(constants.O_NONBLOCK??0));if(!fstatSync(fd).isFile())continue;const bytes=Buffer.alloc(16384),size=readSync(fd,bytes,0,bytes.length,0);if(crateRootEscapesV1(bytes.subarray(0,size).toString("utf8")))boundary={manifest:posix(row.path),message:"Crate root begins with an unconditional use super:: import / Crate-Wurzel beginnt mit einem unbedingten use super::-Import"};}catch{}finally{if(fd!==undefined)closeSync(fd);}
+  }
+  return Object.freeze({key:sha256(JSON.stringify([policy.version,closure.scope,selected,closure.inputs])),workspaces:Object.freeze(workspaces.length?workspaces:["Cargo.toml"]),...boundary===undefined?{}:{boundary}});
+ }catch(error){if(signal?.aborted)throw error;return undefined;}
 }
 
 const stampFile=(root:string,stateRoot?:string)=>join(stateRoot??machinePathV1(root,".cache",...policy.stateDirectory),sha256(resolve(root)).slice(0,32)+".json");
@@ -86,17 +117,17 @@ async function checkV1(options:CargoManifestGateOptionsV1,workspaces:readonly st
 export async function cargoManifestGateV1(options:CargoManifestGateOptionsV1):Promise<CargoManifestGateOutcomeV1>{
  const {root,args,signal}=options,environment=options.environment??process.env,write=options.write??(()=>undefined);
  if(!policy.commands.includes(args[0]??""))return {state:"skipped",attempts:0};
- const first=snapshotV1(root);
+ const first=snapshotV1(root,args,signal);
  if(first===undefined&&!readFileOrUndefined(join(root,"Cargo.toml")))return {state:"skipped",attempts:0};
  const file=stampFile(root,options.stateRoot),port=options.port??repositoryCargoManifestPortV1(environment),pause=options.sleep??settle;
- if(first!==undefined&&recallV1(file,root,first.key)){write(fill(policy.texts.unchanged,{}));return {state:"unchanged",attempts:0};}
+ if(first!==undefined&&first.boundary===undefined&&recallV1(file,root,first.key)){write(fill(policy.texts.unchanged,{}));return {state:"unchanged",attempts:0};}
  write(fill(policy.texts.checking,{}));
  let current=first,failure:Awaited<ReturnType<typeof checkV1>>;
  for(let attempt=1;attempt<=policy.attempts;attempt++){
   signal?.throwIfAborted();
-  failure=await checkV1(options,current?.workspaces??["Cargo.toml"],port);
+  failure=current?.boundary??await checkV1(options,current?.workspaces??["Cargo.toml"],port);
   if(failure===undefined){if(current!==undefined)rememberV1(file,root,current.key);write(fill(policy.texts.passed,{}));return {state:"passed",attempts:attempt};}
-  if(attempt<policy.attempts){write(fill(policy.texts.settling,{seconds:policy.settleMilliseconds/1000,manifest:failure.manifest,message:failure.message}));await pause(policy.settleMilliseconds,signal);current=snapshotV1(root)??current;}
+  if(attempt<policy.attempts){write(fill(policy.texts.settling,{seconds:policy.settleMilliseconds/1000,manifest:failure.manifest,message:failure.message}));await pause(policy.settleMilliseconds,signal);current=snapshotV1(root,args,signal)??current;}
   else{
    const row=failure.unavailable?policy.texts.unavailable:policy.texts.failed,values={manifest:failure.manifest,message:failure.message},text=fill(row,values);
    return {state:"failed",attempts:attempt,manifest:failure.manifest,message:failure.message,text,texts:Object.freeze({en:render(row.en,values),de:render(row.de,values)})};

@@ -7,14 +7,18 @@ import {dirname, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {signStableIdentityV1} from "../../📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🟨️.mjs";
 import {readTopologyV1 as readFleetTopologyV1} from "../🗺️topology/🟦️.ts";
-import {drainWorkerStatusV1, installWorkerStatusV1, renderWorkerStatusAgentV1, rollbackWorkerStatusV1, startWorkerStatusV1, stopWorkerStatusV1, workerStatusStateV1, type WorkerStatusPortsV1} from "./🍎️macos/🟦️.ts";
+import * as macos from "./🍎️macos/🟦️.ts";
+import * as linux from "./🐧️linux/🟦️.ts";
+import {runWorkerStatusWindowsV1} from "./🪟️windows/🟦️.ts";
 import {readTranscriptV1, readWorkerStatusV1, serveWorkerStatusV1, workerStatusDirectoryV1, workerStatusMeshDirectoryV1, workerStatusRequestV1, workerStatusSocketV1} from "./🟨️status.mjs";
 import {readTopologyV1} from "./🟨️topology.mjs";
 import {readMachinesV1} from "./🟨️machines.mjs";
 import {clearV1, planClearV1, readStorageV1, storageTargetsV1} from "./💽️storage/🟨️.mjs";
 
+type WorkerStatusPortsV1 = macos.WorkerStatusPortsV1;
+const WINDOWS_DIRECTORY = join(dirname(fileURLToPath(import.meta.url)), "🪟️windows");
 const WORKTREE = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", "..");
-const USAGE = "usage: 📜️script.ts snapshot [--limit <n>] [--peer <id>] [--verb <verb>] [--state <state>] [--since <ms>] [--until <ms>] [--text <text>] | transcript <id> | topology | machines | storage | clear-plan <target> [<scope>] | clear <target> [<scope>] | serve [--client <path>] | install | start | status | drain | stop | rollback";
+const USAGE = "usage: 📜️script.ts snapshot [--limit <n>] [--peer <id>] [--verb <verb>] [--state <state>] [--since <ms>] [--until <ms>] [--text <text>] | transcript <id> | topology | machines | storage | clear-plan <target> [<scope>] | clear <target> [<scope>] | serve [--client <path>] | install | start | status | drain | stop | rollback (macOS launchd, Linux systemd user unit, Windows scheduled task: install and status only)";
 const STATES = ["running", "succeeded", "failed", "refused", "interrupted"];
 
 const option = (args: readonly string[], name: string): string | undefined => {const index = args.indexOf(`--${name}`); return index >= 0 ? args[index + 1] : undefined;};
@@ -43,7 +47,7 @@ const realPorts = (environment: Readonly<Record<string, string | undefined>>): W
   };
 };
 
-/** 📜️ Runs one worker status command with explicit sinks and returns its exit code: the reads (`snapshot`, `transcript`, `topology`) work on every platform without the service; `serve` runs the service; the lifecycle (`install`, `start`, `status`, `drain`, `stop`, `rollback`) manages the launchd agent of the account on macOS. */
+/** 📜️ Runs one worker status command with explicit sinks and returns its exit code: the reads (`snapshot`, `transcript`, `topology`) work on every platform without the service; `serve` runs the service; the lifecycle (`install`, `start`, `status`, `drain`, `stop`, `rollback`) manages the service of the account on the platform it runs on: the launchd agent on macOS (`🍎️macos`), the systemd user unit on Linux (`🐧️linux`) and, on Windows, the scheduled task through `🪟️windows/Install.ps1` (`install`, `status`; the other commands are refused). `install` is idempotent: a second run reports `unchanged` on macOS and Linux and ends with 0. */
 export async function runWorkerStatusScriptV1(args: readonly string[], signal: AbortSignal, write: (text: string) => void, notice: (line: string) => void, environment: Readonly<Record<string, string | undefined>> = process.env): Promise<number> {
   const [command, ...rest] = args, worktree = workerStatusWorktreeV1(environment), meshDirectory = workerStatusMeshDirectoryV1(environment);
   const json = (value: unknown): void => write(`${JSON.stringify(value)}\n`);
@@ -67,15 +71,15 @@ export async function runWorkerStatusScriptV1(args: readonly string[], signal: A
     }
     if (command === "serve") return await serveWorkerStatusV1({worktree, meshDirectory, signal, environment: environment as NodeJS.ProcessEnv, ...option(rest, "client") === undefined ? {} : {client: option(rest, "client")}});
     if (!["install", "start", "status", "drain", "stop", "rollback"].includes(command ?? "")) {notice(USAGE); return 2;}
-    if (process.platform !== "darwin") {notice("The worker status agent is managed here on macOS; Windows installs it with 🪟️windows/Install.ps1, Linux with its systemd user unit (pending) / Der Worker-Status-Agent wird hier unter macOS verwaltet; Windows installiert ihn mit 🪟️windows/Install.ps1, Linux mit seiner systemd-Benutzereinheit (ausstehend)"); return 2;}
     const ports = realPorts(environment);
-    const outcome = command === "install" ? await (async () => {
+    const platform = process.platform === "darwin" ? macos : process.platform === "linux" ? linux : undefined;
+    const outcome = platform === undefined ? await runWorkerStatusWindowsV1(command!, ports, {worktree, directory: WINDOWS_DIRECTORY}) : command === "install" ? await (async () => {
       const language = environment.SEMIO_LANGUAGE;
       if (language !== "en" && language !== "de") throw Error("Set SEMIO_LANGUAGE to en or de / SEMIO_LANGUAGE auf en oder de setzen");
       const machine = JSON.parse(readFileSync(join(worktree, ".cache", "f", "machine.json"), "utf8")) as {groupId?: unknown};
       if (typeof machine.groupId !== "string") throw Error("This machine has no fleet group in .cache/f/machine.json / Diese Maschine hat keine Fleet-Gruppe in .cache/f/machine.json");
-      return installWorkerStatusV1(ports, renderWorkerStatusAgentV1(readFleetTopologyV1(), machine.groupId, {home: ports.home, user: ports.user, worktree, language}), language);
-    })() : command === "start" ? await startWorkerStatusV1(ports) : command === "status" ? await workerStatusStateV1(ports) : command === "drain" ? await drainWorkerStatusV1(ports) : command === "stop" ? await stopWorkerStatusV1(ports) : await rollbackWorkerStatusV1(ports);
+      return platform.installWorkerStatusV1(ports, platform.renderWorkerStatusAgentV1(readFleetTopologyV1(), machine.groupId, {home: ports.home, user: ports.user, worktree, language}), language);
+    })() : command === "start" ? await platform.startWorkerStatusV1(ports) : command === "status" ? await platform.workerStatusStateV1(ports) : command === "drain" ? await platform.drainWorkerStatusV1(ports) : command === "stop" ? await platform.stopWorkerStatusV1(ports) : await platform.rollbackWorkerStatusV1(ports);
     notice(`${outcome.notice.en} / ${outcome.notice.de}`);
     json(outcome);
     return ["failed", "refused", "restored"].includes(outcome.action) || command === "status" && outcome.action !== "running" ? 1 : 0;

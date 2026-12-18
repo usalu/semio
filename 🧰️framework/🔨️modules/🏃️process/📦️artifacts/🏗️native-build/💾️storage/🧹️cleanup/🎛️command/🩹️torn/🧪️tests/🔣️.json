@@ -1,0 +1,154 @@
+{
+  "cases": [
+    {
+      "name": "Complete Pair Is Intact",
+      "receipt": "valid",
+      "backing": "file",
+      "alternate": false,
+      "attached": false,
+      "mounted": false,
+      "exclusive": true,
+      "verdict": "intact"
+    },
+    {
+      "name": "Complete Attached Pair Is Intact",
+      "receipt": "valid",
+      "backing": "file",
+      "alternate": false,
+      "attached": true,
+      "mounted": false,
+      "exclusive": false,
+      "verdict": "intact"
+    },
+    {
+      "name": "Empty Receiver Is Intact",
+      "receipt": "absent",
+      "backing": "absent",
+      "alternate": false,
+      "attached": false,
+      "mounted": false,
+      "exclusive": true,
+      "verdict": "intact"
+    },
+    {
+      "name": "Backing Without Receipt Is Retired Under The Writer",
+      "receipt": "absent",
+      "backing": "file",
+      "alternate": false,
+      "attached": false,
+      "mounted": false,
+      "exclusive": true,
+      "verdict": "retire"
+    },
+    {
+      "name": "Backing Without Receipt Waits For The Writer",
+      "receipt": "absent",
+      "backing": "file",
+      "alternate": false,
+      "attached": false,
+      "mounted": false,
+      "exclusive": false,
+      "verdict": "defer"
+    },
+    {
+      "name": "Receipt Of An Older Layout Is Retired Under The Writer",
+      "receipt": "invalid",
+      "backing": "file",
+      "alternate": false,
+      "attached": false,
+      "mounted": false,
+      "exclusive": true,
+      "verdict": "retire"
+    },
+    {
+      "name": "Receipt Of An Older Layout Waits For The Writer",
+      "receipt": "invalid",
+      "backing": "file",
+      "alternate": false,
+      "attached": false,
+      "mounted": false,
+      "exclusive": false,
+      "verdict": "defer"
+    },
+    {
+      "name": "Receipt Without Backing Is Retired Under The Writer",
+      "receipt": "valid",
+      "backing": "absent",
+      "alternate": false,
+      "attached": false,
+      "mounted": false,
+      "exclusive": true,
+      "verdict": "retire"
+    },
+    {
+      "name": "Unreadable Receipt Without Backing Is Retired",
+      "receipt": "invalid",
+      "backing": "absent",
+      "alternate": false,
+      "attached": false,
+      "mounted": false,
+      "exclusive": true,
+      "verdict": "retire"
+    },
+    {
+      "name": "Attached Torn Image Is Refused",
+      "receipt": "absent",
+      "backing": "file",
+      "alternate": false,
+      "attached": true,
+      "mounted": false,
+      "exclusive": true,
+      "verdict": "refuse"
+    },
+    {
+      "name": "Mounted Torn Root Is Refused",
+      "receipt": "invalid",
+      "backing": "file",
+      "alternate": false,
+      "attached": false,
+      "mounted": true,
+      "exclusive": true,
+      "verdict": "refuse"
+    },
+    {
+      "name": "Backing Of Another Backend Is Refused",
+      "receipt": "absent",
+      "backing": "file",
+      "alternate": true,
+      "attached": false,
+      "mounted": false,
+      "exclusive": true,
+      "verdict": "refuse"
+    },
+    {
+      "name": "Non File Backing Is Refused",
+      "receipt": "invalid",
+      "backing": "other",
+      "alternate": false,
+      "attached": false,
+      "mounted": false,
+      "exclusive": true,
+      "verdict": "refuse"
+    },
+    {
+      "name": "Receipt Beside Non File Backing Is Refused",
+      "receipt": "valid",
+      "backing": "other",
+      "alternate": false,
+      "attached": false,
+      "mounted": false,
+      "exclusive": true,
+      "verdict": "refuse"
+    },
+    {
+      "name": "Alternate Backing Without Ours Is Refused",
+      "receipt": "valid",
+      "backing": "absent",
+      "alternate": true,
+      "attached": false,
+      "mounted": false,
+      "exclusive": true,
+      "verdict": "refuse"
+    }
+  ]
+}

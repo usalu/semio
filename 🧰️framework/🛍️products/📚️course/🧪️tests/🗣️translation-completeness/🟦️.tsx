@@ -29,6 +29,7 @@ function placeholders(label: string): string[] {
 const SOURCES = import.meta.glob<string>(["../../🎯️targets/⚛️react/🟦️.tsx", "../../🎯️targets/⚛️react/🔨️modules/**/🟦️.ts", "../../🎯️targets/⚛️react/🔨️modules/**/🟦️.tsx"], { query: "?raw", import: "default", eager: true });
 const STYLES = quizStylesheet;
 const english = leaves(COURSE_BUNDLE_EN);
+
 const german = leaves(COURSE_BUNDLE_DE);
 
 describe("🗣️ translation completeness", () => {
@@ -85,7 +86,7 @@ describe("🗣️ translation completeness", () => {
 
   it("uses exactly the registered keys in the client sources", () => {
     expect(Object.keys(SOURCES).length).toBeGreaterThan(15);
-    const used = new Set(Object.values(SOURCES).flatMap((source) => [...source.matchAll(/"(course\.[a-zA-Z]+\.[a-zA-Z]+)"/gu)].map((match) => match[1] ?? "")));
+    const used = new Set(Object.values(SOURCES).flatMap((source) => [...source.matchAll(/"(course(?:\.[a-zA-Z]+){2,3})"/gu)].map((match) => match[1] ?? "")));
     used.delete(COURSE_LANGUAGE_ANCHOR);
     expect([...used].filter((key) => !english.has(key))).toEqual([]);
     expect([...english.keys()].filter((key) => !used.has(key))).toEqual([]);

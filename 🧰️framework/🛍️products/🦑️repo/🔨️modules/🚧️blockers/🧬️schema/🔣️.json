@@ -166,7 +166,7 @@
       "additionalProperties": false
     },
     "Blocker": {
-      "description": "📋️ The projection row a query folds out of every origin stream.",
+      "description": "📋️ The projection row a query folds out of every origin stream. A blocker no duplicate chain leaves (not a duplicate) rolls up the history of every blocker whose `duplicateOf` chain ends in it: `confirmations` adds 1 + the confirmations of each of them, `reporters` and `origins` take their union (own first, then by id) and `lastAt` the latest of all; `firstAt`, status and `score` rules are unchanged. A duplicate row keeps its own counts.",
       "type": "object",
       "properties": {
         "id": {"$ref": "#/$defs/BlockerId"},

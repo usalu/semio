@@ -1,0 +1,10 @@
+[
+  {"name":"exact admitted issuance including instance zero","admitted":{"owner":"11","generation":"2","instance":0,"seq":"17"},"issued":{"owner":"11","generation":"2","instance":0,"seq":"17"},"live":true,"delivered":false,"expected":true},
+  {"name":"older queued picker during later command","admitted":{"owner":"11","generation":"2","instance":0,"seq":"18"},"issued":{"owner":"11","generation":"2","instance":0,"seq":"17"},"live":true,"delivered":false,"expected":false},
+  {"name":"missing custody","admitted":{"owner":"11","generation":"2","instance":0,"seq":"17"},"issued":null,"live":true,"delivered":false,"expected":false},
+  {"name":"other owner","admitted":{"owner":"11","generation":"2","instance":0,"seq":"17"},"issued":{"owner":"12","generation":"2","instance":0,"seq":"17"},"live":true,"delivered":false,"expected":false},
+  {"name":"reused generation","admitted":{"owner":"11","generation":"2","instance":0,"seq":"17"},"issued":{"owner":"11","generation":"3","instance":0,"seq":"17"},"live":true,"delivered":false,"expected":false},
+  {"name":"other instance","admitted":{"owner":"11","generation":"2","instance":0,"seq":"17"},"issued":{"owner":"11","generation":"2","instance":1,"seq":"17"},"live":true,"delivered":false,"expected":false},
+  {"name":"closed child","admitted":{"owner":"11","generation":"2","instance":0,"seq":"17"},"issued":{"owner":"11","generation":"2","instance":0,"seq":"17"},"live":false,"delivered":false,"expected":false},
+  {"name":"duplicate delivery","admitted":{"owner":"11","generation":"2","instance":0,"seq":"17"},"issued":{"owner":"11","generation":"2","instance":0,"seq":"17"},"live":true,"delivered":true,"expected":false}
+]

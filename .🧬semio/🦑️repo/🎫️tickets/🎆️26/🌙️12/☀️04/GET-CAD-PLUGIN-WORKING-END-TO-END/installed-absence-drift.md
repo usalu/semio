@@ -1,0 +1,5 @@
+# Installed Absence Drift
+
+The sealed loader binds missing optional packages as installed:<name>@absent and checks those identities before starting. If the package was installed since capture, it refuses the old snapshot; recapturing with the installed version is necessary to preserve package identity. The observed one-time retry is consistent with that policy; repeated conflict after a stable recapture has not been demonstrated.
+
+A separate race existed after the initial absence scan: if the package appeared before a lazy resolution, installedResolve accepted the absent target and loaded the new package. It now returns the same typed installed-drift error and transient absent-to-installed diagnostic as the initial check. An exact production resolver extracted into a Node VM rejected the late installation, accepted the matching captured version and rejected a different version. The three language-neutral cases matched independent SQLite. A generated-loader Bun regression was added but not run.

@@ -39,12 +39,12 @@ fn published_backing_missing(directory: &Path) -> bool {
         && entry(&directory.join(protocol().g("receipt").s())).is_some_and(|receipt| receipt.is_file())
 }
 
-/// ⛔️ Detects a published store whose backing is absent and whose owner is not publishing a replacement.
+/// ⛔️ Detects a published store whose backing is absent, whose owner is not publishing a replacement and whose data root a mount of another volume still holds; without such a mount the receipt is an unowned leftover of a retirement that stopped half way, which the opening reborn on its own (the verdict `rebirth` of the fixed partition).
 pub(super) fn blocks_opening(directory: &Path) -> bool {
     let mounted = BACKENDS.g("definitions").g("Protocol").g("const").g("backends").as_array().iter()
         .find(|row| row.g("id").s() == "mounted-image")
         .is_some_and(|row| entry(&directory.join(row.g("backingFilename").s())).is_some_and(|facts| facts.is_file()));
-    published_backing_missing(directory) && !mounted && publication(directory).is_none()
+    published_backing_missing(directory) && !mounted && publication(directory).is_none() && identity::root_on_other_volume(directory, protocol().g("root").s())
 }
 
 /// 🧾️ Reports the closed directory partition record and age of any pending publication.

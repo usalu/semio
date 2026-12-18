@@ -85,7 +85,7 @@ test.skipIf(process.platform==="win32")("the store waits behind a deliberately p
  const {ownTokenV1,writeLockHolderV1}=await import(input.queue);
  const {join}=await import("node:path");
  const lock=preparePersistentPhysicalLockV1(join(input.directory,input.lockFile));
- if(!lock.tryLock())throw Error("fixture lock required");
+ if(!lock.tryLock("exclusive"))throw Error("fixture lock required");
  const at=Date.now();
  writeLockHolderV1(input.directory,{pid:process.pid,token:ownTokenV1(),operation:"heartbeat",command:"repo run prototype",since:at,heartbeat:at});
  process.stdout.write("ready");

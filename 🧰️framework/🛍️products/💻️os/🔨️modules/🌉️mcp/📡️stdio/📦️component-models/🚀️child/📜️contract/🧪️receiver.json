@@ -1,0 +1,110 @@
+[
+  {
+    "name": "valid",
+    "frame": {
+      "version": 1,
+      "catalogPath": "catalog/generated",
+      "request": {
+        "version": 1,
+        "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "catalogDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "pluginId": "note",
+        "cratePath": "plugins/note",
+        "packageName": "note-component",
+        "mode": "release",
+        "target": "note-component:component-model:release"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "extra",
+    "frame": {
+      "version": 1,
+      "catalogPath": "catalog/generated",
+      "request": {
+        "version": 1,
+        "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "catalogDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "pluginId": "note",
+        "cratePath": "plugins/note",
+        "packageName": "note-component",
+        "mode": "release",
+        "target": "note-component:component-model:release"
+      },
+      "extra": 1
+    },
+    "valid": false
+  },
+  {
+    "name": "missing",
+    "frame": {
+      "version": 1,
+      "request": {
+        "version": 1,
+        "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "catalogDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "pluginId": "note",
+        "cratePath": "plugins/note",
+        "packageName": "note-component",
+        "mode": "release",
+        "target": "note-component:component-model:release"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "bad-request",
+    "frame": {
+      "version": 1,
+      "catalogPath": "catalog/generated",
+      "request": {
+        "version": 1,
+        "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "catalogDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "pluginId": "note",
+        "cratePath": "plugins/note",
+        "packageName": "note-component",
+        "mode": "wrong",
+        "target": "note-component:component-model:release"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "absolute",
+    "frame": {
+      "version": 1,
+      "catalogPath": "/foreign",
+      "request": {
+        "version": 1,
+        "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "catalogDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "pluginId": "note",
+        "cratePath": "plugins/note",
+        "packageName": "note-component",
+        "mode": "release",
+        "target": "note-component:component-model:release"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "parent",
+    "frame": {
+      "version": 1,
+      "catalogPath": "../outside",
+      "request": {
+        "version": 1,
+        "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "catalogDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "pluginId": "note",
+        "cratePath": "plugins/note",
+        "packageName": "note-component",
+        "mode": "release",
+        "target": "note-component:component-model:release"
+      }
+    },
+    "valid": false
+  }
+]

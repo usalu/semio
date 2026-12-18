@@ -1,0 +1,14 @@
+{
+  "files": {
+    "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"app\", \"dep\", \"other\"]\n",
+    "app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[lib]\npath = \"lib.rs\"\n[dependencies]\ndep = { path = \"../dep\" }\n",
+    "dep/Cargo.toml": "[package]\nname = \"dep\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[lib]\npath = \"lib.rs\"\n",
+    "other/Cargo.toml": "[package]\nname = \"other\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[lib]\npath = \"lib.rs\"\n",
+    "app/lib.rs": "pub fn app() {}\n",
+    "dep/lib.rs": "pub fn dep() {}\n",
+    "other/lib.rs": "use super::*;\n",
+    "📋️build-owners.json": "{\"version\":1,\"owners\":[{\"name\":\"app\",\"root\":\"app\",\"manifest\":\"app/Cargo.toml\"}]}"
+  },
+  "bad": "use super::*;\n",
+  "good": "pub fn valid() {}\n"
+}

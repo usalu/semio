@@ -8,3 +8,4 @@ export type { IssuedScriptInvocationV1, ScriptProcessEnvelope } from "../../../�
 export { withIssuedResourceActivityV1 } from "../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 export { runScriptMain } from "../../../🧭️routing/🚪️entrypoint/🟦️.ts";
 export type { RunScriptMainOptions } from "../../../🧭️routing/🚪️entrypoint/🟦️.ts";
+export { scriptInvocationServiceCapacityV1, type ScriptServiceCapacityV1 } from "../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";

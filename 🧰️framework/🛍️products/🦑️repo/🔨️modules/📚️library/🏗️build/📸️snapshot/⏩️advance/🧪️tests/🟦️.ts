@@ -36,7 +36,7 @@ const live=(directory:string)=>{
  write(root,"✏️s/Cargo.toml","[workspace]\n");write(root,"✏️s/🔌️plugins/big.rs","heavy");write(root,"package.json","{}");
  return root;
 };
-const ports=(directory:string,extra:Partial<SnapshotAdvancePortsV1>={}):SnapshotAdvancePortsV1&{store:string}=>({base:join(directory,"base"),store:join(directory,"store"),heavyMembers:["🔌️plugins"],link:async()=>{},sleep:async()=>{},...extra}) as never;
+const ports=(directory:string,extra:Partial<SnapshotAdvancePortsV1>={}):SnapshotAdvancePortsV1&{store:string}=>({base:join(directory,"base"),store:join(directory,"store"),heavyMembers:["🔌️plugins"],link:async()=>{},sleep:async()=>{},feed:async()=>undefined,...extra}) as never;
 const oracle=(root:string,paths:readonly string[]):string=>spawnSync("python3",["-I","-c","import hashlib,sys\nrows=sorted((p,hashlib.sha256(open(sys.argv[1]+'/'+p,'rb').read()).hexdigest()) for p in sys.argv[2:])\nh=hashlib.sha256()\nfor p,d in rows: h.update((p+'\\0'+d+'\\n').encode())\nprint('sha256:'+h.hexdigest())",root,...paths],{encoding:"utf8"}).stdout.trim();
 const all=["package.json","✏️s/Cargo.toml","🧰️framework/a/x.ts","🧰️framework/a/y.ts"];
 const acquire=(root:string,lane:string,options:SnapshotAdvancePortsV1&{store:string},mode:"root"|"digest"="root",build=true)=>snapshotAcquireV1({root,lane,mode,base:options.base!,build},options);

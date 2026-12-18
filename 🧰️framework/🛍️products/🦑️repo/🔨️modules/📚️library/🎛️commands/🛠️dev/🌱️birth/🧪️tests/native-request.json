@@ -1,0 +1,34 @@
+[
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "draw",
+      "native",
+      "prototype",
+      "--draw-authored-raster",
+      "--app",
+      "s.draw.drawing@1/*#editor"
+    ],
+    "expected": [
+      "draw",
+      "prototype",
+      "--draw-authored-raster",
+      "--app",
+      "s.draw.drawing@1/*#editor"
+    ]
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "bim",
+      "native",
+      "release"
+    ],
+    "expected": [
+      "bim",
+      "release"
+    ]
+  }
+]

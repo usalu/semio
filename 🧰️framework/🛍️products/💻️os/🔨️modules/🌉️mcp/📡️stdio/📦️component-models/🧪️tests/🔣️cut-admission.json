@@ -1,0 +1,8 @@
+[
+  { "name": "prototype matching cut", "mode": "prototype", "cut": true, "provenance": "matching", "models": 1 },
+  { "name": "release matching cut", "mode": "release", "cut": true, "provenance": "matching", "models": 1 },
+  { "name": "changed cut source", "mode": "release", "cut": true, "provenance": "changed", "models": 0 },
+  { "name": "unverified model sources", "mode": "prototype", "cut": true, "provenance": "invalid", "models": 0 },
+  { "name": "opaque held cut", "mode": "release", "cut": true, "handle": true, "provenance": "matching", "models": 1 },
+  { "name": "live caller retains existing policy", "mode": "release", "cut": false, "provenance": "changed", "models": 1 }
+]

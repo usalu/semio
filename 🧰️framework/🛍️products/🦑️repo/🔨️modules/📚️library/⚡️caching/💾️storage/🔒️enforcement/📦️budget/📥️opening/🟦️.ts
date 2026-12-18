@@ -21,6 +21,7 @@ import {dirname,join} from "node:path";
 import {lstatSync,mkdirSync,writeFileSync} from "node:fs";
 import {RepositoryCacheImageAbsentErrorV1,repositoryCacheBudgetV1,repositoryCacheControlDirectoryV1,repositoryPartitionBaseDirectoryV1,repositoryPartitionBornV1,type RepositoryCachePartitionIdV1} from "../🟦️.ts";
 import {requireRepositoryWorkspaceRootV1} from "../🧭️root/🟦️.ts";
+import {hostSpaceBirthFailureV1,retireAbandonedBirthV1} from "./🏚️abandoned/🟦️.ts";
 import {openNativePlatformStorageV1,requireNativePlatformImageV1,requireNativePlatformImageCloseV1,withNativePlatformChildStorageV1,withNativePlatformFundedChildStorageV1,withNativePlatformRecoveredMountedChildV1,retireNativePlatformFundedChildStorageV1,withNativePlatformMaintenanceChildStorageV1,withNativePlatformDisposableChildStorageV1,requireNativeStoragePathV1,type NativeImageStorageV1,type NativeDisposableImageV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
@@ -92,6 +93,7 @@ export async function openRepositoryCachePartitionAttemptV1(workspace:string,id:
  if(id==="leases")return openRepositoryLeasePartitionV1(workspace,control);
  const dedicated=id==="rust"&&process.platform==="darwin"&&rustPartitionPlacementV1()!==undefined;
  if(dedicated&&!repositoryPartitionBornV1(workspace,id))throw new RepositoryCacheImageAbsentErrorV1(id);
+ const existedBefore=lstatSync(declaration.directory,{throwIfNoEntry:false})!==undefined;
  const ambient=ambientLeases.getStore(),shared=ambient!==undefined&&ambient.workspace===workspace,leases=shared?ambient.image:await openLeases();
  let image:NativeImageStorageV1|undefined;
  try{
@@ -106,6 +108,7 @@ export async function openRepositoryCachePartitionAttemptV1(workspace:string,id:
   const partition=Object.freeze({...admitted,close:()=>closePartition(scope)});partitionOwners.set(partition,scope);return partition;
  }catch(error){
   const errors:unknown[]=[error];for(const owned of[image,...(shared?[]:[leases])])try{await owned?.close();}catch(closeError){if(!errors.some(value=>Object.is(value,closeError)))errors.push(closeError);}
+  if(!dedicated&&hostSpaceBirthFailureV1(error))retireAbandonedBirthV1(declaration.directory,existedBefore);
   if(errors.length===1)throw errors[0];throw new AggregateError(errors,"Partition admission and complete dependency close failed");
  }
 }

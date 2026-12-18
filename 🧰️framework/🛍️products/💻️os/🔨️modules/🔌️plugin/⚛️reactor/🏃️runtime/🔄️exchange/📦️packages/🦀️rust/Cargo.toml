@@ -34,6 +34,7 @@ semio-plugin-plugin-program = { path = "../../../../../🏗️builder/🔌️pro
 semio-plugin-reactor-lifecycle = { path = "../../../../📨️pending/📦️packages/🦀️rust" }
 semio-plugin-runtime-instances = { path = "../../../📦️instances/📦️packages/🦀️rust" }
 semio-plugin-runtime-ops = { path = "../../../🧰️ops/📦️packages/🦀️rust"}
+semio-plugin-retained-command-operation = { path = "../../../../../🧵️retained-command/🔄️full-operation/🧱️owner/📦️packages/🦀️rust" }
 replication = { path = "../../../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust", package = "semio-framework-replication" }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-async = { path = "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🦀️rust" }

@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "a single-crate workspace takes the generators of its own crate",
+      "workspace": "x/ext/bim/Cargo.toml",
+      "roots": [
+        "x/ext/bim/component/pkg",
+        "x/ext/list/component/pkg",
+        "hub/a/component/pkg"
+      ],
+      "expected": [
+        "gen:x/ext/bim/component/pkg"
+      ]
+    },
+    {
+      "name": "a workspace directory takes every crate root below it",
+      "workspace": "hub/Cargo.toml",
+      "roots": [
+        "hub/a/component/pkg",
+        "hub/b/component/pkg",
+        "x/ext/bim/component/pkg"
+      ],
+      "expected": [
+        "gen:hub/a/component/pkg",
+        "gen:hub/b/component/pkg"
+      ]
+    },
+    {
+      "name": "a sibling directory with the same prefix is not below the workspace",
+      "workspace": "hub/a/Cargo.toml",
+      "roots": [
+        "hub/a/component/pkg",
+        "hub/ab/component/pkg"
+      ],
+      "expected": [
+        "gen:hub/a/component/pkg"
+      ]
+    },
+    {
+      "name": "a workspace at the repository root takes every crate root",
+      "workspace": "Cargo.toml",
+      "roots": [
+        "hub/a/component/pkg",
+        "x/ext/bim/component/pkg"
+      ],
+      "expected": [
+        "gen:hub/a/component/pkg",
+        "gen:x/ext/bim/component/pkg"
+      ]
+    },
+    {
+      "name": "a pass without crate roots below it gets no generator",
+      "workspace": "y/Cargo.toml",
+      "roots": [
+        "hub/a/component/pkg"
+      ],
+      "expected": []
+    },
+    {
+      "name": "authored dependencies stay and are merged without duplicates",
+      "workspace": "hub/Cargo.toml",
+      "roots": [
+        "hub/a/component/pkg"
+      ],
+      "dependsOn": [
+        "z:one",
+        "gen:hub/a/component/pkg"
+      ],
+      "expected": [
+        "gen:hub/a/component/pkg",
+        "z:one"
+      ]
+    },
+    {
+      "name": "a workspace that is not a Cargo manifest is refused",
+      "workspace": "hub/package.json",
+      "roots": [],
+      "expected": null
+    }
+  ]
+}

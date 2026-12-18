@@ -1,0 +1,5 @@
+# Acceptance Live TypeScript Ingress
+
+The typed root ingress accepts `<pinned Bun> <live 📜️script.ts> repo --tool=semio exec --projects=os-hub -- repo <absolute smoke>` under an owned capacity run with the Library state set in the child. The root calls `runBuildCliV1`, which creates the build envelope, applies capacity and implementation pinning, and reaches the selected backend under its issued invocation. The semio backend issues task authority before its local executor starts the exec task.
+
+The task does not establish a native-launcher-free route: eligible literal Repo tasks select the installed native Repo via `nativeRepoTaskLaunchV1`; the fallback runs the literal command through Bun exec, where `repo <script>` still resolves the installed Repo executable. The ticket's `issue-acceptance.ts` also explicitly spawns native `repo`. Replacing it with another ingress would need to preserve its exact authored Original and descendant request selection, and the actual child launcher must still pass namespace checks. This is a source trace only; no ingress or build was run.

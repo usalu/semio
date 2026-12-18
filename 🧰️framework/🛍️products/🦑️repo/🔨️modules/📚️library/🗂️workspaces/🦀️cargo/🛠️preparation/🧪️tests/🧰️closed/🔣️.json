@@ -1,0 +1,71 @@
+{
+ "workspace": {
+  "Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"crates/app\",\"crates/lib\",\"crates/other\",\"crates/broken\",\"libs/shared\",\"libs/testkit\"]\n[workspace.dependencies]\nshared={path=\"libs/shared\"}\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nowner-manifests=[\"Cargo.toml\"]\nmember-manifests=[\"crates/*/Cargo.toml\",\"libs/*/Cargo.toml\"]\n",
+  "crates/app/Cargo.toml": "[package]\nname=\"app\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dependencies]\nlib={path=\"../lib\"}\nshared={workspace=true}\n[dev-dependencies]\ntestkit={path=\"../../libs/testkit\"}\n",
+  "crates/app/src/lib.rs": "pub fn f()->u8{lib::f()+shared::f()}\n",
+  "crates/lib/Cargo.toml": "[package]\nname=\"lib\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+  "crates/lib/src/lib.rs": "pub fn f()->u8{1}\n",
+  "crates/other/Cargo.toml": "[package]\nname=\"other\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dependencies]\nlib={path=\"../lib\"}\n",
+  "crates/other/src/lib.rs": "",
+  "crates/broken/Cargo.toml": "[package]\nname=\"broken\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+  "crates/broken/src/lib.rs": "",
+  "libs/shared/Cargo.toml": "[package]\nname=\"shared\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+  "libs/shared/src/lib.rs": "pub fn f()->u8{2}\n",
+  "libs/testkit/Cargo.toml": "[package]\nname=\"testkit\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+  "libs/testkit/src/lib.rs": ""
+ },
+ "breakage": {
+  "crates/broken/Cargo.toml": "this is = not [toml\n"
+ },
+ "cases": [
+  {
+   "name": "a package closes to its path dependencies, workspace and dev dependencies included",
+   "packages": [
+    "app"
+   ],
+   "kind": "closed",
+   "manifests": [
+    "crates/app/Cargo.toml",
+    "crates/lib/Cargo.toml",
+    "libs/shared/Cargo.toml",
+    "libs/testkit/Cargo.toml"
+   ]
+  },
+  {
+   "name": "a leaf package closes to itself",
+   "packages": [
+    "lib"
+   ],
+   "kind": "closed",
+   "manifests": [
+    "crates/lib/Cargo.toml"
+   ]
+  },
+  {
+   "name": "two packages close to the union of their closures",
+   "packages": [
+    "lib",
+    "other"
+   ],
+   "kind": "closed",
+   "manifests": [
+    "crates/lib/Cargo.toml",
+    "crates/other/Cargo.toml"
+   ]
+  },
+  {
+   "name": "no selected package prepares the whole workspace",
+   "packages": [],
+   "kind": "full",
+   "reason": "workspace"
+  },
+  {
+   "name": "an unknown package prepares the whole workspace",
+   "packages": [
+    "nowhere"
+   ],
+   "kind": "full",
+   "reason": "package"
+  }
+ ]
+}

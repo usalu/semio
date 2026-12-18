@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/native-torn-receiver/v1",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "retainedPrefix": "torn-",
+        "identityDigestCharacters": 24,
+        "maximumReceiptBytes": 4096,
+        "maximumPathCharacters": 256,
+        "operation": "retire-torn-receiver"
+      }
+    },
+    "Facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["receipt", "backing", "alternate", "attached", "mounted", "exclusive"],
+      "properties": {
+        "receipt": { "enum": ["valid", "absent", "invalid"] },
+        "backing": { "enum": ["file", "absent", "other"] },
+        "alternate": { "type": "boolean" },
+        "attached": { "type": "boolean" },
+        "mounted": { "type": "boolean" },
+        "exclusive": { "type": "boolean" }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "receipt", "backing", "alternate", "attached", "mounted", "exclusive", "verdict"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "receipt": { "enum": ["valid", "absent", "invalid"] },
+        "backing": { "enum": ["file", "absent", "other"] },
+        "alternate": { "type": "boolean" },
+        "attached": { "type": "boolean" },
+        "mounted": { "type": "boolean" },
+        "exclusive": { "type": "boolean" },
+        "verdict": { "enum": ["intact", "defer", "retire", "refuse"] }
+      }
+    }
+  }
+}

@@ -1,0 +1,147 @@
+[
+  {
+    "name": "read",
+    "event": {
+      "tag": "mounted-download-control",
+      "val": {
+        "instance": 4,
+        "activationGeneration": 3,
+        "operationId": "42",
+        "generation": "0",
+        "offset": "0",
+        "action": "read",
+        "length": 0
+      }
+    },
+    "ok": true
+  },
+  {
+    "name": "ack",
+    "event": {
+      "tag": "mounted-download-control",
+      "val": {
+        "instance": 4,
+        "activationGeneration": 3,
+        "operationId": "42",
+        "generation": "0",
+        "offset": "0",
+        "action": "acknowledge",
+        "length": 4096
+      }
+    },
+    "ok": true
+  },
+  {
+    "name": "generation-zero",
+    "event": {
+      "tag": "mounted-download-control",
+      "val": {
+        "instance": 4,
+        "activationGeneration": 3,
+        "operationId": "42",
+        "generation": "0",
+        "offset": "0",
+        "action": "read",
+        "length": 0
+      }
+    },
+    "ok": true
+  },
+  {
+    "name": "leading-zero",
+    "event": {
+      "tag": "mounted-download-control",
+      "val": {
+        "instance": 4,
+        "activationGeneration": 3,
+        "operationId": "42",
+        "generation": "0",
+        "offset": "00",
+        "action": "read",
+        "length": 0
+      }
+    },
+    "ok": false
+  },
+  {
+    "name": "overflow",
+    "event": {
+      "tag": "mounted-download-control",
+      "val": {
+        "instance": 4,
+        "activationGeneration": 3,
+        "operationId": "42",
+        "generation": "0",
+        "offset": "18446744073709551616",
+        "action": "read",
+        "length": 0
+      }
+    },
+    "ok": false
+  },
+  {
+    "name": "empty-ack",
+    "event": {
+      "tag": "mounted-download-control",
+      "val": {
+        "instance": 4,
+        "activationGeneration": 3,
+        "operationId": "42",
+        "generation": "0",
+        "offset": "0",
+        "action": "acknowledge",
+        "length": 0
+      }
+    },
+    "ok": false
+  },
+  {
+    "name": "oversize-ack",
+    "event": {
+      "tag": "mounted-download-control",
+      "val": {
+        "instance": 4,
+        "activationGeneration": 3,
+        "operationId": "42",
+        "generation": "0",
+        "offset": "0",
+        "action": "acknowledge",
+        "length": 4097
+      }
+    },
+    "ok": false
+  },
+  {
+    "name": "read-length",
+    "event": {
+      "tag": "mounted-download-control",
+      "val": {
+        "instance": 4,
+        "activationGeneration": 3,
+        "operationId": "42",
+        "generation": "0",
+        "offset": "0",
+        "action": "read",
+        "length": 1
+      }
+    },
+    "ok": false
+  },
+  {
+    "name": "extra",
+    "event": {
+      "tag": "mounted-download-control",
+      "val": {
+        "instance": 4,
+        "activationGeneration": 3,
+        "operationId": "42",
+        "generation": "0",
+        "offset": "0",
+        "action": "read",
+        "length": 0,
+        "other": 1
+      }
+    },
+    "ok": false
+  }
+]

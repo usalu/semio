@@ -1,0 +1,7 @@
+{
+  "owner": { "spaceId": "space", "documentId": "document", "pluginId": "writer", "appId": "editor", "instanceId": "2", "activationGeneration": "7", "windowId": "left", "windowKindId": "main" },
+  "cases": [
+    { "name": "stored null", "selection": "bnVsbA==", "json": "null" },
+    { "name": "stored range", "selection": "eyJzdGFydCI6MSwiZW5kIjozLCJzcGxpY2UiOjB9", "json": "{\"start\":1,\"end\":3,\"splice\":0}" }
+  ]
+}
