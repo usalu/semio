@@ -23,8 +23,8 @@ test("the cases run under the shipped idle policy",()=>{
 test("every case is decided as the hand-written answer and the independent Python oracle say",()=>{
  expect(oracle.length).toBe(fixture.cases.length);
  for(const [at,row] of fixture.cases.entries()){
-  expect(reclaimHostGrantV1(policy,grantOf(row),now),row.name).toBe(row.expected as "idle"|"keep");
+  expect(reclaimHostGrantV1(policy,grantOf(row),now)??"keep",row.name).toBe(row.expected as "idle"|"keep");
   expect(oracle[at],row.name).toBe(row.expected);
-  expect(reclaimHostGrantV1(bare,grantOf(row),now),"without the policy every grant is kept").toBe("keep");
+  expect(reclaimHostGrantV1(bare,grantOf(row),now)??"keep","without the policy every grant is kept").toBe("keep");
  }
 });

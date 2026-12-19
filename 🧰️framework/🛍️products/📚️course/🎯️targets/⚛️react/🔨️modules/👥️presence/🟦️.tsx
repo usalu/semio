@@ -16,16 +16,20 @@
  * everyone: the online count in the navbar, who is where on the learner card, learners in a quiz on its card and online
  * marks in the leaderboard.
  *
+ * Cursors cross devices: a pointer on a desktop, a finger on a phone or a tablet are the same cursor (a touch has no hover,
+ * so it stays where the finger last was), and a cursor on an anchor beyond this device's screen — a tile scrolled away, a
+ * card this layout does not show — is a name pinned to the screen edge it lies beyond (`data-edge`), so no peer vanishes.
+ *
  * @see ../../../../🔨️modules/👥️presence/🟦️.ts — rooms, admission checks, the roster and the thinking crowd of the core
  * @see ../../../../../🖥️server/🛣️routes-and-sockets/🟦️.ts — `presenceSocketUrl`, the `semio.presence.v1` frames including `watch`
  */
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { Suspense, cloneElement, createContext, lazy, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { type Anchor, type CourseView, type Cursor, type Place, type PresenceState } from "@semio-tech/course";
-import { Icon, Scrollable, SharedBorderRow, SharedBorderRowCell, presenceColor, presencePaint, sharedBorderlessBoxProps, useLevel, windowFrameChipLevel } from "@semio-tech/ui-react/chrome";
+import { Icon, Scrollable, SharedBorderRow, SharedBorderRowCell, presenceColor, presencePaint, sharedBorderlessBoxProps, useLevel, useMediaQuery, windowFrameChipLevel } from "@semio-tech/ui-react/chrome";
 import { type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { CardIcon, cn } from "../🪟️chrome/🟦️.tsx";
-import { CoursePresence } from "./🧭️rooms/🟦️.ts";
+import { type PresenceChannel } from "./🧭️places/🟦️.ts";
 import { EMPTY_PRESENCE_VIEW, PRESENCE_ANCHORS, type PeerCursor, placeText, type PresenceView } from "./👁️view/🟦️.ts";
 
 //#region ⚛️React
@@ -95,13 +99,17 @@ function draggedItem(target: EventTarget | null): string | undefined {
 }
 
 /** 📄️ Feeds `presence` from the document: the pointer over its nearest anchor (a card, an item, a category), also while
- * pressed, the item a grip drags until release, nothing once the pointer leaves the page or the window loses focus, and
- * the anchor holding keyboard focus while the keyboard moves it. A press takes its own target; only a pressed move looks beneath the pointer (a captured drag), because hit-testing forces a synchronous layout on the pointerdown task. */
-export function usePresencePointer(presence: CoursePresence, enabled = true): void {
+ * pressed, the item a grip drags until release, nothing once the mouse leaves the page or the window loses focus, and
+ * the anchor holding keyboard focus while the keyboard moves it. A touch has no hover: it is shared like a pointer while
+ * the finger presses and pans (the browser cancels the pointer when a pan starts, so the touch itself carries on), and
+ * its last position stays after the finger lifts or the page scrolls — only a mouse leaving, a blur or a hidden tab
+ * clears it. A press takes its own target; only a pressed move looks beneath the pointer (a captured drag), because hit-testing forces a synchronous layout on the pointerdown task. */
+export function usePresencePointer(presence: PresenceChannel, enabled = true): void {
   useEffect(() => {
     if (typeof document === "undefined") return;
     if (!enabled) { presence.point(undefined); presence.focusOn(undefined); presence.drag(undefined); return; }
     let keyboard = false;
+    let panning = false;
     const point = (event: PointerEvent, beneath: boolean): void => {
       const target = beneath && event.buttons !== 0 && typeof document.elementFromPoint === "function" ? document.elementFromPoint(event.clientX, event.clientY) ?? event.target : event.target;
       const anchor = anchorOf(target);
@@ -110,12 +118,23 @@ export function usePresencePointer(presence: CoursePresence, enabled = true): vo
     const move = (event: PointerEvent): void => point(event, true);
     const down = (event: PointerEvent): void => {
       keyboard = false;
+      panning = false;
       presence.focusOn(undefined);
       point(event, false);
       presence.drag(draggedItem(event.target));
     };
-    const up = (): void => presence.drag(undefined);
-    const leave = (): void => {
+    const up = (event?: PointerEvent): void => {
+      if (event?.type === "pointercancel" && event.pointerType === "touch") panning = true;
+      presence.drag(undefined);
+    };
+    const touch = (event: TouchEvent): void => {
+      const finger = event.touches[0];
+      if (!panning || finger === undefined) return;
+      const anchor = anchorOf(event.target);
+      presence.point((anchor === null ? undefined : cursorAt(anchor, finger.clientX, finger.clientY)) ?? viewportCursor(finger.clientX, finger.clientY));
+    };
+    const leave = (event?: PointerEvent): void => {
+      if (event?.pointerType === "touch") return;
       presence.point(undefined);
       presence.drag(undefined);
     };
@@ -134,6 +153,7 @@ export function usePresencePointer(presence: CoursePresence, enabled = true): vo
     window.addEventListener("pointerup", up, { capture: true });
     window.addEventListener("pointercancel", up, { capture: true });
     root.addEventListener("pointerleave", leave);
+    document.addEventListener("touchmove", touch, { passive: true });
     const blur = (): void => { leave(); presence.focusOn(undefined); };
     window.addEventListener("blur", blur);
     const visibility = (): void => { if (document.visibilityState === "hidden") blur(); };
@@ -147,6 +167,7 @@ export function usePresencePointer(presence: CoursePresence, enabled = true): vo
       window.removeEventListener("pointerup", up, { capture: true });
       window.removeEventListener("pointercancel", up, { capture: true });
       root.removeEventListener("pointerleave", leave);
+      document.removeEventListener("touchmove", touch);
       window.removeEventListener("blur", blur);
       document.removeEventListener("visibilitychange", visibility);
       document.removeEventListener("keydown", key, { capture: true });
@@ -224,8 +245,38 @@ function visibleAnchor(element: HTMLElement): boolean {
   return element.closest("[data-follow-screen]") !== null && element.closest<HTMLElement>("[data-course-grid]")?.hasAttribute("data-grid-active") === true && element.closest("[data-layered-pane][inert]") === null;
 }
 
-/** 📍️ Moves every peer mark of `layer` onto its anchor's box as laid out now; marks whose anchor is not on screen hide.
- * Without `within`, anchors are looked up in the document outside inert pages and placed in viewport pixels, and a
+/** 🧭️ The part of the viewport a peer can be seen in: between the navbar and the footer, above the lane the pets walk in (`--course-pets-lane`), so a pinned name never covers a pet or the footer. */
+function peerBounds(): { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number } {
+  const bar = document.querySelector("[data-course-bar]")?.getBoundingClientRect();
+  const footer = document.querySelector("[data-presence-footer]")?.getBoundingClientRect();
+  const lane = document.querySelector<HTMLElement>(".course-app[data-pets-lane]");
+  const reserved = lane === null ? "" : getComputedStyle(lane).getPropertyValue("--course-pets-lane").trim();
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const clearance = reserved.endsWith("rem") ? parseFloat(reserved) * (Number.isFinite(rem) ? rem : 16) : 0;
+  return { left: 0, top: bar === undefined ? 0 : Math.max(0, bar.bottom), right: window.innerWidth, bottom: (footer === undefined || footer.top <= 0 ? window.innerHeight : footer.top) - clearance };
+}
+
+/** 📌️ Pins the cursor mark `mark` at (`left`, `top`) to the edge of `bounds` it lies beyond, its name label inside, and
+ * names that edge in `data-edge` (`top`, `bottom`, `left`, `right`); a mark inside the bounds loses the attribute. The
+ * peer points at an anchor this device lays out beyond the screen (a tile scrolled away on a phone, a card on another
+ * page of the strip), so its name shows where to look. */
+function pinToEdge(mark: HTMLElement, left: number, top: number, bounds: ReturnType<typeof peerBounds>): { readonly left: number; readonly top: number } {
+  const label = mark.querySelector<HTMLElement>(".course-peer-label");
+  const width = label?.offsetWidth ?? 0;
+  const height = label?.offsetHeight ?? 0;
+  const overflow = { top: bounds.top - top, bottom: top - bounds.bottom, left: bounds.left - left, right: left - bounds.right };
+  const [edge, beyond] = (Object.entries(overflow) as [keyof typeof overflow, number][]).reduce((worst, entry) => (entry[1] > worst[1] ? entry : worst));
+  if (beyond <= 0) {
+    mark.removeAttribute("data-edge");
+    return { left, top };
+  }
+  mark.dataset.edge = edge;
+  return { left: Math.max(bounds.left, Math.min(left, bounds.right - width)), top: Math.max(bounds.top, Math.min(top, bounds.bottom - height)) };
+}
+
+/** 📍️ Moves every peer mark of `layer` onto its anchor's box as laid out now. A cursor whose anchor is not on screen
+ * joins the away lane along the bottom edge (`data-edge="away"`); other marks whose anchor is not on screen, and all
+ * of them with `within`, hide. Without `within`, anchors are looked up in the document outside inert pages and placed in viewport pixels, and a
  * mark whose name label would cover the control that has keyboard focus is marked `data-shy` (its label hides, the
  * pointer or frame stays); with `within`, inside it only and placed in its own (unscaled) pixels, so marks inside a
  * page scaled on the overview follow. */
@@ -233,7 +284,19 @@ export function placePeers(layer: HTMLElement, within?: HTMLElement): void {
   const frame = within?.getBoundingClientRect();
   const scale = within === undefined || frame === undefined || within.offsetWidth <= 0 ? 1 : frame.width / within.offsetWidth;
   const focus = within === undefined ? focusedBox() : undefined;
+  const bounds = within === undefined ? peerBounds() : undefined;
+  let lane = bounds?.left ?? 0;
+  const away = (mark: HTMLElement): void => {
+    if (bounds === undefined || mark.dataset.peer !== "cursor") { mark.hidden = true; return; }
+    mark.hidden = false;
+    mark.dataset.edge = "away";
+    mark.removeAttribute("data-shy");
+    const label = mark.querySelector<HTMLElement>(".course-peer-label");
+    mark.style.transform = `translate(${lane}px, ${bounds.bottom - (label?.offsetHeight ?? 0)}px)`;
+    lane += (label?.offsetWidth ?? 0) + 4;
+  };
   for (const mark of layer.querySelectorAll<HTMLElement>("[data-peer]")) {
+    mark.removeAttribute("data-edge");
     if (mark.dataset.anchor === PRESENCE_ANCHORS.viewport) {
       mark.hidden = within !== undefined && (within.offsetWidth <= 0 || within.offsetHeight <= 0);
       const left = Number(mark.dataset.x) * (within?.offsetWidth ?? window.innerWidth);
@@ -244,16 +307,13 @@ export function placePeers(layer: HTMLElement, within?: HTMLElement): void {
     }
     const selector = anchorSelector(mark.dataset.anchor ?? "");
     const target = within === undefined ? ([...document.querySelectorAll<HTMLElement>(selector)].find(visibleAnchor) ?? null) : within.querySelector<HTMLElement>(selector);
-    if (target === null || target.closest("[hidden]") !== null) {
-      mark.hidden = true;
-      continue;
-    }
+    if (target === null || target.closest("[hidden]") !== null) { away(mark); continue; }
     const seen = target.getBoundingClientRect();
-    if (seen.width <= 0 || seen.height <= 0) { mark.hidden = true; continue; }
+    if (seen.width <= 0 || seen.height <= 0) { away(mark); continue; }
     const box = frame === undefined ? seen : { left: (seen.left - frame.left) / scale, top: (seen.top - frame.top) / scale, width: seen.width / scale, height: seen.height / scale };
     mark.hidden = false;
-    const left = mark.dataset.peer === "focus" ? box.left : box.left + Number(mark.dataset.x) * box.width;
-    const top = mark.dataset.peer === "focus" ? box.top : box.top + Number(mark.dataset.y) * box.height;
+    const aimed = { left: mark.dataset.peer === "focus" ? box.left : box.left + Number(mark.dataset.x) * box.width, top: mark.dataset.peer === "focus" ? box.top : box.top + Number(mark.dataset.y) * box.height };
+    const { left, top } = bounds !== undefined && mark.dataset.peer === "cursor" ? pinToEdge(mark, aimed.left, aimed.top, bounds) : aimed;
     mark.style.transform = `translate(${left}px, ${top}px)`;
     if (mark.dataset.peer === "focus") {
       mark.style.width = `${box.width}px`;
@@ -273,7 +333,7 @@ function PeerMarks(props: { readonly peers: readonly PeerCursor[]; readonly item
           <div key={peer.session} style={paintStyle(peer.colour)}>
             {peer.focus === undefined ? null : (
               <div data-peer="focus" data-anchor={peer.focus} data-tag={peer.tag} hidden className="course-peer-focus">
-                <span data-glass-chip="" className="course-peer-label">{peer.label}</span>
+                <span className="course-peer-label">{peer.label}</span>
               </div>
             )}
             {peer.cursor === undefined ? null : (
@@ -339,23 +399,6 @@ export function PresenceOverlay(props: { readonly view: PresenceView; readonly s
   );
 }
 
-/** 🥞️ The others inside one page behind the overview's cards: the pointers and focus of the learners in that page's
- * room (`scope`, watched from home), placed on the page's own anchors so they scale and move with the page. Decorative;
- * nothing while the page is opened (the overlay of the page shows them then) or others' cursors are switched off. */
-export function PanePeers(props: { readonly scope: string | undefined; readonly opened: boolean }): ReactElement | null {
-  const { view, showCursors } = useContext(PresenceContext);
-  const peers = props.scope === undefined ? [] : (view.rooms.get(props.scope) ?? []).filter((peer) => peer.place?.screen !== "run" && peer.place?.screen !== "results");
-  const layer = useRef<HTMLDivElement>(null);
-  const active = showCursors && !props.opened && peers.length > 0;
-  usePlacing(layer, active, () => layer.current?.parentElement ?? null, 250);
-  if (!active) return null;
-  return (
-    <div ref={layer} aria-hidden="true" data-pane-peers={props.scope} className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-      <PeerMarks peers={peers} />
-    </div>
-  );
-}
-
 /** 🟢️ A learner's online mark in its palette colour, named for assistive technology. */
 export function OnlineMark(props: { readonly colour: number; readonly text: CourseText }): ReactElement {
   return (
@@ -401,32 +444,75 @@ export function PresenceStatus(props: { readonly text: CourseText; readonly cell
   );
 }
 
-/** 🫂️ The always available footer roster; each public peer view is a keyboard reachable follow button. */
+/** 📱️ The widths below which the footer roster is one cell and a popover (a tablet from 768 px keeps the inline roster). */
+const LazyRosterPopover = lazy(() => import("./📱️roster/🟦️.tsx").then(({ RosterPopover }) => ({ default: RosterPopover })));
+
+const PHONE_QUERY = "(max-width: 767px)";
+
+/** 📱️ The roster of a phone: one cell of the people icon, the online count and the coloured marks of those online — the only part that is eager — opening a popover that spans the screen from the footer's top hairline (no inset, no side or bottom border of its own) of full-width touch cells, one per learner, that scrolls within the visible height. Following closes it; Escape closes it and returns focus to the cell. The popover is a chunk of its own, `../📱️roster`, which the cell stands in for until it has arrived.
+ *
+ * @see ./📱️roster/🟦️.tsx */
+function PhoneRoster(props: { readonly course?: CourseView; readonly text: CourseText; readonly locale: CourseLocale; readonly following?: string; readonly onFollow: (tag: string) => void; readonly onStop: () => void }): ReactElement | null {
+  const { text } = props;
+  const { roster, colours } = usePresenceView();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [rise, setRise] = useState(0);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const measure = (): void => setRise(window.innerHeight - (trigger.current?.getBoundingClientRect().top ?? window.innerHeight));
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [open]);
+  const change = (next: boolean): void => {
+    setOpen(next);
+    if (!next) setTimeout(() => trigger.current?.focus(), 0);
+  };
+  if (roster === undefined) return null;
+  const cell = (
+    <button ref={trigger} type="button" data-shared-border-cell="" data-presence-status="" data-presence-roster-trigger="" aria-label={`${text("course.presence.online", { count: roster.online })} · ${text("course.presence.whoIsWhere")}`} className="course-cell min-w-0 shrink">
+      <Icon icon="users" size="small" className="shrink-0" />
+      <span aria-hidden="true" className="tabular-nums">{roster.online}</span>
+      <span aria-hidden="true" className="flex min-w-0 items-center gap-single overflow-hidden">{roster.learners.slice(0, 8).map((learner) => <span key={learner.tag} className="course-online" style={paintStyle(colours.get(learner.tag) ?? 0)} />)}</span>
+    </button>
+  );
+  return (
+    <Suspense fallback={cloneElement(cell, { onClick: () => change(true) })}>
+      <LazyRosterPopover trigger={cell} open={open} onOpenChange={change} rise={rise} course={props.course} text={text} locale={props.locale} following={props.following} onFollow={props.onFollow} onStop={props.onStop} />
+    </Suspense>
+  );
+}
+
+/** 🫂️ The always available footer roster, on a phone as on a desktop (a horizontal scroll holds more learners than fit); each public peer view is a keyboard and touch reachable follow button. */
 export function PresenceFooter(props: { readonly course?: CourseView; readonly text: CourseText; readonly locale: CourseLocale; readonly following?: string; readonly followingName?: string; readonly waiting?: boolean; readonly onFollow: (tag: string) => void; readonly onStop: () => void }): ReactElement | null {
   const { roster, me, colours } = usePresenceView();
+  const phone = useMediaQuery(PHONE_QUERY);
   if (roster === undefined && props.following === undefined) return null;
   const { text, locale, course } = props;
   return (
     <SharedBorderRow as="section" framed={false} data-presence-footer="" data-following={props.following} aria-label={text("course.presence.whoIsWhere")} className="min-w-0 text-xs">
-      <PresenceStatus text={text} cell />
+      {phone ? null : <PresenceStatus text={text} cell />}
       {props.waiting ? <SharedBorderRowCell role="status">{text("course.presence.followWaiting", { name: props.followingName ?? props.following ?? "" })}</SharedBorderRowCell> : null}
+      {phone ? <PhoneRoster course={course} text={text} locale={locale} following={props.following} onFollow={props.onFollow} onStop={props.onStop} /> : <>
       <SharedBorderRowCell className="min-w-0 p-0"><Scrollable orientation="horizontal"><SharedBorderRow as="ul" framed={false} role="list" className="relative m-0 list-none p-0">
         {(roster?.learners ?? []).map((learner) => {
           const own = learner.tag === me;
           const label = `${learner.display}${own ? ` (${text("course.presence.you")})` : ""}`;
           const where = `${placeText(learner.place, course, text, locale)}${learner.active ? "" : ` (${text("course.presence.away")})`}`;
           return own ? (
-            <SharedBorderRowCell as="li" key={learner.tag} className="gap-single"><OnlineMark colour={colours.get(learner.tag) ?? 0} text={text} /><span>{label}</span><span className="sr-only"> · {where}</span></SharedBorderRowCell>
+            <SharedBorderRowCell as="li" key={learner.tag} className="shrink-0 gap-single whitespace-nowrap"><OnlineMark colour={colours.get(learner.tag) ?? 0} text={text} /><span>{label}</span><span className="sr-only"> · {where}</span></SharedBorderRowCell>
           ) : (
-            <SharedBorderRowCell as="li" key={learner.tag} className="p-0">
-              <button type="button" data-follow-user={learner.tag} aria-label={text("course.presence.follow", { name: learner.display })} aria-pressed={props.following === learner.tag} disabled={learner.view === undefined} title={where} onClick={() => props.onFollow(learner.tag)} className="course-target inline-flex h-full w-full cursor-pointer items-center gap-single border-0 px-single py-1 text-foreground hover:bg-hover-interactive-fill disabled:cursor-default disabled:text-muted-foreground">
+            <SharedBorderRowCell as="li" key={learner.tag} className="shrink-0 p-0">
+              <button type="button" data-follow-user={learner.tag} aria-label={text("course.presence.follow", { name: learner.display })} aria-pressed={props.following === learner.tag} disabled={learner.view === undefined} title={where} onClick={() => props.onFollow(learner.tag)} className="course-target inline-flex h-full w-full cursor-pointer items-center gap-single whitespace-nowrap border-0 px-single py-1 text-foreground hover:bg-hover-interactive-fill disabled:cursor-default disabled:text-muted-foreground">
                 <OnlineMark colour={colours.get(learner.tag) ?? 0} text={text} /><span>{label}</span>
               </button>
             </SharedBorderRowCell>
           );
         })}
       </SharedBorderRow></Scrollable></SharedBorderRowCell>
-      {props.following === undefined ? null : <SharedBorderRowCell className="p-0"><button type="button" data-follow-stop="" onClick={props.onStop} className="course-target h-full w-full cursor-pointer border-0 px-single py-1 text-foreground hover:bg-hover-interactive-fill"><span className="inline-flex items-center gap-single"><CardIcon icon="x" />{text("course.presence.stopFollowing")}</span></button></SharedBorderRowCell>}
+      </>}
+      {props.following === undefined || phone ? null : <SharedBorderRowCell className="p-0"><button type="button" data-follow-stop="" onClick={props.onStop} className="course-target h-full w-full cursor-pointer border-0 px-single py-1 text-foreground hover:bg-hover-interactive-fill"><span className="inline-flex items-center gap-single"><CardIcon icon="x" />{text("course.presence.stopFollowing")}</span></button></SharedBorderRowCell>}
       <span role="status" className="sr-only">{props.following === undefined ? "" : text("course.presence.following", { name: roster?.learners.find((learner) => learner.tag === props.following)?.display ?? props.followingName ?? props.following })}</span>
     </SharedBorderRow>
   );

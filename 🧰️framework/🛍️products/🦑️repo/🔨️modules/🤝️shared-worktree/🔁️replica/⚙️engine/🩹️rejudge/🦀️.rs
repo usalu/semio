@@ -13,7 +13,7 @@ const TEND_MILLISECONDS: u64 = 20_000;
 const OFFER_PAUSE_MILLISECONDS: u64 = 300_000;
 const PAUSES_LIMIT: usize = 4096;
 const CANDIDATES_PER_PATH: usize = 64;
-const QUEUE_BLOBS: usize = 4096;
+const QUEUE_BLOBS: usize = 256;
 
 /// 🩹️ A re-judge in progress: the snapshot rows and then the journal events of the stranded paths, collected slice by slice.
 struct Pass { heads: HashMap<String, String>, found: HashMap<String, Vec<Event>>, seed: Option<seed::Seed>, at: BTreeMap<String, Cursor>, target: BTreeMap<String, Cursor> }

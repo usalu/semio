@@ -25,11 +25,12 @@ const observers = `(() => {
 })();`;
 
 /** 🧭️ Opens a throttled page; `network` false keeps the network unthrottled. The proctor origin is refused so the site runs its away path deterministically. */
-export async function open(profileName, { network = true, cpu, origin = "http://127.0.0.1:6062", url = "/", gzipOnly = true, colorScheme = "light", reducedMotion = "no-preference" } = {}) {
+export async function open(profileName, { network = true, cpu, origin = process.env.PERF_ORIGIN ?? "http://127.0.0.1:6062", url = "/", gzipOnly = true, colorScheme = "light", reducedMotion = "no-preference" } = {}) {
   const profile = profiles[profileName];
   const browser = await chromium.launch({ executablePath, args: ["--enable-precise-memory-info", "--js-flags=--expose-gc"] });
-  const context = await browser.newContext({ viewport: profile.viewport, isMobile: profile.isMobile, hasTouch: profile.hasTouch, deviceScaleFactor: profile.deviceScaleFactor, colorScheme, reducedMotion, serviceWorkers: "block", bypassCSP: process.argv.some((a) => a.startsWith("--css=")) });
+  const context = await browser.newContext({ bypassCSP: !!process.env.PERF_CSS, viewport: profile.viewport, isMobile: profile.isMobile, hasTouch: profile.hasTouch, deviceScaleFactor: profile.deviceScaleFactor, colorScheme, reducedMotion, serviceWorkers: "block", bypassCSP: process.argv.some((a) => a.startsWith("--css=")) });
   await context.route(/semio\.iek\.uni-hannover\.de/u, (route) => route.abort());
+  if (process.env.PERF_CSS !== undefined) await context.route((u) => u.pathname === "/", async (route) => { const r = await route.fetch(); const body = (await r.text()).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/u, ""); await route.fulfill({ response: r, body }); });
   await context.addInitScript(observers);
   await context.addInitScript(frameMeter);
   const page = await context.newPage();
@@ -43,7 +44,7 @@ export async function open(profileName, { network = true, cpu, origin = "http://
   cdp.on("Network.responseReceived", (e) => { const r = resources.get(e.requestId); if (r) { r.status = e.response.status; r.mime = e.response.mimeType; r.type = e.type; } });
   cdp.on("Network.loadingFinished", (e) => { const r = resources.get(e.requestId); if (r) { r.bytes = e.encodedDataLength; r.t1 = e.timestamp; } });
   if (network) await cdp.send("Network.emulateNetworkConditions", slow4g);
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpu ?? profile.cpu });
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpu ?? (process.env.PERF_CPU ? Number(process.env.PERF_CPU) : profile.cpu) });
   return { browser, context, page, cdp, resources, profile, goto: () => page.goto(origin + url, { waitUntil: "commit" }) };
 }
 

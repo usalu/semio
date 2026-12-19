@@ -7,7 +7,7 @@ import{dirname,join,resolve}from"node:path";
 import{createInterface}from"node:readline";
 import{fileURLToPath}from"node:url";
 import Ajv from"ajv";
-import{countOpenDescriptorsV1,createTestProcessWatchV1,describeOpenFilesExceededV1,describeOrphansV1,openFilesCeilingV1,parseTestProcessRowsV1,readTestProcessRowsV1,startTestOrphanGuardV1,type TestOrphansHostV1}from"../🟦️.ts";
+import{countOpenDescriptorsV1,createTestProcessWatchV1,describeOpenFilesExceededV1,describeOrphansV1,openFilesCeilingV1,newTestRunTokenV1,parseTestProcessRowsV1,readTaggedTestProcessesV1,readTestProcessRowsV1,reapTestChildrenV1,startTestOrphanGuardV1,type TestOrphansHostV1}from"../🟦️.ts";
 import fixture from"./🧫️fixtures/🔣️.json";
 import schema from"../🧬️schema/🔣️.json";
 
@@ -175,3 +175,37 @@ test("every test preload of the project bunfig loads in a bare test process, alo
   expect(run.seconds).toBeLessThan(60);
  }
 },360000);
+
+test("a process that left the group and lost its parent is found by the run token alone; a process without the token is never touched",async()=>{
+ const killed:number[]=[],said:string[]=[],token="run-1";
+ const table=[row(10,1,10,"A"),row(70,1,70,"T","lost helper"),row(80,1,80,"U","someone else")];
+ const end=createTestProcessWatchV1({host:fakeHost({rows:async()=>table,tagged:async given=>given===token?[table[1]!,row(10,1,10,"A")]:[],terminate:pid=>{killed.push(pid);}}),environment:{LANG:"en_US.UTF-8"},intervalMilliseconds:5,graceMilliseconds:1}).watch(10,{file:"t.ts",token,terminate:()=>{},report:text=>said.push(text)});
+ const result=await end();
+ expect(result.orphans.map(item=>item.pid)).toEqual([70]);expect(killed).toEqual([70]);
+ expect(said).toEqual(["[tests] t.ts left 1 process(es) running after it ended; they were stopped: 70 lost helper"]);
+});
+
+test.skipIf(!posix)("a real detached helper of a run that outlived its parent carries the run token, is found by it and stopped, and a real reaped helper is gone",async()=>{
+ const token=newTestRunTokenV1(),folder=mkdtempSync(join(tmpdir(),"orphan-token-"));
+ try{
+  const idle=join(folder,"idle.ts");writeFileSync(idle,"setTimeout(()=>{},60000);");
+  const lost=spawn(process.execPath,[idle],{detached:true,stdio:"ignore",env:{...process.env,[schema.definitions.Protocol.const.tokenVariable]:token}});lost.unref();
+  const other=spawn(process.execPath,[idle],{detached:true,stdio:"ignore",env:{...process.env,[schema.definitions.Protocol.const.tokenVariable]:"other"}});other.unref();
+  try{
+   expect(await until(()=>alive(lost.pid!),2000)).toBe(true);
+   const found=(await readTaggedTestProcessesV1(token)).map(item=>item.pid);
+   expect(found).toContain(lost.pid!);expect(found).not.toContain(other.pid!);
+   const end=createTestProcessWatchV1({environment:{LANG:"en_US.UTF-8"},intervalMilliseconds:50,graceMilliseconds:50}).watch(process.pid,{file:"real.ts",token,terminate:()=>{},report:()=>{}});
+   const result=await end();
+   expect(result.orphans.map(item=>item.pid)).toContain(lost.pid!);
+   expect(await until(()=>!alive(lost.pid!),5000),"the tagged helper was stopped").toBe(true);
+   expect(alive(other.pid!),"a helper with another token lives on").toBe(true);
+  }finally{for(const child of[lost,other])try{process.kill(child.pid!,"SIGKILL");}catch{}}
+  const mine=spawn(process.execPath,[idle],{detached:true,stdio:"ignore"}),foreign=spawn("sleep",["65"],{detached:true,stdio:"ignore"});mine.unref();foreign.unref();
+  try{
+   const survivors=await reapTestChildrenV1([mine.pid!,foreign.pid!],folder);
+   expect(survivors).toEqual([]);expect(await until(()=>!alive(mine.pid!),3000),"the helper that names the folder was stopped").toBe(true);
+   expect(alive(foreign.pid!),"a helper that does not name the folder is not provably the test's and lives on").toBe(true);
+  }finally{for(const child of[mine,foreign])try{process.kill(child.pid!,"SIGKILL");}catch{}}
+ }finally{rmSync(folder,{recursive:true,force:true});}
+},60000);

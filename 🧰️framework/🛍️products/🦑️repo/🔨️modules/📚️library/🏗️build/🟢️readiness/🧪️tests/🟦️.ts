@@ -6,7 +6,8 @@ import {tmpdir} from "node:os";
 import {stripVTControlCharacters} from "node:util";
 import {join} from "node:path";
 import {ReadinessMatcherV1,admitReadinessDeclarationV1,probeReadinessV1,readinessMarkerV1,readReadinessDeclarationV1,resolveReadinessV1,watchReadinessV1,type ReadinessV1} from "../🟦️.ts";
-import {compileJsonSchemaSourceSubset,validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
+import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
+import {compileJsonSchemaSourceSubset} from "@semio-tech/schema-validator-ts/source-closure";
 import schema from "../../🧬️schema/🔣️.json";
 import projectSchema from "../../🧬️schema/📋️project/🔣️.json";
 

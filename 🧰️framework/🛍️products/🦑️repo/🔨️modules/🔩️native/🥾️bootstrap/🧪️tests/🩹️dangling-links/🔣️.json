@@ -1,0 +1,18 @@
+{
+ "description": "EN: node_modules links of a checkout and whether the bootstrap removes them: only a link whose target is a missing dependency-store generation path below `.cache/b/d/m/j`, and only when the root or repo product link dangles. DE: node_modules-Verknüpfungen einer Arbeitskopie und ob das Bootstrap sie entfernt.",
+ "cases": [
+  {"name": "dangling root and nested store links", "links": [
+   {"path": "node_modules", "target": ".cache/b/d/m/j/99ba/node_modules", "exists": false, "removed": true},
+   {"path": "🧰️framework/🛍️products/🦑️repo/node_modules", "target": ".cache/b/d/m/j/99ba/w/125/node_modules", "exists": false, "removed": true},
+   {"path": "a/b/node_modules", "target": ".cache/b/d/m/j/99ba/w/7/node_modules", "exists": false, "removed": true},
+   {"path": "c/node_modules", "target": ".cache/b/d/m/j/07dc/w/8/node_modules", "exists": true, "removed": false},
+   {"path": "d/node_modules", "target": "elsewhere/node_modules", "exists": false, "removed": false},
+   {"path": ".cache/x/node_modules", "target": ".cache/b/d/m/j/99ba/w/9/node_modules", "exists": false, "removed": false}
+  ]},
+  {"name": "healthy roots leave even a dangling nested link alone", "links": [
+   {"path": "node_modules", "target": ".cache/b/d/m/j/07dc/node_modules", "exists": true, "removed": false},
+   {"path": "🧰️framework/🛍️products/🦑️repo/node_modules", "target": ".cache/b/d/m/j/07dc/w/125/node_modules", "exists": true, "removed": false},
+   {"path": "a/node_modules", "target": ".cache/b/d/m/j/99ba/w/7/node_modules", "exists": false, "removed": false}
+  ]}
+ ]
+}

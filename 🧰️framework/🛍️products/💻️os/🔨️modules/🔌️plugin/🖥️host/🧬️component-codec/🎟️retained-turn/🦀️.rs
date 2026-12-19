@@ -113,6 +113,7 @@ pub fn event_to_wire(event:&wit_reactor::Event)->serde_json::Value{
    }})
   }
   W::MountedDownloadControl(event)=>serde_json::json!({"tag":"mounted-download-control","val":{"instance":event.instance,"activationGeneration":event.activation_generation,"operationId":event.operation_id,"generation":event.generation,"offset":event.offset,"action":event.action,"length":event.length}}),
+  W::WindowSelectionControl(event)=>serde_json::json!({"tag":"window-selection-control","val":{"instance":event.instance,"activationGeneration":event.activation_generation,"actionSequence":event.action_sequence,"operation":event.operation,"operationGeneration":event.operation_generation,"pageGeneration":event.page_generation,"sequence":event.sequence,"attempt":event.attempt,"requestId":event.request_id,"phase":event.phase}}),
   W::FolderArchiveLoad(event)=>serde_json::json!({"tag":"folder-archive-load","val":{"instance":event.instance,"request":event.request}}),
   W::Wake=>serde_json::json!({"tag":"wake"}),
   W::Request(request)=>serde_json::json!({"tag":"request","val":{"req":request.req,"params":{"origin":wire_endpoint(&request.params.origin),"capability":request.params.capability,"payload":request.params.payload}}}),

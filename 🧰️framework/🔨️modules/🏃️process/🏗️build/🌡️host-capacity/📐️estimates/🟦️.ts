@@ -171,7 +171,7 @@ export function hostLearnCeilingV1(policy:HostCapacityPolicyV1,capacityMegabytes
 
 /** 🥇️ Who is served before the batch: a request the operation marks interactive, a process whose lease standing is interactive (a person at a terminal, the same class the lease queue serves first), or a class learned to be a quick rebuild; a stream of agent suites never delays them, and aging still keeps every batch request from starving. */
 export function hostRequestPriorityV1(base:HostRequestV1["priority"],standing:"interactive"|"agent"|"background"|undefined,estimate:HostEstimateV1):HostRequestV1["priority"]{
- return base==="lent"||base==="background"?base:base==="interactive"||standing==="interactive"||estimate.quick?"interactive":"batch";
+ return base==="lent"||base==="background"||base==="tooling"?base:base==="interactive"||standing==="interactive"||estimate.quick?"interactive":"batch";
 }
 
 const storePath=(directory:string)=>join(directory,schema.definitions.Protocol.const.estimatesFile);

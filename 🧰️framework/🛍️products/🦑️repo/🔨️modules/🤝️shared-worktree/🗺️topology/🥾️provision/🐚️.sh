@@ -807,14 +807,18 @@ release_foreign_namespace() {
 release_foreign_namespace "$WORKTREE/node_modules" "$WORKTREE"
 overlay_code
 say "step 3: native repo seed (full developer setup comes last)"
-if [ -x "$WORKER_HOME/.local/bin/repo" ]; then
+if [ -x "$LAUNCHER_BIN/repo" ]; then
   say "repo launcher present for $WORKER_USER"
 else
   run_as env "XDG_DATA_HOME=$WORKER_HOME/.local/share" bash "$WORKTREE/$NATIVE_BOOTSTRAP" launcher "$LAUNCHER_BIN" || fail "the repo launcher could not be built by $WORKTREE/$NATIVE_BOOTSTRAP: the machine cannot join without it, fix the cause and run again"
   [ -x "$LAUNCHER_BIN/repo" ] || fail "the launcher installer did not install $LAUNCHER_BIN/repo"
+fi
+if [ -x "$WORKER_HOME/.local/bin/repo" ]; then
+  say "repo command present for $WORKER_USER"
+else
   run_as mkdir -p "$WORKER_HOME/.local/bin"
   run_as ln -sfn "$LAUNCHER_BIN/repo" "$WORKER_HOME/.local/bin/repo"
-  say "installed the launcher $LAUNCHER_BIN/repo and linked it as $WORKER_HOME/.local/bin/repo"
+  say "linked the launcher $LAUNCHER_BIN/repo as $WORKER_HOME/.local/bin/repo"
 fi
 mkdir -p /usr/local/bin
 if [ "$PLATFORM" = macos ] && [ -x "$LAUNCHER_BIN/repo" ]; then

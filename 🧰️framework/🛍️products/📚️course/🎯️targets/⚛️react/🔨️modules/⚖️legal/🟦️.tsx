@@ -8,11 +8,11 @@
  * @see ../👥️presence/🟦️.tsx — what is shared live and never stored
  */
 
-import { useId, useState, type ReactElement, type ReactNode } from "react";
-import { OverviewCardAction, SharedBorderRow, useSharedBorderFrameRef } from "@semio-tech/ui-react/chrome";
+import { Suspense, lazy, useState, type ReactElement, type ReactNode } from "react";
+import { useSharedBorderFrameRef } from "@semio-tech/ui-react/chrome";
 import { BarCell } from "../📚️app/🔘️cells/🟦️.tsx";
 import type { CourseLabelKey, CourseLocale, CourseText } from "../🌐️i18n/🟦️.ts";
-import { CardIcon, Dialog } from "../🪟️chrome/🟦️.tsx";
+import { CardIcon } from "../🪟️chrome/🟦️.tsx";
 import { EveryLanguage, everyLanguage } from "../🎛️preferences/🟦️.tsx";
 
 /** 📜️ The legal pages of the site that hosts the client: its imprint and its privacy policy, each an absolute URL. */
@@ -32,7 +32,7 @@ export function legalLink(url: string | undefined): string | undefined {
   }
 }
 
-function ExternalLink(props: { readonly href: string; readonly children: ReactNode; readonly external: ReactNode }): ReactElement {
+export function ExternalLink(props: { readonly href: string; readonly children: ReactNode; readonly external: ReactNode }): ReactElement {
   return (
     <a href={props.href} target="_blank" rel="noopener noreferrer" data-shared-border-cell="" className="course-cell course-footer-link">
       <CardIcon icon="external-link" />
@@ -42,52 +42,7 @@ function ExternalLink(props: { readonly href: string; readonly children: ReactNo
   );
 }
 
-/** 🔏️ What the client stores, as a dialog: the proctor's records and what of them is public, this browser's storage,
- * what is only shown live — and, when the site names them, where to ask and what else to read. */
-export function PrivacyNotice(props: { readonly legal: CourseLegal | undefined; readonly text: CourseText; readonly onClose: () => void }): ReactElement {
-  const { legal, text, onClose } = props;
-  const id = useId();
-  const imprint = legalLink(legal?.imprint);
-  const policy = legalLink(legal?.privacy);
-  return (
-    <Dialog
-      id={`${id}-title`}
-      role="dialog"
-      wide
-      icon={<CardIcon icon="info" />}
-      title={text("course.legal.privacyTitle")}
-      describedBy={`${id}-body`}
-      onEscape={onClose}
-      footerRight={
-        <OverviewCardAction primary data-autofocus="" onClick={onClose}>
-     {text("course.app.close")}
-    </OverviewCardAction>
-      }
-    >
-      <div id={`${id}-body`} className="flex flex-col gap-double text-sm leading-normal">
-        <p className="m-0">{text("course.legal.server")}</p>
-        <p className="m-0">{text("course.legal.browser")}</p>
-        <p className="m-0">{text("course.legal.presence")}</p>
-        <p className="m-0">{text("course.identity.forFun")}</p>
-        {imprint === undefined ? null : <p className="m-0">{text("course.legal.contact")}</p>}
-      </div>
-      {imprint === undefined && policy === undefined ? null : (
-        <SharedBorderRow wrap>
-          {imprint === undefined ? null : (
-            <ExternalLink href={imprint} external={text("course.legal.external")}>
-              {text("course.legal.imprint")}
-            </ExternalLink>
-          )}
-          {policy === undefined ? null : (
-            <ExternalLink href={policy} external={text("course.legal.external")}>
-              {text("course.legal.policy")}
-            </ExternalLink>
-          )}
-        </SharedBorderRow>
-      )}
-    </Dialog>
-  );
-}
+const PrivacyNotice = lazy(() => import("./🔏️notice/🟦️.tsx").then(({ PrivacyNotice }) => ({ default: PrivacyNotice })));
 
 /** 🦶️ The footer of the client: "What is stored" (the {@link PrivacyNotice}) and the site's imprint and privacy
  * policy when it names them, at the end of its row; before them whatever else the client keeps within reach on every
@@ -129,7 +84,7 @@ export function LegalFooter(props: { readonly legal: CourseLegal | undefined; re
         </ul>
       </nav>
       </div>
-      {reading && text !== undefined ? <PrivacyNotice legal={legal} text={text} onClose={() => setReading(false)} /> : null}
+      {reading && text !== undefined ? <Suspense fallback={null}><PrivacyNotice legal={legal} text={text} onClose={() => setReading(false)} /></Suspense> : null}
     </footer>
   );
 }

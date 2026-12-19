@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,relative} from "node:path";
-import {countPlatformPeersV1,sidecarEntryHashV1,createSidecarsV1,sidecarBackoffMillisecondsV1,sidecarFilesV1,sidecarHeartbeatAgeV1,sidecarGateOpenV1,sidecarStartsWhileV1,sidecarProtocolV1,sidecarStaleNoteV1,sidecarClaimVerdictV1,sidecarStartStalledNoteV1,writeSidecarRecordV1,signalSidecarTreeV1,sidecarTailLinesV1,readSidecarTailV1,wantedSidecarsV1,type SidecarChildV1,type SidecarSettingsV1} from "../🟦️.ts";
+import {countPlatformPeersV1,sidecarEntryHashV1,createSidecarsV1,sidecarBackoffMillisecondsV1,sidecarFilesV1,sidecarHeartbeatAgeV1,sidecarGateOpenV1,sidecarStartsWhileV1,sidecarProtocolV1,sidecarStaleNoteV1,sidecarRecordExpiredNoteV1,sidecarClaimVerdictV1,sidecarStartStalledNoteV1,writeSidecarRecordV1,signalSidecarTreeV1,sidecarTailLinesV1,readSidecarTailV1,wantedSidecarsV1,type SidecarChildV1,type SidecarSettingsV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {processIdentityForPidV1,ownProcessIdentityV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
@@ -266,7 +266,7 @@ test("a launcher that a newer live launcher of the same sidecar superseded leave
 test("the language-agnostic fixture (also run by the Rust crate) agrees with the back-off schedule and the choice of children",()=>{
  const fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")) as {cases:{input:Record<string,any>;expected:unknown}[]};
  for(const {input,expected} of fixture.cases){
-  const mine=input.kind==="backoff"?sidecarBackoffMillisecondsV1(input.restart,input.failures):input.kind==="stale"?sidecarStaleNoteV1(input as never)??null:input.kind==="claim"?sidecarClaimVerdictV1(input as never):input.kind==="stalled"?sidecarStartStalledNoteV1(input as never)??null:input.kind==="tail"?sidecarTailLinesV1(input.text,input.lines,input.characters):input.kind==="starts"?sidecarStartsWhileV1(input.mode,input.retirement):input.kind==="gate"?sidecarGateOpenV1(input.attesterReady,input.startedMs,input.nowMs,input.graceMs):wantedSidecarsV1(settings(input.settings.children,{enabled:input.settings.enabled}),input.server,input.peers,input.override).map((item:{name:string})=>item.name);
+  const mine=input.kind==="backoff"?sidecarBackoffMillisecondsV1(input.restart,input.failures):input.kind==="stale"?sidecarStaleNoteV1(input as never)??null:input.kind==="claim"?sidecarClaimVerdictV1(input as never):input.kind==="stalled"?sidecarStartStalledNoteV1(input as never)??null:input.kind==="expired"?sidecarRecordExpiredNoteV1(input as never)??null:input.kind==="tail"?sidecarTailLinesV1(input.text,input.lines,input.characters):input.kind==="starts"?sidecarStartsWhileV1(input.mode,input.retirement):input.kind==="gate"?sidecarGateOpenV1(input.attesterReady,input.startedMs,input.nowMs,input.graceMs):wantedSidecarsV1(settings(input.settings.children,{enabled:input.settings.enabled}),input.server,input.peers,input.override).map((item:{name:string})=>item.name);
   expect<unknown>(mine,JSON.stringify(input)).toEqual(expected);
  }
 });
@@ -303,6 +303,18 @@ test("a running child whose own heartbeats are all stale is ended and restarted 
  const none=machine(),silent=run(none,settings([child("build-agent","stay")]),{protocol});drive(silent,()=>true);
  await sleep(1500);clearInterval(keep);
  expect(starts(fresh).length,"fresh heartbeat").toBe(1);expect(starts(none).length,"no records").toBe(1);
+});
+
+test("a child whose readiness record expired is restarted with a typed note although the stale rule is silent; a fresh record and a machine without the record are left alone",async()=>{
+ const protocol={staleMilliseconds:3_600_000,expireMilliseconds:400,heartbeatCheckMilliseconds:20};
+ const expired=machine();beat(expired,"ready.json","updatedMs",Date.now()-3_600_000);
+ const supervisor=run(expired,settings([child("build-agent","stay")]),{protocol:{...protocol,staleMilliseconds:400}});drive(supervisor,()=>true);
+ await until(()=>(supervisor.report()[0]!.lastExit??"").startsWith("record-expired ")||(supervisor.report()[0]!.lastExit??"").startsWith("heartbeat-stale "),15000,"typed note");
+ const fresh=machine(),keep=setInterval(()=>beat(fresh,"ready.json","updatedMs",Date.now()),50);
+ const alive=run(fresh,settings([child("build-agent","stay")]),{protocol});drive(alive,()=>true);
+ const none=machine(),silent=run(none,settings([child("build-agent","stay")]),{protocol});drive(silent,()=>true);
+ await sleep(1500);clearInterval(keep);
+ expect(starts(fresh).length,"fresh record").toBe(1);expect(starts(none).length,"no record").toBe(1);
 });
 
 test("a wedged role whose process lives but whose record went silent for the stale bound is ended before its replacement starts; a record silent for less is replaced as before",async()=>{

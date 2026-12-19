@@ -4,7 +4,7 @@ import{isHostRuntimeCommandV1}from"../../../../../📦️packages/🟦️typescr
 import{testCheckoutRootV1}from"../../🏖️sandbox/🛡️guard/🟦️.ts";
 import{createTestFileMemoryV1,describeTestFileExceededV1,readTestFileBudgetsV1,type TestFileBudgetsV1,type TestFileLimitsV1,type TestFileProcessRowsV1}from"../../👷️workers/📏️file-budgets/🟦️.ts";
 import{readTestWorkerPolicyV1}from"../../👷️workers/🟦️.ts";
-import{createTestProcessWatchV1,testOrphansProtocolV1}from"../🪦️orphans/🟦️.ts";
+import{createTestProcessWatchV1,describeOrphansV1,newTestRunTokenV1,testOrphansProtocolV1,type TestProcessEndV1}from"../🪦️orphans/🟦️.ts";
 import{requireExplicitBunTestOperandsV1,splitBunTestArgumentsV1}from"../🚧️operands/🟦️.ts";
 
 export{splitBunTestArgumentsV1};
@@ -12,8 +12,8 @@ import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 const protocol=schema.definitions.Protocol.const,processWatch=createTestProcessWatchV1();
 
-/** 🧯️ Holds a spawned `bun test` process to its ceiling: answers the function that lets go of it; above the ceiling `terminate` is called once with the words that name the files, the peak and the ceiling. */
-export type BunTestCeilingV1=(pid:number,terminate:(reason:string)=>void)=>()=>void;
+/** 🧯️ Holds a spawned `bun test` process to its ceiling: answers the function that lets go of it (it answers, once the run is over and its leftovers are stopped, what survived: a run that left processes behind has failed; `environment` is what the spawn adds to its own so that every process of the run carries the run token, `describe` words the survivors); above the ceiling `terminate` is called once with the words that name the files, the peak and the ceiling. */
+export type BunTestCeilingV1=((pid:number,terminate:(reason:string)=>void)=>()=>Promise<TestProcessEndV1|undefined>)&Readonly<{environment:Readonly<Record<string,string>>;describe:(end:TestProcessEndV1)=>string}>;
 
 /** 🎚️ The limits one `bun test` process is held to: the biggest declared budget and the highest ceiling of its file operands (a process keeps what all its files load, so it never gets less than its biggest file); a process without a file operand has the limits of an undeclared file. */
 export function bunTestLimitsV1(memory:Readonly<{limits:(file:string)=>TestFileLimitsV1}>,cwd:string,operands:readonly string[]):TestFileLimitsV1{
@@ -38,8 +38,10 @@ export function bunTestCeilingV1(command:string,args:readonly string[],cwd:strin
  const lifted=limits.ceilingMegabytes===Number.MAX_SAFE_INTEGER,processesHeld=environment[testOrphansProtocolV1.guardSwitch]!=="off";
  if(lifted&&!processesHeld)return undefined;
  const files=(operands.length?operands:[cwd]).map(operand=>relative(checkout,resolve(cwd,operand)).split(sep).join("/")||".").join(", ");
- return(pid,terminate)=>{
-  const done=lifted?()=>undefined:memory.watch.watch(pid,limits.ceilingMegabytes,megabytes=>terminate(describeTestFileExceededV1(files,megabytes,limits,environment))),ended=processesHeld?(options.processes??processWatch).watch(pid,{file:files,terminate,...(options.openFilesCeiling?{ceiling:options.openFilesCeiling}:{}),...(options.report?{report:options.report}:{})}):undefined;
-  return()=>{done();void ended?.();};
+ const token=newTestRunTokenV1(),environmentOfRun=Object.freeze({[testOrphansProtocolV1.tokenVariable]:token});
+ const hold=(pid:number,terminate:(reason:string)=>void)=>{
+  const done=lifted?()=>undefined:memory.watch.watch(pid,limits.ceilingMegabytes,megabytes=>terminate(describeTestFileExceededV1(files,megabytes,limits,environment))),ended=processesHeld?(options.processes??processWatch).watch(pid,{file:files,token,terminate,...(options.openFilesCeiling?{ceiling:options.openFilesCeiling}:{}),...(options.report?{report:options.report}:{})}):undefined;
+  return async():Promise<TestProcessEndV1|undefined>=>{done();return ended?.();};
  };
+ return Object.assign(hold,{environment:environmentOfRun,describe:(end:TestProcessEndV1)=>describeOrphansV1(files,end.orphans,environment)});
 }

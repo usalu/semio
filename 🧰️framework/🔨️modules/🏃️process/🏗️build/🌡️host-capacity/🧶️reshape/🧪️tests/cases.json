@@ -1,0 +1,11 @@
+[
+ {"name":"fits-unchanged","limit":13108,"hard":512,"request":{"minimumJobs":1,"preferredJobs":4,"fixedMegabytes":1024,"perJobMegabytes":1024,"minimumMegabytes":2048}},
+ {"name":"jobs-cut-to-what-fits","limit":4096,"hard":512,"request":{"minimumJobs":1,"preferredJobs":8,"fixedMegabytes":1024,"perJobMegabytes":1024}},
+ {"name":"one-job-larger-than-the-machine","limit":4000,"hard":512,"request":{"minimumJobs":1,"preferredJobs":4,"fixedMegabytes":1536,"perJobMegabytes":6144,"minimumMegabytes":7680}},
+ {"name":"fixed-block-larger-than-the-machine","limit":4916,"hard":512,"request":{"minimumJobs":1,"preferredJobs":1,"fixedMegabytes":8192,"perJobMegabytes":0,"minimumMegabytes":1536}},
+ {"name":"reduced-start-floor-follows-the-minimum","limit":3000,"hard":512,"request":{"minimumJobs":1,"preferredJobs":2,"fixedMegabytes":1536,"perJobMegabytes":6144,"minimumMegabytes":7680,"floorMegabytes":2048}},
+ {"name":"two-least-jobs-scale-together","limit":4096,"hard":512,"request":{"minimumJobs":2,"preferredJobs":6,"fixedMegabytes":512,"perJobMegabytes":3072}},
+ {"name":"hard-floor-lifts-a-vanishing-block","limit":1000,"hard":1000,"request":{"minimumJobs":1,"preferredJobs":3,"fixedMegabytes":10,"perJobMegabytes":100000}},
+ {"name":"hard-floor-above-the-machine-is-refused","limit":300,"hard":512,"request":{"minimumJobs":1,"preferredJobs":1,"fixedMegabytes":2048,"perJobMegabytes":0}},
+ {"name":"transient-pressure-degrades-to-the-possible","limit":1508,"hard":512,"request":{"minimumJobs":1,"preferredJobs":1,"fixedMegabytes":2048,"perJobMegabytes":0,"minimumMegabytes":2048}}
+]

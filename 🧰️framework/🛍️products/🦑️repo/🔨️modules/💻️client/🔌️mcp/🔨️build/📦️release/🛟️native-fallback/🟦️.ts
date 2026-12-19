@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {chmod,copyFile,mkdir} from "node:fs/promises";
-import {homedir} from "node:os";
+import {availableParallelism,homedir} from "node:os";
 import {join} from "node:path";
 import {captureOwnedCommandResultV1,runOwnedCommand} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {requireIssuedResourceControlInvocationV1,scriptInvocationBudget,scriptInvocationEnvironment,scriptResourceProcessEnvironmentV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -41,12 +41,16 @@ export function nativeFallbackCacheRootV1(home:string):string{return join(home,.
 
 /** 🔗️ The environment block that routes every compiler call of the fallback through the unit cache wrapper: the sealed stand-in, the machine-local cache and lane, the fleet remote cache of `workspace` and its offload to idle remote-execution workers (a miss compiles directly with `rustc`). The wrapper is the sealed script of the running repository tooling, never the `repo` binary that this build produces, so there is no bootstrap cycle. Empty when switched off (`SEMIO_REPO_NATIVE_FALLBACK_CHAIN=off`, `SEMIO_UNIT_CACHE=off`) or when no wrapper could be sealed (the build then compiles plain, see {@link nativeFallbackChainRefusalV1}).
  * @see ../../../../../📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts */
-export function nativeFallbackChainV1(input:Readonly<{directory:string;home:string;workspace?:string;environment:Readonly<Record<string,string|undefined>>;frame?:Readonly<Record<string,string>>;wrap?:typeof unitCacheEnvironmentV1}>):Record<string,string>{
+export function nativeFallbackChainV1(input:Readonly<{directory:string;home:string;workspace?:string;environment:Readonly<Record<string,string|undefined>>;frame?:Readonly<Record<string,string>>;jobs?:number;wrap?:typeof unitCacheEnvironmentV1}>):Record<string,string>{
  const {environment}=input;
  if(environment[chain.environment]===chain.disabledValue||environment.SEMIO_UNIT_CACHE==="off")return{};
  const block=(input.wrap??unitCacheEnvironmentV1)({cacheRoot:nativeFallbackCacheRootV1(input.home),lane:chain.lane,laneRoot:join(input.directory,...chain.laneSegments),compiler:policy.compiler.RUSTC,focus:[],...input.workspace===undefined?{}:{workspaceRoot:input.workspace},environment,features:{buildScripts:true}});
- return block.RUSTC_WRAPPER?{...block,...input.frame,CARGO_BUILD_JOBS:String(chain.jobs)}:block;
+ return block.RUSTC_WRAPPER?{...block,...input.frame,CARGO_BUILD_JOBS:String(input.jobs??chain.jobs)}:block;
 }
+
+/** 🧮️ How many units Cargo keeps in flight: the authored floor, raised to the compile cores of this machine plus the idle worker slots the scheduler counts now (`fleetIdleSlots`, `null` when none answers), at most `jobsMaximum`; Cargo's parallelism follows the fleet's free slots, the wrapper keeps only what must compile here in its local slots.
+ * @see ./🧪️tests/🔣️.json `jobs` */
+export const nativeFallbackJobsV1=(fleetIdleSlots:number|null,cores:number):number=>Math.min(chain.jobsMaximum,Math.max(chain.jobs,Math.max(1,cores)+(fleetIdleSlots!==null&&fleetIdleSlots>0?fleetIdleSlots:0)));
 
 /** 🎰️ The job-token pool Cargo works from as a client: a named fifo (`fifo:PATH`), never the anonymous pipe Cargo makes itself, because the wrapper hands a pipe to its compiler by descriptor number and a runtime that opened its own descriptors below them cannot (`posix_spawn` fails with `EBADF`); a fifo is reached by path in every process of the build.
  * @see https://www.gnu.org/software/make/manual/html_node/POSIX-Jobserver.html */
@@ -89,7 +93,7 @@ export function nativeFallbackReasonV1(error:unknown):string{
 const sha256=(text:string)=>createHash("sha256").update(text).digest("hex");
 
 /** 🛠️ Builds the frozen checkout with a native `cargo build --release --locked` through the unit cache chain ({@link nativeFallbackChainV1}: local and fleet remote cache hits, offload of the misses; a build that fails without a compiler diagnostic is repeated once with plain rustc) and copies the named executables, each as its own single-link file, to `destination`; resolves the digest of the exact compiler identity that built them. */
-export async function nativeFallbackBuildV1(options:Readonly<{root:string;manifest:string;digest:string;names:readonly string[];destination:string;invocation:ScriptInvocation;control:ResourceLeaseControl;signal?:AbortSignal;say?:(line:string)=>void;home?:string;workspace?:string;frame?:Readonly<Record<string,string>>;pool?:typeof privatePoolV1}>):Promise<Readonly<{toolchainIdentity:string;directory:string}>>{
+export async function nativeFallbackBuildV1(options:Readonly<{root:string;manifest:string;digest:string;names:readonly string[];destination:string;invocation:ScriptInvocation;control:ResourceLeaseControl;signal?:AbortSignal;say?:(line:string)=>void;home?:string;workspace?:string;frame?:Readonly<Record<string,string>>;pool?:typeof privatePoolV1;fleetSlots?:()=>Promise<number|null>}>):Promise<Readonly<{toolchainIdentity:string;directory:string}>>{
  const {root,manifest,digest,names,destination,invocation,control}=options;
  requireIssuedResourceControlInvocationV1(control,invocation);
  checkResourceLeaseControl(control);
@@ -97,7 +101,7 @@ export async function nativeFallbackBuildV1(options:Readonly<{root:string;manife
  const home=options.home??homedir(),directory=nativeFallbackDirectoryV1(home,digest);
  await mkdir(directory,{recursive:true});
  const base=()=>({...scriptResourceProcessEnvironmentV1(control,scriptInvocationEnvironment(invocation,process.env)),...nativeFallbackEnvironmentV1({},directory)});
- const wrapper=nativeFallbackChainV1({directory,home,environment:process.env,...options.workspace===undefined?{}:{workspace:options.workspace},...options.frame===undefined?{}:{frame:options.frame}}),refusal=nativeFallbackChainRefusalV1(wrapper),pool=!refusal&&wrapper.RUSTC_WRAPPER?(options.pool??privatePoolV1)(chain.jobs-1):undefined,cached=pool!==undefined;
+ const jobs=nativeFallbackJobsV1(await(options.fleetSlots??(async()=>(await import("../../../../../📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts")).fleetIdleSlotsV1(process.env)))().catch(()=>null),availableParallelism()),wrapper=nativeFallbackChainV1({directory,home,environment:process.env,jobs,...options.workspace===undefined?{}:{workspace:options.workspace},...options.frame===undefined?{}:{frame:options.frame}}),refusal=nativeFallbackChainRefusalV1(wrapper),pool=!refusal&&wrapper.RUSTC_WRAPPER?(options.pool??privatePoolV1)(jobs-1):undefined,cached=pool!==undefined;
  if(refusal)options.say?.(refusal);else if(cached)options.say?.(`${chain.notice.en} / ${chain.notice.de}`);
  const environment=(chained:boolean)=>({...base(),...chained&&pool?{...wrapper,...nativeFallbackJobserverV1(pool.path)}:{}});
  const closed=closeCargoInvocationV1({root,cwd:root,args:nativeFallbackArgumentsV1(manifest),environment:environment(false),directory:join(directory,"w"),signal:control.signal}),cargoArguments=closed.kind==="closed"?closed.args:nativeFallbackArgumentsV1(manifest);

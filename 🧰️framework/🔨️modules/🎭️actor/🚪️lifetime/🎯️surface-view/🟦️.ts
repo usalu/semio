@@ -16,7 +16,7 @@ export function encodeActorSurfaceViewReceipt(value: ActorSurfaceViewReceipt): U
   if (lifetime.activationGeneration <= 0n || lifetime.activationGeneration > max || lifetime.guestLifetime <= 0n || lifetime.guestLifetime > max ||
       !Number.isInteger(lifetime.instanceId) || lifetime.instanceId < 0 || lifetime.instanceId > 0xffffffff ||
       viewSequence < 0n || viewSequence > max || revision < 0n || revision > max ||
-      (disposition !== "changed" && disposition !== "unchanged") || surface.length === 0 || surface.length > SURFACE_VIEW_RECEIPT_SURFACE_MAXIMUM_BYTES ||
+      (disposition !== "changed" && disposition !== "unchanged") || !value.surface.startsWith(String(lifetime.instanceId) + ":") || value.surface.length === String(lifetime.instanceId).length + 1 || surface.length === 0 || surface.length > SURFACE_VIEW_RECEIPT_SURFACE_MAXIMUM_BYTES ||
       surface.some(byte => byte < 32 || byte === 127) || new TextDecoder("utf-8", { fatal: true }).decode(surface) !== value.surface) throw new Error("surface-view.invalid-authority");
   const bytes: number[] = [1];
   const write = (value: bigint) => { do { const byte = Number(value & 127n); value >>= 7n; bytes.push(byte | (value === 0n ? 0 : 128)); } while (value !== 0n); };

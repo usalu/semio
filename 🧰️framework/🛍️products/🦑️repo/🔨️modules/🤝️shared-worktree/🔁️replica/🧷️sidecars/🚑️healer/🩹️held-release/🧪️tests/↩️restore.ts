@@ -1,9 +1,10 @@
 import {afterEach,expect,test} from "bun:test";
-import {appendFileSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {heldReleasePolicyV1,heldReleaseSchemaV1} from "../🟨️.mjs";
+import {authorityDirectoryV1,takeAuthorityRequestsV1} from "../../../../🏛️authority/🟨️.mjs";
 import {healRebaselineOffendersV1,healAuditFileV1} from "../../🟨️.mjs";
 import {heldRestoreHistoryV1,heldRestoreJournalV1,heldRestoreProofV1,heldRestoreRoundV1,heldRestoreVerdictV1} from "../↩️restore/🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -46,7 +47,7 @@ test("the proof reads the newest event, the newer put of another origin and the 
  expect(heldRestoreProofV1(event,undefined)).toEqual({latest:true,newerPut:"missing",older:"missing"});
 });
 
-test("the journal cursor reads only new whole reassert events per origin, and a first run starts at the segment before the newest",()=>{
+test("the journal cursor reads only new whole reassert events per origin, and a first run starts a bounded number of segments before the newest",()=>{
  const t=setup(),now=Date.now();
  t.regress("a/1.ts","old1","new1");
  const first=heldRestoreJournalV1(t.storeRoot,undefined,now);
@@ -58,7 +59,7 @@ test("the journal cursor reads only new whole reassert events per origin, and a 
  expect(heldRestoreJournalV1(t.storeRoot,first.cursors,now).events.map(event=>event.path)).toEqual(["a/2.ts"]);
  writeFileSync(join(dir,"000000000002.jsonl"),`${JSON.stringify({version:1,hlc:`${Date.now()}-000000-g1-m07`,operation:"put",path:"a/3.ts",sha256:"c".repeat(64),bytes:1,kind:"file",reassert:true,base:"d".repeat(64)})}\n`);
  expect(heldRestoreJournalV1(t.storeRoot,first.cursors,now).events.map(event=>event.path)).toEqual(["a/2.ts","a/3.ts"]);
- expect(heldRestoreJournalV1(t.storeRoot,undefined,now+heldReleasePolicyV1.maximumAgeMilliseconds*2).events).toEqual([]);
+ expect(heldRestoreJournalV1(t.storeRoot,undefined,now+heldReleasePolicyV1.republishAgeMilliseconds*2).events).toEqual([]);
  expect(heldRestoreJournalV1(t.storeRoot,undefined,now,{...heldReleasePolicyV1,maximumJournalBytes:10}).pending).toBeGreaterThan(0);
  expect(heldRestoreHistoryV1(t.storeRoot,["a/1.ts"]).get("a/1.ts")?.length).toBe(3);
 });
@@ -141,4 +142,63 @@ test("the healer orders one receive-only rebaseline of an offender under its lea
  expect(await healRebaselineOffendersV1(base)).toEqual([]);
  healAuditFileV1(storeRoot,"g1-server-held",{version:1});
  expect(readFileSync(join(storeRoot,"v1","fleet","heal","audit","g1-server-held.jsonl"),"utf8")).toBe('{"version":1}\n');
+});
+
+const converged=(t:ReturnType<typeof setup>,path:string,stale:string,authoritative:string,by="g1-m07",head="g1-m08")=>{t.file(path,stale);t.put("g1-m03",path,stale);t.put(head,path,authoritative,{base:sha(stale)});t.blob(authoritative);const hlc=t.put(by,path,stale,{reassert:true,base:sha(authoritative)});t.file(path,authoritative);return hlc;};
+
+test("a stale reassert that the peers applied while the coordinator kept its file is answered with one authority republish request and never rewrites the file",async()=>{
+ const t=setup();
+ const hlc=converged(t,"src/a.ts","stale a","authoritative a");
+ const before=statSync(join(t.worktree,"src/a.ts"));
+ const round=await heldRestoreRoundV1(t.input());
+ expect(round.idle).toBe(false);expect(round.requested).toBe(1);expect(round.released).toBe(0);expect(round.skipped).toBe(0);
+ expect(t.audited.map(entry=>[entry.peer,entry.action,entry.outcome,entry.detail.path]))?.toEqual([["g1-m07","restore-reasserted","requested","src/a.ts"]]);
+ expect(t.audited[0].notice.en).toContain("a.ts");expect(t.audited[0].notice.de).toContain("a.ts");
+ expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("authoritative a");expect(statSync(join(t.worktree,"src/a.ts")).ino).toBe(before.ino);expect(statSync(join(t.worktree,"src/a.ts")).mtimeMs).toBe(before.mtimeMs);
+ const taken=takeAuthorityRequestsV1(t.worktree,Date.now());
+ expect(taken.map(({atMs,...row})=>row)).toEqual([{version:1,path:"src/a.ts",sha256:sha("authoritative a"),base:sha("stale a"),hlc,origin:"g1-m07"}]);
+ const again=await heldRestoreRoundV1(t.input());
+ expect(again.read).toBe(0);expect(again.requested).toBe(0);expect(existsSync(authorityDirectoryV1(t.worktree))?takeAuthorityRequestsV1(t.worktree,Date.now()+10_000):[]).toEqual([]);
+});
+
+test("a stale event that is no longer the newest of its path, a local unpublished edit and a dry run write no request",async()=>{
+ const t=setup();
+ converged(t,"src/later.ts","stale l","auth l");t.put("g1-m02","src/later.ts","even newer",{base:sha("auth l")});
+ converged(t,"src/edit.ts","stale e","auth e");t.file("src/edit.ts","local unpublished edit");
+ converged(t,"src/dry.ts","stale d","auth d");
+ const dry=await heldRestoreRoundV1(t.input({dryRun:true}));
+ expect(dry.requested).toBe(1);expect(t.audited).toEqual([]);expect(dry.rows.map((row:any)=>[row.outcome,row.detail.path])).toEqual([["planned","src/dry.ts"]]);
+ expect(existsSync(authorityDirectoryV1(t.worktree))).toBe(false);
+ const round=await heldRestoreRoundV1(t.input());
+ expect(round.requested).toBe(1);expect(round.reasons).toEqual({restored:1,moved:1});
+ expect(takeAuthorityRequestsV1(t.worktree,Date.now()).map(row=>row.path)).toEqual(["src/dry.ts"]);
+});
+
+test("the requests are rate limited per round and by the pending backlog, deferred events survive and a cancelled round writes nothing",async()=>{
+ const t=setup(),policy={...heldReleasePolicyV1,maximumRepublishes:2,maximumRepublishPending:3};
+ for(let index=0;index<5;index++)converged(t,`src/n${index}.ts`,`s${index}`,`a${index}`);
+ const controller=new AbortController();controller.abort();
+ const cancelled=await heldRestoreRoundV1(t.input({signal:controller.signal,policy}));
+ expect(cancelled.requested).toBe(0);expect(cancelled.deferred).toBe(5);expect(existsSync(authorityDirectoryV1(t.worktree))).toBe(false);
+ const first=await heldRestoreRoundV1(t.input({policy}));
+ expect(first.requested).toBe(2);expect(first.deferred).toBe(3);
+ const second=await heldRestoreRoundV1(t.input({policy}));
+ expect(second.requested).toBe(1);expect(second.deferred).toBe(2);
+ const drained=takeAuthorityRequestsV1(t.worktree,Date.now(),10);
+ expect(drained.length).toBe(3);
+ const third=await heldRestoreRoundV1(t.input({policy}));
+ expect(third.requested).toBe(2);expect(third.deferred).toBe(0);
+ expect(takeAuthorityRequestsV1(t.worktree,Date.now()+10_000,10).map(row=>row.path).sort()).toEqual(["src/n3.ts","src/n4.ts"]);
+});
+
+test("a held put that stays refused is answered with a republish too, through the refused rows of the held release, unless a newer event exists",async()=>{
+ const t=setup();
+ t.file("src/h.ts","coordinator content");t.blob("held stale");
+ const hlc=t.put("g1-m17","src/h.ts","held stale",{base:sha("coordinator content")});
+ const round=await heldRestoreRoundV1(t.input({refused:[{origin:"g1-m17",path:"src/h.ts",hlc,sha256:sha("held stale"),newer:sha("coordinator content")}]}));
+ expect(round.requested).toBe(1);expect(round.read).toBe(1);
+ expect(takeAuthorityRequestsV1(t.worktree,Date.now()).map(({atMs,...row})=>row)).toEqual([{version:1,path:"src/h.ts",sha256:sha("coordinator content"),base:sha("held stale"),hlc,origin:"g1-m17"}]);
+ t.file("src/k.ts","kept");const old=t.put("g1-m17","src/k.ts","held k",{base:sha("kept")});t.put("g1-m08","src/k.ts","kept");
+ const superseded=await heldRestoreRoundV1(t.input({refused:[{origin:"g1-m17",path:"src/k.ts",hlc:old,sha256:sha("held k"),newer:sha("kept")}]}));
+ expect(superseded.requested).toBe(0);expect(superseded.reasons).toEqual({restored:1});
 });

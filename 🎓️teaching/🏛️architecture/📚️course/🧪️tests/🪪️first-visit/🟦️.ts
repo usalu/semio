@@ -3,7 +3,7 @@
  * capitals and spaces) recalls that learner with its progress; a name works like a pseudonym; anonymous creates a new
  * learner every time — on another device, and on the same one after switching identity, which asks first.
  * @see ../../🎭️e2e/🚶️learner/🟦️.ts — the learner these specs drive */
-import { COURSE, answerTask, arrive, card, enter, expect, expectSaved, goHome, handle, identify, learnerId, openTask, playQuiz, primary, quizOf, readIntroduction, screen, secondary, shownItems, shownName, shownTask, test } from "../../🎭️e2e/🚶️learner/🟦️.ts";
+import { COURSE, answerTask, arrive, card, enter, expect, expectSaved, goHome, handle, identify, learnerId, openTask, playQuiz, pane, primary, quizOf, readIntroduction, screen, shownItems, shownName, shownTask, test } from "../../🎭️e2e/🚶️learner/🟦️.ts";
 
 test("a first visit introduces the course overview and lets a learner sign in without a password", async ({ device }) => {
   const visitor = await device("en");
@@ -11,15 +11,17 @@ test("a first visit introduces the course overview and lets a learner sign in wi
   await expect(screen(visitor.page, "introduction").locator('[data-slot="introduction-info-box-title"]')).toHaveText(COURSE.introduction.title.en);
   await expect(screen(visitor.page, "identity")).toHaveCount(0);
   await readIntroduction(visitor);
-  const form = screen(visitor.page, "identity");
-  await expect(form.getByRole("radio")).toHaveCount(3);
-  for (const kind of ["anonymous", "pseudonym", "name"]) await expect(form.locator(`input[type="radio"][value="${kind}"]`)).toBeVisible();
-  await expect(form.locator('input[type="radio"][value="anonymous"]')).toBeChecked();
-  await expect(form.locator('input[type="text"]')).toHaveCount(0);
-  await form.locator('input[type="radio"][value="pseudonym"]').locator("xpath=ancestor::label[1]").click();
-  await expect(form.locator('input[type="text"]')).toBeVisible();
+  const tile = card(visitor.page, "learner");
+  await expect(tile.getByRole("radio")).toHaveCount(3);
+  for (const kind of ["anonymous", "pseudonym", "name"]) await expect(tile.locator(`input[type="radio"][value="${kind}"]`)).toBeAttached();
+  await expect(tile.locator('input[type="radio"][value="pseudonym"]')).toBeChecked();
+  await expect(tile.locator('input[type="text"]')).toHaveCount(0);
   await expect(visitor.page.locator('input[type="password"]')).toHaveCount(0);
-  await primary(form).click();
+  await tile.getByRole("button", { name: /^(?:Continue|Weiter)$/u }).click();
+  const form = screen(visitor.page, "identity");
+  await expect(form.getByRole("textbox")).toBeVisible();
+  await expect(visitor.page.locator('input[type="password"]')).toHaveCount(0);
+  await form.getByRole("button", { name: /^(?:Continue|Weiter)$/u }).click();
   await expect(form.getByRole("alert")).toBeVisible();
   await expect(form).toBeVisible();
 });
@@ -70,23 +72,25 @@ test("anonymous creates a new learner every time", async ({ device }) => {
   for (const locale of ["en", "de"] as const) {
     const visitor = await device(locale);
     await enter(visitor, { kind: "anonymous" });
-    await expect(card(visitor.page, "learner").getByRole("heading")).toContainText("#");
-    learners.push({ id: await learnerId(visitor), name: (await shownName(visitor)).replace(/^.*#/u, "") });
+    await expect(card(visitor.page, "learner").getByRole("heading")).toHaveText(/^(?:Anonymous|Anonym) [0-9a-f]{4}$/u);
+    learners.push({ id: await learnerId(visitor), name: (await shownName(visitor)).replace(/^\S+ /u, "") });
   }
   expect(learners[0]!.id).not.toBe(learners[1]!.id);
-  expect(learners[0]!.name).toMatch(/^[0-9a-f]{8}$/u);
+  expect(learners[0]!.name).toMatch(/^[0-9a-f]{4}$/u);
   expect(learners[0]!.name).not.toBe(learners[1]!.name);
 
   const again = await device("en");
   await enter(again, { kind: "anonymous" });
   const before = await learnerId(again);
-  await secondary(card(again.page, "learner")).click();
+  await again.page.evaluate(() => (window.location.hash = "learner"));
+  const switchIdentity = pane(again.page, "learner").getByRole("button", { name: /^(?:Switch identity|Identität wechseln)$/u });
+  await switchIdentity.click();
   const question = again.page.getByRole("alertdialog");
   await expect(question.locator("[data-autofocus]")).toBeFocused();
   await again.page.keyboard.press("Escape");
   await expect(question).toHaveCount(0);
   expect(await learnerId(again)).toBe(before);
-  await secondary(card(again.page, "learner")).click();
+  await switchIdentity.click();
   await primary(question).click();
   await identify(again, { kind: "anonymous" });
   await expect.poll(() => learnerId(again)).not.toBe(before);

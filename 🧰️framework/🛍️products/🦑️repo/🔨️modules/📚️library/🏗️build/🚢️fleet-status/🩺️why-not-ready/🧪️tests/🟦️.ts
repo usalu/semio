@@ -49,15 +49,16 @@ test("the selected registration agrees with SQLite and the shared readiness corp
 test("the blocker equals an independent Python model on every shared case, in both languages",()=>{
  const run=spawnSync(testPythonV1()??"python3",["-I",here("../🐍️.py"),here("../🔣️.json"),here("../🧪️cases.json")],{encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
- const expected=JSON.parse(run.stdout) as {kind:string;en:string;de:string}[];
+ const expected=JSON.parse(run.stdout) as {kind:string;en:string;de:string;binary:unknown}[];
  cases.cases.forEach((row,index)=>{
   const evidence=row.evidence as FleetBlockerEvidenceV1,want=expected[index]!;
-  const {kind,en,de}=fleetBlockerV1(evidence);
+  const {kind,en,de,binary}=fleetBlockerV1(evidence);
   expect(kind,row.name).toBe(row.kind);
-  expect({kind,en,de},row.name).toEqual(want);
-  expect(want,row.name).toEqual(row.expected);
+  expect({kind,en,de,binary},row.name).toEqual(want);
+  expect({kind:want.kind,en:want.en,de:want.de},row.name).toEqual(row.expected);
+  if("binary" in row)expect(binary,row.name).toEqual(row.binary);
  });
- expect(new Set(cases.cases.map(row=>row.kind)).size).toBe(10);
+ expect(new Set(cases.cases.map(row=>row.kind)).size).toBe(12);
 });
 
 test("the setup result uses the record timestamp independently of the heartbeat",()=>{
@@ -89,10 +90,10 @@ test("a store directory is read into the same verdict, one worker or all, and a 
  const all=fleetWhyNotReadyV1({storeRoot:store,nowMs:1000,language:"en"});
  expect(all.map(row=>[row.origin,row.kind])).toEqual([["g1-m04","ready"],["g1-m05","degraded"],["g1-m07","retired"],["g1-m12","stage"]]);
  expect(all.find(row=>row.origin==="g1-m05")!.text).toBe("g1-m05: ready but degraded: stage native keeps failing (boom); withholds tools, cargo, retrying in the background.");
- expect(all.find(row=>row.origin==="g1-m12")!.text).toBe("g1-m12: working in stage repo-mcp 2/5: boom");
+ expect(all.find(row=>row.origin==="g1-m12")!.text).toBe("g1-m12: working in stage repo-mcp 2/5; the previous attempt failed: boom");
  const one=fleetWhyNotReadyV1({storeRoot:store,nowMs:1000,language:"de",worker:"m12"});
  expect(fleetWhyNotReadyV1({storeRoot:store,nowMs:1000,language:"de",worker:"m05"})[0]!.text).toBe("g1-m05: bereit, aber eingeschränkt: Stufe native scheitert immer wieder (boom); hält tools, cargo zurück, Wiederholung im Hintergrund.");
- expect(one).toHaveLength(1);expect(one[0]!.text).toBe("g1-m12: arbeitet in Stufe repo-mcp 2/5: boom");
+ expect(one).toHaveLength(1);expect(one[0]!.text).toBe("g1-m12: arbeitet in Stufe repo-mcp 2/5; der vorige Versuch scheiterte: boom");
  expect(fleetWhyNotReadyV1({storeRoot:store,nowMs:1000,language:"en",worker:"m99"})).toEqual([]);
  expect(fleetWhyNotReadyV1({storeRoot:store,nowMs:1000,language:"en",worker:"g1-server"})).toEqual([]);
  expect(fleetWhyNotReadyV1({storeRoot:store,nowMs:1000,language:"en",worker:"server"})).toEqual([]);
@@ -106,6 +107,22 @@ test("a store directory is read into the same verdict, one worker or all, and a 
  const refused=readFleetBlockersV1({storeRoot:store,nowMs:1000000,worker:"g1-m21"})[0]!;
  expect(refused.kind).toBe("refusal");
  expect(refused.en).toContain("bootstrap-refused");
+});
+
+test("a store directory reports the sealed fallback of a worker and compares its repo generation with the one the group server reports",()=>{
+ const store=mkdtempSync(join(tmpdir(),"why-not-ready-binary-"));roots.push(store);
+ const fresh="c".repeat(64),old="d".repeat(64);
+ const origin=(name:string,ready:object|null)=>{const folder=join(store,"v1","origins",name);mkdirSync(folder,{recursive:true});writeFileSync(join(folder,"fleet-auth.json"),"{}");if(ready!==null)writeFileSync(join(folder,"ready.json"),JSON.stringify({version:1,origin:name,state:"ready",platform:"linux",ready:true,stage:null,stageIndex:0,stageCount:5,refusal:null,reason:null,consentBlocked:null,lastFailure:null,updatedMs:999999,...ready}));};
+ origin("g1-server",{state:"server",generation:fresh});
+ origin("g1-m01",{generation:fresh});
+ origin("g1-m02",{generation:old});
+ origin("g1-m03",{});
+ origin("g1-m04",{generation:fresh,fallback:{version:1,source:"sealed",digest:"a".repeat(64),reason:"Cannot find module './🩹️torn/🟦️.ts'"}});
+ const rows=readFleetBlockersV1({storeRoot:store,nowMs:1000000});
+ expect(rows.map(row=>[row.origin,row.kind,row.binary.state])).toEqual([["g1-m01","ready","current"],["g1-m02","binary-behind","behind"],["g1-m03","ready","unreported"],["g1-m04","sealed-fallback","current"]]);
+ expect(rows[1]!.en).toBe(`g1-m02: reports setup ready but runs repo generation ${old.slice(0,12)}, behind the server's ${fresh.slice(0,12)}; it has not adopted the fresh binary.`);
+ expect(rows[3]!.de).toContain("läuft aus versiegeltem Code");expect(rows[3]!.en).toContain("Cannot find module");
+ expect(readFleetBlockersV1({storeRoot:store,nowMs:1000000,worker:"m02"})[0]!.binary).toEqual({state:"behind",generation:old,expected:fresh});
 });
 
 test("the command prints every worker in the language asked for, both when none is resolvable, and its exit code says whether all are ready",async()=>{

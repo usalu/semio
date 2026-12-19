@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "cases": [
+  {"name": "quoted-committed", "quoted": true, "committed": true, "present": true, "adoptable": true},
+  {"name": "committed-with-retired-custody-rows", "quoted": true, "committed": true, "present": false, "adoptable": true},
+  {"name": "directory-only-abandoned-birth", "quoted": true, "committed": false, "present": true, "adoptable": false},
+  {"name": "never-born", "quoted": true, "committed": false, "present": false, "adoptable": false},
+  {"name": "parent-cannot-fund-the-quote", "quoted": false, "committed": true, "present": true, "adoptable": false}
+ ]
+}

@@ -24,8 +24,9 @@ import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1,remote
 import {resolveRemoteExecutionEndpointV1} from "../../🧭️endpoint/🟦️.ts";
 import {readySidecarSilenceV1,readySilenceChildWatchV1,readySilencePolicyV1,readySilenceStatusFileV1} from "../🚦️ready/💔️silence/🟦️.ts";
 import {endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1} from "../🚦️ready/💓️beat/🟦️.ts";
-import {createReadyWatchStatusV1,publishReadyWedgeV1} from "../🚦️ready/💓️beat/📖️watch-status/🟦️.ts";
+import {createReadyWatchStatusV1,publishReadyCrashV1,publishReadyWedgeV1} from "../🚦️ready/💓️beat/📖️watch-status/🟦️.ts";
 import {READY_DRAIN_V1} from "../🤝️ready-drain/🟦️.ts";
+import {READY_FALLBACK_POLICY_V1,createReadyFallbackV1,installedRepoGenerationV1,newestSealedSnapshotV1,probeLiveImportV1,stampReadyRecordV1} from "../🚦️ready/🪂️sealed-fallback/🟦️.ts";
 import {readHostWardenStateV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {HOST_WARDEN_POLICY_V1,hostWardenSheddingV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 import { resolveLanguageV1 } from "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
@@ -37,7 +38,7 @@ function hostPressureV1(nowMs:number):boolean{
 }
 
 /** 🌱️ Runs the graph server as a child process of the agent with a closure of its own: an edit of the graph code (hundreds of files) restarts only this child, never the agent and its workers, and the child resumes from its state file. It is started again with a back-off when it ends (at once after status 75, which means new code), is asked to end (SIGTERM, it saves its state) when the agent stops or restarts, and is not started at all with `SEMIO_GRAPH_SERVER=off`. */
-export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,entry:string,role:"graph"|"pool"|"ready"|"spool"="graph",options:Readonly<{graceMilliseconds?:number;silencePollMilliseconds?:number;silenceGraceMilliseconds?:number;pressure?:()=>boolean}>={}):Readonly<{stop():Promise<void>}>{
+export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,entry:string,role:"graph"|"pool"|"ready"|"spool"="graph",options:Readonly<{graceMilliseconds?:number;silencePollMilliseconds?:number;silenceGraceMilliseconds?:number;fallbackProbeMilliseconds?:number;pressure?:()=>boolean}>={}):Readonly<{stop():Promise<void>}>{
  const grace=options.graceMilliseconds??5000;
  const ended=new AbortController(),signal=AbortSignal.any([context.signal,ended.signal]);
  let child:ReturnType<typeof Bun.spawn>|undefined;
@@ -48,13 +49,21 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
   if(context.environment[role==="graph"?"SEMIO_GRAPH_SERVER":role==="pool"?"SEMIO_OWNER_POOL":role==="spool"?"SEMIO_SPOOL":"SEMIO_READY"]==="off")return;
   const store=context.environment.SEMIO_FLEET_STORE_ROOT;
   if(role==="ready"&&store!==undefined&&store!=="")await storeGateV1.settle(store);
-  let delay=1000,startedMs=Date.now();
+  let delay=1000,startedMs=Date.now(),crashes=0;
   const statusFile=role==="ready"?readySilenceStatusFileV1(context.environment):undefined,watch=readySilenceChildWatchV1({...readySilencePolicyV1,silenceChildGraceMilliseconds:options.silenceGraceMilliseconds??readySilencePolicyV1.silenceChildGraceMilliseconds});
   const beatFile=role==="ready"?readyBeatFileV1(machinePathV1(context.root,...readySilencePolicyV1.directory)):undefined;let busySaid=-Infinity;
   const readStatus=statusFile===undefined?undefined:createReadyWatchStatusV1(statusFile);
+  const fallbackControl=role==="ready"?createReadyFallbackV1({live:entry,snapshot:()=>newestSealedSnapshotV1(context.root,entry),probe:()=>probeLiveImportV1(entry,"🚦️ready",context.environment),...options.fallbackProbeMilliseconds===undefined?{}:{probeMilliseconds:options.fallbackProbeMilliseconds}}):undefined;
+  const generation=():string|null=>installedRepoGenerationV1(homedir(),context.environment)??null,reportedFallbacks=new Set<string>();
+  let running=entry,switching=false,startupCrashes=0,lastEnded:Readonly<{crashes:number;ranMilliseconds:number;exit:number|null}>|null=null;
   const watchdog=statusFile===undefined||beatFile===undefined||readStatus===undefined?undefined:setInterval(()=>{
    const old=child;
    if(old===undefined||signal.aborted)return;
+   const held=fallbackControl?.active()??null;
+   if(held!==null&&statusFile!==undefined&&storeGateV1.open(store)){
+    void stampReadyRecordV1(statusFile,{fallback:held,generation:generation()});
+    void fallbackControl!.tick().then(clean=>{if(clean&&child===old&&!switching){switching=true;void endReadyChildV1(old);}});
+   }
    try{
     const available=storeGateV1.open(store),status=readStatus(available),now=Date.now(),decision=readyRestartDecisionV1({watch,status,beat:readReadyBeatV1(beatFile),pid:old.pid,nowMs:now,childStartedMs:startedMs,graceMilliseconds:options.silenceGraceMilliseconds??readySilencePolicyV1.silenceChildGraceMilliseconds,pressure:(options.pressure??(()=>hostPressureV1(now)))()});
     if(decision.action==="busy"&&now-busySaid>=600_000){busySaid=now;context.write(`ready ${decision.notice} [record: ${status?.state??"-"}/${status?.stage??"-"}]`);}
@@ -67,17 +76,37 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
   },options.silencePollMilliseconds??5000);
   watchdog?.unref?.();
   while(!signal.aborted&&!(role==="ready"&&context.drain?.aborted===true)){
+   if(fallbackControl!==undefined){
+    const next=await fallbackControl.start(lastEnded);
+    running=next.entry;
+    if(next.text!==undefined)context.write(`ready ${next.text.en} / ${next.text.de}`);
+    if(statusFile!==undefined&&storeGateV1.open(store)){
+     if(next.fallback!==null)await stampReadyRecordV1(statusFile,{fallback:next.fallback,generation:generation()});
+     else if(next.note==="returned")await stampReadyRecordV1(statusFile,{fallback:null});
+    }
+    if(next.fallback!==null&&next.note==="fallback"&&!reportedFallbacks.has(`${next.fallback.digest}:${next.fallback.reason}`)){
+     reportedFallbacks.add(`${next.fallback.digest}:${next.fallback.reason}`);
+     const fallback=next.fallback;
+     void import("../🚦️ready/📣️blocker-report/🟦️.ts").then(module=>module.reportReadyFallbackV1({root:context.root,origin:context.environment.SEMIO_FLEET_ORIGIN??readFleetMachineV1(context.root)?.originId??hostname(),say:context.write,fallback})).catch(()=>undefined);
+    }
+    if(signal.aborted)break;
+   }
    const started=Date.now();
    let code=1;
    startedMs=started;
-   try{let spawned:ReturnType<typeof Bun.spawn>;spawned=Bun.spawn([process.execPath,entry,role],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...context.environment,...role==="pool"?graphChildEnvironmentV1():{},...role==="ready"?{SEMIO_READY_AGENT_CHANNEL:"1"}:{},SEMIO_SIDECAR_CHILD:"1"} as Record<string,string>,...role==="ready"?{ipc:(message:unknown)=>{if(spawned===drainingChild&&(message as {type?:string}|null)?.type===READY_DRAIN_V1.acknowledgment)settleDrain();}}:{}});child=spawned;code=await spawned.exited;}catch{}
+   try{let spawned:ReturnType<typeof Bun.spawn>;spawned=Bun.spawn([process.execPath,running,role],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...context.environment,...role==="pool"?graphChildEnvironmentV1():{},...role==="ready"?{SEMIO_READY_AGENT_CHANNEL:"1"}:{},SEMIO_SIDECAR_CHILD:"1"} as Record<string,string>,...role==="ready"?{ipc:(message:unknown)=>{if(spawned===drainingChild&&(message as {type?:string}|null)?.type===READY_DRAIN_V1.acknowledgment)settleDrain();}}:{}});child=spawned;code=await spawned.exited;}catch{}
    if(child===drainingChild)settleDrain();
    child=undefined;
    if(signal.aborted){if(watchdog!==undefined)clearInterval(watchdog);return;}
     if(role==="ready"&&context.drain?.aborted===true){if(watchdog!==undefined)clearInterval(watchdog);return;}
+   const ran=Date.now()-started;
+   startupCrashes=code!==0&&code!==75&&ran<READY_FALLBACK_POLICY_V1.startupMilliseconds?startupCrashes+1:0;
+   lastEnded=role==="ready"&&!switching&&code!==75?{crashes:startupCrashes,ranMilliseconds:ran,exit:code}:null;
+   if(switching){switching=false;startupCrashes=0;await sleep(500,signal);continue;}
    if(code===75){delay=1000;await sleep(500,signal);continue;}
    if(Date.now()-started>=60_000)delay=1000;
    context.write(`${role} ended with status ${code}, starting again in ${delay/1000} s`);
+   if(role==="ready"&&statusFile!==undefined&&code!==0&&storeGateV1.open(store)){crashes++;void publishReadyCrashV1(statusFile,{atMs:Date.now(),code,count:crashes,seconds:delay/1000});}else crashes=0;
    await sleep(delay,signal);
    delay=Math.min(15_000,delay*2);
   }

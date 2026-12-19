@@ -10,7 +10,7 @@ import unobserved from "./unobserved.json" with {type:"json"};
 const policy=readHostCapacityPolicyV1(build.hostCapacity);
 test("fixed rebuild scope remains fully charged while ramping, low and above booking",()=>{
  const host:HostSampleV1={version:1,atMs:10000,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:14000,
-  pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1};
+  pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,attachedImages:null};
  for(const row of cases){
   const grant:HostGrantV1={id:"scope-1234",operation:"command",priority:"interactive",jobs:1,cpu:1,retainReservation:true,
    rebuildScope:"scope-1234",rebuildScopeMode:"fixed-retained",reservedMegabytes:768,admittedAtMs:10000,pid:1,startMs:1,bootAtMs:1,
@@ -45,7 +45,7 @@ test("the keep floor is the constant without a curve and never above it with one
 });
 
 test("the headroom the over-reserved cargo job held goes to the waiting requests while it is idle, and is taken back when it grows",()=>{
- const host:HostSampleV1={version:1,atMs:130000,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:14000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1};
+ const host:HostSampleV1={version:1,atMs:130000,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:14000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,attachedImages:null};
  const row=curve.cases[1]!,room=(grant:HostGrantV1)=>decideHostCapacityV1(curved,host,[grant],[],130000).headroomMegabytes;
  const withCurve=room(cargo(row)),without=room({...cargo(row),curveMegabytes:undefined} as HostGrantV1),grown=room({...cargo(row),observedMegabytes:1500});
  expect(withCurve-without).toBeGreaterThanOrEqual(1500);
@@ -53,7 +53,7 @@ test("the headroom the over-reserved cargo job held goes to the waiting requests
 });
 
 test("the reservation a long-running grant never grew into goes to the waiting requests once its peak held still, and is taken back when it rises",()=>{
- const at=10000+600000,host:HostSampleV1={version:1,atMs:at,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:14000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1};
+ const at=10000+600000,host:HostSampleV1={version:1,atMs:at,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:14000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,attachedImages:null};
  const row=curve.cases.find(each=>each.name.startsWith("plateau reclaim: "))!,room=(grant:HostGrantV1)=>decideHostCapacityV1(curved,host,[grant],[],at).headroomMegabytes;
  const settled=room(cargo(row,10000)),unmeasured=room({...cargo(row,10000),peakMegabytes:undefined,observations:undefined} as HostGrantV1),rising=room({...cargo(row,10000),riseMegabytes:800} as HostGrantV1);
  expect(settled-unmeasured).toBeGreaterThanOrEqual(row.reserved-row.expected-1);

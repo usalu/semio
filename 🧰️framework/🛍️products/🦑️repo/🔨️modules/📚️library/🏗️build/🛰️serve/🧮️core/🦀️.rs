@@ -87,8 +87,11 @@ pub(super) struct Record {
 impl Record {
     pub(super) fn name(&self) -> &str { &self.name }
     pub(super) fn phase(&self) -> Phase { self.phase }
+    #[cfg(test)]
     pub(super) fn started_at_ms(&self) -> u64 { self.started_at_ms }
+    #[cfg(test)]
     pub(super) fn supervisor_pid(&self) -> Option<i64> { self.supervisor_pid }
+    #[cfg(test)]
     pub(super) fn child_pid(&self) -> Option<i64> { self.child_pid }
     pub(super) fn log_file(&self) -> Option<&str> { self.log_file.as_deref() }
     pub(super) fn url(&self) -> Option<&str> { self.url.as_deref() }

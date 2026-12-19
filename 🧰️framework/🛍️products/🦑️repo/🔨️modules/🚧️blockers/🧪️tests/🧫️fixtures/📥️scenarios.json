@@ -1200,6 +1200,16 @@
    ]
   }
  ],
+ "tables": [
+  {"scenario": "ranking", "query": {}, "language": "en"},
+  {"scenario": "ranking", "query": {}, "language": "de"},
+  {"scenario": "ranking", "query": {"limit": 3}, "language": "en"},
+  {"scenario": "ranking", "query": {"limit": 3}, "language": "de"},
+  {"scenario": "ranking", "query": {"category": "build"}, "language": "en"},
+  {"scenario": "ranking", "query": {"category": "build"}, "language": "de"},
+  {"scenario": "ranking", "query": {}, "language": "fr"},
+  {"scenario": "ranking", "query": {}, "language": ""}
+ ],
  "schemaCases": [
   {
    "def": "ReportPayload",

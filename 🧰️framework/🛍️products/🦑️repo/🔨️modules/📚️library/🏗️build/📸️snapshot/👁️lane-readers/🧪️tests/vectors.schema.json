@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["lane", "hours", "steps", "race"],
+  "properties": {
+    "lane": {"type": "string", "minLength": 1},
+    "hours": {"type": "integer", "minimum": 9},
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["do", "reader", "expectGone", "expectLane"],
+        "properties": {
+          "do": {"const": "prune"},
+          "reader": {"enum": ["live", "ended"]},
+          "expectGone": {"type": "array", "items": {"type": "string"}},
+          "expectLane": {"type": "boolean"}
+        }
+      }
+    },
+    "race": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["readers", "rounds"],
+      "properties": {"readers": {"type": "integer", "minimum": 1}, "rounds": {"type": "integer", "minimum": 1}}
+    }
+  }
+}

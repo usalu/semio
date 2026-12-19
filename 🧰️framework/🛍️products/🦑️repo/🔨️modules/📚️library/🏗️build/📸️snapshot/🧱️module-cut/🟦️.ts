@@ -6,6 +6,7 @@ import {optionalModuleSpecifiersV1} from "../../🧮️task-model/🔎️module-
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const P=schema.definitions.Policy.const,T=schema.definitions.Texts.const;
+const SHEBANG=/^#![^\r\n]*/u;
 const IMPORT=/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"']+)["']/gu;
 
 /** 🧱️ One module file of the cut that cannot be used: the file and what is wrong with it. */
@@ -29,11 +30,11 @@ export function moduleFilesOfCutV1(snapshotRoot:string):string[]{
 
 let transpiler:TranspilerV1|undefined;
 
-/** 🔗️ The relative import specifiers of one source text that name a file the module must hold (not optional ones). The imports come from the tokenizer of the runtime (template texts, literal names and comments are not imports); a text the tokenizer cannot read falls back to the pattern.
+/** 🔗️ The relative import specifiers of one source text that name a file the module must hold (not optional ones). The imports come from the tokenizer of the runtime (template texts, literal names and comments are not imports); a leading `#!` line is dropped first, as the syntax check does, so an executable module is tokenized too; only a text the tokenizer cannot read (a syntax error, refused elsewhere) falls back to the pattern.
  * @see ./🧪️tests/🟦️.ts */
 export function relativeSpecifiersOfSourceV1(text:string):string[]{
   let specs:string[];
-  try{transpiler??=new TranspilerV1({loader:"ts"});specs=transpiler.scanImports(text).map(record=>record.path);}
+  try{transpiler??=new TranspilerV1({loader:"ts"});specs=transpiler.scanImports(text.replace(SHEBANG,"")).map(record=>record.path);}
   catch{specs=[...text.matchAll(IMPORT)].map(hit=>hit[1]!);}
   const optional=optionalModuleSpecifiersV1(text);
   return [...new Set(specs.filter(spec=>/^\.{1,2}\//u.test(spec)&&!optional.has(spec)))];

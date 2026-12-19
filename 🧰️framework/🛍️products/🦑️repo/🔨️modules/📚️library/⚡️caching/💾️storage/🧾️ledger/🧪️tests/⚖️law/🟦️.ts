@@ -9,7 +9,7 @@ function workspace():string{
  if(process.env.SEMIO_CACHE_LAW_ROOT)return resolve(process.env.SEMIO_CACHE_LAW_ROOT);
  for(let path=import.meta.dir;;path=dirname(path)){if(existsSync(join(path,"bunfig.toml"))&&existsSync(join(path,"bun.lock")))return path;if(dirname(path)===path)throw Error("Repository root not found");}
 }
-const root=workspace(),ledger=cacheLedgerV1(),marker="⚡️cache",sources=/\.(ts|tsx|mjs|js|json|rs|go|py|sh|toml|yml|yaml)$/u,exempt=/(^|\/)(🧪️tests|🧫️fixtures|node_modules|target|dist)\/|(^|\/)🗑️generated\/|^\.🧬semio\/|📚️library\/⚡️caching\/🟦️\.ts$|⚖️laws\/🧫️test-store-isolation\/🔣️\.json$/u;
+const root=workspace(),ledger=cacheLedgerV1(),marker="⚡️cache",sources=/\.(ts|tsx|mjs|js|json|rs|go|py|sh|toml|yml|yaml)$/u,exempt=/(^|\/)(🧪️tests|🧫️fixtures|node_modules|target|dist)\/|(^|\/)🗑️generated\/|^\.🧬semio\/|📚️library\/⚡️caching\/📍️path\/🟦️\.ts$|⚖️laws\/🧫️test-store-isolation\/🔣️\.json$/u;
 
 function candidates():string[]{
  if(process.env.SEMIO_CACHE_LAW_FILES)return readFileSync(process.env.SEMIO_CACHE_LAW_FILES,"utf8").split("\n").filter(Boolean);
@@ -80,7 +80,7 @@ test("a nested home counts as declared while a path outside every area is still 
 });
 
 test("the runtime door refuses undeclared homes before any path is built",()=>{
- const text=readFileSync(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🟦️.ts"),"utf8");
+ const text=readFileSync(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📍️path/🟦️.ts"),"utf8");
  expect(text).toMatch(/export function repoCacheDirectory\(repoRoot: string, \.\.\.segments: string\[\]\): string \{\s*requireDeclaredCacheSegmentsV1\(segments\);/u);
  expect(()=>requireDeclaredCacheSegmentsV1(["e1"],ledger)).toThrow("Declared cache area required");
 });

@@ -1,0 +1,10 @@
+import { launch, geometry } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/🏃️run.mjs";
+const b = await launch();
+const ctx = await b.newContext({ viewport:{width:1440,height:900}, locale:"de-DE" });
+await ctx.addInitScript(([k])=>localStorage.setItem(k,"true"),[geometry.introducedKey]);
+const p = await ctx.newPage();
+p.on("console",m=>{if(m.type()==="error")console.log("ERR",m.text().slice(0,300))});p.on("pageerror",e=>console.log("PAGEERR",String(e).slice(0,300)));p.on("crash",()=>console.log("CRASH"));
+await p.goto("http://127.0.0.1:6061/"+(process.argv[2]||""),{waitUntil:"domcontentloaded"});
+await p.waitForTimeout(6000);
+console.log((await p.locator("body").innerText()).slice(0,200));
+await b.close();

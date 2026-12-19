@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import {spawn,spawnSync} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
-import {promises as fs,statfsSync,closeSync,constants as fsConstants,fstatSync,openSync,chmodSync,copyFileSync,existsSync,linkSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,truncateSync,writeFileSync} from "node:fs";
+import {promises as fs,statfsSync,closeSync,constants as fsConstants,fstatSync,openSync,chmodSync,copyFileSync,existsSync,linkSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,truncateSync,writeFileSync} from "node:fs";
 import {cpus,homedir,loadavg,tmpdir} from "node:os";
 import {basename,dirname,extname,join,posix,relative,resolve,sep,win32} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
@@ -12,6 +12,13 @@ const loadedProgramV1=readFileSync(fileURLToPath(import.meta.url));
 /** 💽️ The statfs reader beside this program, or none when an older boot channel stages the three boot files alone: then the free bytes come from the host call directly and the installer takes the reader from the sealed snapshot that holds this program (`sealedTreeV1`). */
 const reader=await import("./💽️statfs/🟨️.mjs").catch(()=>import("../../../../../../🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs")).catch(()=>undefined);
 const statfsReaderFileV1=reader?.statfsReaderFileV1;
+/** 🫀️ The one liveness function of the fleet gate (`🫀️holder/🟨️.mjs` of the mesh folder), read from the installed gate of this machine, else from the source tree of this program; `undefined` when neither holds it, and then a lock counts as held only while its heartbeat is fresh.
+ * @see ../🧷️sidecars/🕸️mesh/🫀️holder/🟨️.mjs */
+const holder=await (async()=>{
+ const gate=process.env.SEMIO_FLEET_MESH_DIR??join(entryDirectoryV1(),"..","mesh");
+ for(const url of [pathToFileURL(join(gate,"🫀️holder","🟨️.mjs")).href,new URL("../🧷️sidecars/🕸️mesh/🫀️holder/🟨️.mjs",import.meta.url).href])try{return await import(url);}catch{}
+ return undefined;
+})();
 const closure=await import("./🧩️gate-closure/🟨️.mjs").catch(()=>import("../🧷️sidecars/🕸️mesh/🧩️gate-closure/🟨️.mjs"));
 /** 🧩️ The one module of the import closure of the gate (`🧩️gate-closure/🟨️.mjs` of the mesh folder), installed beside this program like the statfs reader; the closure functions are its own, re-exported here.
  * @see ../🧷️sidecars/🕸️mesh/🧩️gate-closure/🟨️.mjs */
@@ -20,7 +27,7 @@ const {gateClosureRowsV1,installGateClosureV1,gateClosureFileV1}=closure;
 const statfsFreeBytesSyncV1=reader?.statfsFreeBytesSyncV1??(path=>{const row=statfsSync(path);return Number(row.bavail)*Number(row.bsize);});
 
 /** 🔢️ Version of the installed boot program, which moves forward only after its own self-test. */
-export const bootVersionV1=48;
+export const bootVersionV1=55;
 
 /** 🪵️ The policy of the service log: every line carries its UTC time, and the log file that the service manager writes (`darwin`: `~/Library/Logs/semio-fleet-replica.log`) is cut by copy and truncate once it exceeds `maximumBytes` (the manager keeps its append handle), keeping `keep` older copies as `<file>.1` ... `<file>.<keep>`; checked every `intervalMilliseconds`. Declared in the entry schema (`Log`), pinned by its test.
  * @see ./🧬️schema/🔣️.json */
@@ -68,6 +75,9 @@ const directedFile=root=>join(root,".cache","f","boot","directed-restart.json");
 const handledFile=root=>join(root,".cache","f","boot","directed-handled.json");
 /** 🧭️ The marker of a receive-only restart (`mode` `rebaseline` of an order), written before the daemon stops and read and removed by the replica; the twin of the one of `../🛟️supervisor/🟦️.ts`. */
 const rebaselineFile=root=>join(root,".cache","f","boot","rebaseline.json");
+
+/** 🏠️ The marker of an order to adopt the code of the store (`mode` `adopt-store` of an order), written before the daemon stops and consumed by the next boot cycle, which then starts no code of the worktree (`../🛟️supervisor/🟦️.ts` writes the same file). */
+const adoptStoreFile=root=>join(root,".cache","f","boot","adopt-store.json");
 const envMs=(environment,name,fallback,minimum)=>{const value=Number(environment[name]);return Number.isFinite(value)&&value>=minimum?value:fallback;};
 const directiveKeys=["version","originId","by","sequence","wallMs","reason","drainMs","mode"];
 
@@ -77,7 +87,7 @@ export function directiveVerdictV1(value,originId,handled){
  if(value===undefined)return {kind:"idle"};
  if(typeof value!=="object"||value===null||Array.isArray(value))return {kind:"refused",why:"shape"};
  const count=(item,low,high)=>typeof item==="number"&&Number.isInteger(item)&&item>=low&&item<=high;
- if(Object.keys(value).some(key=>!directiveKeys.includes(key))||value.version!==1||typeof value.originId!=="string"||typeof value.by!=="string"||!/^[A-Za-z0-9._-]{1,64}$/u.test(value.by)||!count(value.sequence,1,Number.MAX_SAFE_INTEGER)||!count(value.wallMs,0,Number.MAX_SAFE_INTEGER)||typeof value.reason!=="string"||value.reason.length>500||(value.drainMs!==undefined&&!count(value.drainMs,1000,300_000))||(value.mode!==undefined&&value.mode!=="restart"&&value.mode!=="rebaseline"))return {kind:"refused",why:"shape"};
+ if(Object.keys(value).some(key=>!directiveKeys.includes(key))||value.version!==1||typeof value.originId!=="string"||typeof value.by!=="string"||!/^[A-Za-z0-9._-]{1,64}$/u.test(value.by)||!count(value.sequence,1,Number.MAX_SAFE_INTEGER)||!count(value.wallMs,0,Number.MAX_SAFE_INTEGER)||typeof value.reason!=="string"||value.reason.length>500||(value.drainMs!==undefined&&!count(value.drainMs,1000,300_000))||(value.mode!==undefined&&value.mode!=="restart"&&value.mode!=="rebaseline"&&value.mode!=="adopt-store"))return {kind:"refused",why:"shape"};
  if(value.originId!==originId)return {kind:"refused",why:"origin"};
  return value.sequence<=handled?{kind:"idle"}:{kind:"due",directive:value};
 }
@@ -93,6 +103,32 @@ export function directedMessageV1(state,sequence,by,why){
 const originOf=root=>{const machine=readJson(join(root,".cache","f","machine.json"));return typeof machine?.originId==="string"&&typeof machine.storeRoot==="string"?{originId:machine.originId,store:machine.storeRoot}:undefined;};
 const handledSequence=root=>{const value=readJson(handledFile(root));return Number.isInteger(value?.sequence)&&value.sequence>=0?value.sequence:0;};
 
+/** 💀️ The policy of the dead recovery (`DeadRecovery` of the entry schema). */
+export const deadRecoveryPolicyV1=Object.freeze({graceMilliseconds:60_000,legacyDeadlineMilliseconds:900_000,sealedRunFile:"sealed-run.json",recordFile:"newer-code.json"});
+
+/** 💀️ Whether an upgrade record is a dead recovery (`DeadRecoveryCase` of the entry schema; twin of `dead_recovery_verdict` of `./🦀️.rs`, played by the same vectors): `abandon` for a `recovering` record while no daemon runs whose deadline plus the grace passed (`atMs` plus the legacy deadline without one) or when a native engine is about to start while a `sealed-run.json` waits, else `keep`.
+ * @see ./🧪️tests/🧫️fixtures/🔣️.json `deadRecovery` */
+export function deadRecoveryVerdictV1(record,nowMs,nativeSealedRun,policy=deadRecoveryPolicyV1){
+ if(typeof record!=="object"||record===null||record.state!=="recovering"||!Number.isFinite(record.atMs))return "keep";
+ const deadline=Number.isFinite(record.deadlineMs)?record.deadlineMs:record.atMs+policy.legacyDeadlineMilliseconds;
+ return nativeSealedRun||nowMs>=deadline+policy.graceMilliseconds?"abandon":"keep";
+}
+
+/** 💀️ Ends a recovery that no daemon can finish: reads the upgrade record of the worktree, and on `abandon` rewrites it (and its copy below `<store>/v1/origins/<origin>/`) as `exhausted` with the attempts and step it had, then removes the `sealed-run.json` request when `native` says a native engine starts (only the script supervisor consumes it). Returns the verdict; never throws.
+ * @see ./🧬️schema/🔣️.json `DeadRecovery` */
+export function settleDeadRecoveryV1(root,store,native,nowMs=Date.now()){
+ try{
+  const policy=deadRecoveryPolicyV1,local=join(root,".cache","f",policy.recordFile),request=join(root,".cache","f","boot",policy.sealedRunFile),record=readJson(local);
+  const verdict=deadRecoveryVerdictV1(record,nowMs,native&&existsSync(request));
+  if(verdict!=="abandon")return verdict;
+  const ended=JSON.stringify({...record,state:"exhausted",atMs:nowMs,nextMs:null,deadlineMs:null});
+  writeAtomic(local,ended);
+  if(typeof store==="string"&&typeof record.originId==="string"){const remote=join(store,"v1","origins",record.originId,policy.recordFile);if(existsSync(dirname(remote)))try{writeAtomic(remote,ended);}catch{}}
+  if(native)rmSync(request,{force:true});
+  return verdict;
+ }catch{return "keep";}
+}
+
 /** 📣️ Records one outcome of an order locally (`.cache/f/boot/directed-restart.json`) and publishes it as `supervisor-outcome.json` into the origin folder of the store, bounded by `storeMs`; never throws. */
 async function publishDirected(root,outcome,storeMs){
  const body=JSON.stringify(outcome);
@@ -105,7 +141,6 @@ async function publishDirected(root,outcome,storeMs){
  }catch{}
 }
 
-/** 🚨️ The boot fault of an origin (`<store>/v1/origins/<origin>/boot-fault.json`): written when the last `limits.faultCount` attempts of this boot ended with the same kill or failure (digits of durations ignored), so a machine that loops on the same end is visible in the store with origin, count, reason and time. Returns the record or `null`. */
 /** 🧾️ How many of the last output lines of the failed child a boot fault keeps. */
 export const bootFaultTailLinesV1=20;
 
@@ -115,6 +150,7 @@ export async function clearBootFaultV1(root,limits){
  try{await timed(fs.rm(join(where.store,"v1","origins",where.originId,"boot-fault.json"),{force:true}),limits.storeMs);}catch{}
 }
 
+/** 🚨️ The boot fault of an origin (`<store>/v1/origins/<origin>/boot-fault.json`): written when the last `limits.faultCount` attempts of this boot ended with the same kill or failure (digits of durations ignored), so a machine that loops on the same end is visible in the store with origin, count, reason, the last output lines of the child (`tail`) and time. Returns the record or `null`. */
 export async function recordBootFaultV1(root,attempts,limits){
  const outcomes=attempts.map(row=>String(row.outcome).replace(/\d+/gu,"N")),last=outcomes.at(-1);
  if(last===undefined||!/^exit (?!0\b)/u.test(String(attempts.at(-1).outcome)))return null;
@@ -283,7 +319,7 @@ export function entryDirectoryV1(env=process.env,platform=process.platform,home=
 /** ⏱️ The limits in milliseconds, each overridable by `SEMIO_FLEET_ENTRY_<NAME>`: a start is early while it has not reached its ready state or ran for less than `EARLY_MS`; a daemon not ready after `READY_MS` (which also bounds the boot and open phases), silent for `SILENT_MS` or, once it runs, blocked for `KILL_MS` is killed (a native daemon only when, besides, neither its turn count nor its step or progress in the beat changed for `NATIVE_KILL_MS`, longer than its own 20-minute stall watchdog, so a long first turn that goes on is not killed; `FAULT_COUNT` identical failed ends in a row write `boot-fault.json` of the origin to the store); a stopping daemon gets `GRACE_MS`; the watch polls every `POLL_MS`; with nothing runnable the program waits `BACKOFF_MS`, doubling up to `BACKOFF_MAX_MS`; the store answers within `STORE_MS`; a refused snapshot is skipped for `REFUSE_MS`. */
 export function limitsV1(env=process.env){
  const number=(name,fallback)=>{const raw=env[`SEMIO_FLEET_ENTRY_${name}`],value=raw===undefined||raw===""?NaN:Number(raw);return Number.isFinite(value)&&value>=0?value:fallback;};
- return {earlyMs:number("EARLY_MS",60_000),readyMs:number("READY_MS",900_000),silentMs:number("SILENT_MS",30_000),killMs:number("KILL_MS",120_000),nativeKillMs:number("NATIVE_KILL_MS",1_500_000),gateWatchMs:number("GATE_WATCH_MS",30_000),stallMs:number("STALL_MS",300_000),takeoverDwellMs:nativePublicationV1.takeoverDwellMilliseconds,takeoverQuietMs:nativePublicationV1.takeoverQuietMilliseconds,takeoverMs:number("TAKEOVER_MS",120_000),faultCount:number("FAULT_COUNT",3),graceMs:number("GRACE_MS",20_000),pollMs:number("POLL_MS",1000),backoffMs:number("BACKOFF_MS",5000),backoffMaxMs:number("BACKOFF_MAX_MS",300_000),storeMs:number("STORE_MS",20_000),refuseMs:number("REFUSE_MS",3_600_000),gateMs:number("GATE_MS",180_000),gateRetryMs:number("GATE_RETRY_MS",600_000),stepMs:number("STEP_MS",120_000),lastGoodMs:number("LAST_GOOD_MS",300_000),dryImportMs:number("DRY_IMPORT_MS",30_000),channelIntervalMs:number("CHANNEL_INTERVAL_MS",bootChannelPolicyV1.intervalMilliseconds),channelBackoffMs:number("CHANNEL_BACKOFF_MS",bootChannelPolicyV1.backoffMilliseconds),channelBackoffMaxMs:number("CHANNEL_BACKOFF_MAX_MS",bootChannelPolicyV1.backoffMaximumMilliseconds),channelInstallMs:number("CHANNEL_INSTALL_MS",bootChannelPolicyV1.installTimeoutMilliseconds)};
+ return {earlyMs:number("EARLY_MS",60_000),readyMs:number("READY_MS",900_000),silentMs:number("SILENT_MS",30_000),killMs:number("KILL_MS",120_000),nativeKillMs:number("NATIVE_KILL_MS",1_500_000),gateWatchMs:number("GATE_WATCH_MS",30_000),stallMs:number("STALL_MS",300_000),takeoverDwellMs:nativePublicationV1.takeoverDwellMilliseconds,takeoverQuietMs:nativePublicationV1.takeoverQuietMilliseconds,rebaselineHoldMaxMs:number("REBASELINE_HOLD_MS",nativePublicationV1.rebaselineHoldMaximumMilliseconds),promotionDwellMs:number("PROMOTION_DWELL_MS",nativePublicationV1.promotionDwellMilliseconds),takeoverMs:number("TAKEOVER_MS",120_000),faultCount:number("FAULT_COUNT",3),graceMs:number("GRACE_MS",20_000),pollMs:number("POLL_MS",1000),backoffMs:number("BACKOFF_MS",5000),backoffMaxMs:number("BACKOFF_MAX_MS",300_000),storeMs:number("STORE_MS",20_000),refuseMs:number("REFUSE_MS",3_600_000),gateMs:number("GATE_MS",180_000),gateRetryMs:number("GATE_RETRY_MS",600_000),stepMs:number("STEP_MS",120_000),lastGoodMs:number("LAST_GOOD_MS",300_000),dryImportMs:number("DRY_IMPORT_MS",30_000),channelIntervalMs:number("CHANNEL_INTERVAL_MS",bootChannelPolicyV1.intervalMilliseconds),channelBackoffMs:number("CHANNEL_BACKOFF_MS",bootChannelPolicyV1.backoffMilliseconds),channelBackoffMaxMs:number("CHANNEL_BACKOFF_MAX_MS",bootChannelPolicyV1.backoffMaximumMilliseconds),channelInstallMs:number("CHANNEL_INSTALL_MS",bootChannelPolicyV1.installTimeoutMilliseconds)};
 }
 
 function intact(directory){
@@ -353,6 +389,16 @@ function putReaderV1(directory){
   try{if(readFileSync(target).equals(data))return;}catch{}
   writeAtomic(target,data);
  }catch{}
+}
+
+/** 🚪️ Enrols this machine into the mesh by itself: runs `mesh.mjs enrol --worktree <worktree>` of the installed gate in `directory` (keys, signed roster entry, trust files, service; every step idempotent), bounded by `timeoutMs`. `run` is the injectable spawn (default `spawnSync`); returns `{ok,status}` and never throws, so a machine without a gate or runtime only reports it.
+ * @see ../🧷️sidecars/🕸️mesh/🟨️.mjs */
+export function enrolMeshV1({directory,worktree,runtime=process.execPath,timeoutMs=120_000,run=spawnSync}){
+ try{
+  if(!existsSync(join(directory,"mesh.mjs")))return {ok:false,status:null};
+  const result=run(runtime,[join(directory,"mesh.mjs"),"enrol","--worktree",worktree],{timeout:timeoutMs,stdio:"ignore",windowsHide:true});
+  return {ok:result.status===0,status:result.status??null};
+ }catch{return {ok:false,status:null};}
 }
 
 /** 📍️ The directory of the installed gate of this machine, named by the sealed mesh schema of `entry`, or `undefined` without a usable sealed schema. */
@@ -456,23 +502,49 @@ export function dryImportV1(file,{timeoutMs=30_000,runtime=process.execPath}={})
  });
 }
 
-/** 📌️ The files of the code a worktree supervisor runs: the closure of its relative imports (read with the transpiler of the runtime when it has one, else every file of the module without tests), as `{path,sha256}` rows below `root` with `/` separators. */
+/** 🔗️ The relative specifiers of one source text, static (`from "./x"`, `import "./x"`, type-only imports left out: the transpiler erases them) and dynamic with a literal (`import("./x")`), as `{path,static}` rows. Twin of the `specifier` rule of `sealCodeV1`.
+ * @see ../../🛡️resilience/🧱️attestation-support/🟦️.ts `importClosureV1` */
+export function relativeImportsV1(text){
+ const rows=[];
+ for(const match of text.matchAll(/^[ \t]*(?:import|export)\s+(?!type\b)[^"';]*?\bfrom\s*["'](\.{1,2}\/[^"']+)["']|^[ \t]*import\s*["'](\.{1,2}\/[^"']+)["']/gmu))rows.push({path:match[1]??match[2],static:true});
+ for(const match of text.matchAll(/\bimport\s*\(\s*["'](\.{1,2}\/[^"']+)["']/gu))rows.push({path:match[1],static:false});
+ return rows;
+}
+
+/** 📌️ The files of the code a worktree supervisor runs, as `{path,sha256}` rows below `root` with `/` separators: every source of the module (`🟦️.ts` and `📜️script.ts`, tests and installed packages left out, the rule of `moduleSourcesV1`), the code sidecar scripts its topology names and the closure of their relative imports (also those that leave the module). The supervisor loads the replica by a computed path, so the closure of the supervisor file alone is the supervisor and nothing it needs. */
 function closureOfV1(root,moduleRel,script){
- const rows=new Map(),queue=[script],scan=globalThis.Bun?.Transpiler===undefined?undefined:new Bun.Transpiler({loader:"ts"});
- if(scan===undefined){
-  const walk=directory=>{for(const item of readdirSync(directory,{withFileTypes:true})){if(["node_modules",".cache",".git"].includes(item.name)||item.name.includes("tests"))continue;const path=join(directory,item.name);if(item.isDirectory())walk(path);else if(item.isFile())queue.push(path);}};
-  walk(join(root,...moduleRel.split("/")));
- }
+ const rows=new Map(),queue=[script],base=join(root,...moduleRel.split("/")),prefix=`${moduleRel}/`;
+ const walk=directory=>{for(const item of readdirSync(directory,{withFileTypes:true})){if(item.name==="🧪️tests"||item.name==="node_modules"||item.name===".cache"||item.name===".git")continue;const path=join(directory,item.name);if(item.isDirectory())walk(path);else if(item.isFile()&&(item.name==="🟦️.ts"||item.name==="📜️script.ts"))queue.push(path);}};
+ walk(base);
+ try{for(const child of readJson(join(base,"🗺️topology","🔣️.json"))?.sidecars?.children??[])if(child.root==="code"&&typeof child.script==="string"&&child.script.startsWith(prefix)){const file=join(base,...child.script.slice(prefix.length).split("/"));if(existsSync(file))queue.push(file);}}catch{}
  const seen=new Set();
  while(queue.length>0){
   const file=queue.pop();if(seen.has(file))continue;seen.add(file);
   const data=readFileSync(file);rows.set(relative(root,file).split(sep).join("/"),sha(data));
-  if(scan===undefined||!/\.(?:ts|tsx|mts|mjs|js)$/u.test(file))continue;
-  let imports;try{imports=scan.scanImports(data.toString("utf8"));}catch{continue;}
-  for(const record of imports)if(/^\.{1,2}\//u.test(record.path)){const target=resolve(dirname(file),record.path);if(existsSync(target)&&statSync(target).isFile())queue.push(target);}
+  if(!/\.(?:ts|tsx|mts|mjs|js)$/u.test(file))continue;
+  for(const record of relativeImportsV1(data.toString("utf8"))){const target=resolve(dirname(file),record.path);if(existsSync(target)&&statSync(target).isFile())queue.push(target);}
  }
  return [...rows].sort((left,right)=>left[0]<right[0]?-1:1).map(([path,sha256])=>({path,sha256}));
 }
+
+/** 🕳️ The files that the static relative imports of a sealed code name but the seal does not hold (`path` of the importing file, `target` of the missing one, relative to `files/`), from the sources that start the daemon (`sealEntriesV1` of the resilience module, below `moduleRoot` of the seal) and never through a type-only or a dynamic import (those are optional or load later): such a code fails at its first import, so it is skipped before it runs, whatever its hashes say. Twin of `missingStaticImportsV1`. Pure but for the files.
+ * @see ../../🛡️resilience/🧱️attestation-support/🟦️.ts `missingStaticImportsV1` */
+export function sealedMissingImportsV1(directory,entries=["🔁️replica/🛟️supervisor/🟦️.ts","🔁️replica/⌨️command/🟦️.ts","🛡️resilience/🟦️.ts","🩺️attest/🟦️.ts"]){
+ const seal=readJson(join(directory,"sealed.json")),held=new Set((Array.isArray(seal?.files)?seal.files:[]).map(file=>file.path)),missing=[],seen=new Set();
+ if(typeof seal?.moduleRoot!=="string")return missing;
+ const queue=entries.map(path=>`${seal.moduleRoot}/${path}`).filter(path=>held.has(path));
+ while(queue.length>0){
+  const file=queue.pop();
+  if(seen.has(file))continue;
+  seen.add(file);
+  if(!/\.(?:ts|tsx|mts|mjs|js)$/u.test(file))continue;
+  let text;try{text=readFileSync(join(directory,"files",...file.split("/")),"utf8");}catch{continue;}
+  for(const record of relativeImportsV1(text))if(record.static){const target=posix.normalize(posix.join(posix.dirname(file),record.path));if(held.has(target))queue.push(target);else missing.push({path:file,target});}
+ }
+ return missing;
+}
+
+export {closureOfV1 as closureRowsV1};
 const closureDigestV1=rows=>sha(rows.map(row=>`${row.path}:${row.sha256}`).join("\n"));
 const lastGoodDirectoryV1=entry=>join(entry,"last-good");
 
@@ -505,9 +577,9 @@ function snapshotsOf(directories,entry,now){
  const refused=refusedOf(entry,now),found=new Map();
  for(const base of directories)try{
   for(const item of readdirSync(base,{withFileTypes:true})){
-   if(!item.isDirectory()||!/^[0-9a-f]{64}$/u.test(item.name)||refused.has(item.name)||found.has(item.name))continue;
-   const seal=readJson(join(base,item.name,"sealed.json"));
-   if(seal!==undefined)found.set(item.name,{digest:item.name,createdMs:Number(seal.createdMs)||0,directory:join(base,item.name)});
+   if(!item.isDirectory()||!/^(?:[0-9a-f]{12}|[0-9a-f]{64})$/u.test(item.name))continue;
+   const seal=readJson(join(base,item.name,"sealed.json")),digest=seal?.digest;
+   if(typeof digest==="string"&&/^[0-9a-f]{64}$/u.test(digest)&&digest.startsWith(item.name)&&!refused.has(digest)&&!found.has(digest))found.set(digest,{digest,createdMs:Number(seal.createdMs)||0,directory:join(base,item.name)});
   }
  }catch{}
  return [...found.values()].sort((left,right)=>right.createdMs-left.createdMs||(left.digest<right.digest?-1:1));
@@ -538,7 +610,23 @@ export async function pinFloorV1(store,limits){
 /** 🚧️ Whether a sealed code may run as a fallback: never one created before the floor (`pinFloorV1`), so a worker whose worktree code does not start waits or takes the pinned code instead of running an ancient build that lacks the guards of the fleet. */
 export const aboveFloorV1=(createdMs,floor)=>floor===undefined||createdMs>=floor;
 
-async function fetchOffer(entry,offer,limits){
+/** 🧺️ The sealed codes this machine already holds, newest first, as the donors of the bytes of a code that is fetched: the local seals below `<worktree>/.cache/f/k` and `<entry>/code` (whatever their refusal or floor: only their bytes are used, never their code) and the last good copy. Never throws. */
+export function donorDirectoriesV1(root,entry){
+ const found=[];
+ for(const base of [join(root,".cache","f","k"),join(entry,"code")])try{
+  for(const item of readdirSync(base,{withFileTypes:true})){
+   if(!item.isDirectory()||!/^(?:[0-9a-f]{12}|[0-9a-f]{64})$/u.test(item.name))continue;
+   const seal=readJson(join(base,item.name,"sealed.json"));
+   if(Array.isArray(seal?.files))found.push({directory:join(base,item.name),createdMs:Number(seal.createdMs)||0,rows:new Map(seal.files.map(file=>[file.path,file.sha256]))});
+  }
+ }catch{}
+ const good=readJson(join(lastGoodDirectoryV1(entry),"sealed.json"));
+ if(Array.isArray(good?.files))found.push({directory:lastGoodDirectoryV1(entry),createdMs:Number(good.createdMs)||0,rows:new Map(good.files.map(file=>[file.path,file.sha256]))});
+ return found.sort((left,right)=>right.createdMs-left.createdMs);
+}
+
+/** 📥️ Fetches the sealed code of a store offer into `<entry>/code/<digest>`: per file the bytes come from the newest donor that holds the same path with the same sha256 (a copy of the disk, no round trip over the share), else from the store, and every file is checked against its hash before it is written, so a consecutive code that differs from the last one in a handful of files costs a handful of reads from the store and not the 4000 that a slow share took longer for than the pin of the fleet lived (the pin moved every half hour while a Linux worker was still reading the first). Answers the directory, or `undefined` when a file is missing, changed or unreadable. */
+async function fetchOffer(entry,offer,limits,donors=[]){
  const target=join(entry,"code",offer.digest);
  if(intact(target)!==undefined)return target;
  const temporary=join(entry,"code",`.tmp-${randomBytes(8).toString("hex")}`);
@@ -547,9 +635,13 @@ async function fetchOffer(entry,offer,limits){
   if(seal.digest!==offer.digest||!Array.isArray(seal.files)||seal.files.length===0)throw Error("bad seal");
   for(const file of seal.files){
    if(file.path.split("/").some(part=>part===".."||part===""))throw Error(`bad path ${file.path}`);
-   const data=await timed(fs.readFile(join(offer.directory,"files",...file.path.split("/"))),limits.storeMs);
-   if(data.length!==file.bytes||sha(data)!==file.sha256)throw Error(`changed ${file.path}`);
-   const destination=join(temporary,"files",...file.path.split("/"));
+   const parts=file.path.split("/");let data;
+   for(const donor of donors){
+    if(donor.rows.get(file.path)!==file.sha256)continue;
+    try{const local=await fs.readFile(join(donor.directory,"files",...parts));if(local.length===file.bytes&&sha(local)===file.sha256){data=local;break;}}catch{}
+   }
+   if(data===undefined){data=await timed(fs.readFile(join(offer.directory,"files",...parts)),limits.storeMs);if(data.length!==file.bytes||sha(data)!==file.sha256)throw Error(`changed ${file.path}`);}
+   const destination=join(temporary,"files",...parts);
    await fs.mkdir(dirname(destination),{recursive:true});await fs.writeFile(destination,data);
   }
   await fs.writeFile(join(temporary,"sealed.json"),sealText);
@@ -619,24 +711,31 @@ const timer=setInterval(()=>{const verdict=verdictOf({counter:Atomics.load(a,0),
  return {stop:()=>{clearInterval(heartbeat);try{void worker.terminate();}catch{}},worker};
 }
 
-/** 🔒️ Reads the `daemon.lock` of a worktree without ever blocking: the file is opened non-blocking and must be a regular file (a FIFO or a device would block a plain read for ever). Answers `{state,pid}` with `state` one of `record` (a lock naming `pid`), `absent`, `invalid` (no pid), `not-regular` (names the kind in `kind`) or `unreadable`; a held lock never blocks this read, the lock is created exclusively and never locked with flock. */
+/** 🫀️ Whether the daemon a lock record names lives: the identity verdict of the gate (pid and creation time, never the bare pid) with `ports` for tests; without the gate's module only a lock whose heartbeat is fresh counts.
+ * @see ../🧷️sidecars/🕸️mesh/🫀️holder/🟨️.mjs `holderAliveV1` */
+export function holderAliveV1(record,ports={}){
+ if(holder!==undefined)return holder.holderAliveV1(record,ports);
+ return Number.isSafeInteger(record?.pid)&&record.pid>0&&(ports.ageMs===undefined||ports.ageMs<=60_000);
+}
+
+/** 🔒️ Reads the `daemon.lock` of a worktree without ever blocking: the file is opened non-blocking and must be a regular file (a FIFO or a device would block a plain read for ever). Answers `{state,pid,startMs,ageMs}` with `state` one of `record` (a lock naming `pid`), `absent`, `invalid` (no pid), `not-regular` (names the kind in `kind`) or `unreadable`; a held lock never blocks this read, the lock is created exclusively and never locked with flock. */
 export function lockHolderV1(worktree){
  const file=join(worktree,".cache","f","daemon.lock");let handle;
  try{
   handle=openSync(file,fsConstants.O_RDONLY|(fsConstants.O_NONBLOCK??0));
   const info=fstatSync(handle);
   if(!info.isFile())return {state:"not-regular",pid:null,kind:info.isFIFO()?"fifo":info.isSocket()?"socket":info.isDirectory()?"directory":"device"};
-  const pid=JSON.parse(readFileSync(handle,"utf8"))?.pid;
-  return Number.isInteger(pid)&&pid>0?{state:"record",pid}:{state:"invalid",pid:null};
+  const value=JSON.parse(readFileSync(handle,"utf8")),pid=value?.pid;
+  return Number.isInteger(pid)&&pid>0?{state:"record",pid,startMs:Number.isSafeInteger(value.startMs)&&value.startMs>0?value.startMs:null,ageMs:Math.max(0,Date.now()-info.mtimeMs)}:{state:"invalid",pid:null};
  }catch(error){return error?.code==="ENOENT"?{state:"absent",pid:null}:{state:"unreadable",pid:null};}
  finally{if(handle!==undefined)try{closeSync(handle);}catch{}}
 }
 
 /** 🧽️ Clears `<worktree>/.cache/f/tmp` (half-copied files that only `Replica::open` of a later daemon removed, several GiB on a full disk) when no daemon of the worktree is alive (`daemon.lock` names no live pid); only that folder, only its content, and every item counts as progress. Answers the number removed, or `null` when a daemon is alive; never throws. */
-export function clearReplicaTmpV1(worktree,alive=pid=>{try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM";}}){
+export function clearReplicaTmpV1(worktree,alive=holderAliveV1){
  try{
   const holder=lockHolderV1(worktree);
-  if(holder.state==="not-regular"||holder.state==="unreadable"||holder.state==="record"&&alive(holder.pid))return null;
+  if(holder.state==="not-regular"||holder.state==="unreadable"||holder.state==="record"&&alive({pid:holder.pid,startMs:holder.startMs},{ageMs:holder.ageMs}))return null;
   const base=join(worktree,".cache","f","tmp");let removed=0;
   for(const item of readdirSync(base)){rmSync(join(base,item),{recursive:true,force:true});removed++;bootProgressV1();}
   return removed;
@@ -652,9 +751,48 @@ export function pruneSnapshots(entry,keep){
  }catch{}
 }
 
+/** 🧮️ The constants of the escalating kill limit (twin of `BLOCK_KILL_POLICY_V1` of `../🛟️supervisor/🟦️.ts`): how long a record of a blocked end counts as the streak of the next start, and how often the limit doubles at most.
+ * @see ../🛟️supervisor/🧬️schema/🔣️.json `Policy` */
+export const blockKillPolicyV1=Object.freeze({streakWindowMs:3_600_000,maximumDoublings:6});
+
+/** 🔁️ How many blocked ends in a row the record of the last one stands for: its `streak` while it is younger than the window, else 0 (twin of `blockedStreakV1` of the supervisor; both play `blockKill` of its fixture). Pure.
+ * @see ../🛟️supervisor/🧪️tests/🧫️fixtures/🔣️.json */
+export function blockedStreakV1(record,nowMs,windowMs=blockKillPolicyV1.streakWindowMs){
+ if(record===undefined||record===null||typeof record.wallMs!=="number"||!Number.isFinite(record.wallMs)||nowMs-record.wallMs>=windowMs||nowMs<record.wallMs)return 0;
+ return Number.isInteger(record.streak)&&record.streak>0?record.streak:1;
+}
+
+/** 📈️ The lag of the event loop at which a running daemon is ended: `killMs` doubled once per blocked end in a row, at most `maximumDoublings` times and never above `readyMs` (twin of `blockKillLimitV1` of the supervisor). Pure. */
+export function blockKillLimitV1(killMs,readyMs,streak,maximumDoublings=blockKillPolicyV1.maximumDoublings){
+ return killMs<=0?killMs:Math.min(Math.max(killMs,readyMs),killMs*2**Math.min(Math.max(0,streak),maximumDoublings));
+}
+
+/** 🩻️ What a blocked process of Linux or Windows says about itself where there is no `sample` (twin of `blockedEvidenceV1` of the supervisor): the thread table and, on Linux, the memory and I/O the kernel counts for it and the pressure of the machine, written to `file`; answers whether it wrote. Never throws. */
+export async function blockedEvidenceV1(pid,file,milliseconds,platform=process.platform){
+ try{
+  const read=path=>{try{return readFileSync(path,"utf8").trim();}catch{return "unavailable";}};
+  const run=(command,args)=>new Promise(done=>{
+   let out="",finished=false,proc;
+   const finish=text=>{if(finished)return;finished=true;clearTimeout(timer);done(text);};
+   const timer=setTimeout(()=>{try{proc.kill("SIGKILL");}catch{}finish(`${out}\nunavailable: ${command} did not answer within ${milliseconds} ms`);},milliseconds);
+   try{proc=spawn(command,args,{stdio:["ignore","pipe","pipe"],windowsHide:true});}catch(error){finish(`unavailable: ${String(error)}`);return;}
+   proc.stdout?.on("data",chunk=>{out+=chunk.toString("utf8");});proc.stderr?.on("data",chunk=>{out+=chunk.toString("utf8");});
+   proc.on("error",error=>{finish(`unavailable: ${error.message}`);});proc.on("close",()=>{finish(out);});
+  });
+  let threads;
+  if(platform==="win32")threads=await run("powershell.exe",["-NoProfile","-NonInteractive","-Command",`Get-Process -Id ${pid} | Select-Object -ExpandProperty Threads | Format-Table Id,ThreadState,WaitReason,StartTime -AutoSize | Out-String -Width 200`]);
+  else try{threads=readdirSync(`/proc/${pid}/task`).map(task=>{const field=name=>read(`/proc/${pid}/task/${task}/${name}`);return `thread ${task} comm=${field("comm")} wchan=${field("wchan")} stat=${field("stat").split(" ").slice(2,3).join("")}\n${field("stack")}`;}).join("\n");}catch(error){threads=`unavailable: ${String(error)}`;}
+  const parts=[`pid ${pid} platform ${platform} at ${new Date().toISOString()}`,threads];
+  if(platform==="linux")for(const path of [`/proc/${pid}/status`,`/proc/${pid}/io`,`/proc/${pid}/stat`,"/proc/pressure/cpu","/proc/pressure/memory","/proc/pressure/io","/proc/loadavg"])parts.push(`--- ${path}\n${read(path)}`);
+  mkdirSync(dirname(file),{recursive:true});
+  writeFileSync(file,parts.join("\n")+"\n");
+  return true;
+ }catch{return false;}
+}
+
 function sampled(pid,file,milliseconds){
  return new Promise(done=>{
-  if(process.platform!=="darwin"){done(false);return;}
+  if(process.platform!=="darwin"){void blockedEvidenceV1(pid,file,milliseconds).then(done);return;}
   let finished=false,timer,proc;
   const finish=ok=>{if(finished)return;finished=true;clearTimeout(timer);done(ok);};
   try{proc=spawn("sample",[String(pid),"3","-file",file],{stdio:"ignore",windowsHide:true});}catch{done(false);return;}
@@ -665,10 +803,10 @@ function sampled(pid,file,milliseconds){
 }
 
 async function recordBlock(root,pid,beat,reason){
- const boot=join(root,".cache","f","boot"),previous=readJson(restartFile(root)),count=(typeof previous?.count==="number"?previous.count:0)+1,name=`loop-blocked-${pid}.sample.txt`;
- const write=sample=>{try{writeAtomic(restartFile(root),JSON.stringify({version:1,count,pid,wallMs:Date.now(),lagMs:beat.lagMs??0,phase:beat.phase??"run",reason,activity:beat.activity??null,sample}));}catch{}};
+ const boot=join(root,".cache","f","boot"),previous=readJson(restartFile(root)),count=(typeof previous?.count==="number"?previous.count:0)+1,streak=blockedStreakV1(previous,Date.now())+1,name=`loop-blocked-${pid}.sample.txt`;
+ const write=sample=>{try{writeAtomic(restartFile(root),JSON.stringify({version:1,count,streak,pid,wallMs:Date.now(),lagMs:beat.lagMs??0,phase:beat.phase??"run",reason,activity:beat.activity??null,sample}));}catch{}};
  write(null);
- if(await sampled(pid,join(boot,name),10_000))write(name);
+ if(await sampled(pid,join(boot,name),10_000)){write(name);try{copyFileSync(join(boot,name),join(boot,"loop-blocked-sample.txt"));}catch{}}
  try{for(const stale of readdirSync(boot).filter(item=>/^loop-blocked-\d+\.sample\.txt$/u.test(item)&&item!==name).sort().slice(0,-2))rmSync(join(boot,stale),{force:true});}catch{}
 }
 
@@ -683,17 +821,28 @@ function upgradeV1(context){
  return false;
 }
 
-/** 🧯️ Why a running native daemon does not hand over to a newer published binary yet (`Hold` of the native schema, twin of `upgrade_hold`): `rebaseline` while a receive-only catch-up runs, `dwell` while the daemon is younger than `takeoverDwellMilliseconds`, `quiet` while the newest record is younger than `takeoverQuietMilliseconds`, else `null`.
+/** 🧯️ Why a running native daemon does not hand over to a newer published binary yet (`Hold` of the native schema, twin of `upgrade_hold`): `rebaseline` while a receive-only catch-up runs and its marker is younger than `rebaselineHoldMaximumMilliseconds` (`rebaselineAgeMs`, `null` without a marker in force: a catch-up that outlives the bound is the fault a newer binary may repair, so it is never held for good), `dwell` while the daemon is younger than `takeoverDwellMilliseconds`, `quiet` while the newest record is younger than `takeoverQuietMilliseconds`, else `null`.
  * @see ../../🔄️native/🧪️tests/🧫️fixtures/🔣️.json `hold` */
-export function nativeUpgradeHoldV1({uptimeMs,topPublishedAtMs,rebaselining,nowMs},policy=nativePublicationV1){
- if(rebaselining)return "rebaseline";
+export function nativeUpgradeHoldV1({uptimeMs,topPublishedAtMs,rebaselineAgeMs,nowMs},policy=nativePublicationV1){
+ if(rebaselineAgeMs!==null&&rebaselineAgeMs<policy.rebaselineHoldMaximumMilliseconds)return "rebaseline";
  if(uptimeMs<policy.takeoverDwellMilliseconds)return "dwell";
  if(Math.max(0,nowMs-topPublishedAtMs)<policy.takeoverQuietMilliseconds)return "quiet";
  return null;
 }
 
-/** 🔎️ Whether the worktree is in a receive-only rebaseline that is not yet resynced (`boot/rebaseline.json` without `boot/resynced.json`). */
-export const rebaseliningV1=worktree=>existsSync(join(worktree,".cache","f","boot","rebaseline.json"))&&!existsSync(join(worktree,".cache","f","boot","resynced.json"));
+/** 🔎️ How long the worktree is in a receive-only rebaseline that is not yet resynced (`boot/rebaseline.json` without `boot/resynced.json`): the milliseconds since the modification time of the marker (never negative), `null` when none is in force. */
+export function rebaselineAgeV1(worktree,nowMs=Date.now()){
+ const boot=join(worktree,".cache","f","boot");
+ if(existsSync(join(boot,"resynced.json")))return null;
+ try{return Math.max(0,Math.floor(nowMs-statSync(join(boot,"rebaseline.json")).mtimeMs));}catch{return null;}
+}
+
+/** 🔎️ Whether a rebaseline is in force at all, whatever its age (`rebaselineAgeV1` is not `null`). */
+export const rebaseliningV1=worktree=>rebaselineAgeV1(worktree)!==null;
+
+/** 🏅️ Whether a running native daemon promotes the record it runs (`Verification` of the native schema, `VerifyCase` of its fixture; twin of `promotion_due`): not promoted yet, the binary the daemon was started from, healthy, no rebaseline in force and a run of at least `promotionDwellMilliseconds`.
+ * @see ../../🔄️native/🧪️tests/🧫️fixtures/🔣️.json `verify` */
+export const nativePromotionDueV1=({uptimeMs,running,sha256,healthy,promoted,rebaselineAgeMs},policy=nativePublicationV1)=>!promoted&&running!==null&&running===sha256&&healthy===true&&rebaselineAgeMs===null&&uptimeMs>=policy.promotionDwellMilliseconds;
 
 /** 🛰️ The takeover of a newer published native binary by a running native daemon, looked at every `takeoverMs` once the daemon is ready (never while it starts, never at the same time as another look): the newest verified binary is staged behind its record and its self-check (`upgradeNativeFromStoreV1`, which is the health gate: a binary that fails is not staged and not tried again before `gateRetryMs`) and only then the caller hands the daemon over by a graceful reload. A binary that is installed is current, so there is one takeover per published binary. A binary installed by someone else (an install, a flight) is not newer than the store, but it is not the one that runs: when the installed binary passes its gate and differs from the one this daemon was started from (`launched`), the daemon hands over to it as well. Answers true once, after a binary was staged or found replaced. */
 function takeoverV1(context,launched,startedAt){
@@ -703,7 +852,8 @@ function takeoverV1(context,launched,startedAt){
  if(box.running||Date.now()-box.at<context.limits.takeoverMs||!nativeUpgradeAllowedV1(context.entry,environment))return false;
  if(installedReplacedV1(context.entry,launched)){box.at=Date.now();return true;}
  box.running=true;box.at=Date.now();
- upgradeNativeFromStoreV1(context.entry,store,environment,context.limits,context.say,Date.now(),{uptimeMs:Date.now()-startedAt,rebaselining:rebaseliningV1(context.worktree),policy:{takeoverDwellMilliseconds:context.limits.takeoverDwellMs,takeoverQuietMilliseconds:context.limits.takeoverQuietMs}}).then(result=>{
+ const uptimeMs=Date.now()-startedAt,rebaselineAgeMs=rebaselineAgeV1(context.worktree),gate=readJson(gateFileV1(context.entry));
+ promoteVerifiedNativeV1(store,{launched,uptimeMs,rebaselineAgeMs,healthy:gate?.ok===true&&gate.sha256===launched,flight:`dwell:${originOf(context.worktree)?.originId??"unknown"}`.slice(0,128),milliseconds:context.limits.storeMs,policy:{promotionDwellMilliseconds:context.limits.promotionDwellMs}}).then(promoted=>{if(promoted)context.say(`The native binary ${launched.slice(0,12)} ran healthy for ${Math.round(uptimeMs/60000)} min and is promoted for the fleet / Die native Binärdatei ${launched.slice(0,12)} lief ${Math.round(uptimeMs/60000)} min gesund und ist für die Flotte befördert`);},()=>{}).then(()=>upgradeNativeFromStoreV1(context.entry,store,environment,context.limits,context.say,Date.now(),{uptimeMs,rebaselineAgeMs,policy:{takeoverDwellMilliseconds:context.limits.takeoverDwellMs,takeoverQuietMilliseconds:context.limits.takeoverQuietMs,rebaselineHoldMaximumMilliseconds:context.limits.rebaselineHoldMaxMs}})).then(result=>{
   if(result.action==="staged")box.staged=true;
   else if(result.action==="refused"&&typeof result.digest==="string")box.at=Date.now()+Math.max(0,context.limits.gateRetryMs-context.limits.takeoverMs);
  }).catch(()=>{}).finally(()=>{box.running=false;});
@@ -721,7 +871,7 @@ function launch(spec,context){
  const {root,moduleRel,environment,limits,signal,state,say}=context;
  return new Promise(done=>{
   const boot=join(root,".cache","f","boot"),beatFile=join(boot,"beat.json"),readyFile=join(boot,"ready.json"),startedAt=Date.now(),replica=join(root,...moduleRel.split("/"),"🔁️replica"),reloadToken=randomBytes(16).toString("hex");
-  let ready=false,waiting=false,stopping=false,switching=false,finished=false,recording=false,killed="",termTimer,ownedBeat,ownedBeatAt=startedAt,progressKey="",progressAt=startedAt;
+  let faultCleared=false,ready=false,waiting=false,stopping=false,switching=false,finished=false,recording=false,killed="",termTimer,ownedBeat,ownedBeatAt=startedAt,progressKey="",progressAt=startedAt;
   let directed,directing=false,directedAt=0,refreshAt=startedAt,channelAt=startedAt,channeling=false,refreshing=false,chain=Promise.resolve();const refusedSeen=new Set();
   const launched=spec.native===undefined?undefined:fileShaV1(spec.native.command);
   const command=spec.native===undefined?process.execPath:spec.native.command,args=spec.native===undefined?[spec.script,"--boot-child",...context.args]:spec.native.args;
@@ -730,6 +880,7 @@ function launch(spec,context){
   const out=stampedWriterV1(text=>process.stdout.write(text)),err=stampedWriterV1(text=>process.stderr.write(text));
   proc.stdout?.on("data",chunk=>out.push(chunk));proc.stderr?.on("data",chunk=>{keepTail(chunk);err.push(chunk);});proc.once("close",()=>{out.flush();err.flush();state.set({child:null});});
   const pid=proc.pid??0;state.set({child:{pid:proc.pid??null,startedMs:startedAt,native:spec.native!==undefined}});
+  const killLimitMs=blockKillLimitV1(limits.killMs,limits.readyMs,blockedStreakV1(readJson(restartFile(root)),startedAt));
   const kill=(why,beat,reason)=>{
    killed=killed||why;
    if(beat!==undefined&&reason!==undefined&&beat.phase==="run"){
@@ -749,8 +900,9 @@ function launch(spec,context){
     const key=`${beat.turns??""}|${beat.step??beat.activity??""}|${beat.done??""}`;
     if(key!==progressKey){progressKey=key;progressAt=now;}
     if(beat.phase==="run")ready=true;
+    if(ready&&!faultCleared){faultCleared=true;void clearBootFaultV1(context.root??root,limits);}
     if(!stopping&&now-ownedBeatAt>limits.silentMs)kill("the watchdog of the daemon fell silent",beat,"silent");
-    else if(!stopping&&beat.phase==="run"&&(beat.lagMs??0)>=limits.killMs&&(spec.native===undefined||now-progressAt>=limits.nativeKillMs))kill(`the event loop was blocked for ${Math.round((beat.lagMs??0)/1000)} s${beat.activity===undefined||beat.activity==="idle"?"":` in ${beat.activity}`}`,beat,"blocked");
+    else if(!stopping&&beat.phase==="run"&&(beat.lagMs??0)>=killLimitMs&&(spec.native===undefined||now-progressAt>=limits.nativeKillMs))kill(`the event loop was blocked for ${Math.round((beat.lagMs??0)/1000)} s${beat.activity===undefined||beat.activity==="idle"?"":` in ${beat.activity}`}`,beat,"blocked");
    }
    if(!stopping&&!finished&&!directing&&now-directedAt>=envMs(environment,"SEMIO_FLEET_ENTRY_DIRECTIVE_MS",5000,50)){
     directedAt=now;directing=true;
@@ -784,7 +936,7 @@ function launch(spec,context){
   const outcomeOf=(directive,state,exitCode,forced)=>({version:1,originId:directive.originId,sequence:directive.sequence,by:directive.by,state,classification:"directed-restart",pid:process.pid,atMs:Date.now(),exitCode,forced,reason:directive.reason,message:directedMessageV1(state,directive.sequence,directive.by)});
   const begin=directive=>{
    if(stopping||finished)return;
-   try{if(directive.mode==="rebaseline")writeAtomic(rebaselineFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));writeAtomic(handledFile(root),JSON.stringify({version:1,sequence:directive.sequence}));}catch{return;}
+   try{if(directive.mode==="adopt-store")writeAtomic(adoptStoreFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));if(directive.mode==="rebaseline"||directive.mode==="adopt-store")writeAtomic(rebaselineFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));writeAtomic(handledFile(root),JSON.stringify({version:1,sequence:directive.sequence}));}catch{return;}
    const proceed=()=>{
     if(stopping||finished)return;
     directed=directive;
@@ -804,7 +956,7 @@ function launch(spec,context){
    },()=>proceed());
   };
   if(signal.aborted)stop();else signal.addEventListener("abort",stop,{once:true});
-  const end=outcome=>{if(finished)return;finished=true;clearInterval(watch);clearTimeout(termTimer);signal.removeEventListener("abort",stop);rmSync(beatFile,{force:true});rmSync(readyFile,{force:true});done(outcome);};
+  const end=outcome=>{if(finished)return;finished=true;clearInterval(watch);clearTimeout(termTimer);signal.removeEventListener("abort",stop);rmSync(beatFile,{force:true});rmSync(readyFile,{force:true});done(Object.defineProperty(outcome,"tail",{value:tail.slice(),enumerable:false}));};
   proc.on("error",error=>{end({kind:"early",code:1,reason:`could not start: ${error.message}`});});
   proc.on("exit",(code,name)=>{
    const status=code??(name===null?1:128+({SIGTERM:15,SIGINT:2,SIGKILL:9,SIGHUP:1}[name]??0)||1),uptime=Date.now()-startedAt;
@@ -890,7 +1042,7 @@ export async function stageNativeV1(entry,file,environment,limits,say=()=>{},exp
 }
 
 /** 📤️ Where an install publishes the native binary of a platform for the fleet and how often a worker looks (twin of `Publication` of `🔄️native/🧬️schema/🔣️.json`, read by `🔄️native/📤️publication/🦀️.rs`). */
-export const nativePublicationV1=Object.freeze({directory:Object.freeze(["v1","native"]),record:"native.json",keep:4,maximumRecordBytes:4096,maximumRecords:32,maximumAgeMilliseconds:604_800_000,timeDigits:15,upgradeEveryMilliseconds:300_000,upgradeAfterMilliseconds:120_000,promotion:Object.freeze({file:"promoted.json",maximumBytes:2048,proofPrefix:"promotion/v1"}),takeoverDwellMilliseconds:1_800_000,takeoverQuietMilliseconds:600_000,bootstrap:Object.freeze({directory:Object.freeze(["v1","bootstrap","code"]),seal:"sealed.json",files:"files",moduleRoot:"🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"})});
+export const nativePublicationV1=Object.freeze({directory:Object.freeze(["v1","native"]),record:"native.json",keep:4,maximumRecordBytes:4096,maximumRecords:32,maximumAgeMilliseconds:604_800_000,timeDigits:15,upgradeEveryMilliseconds:300_000,upgradeAfterMilliseconds:120_000,promotion:Object.freeze({file:"promoted.json",maximumBytes:2048,proofPrefix:"promotion/v1"}),takeoverDwellMilliseconds:1_800_000,takeoverQuietMilliseconds:600_000,rebaselineHoldMaximumMilliseconds:1_800_000,promotionDwellMilliseconds:1_800_000,bootstrap:Object.freeze({directory:Object.freeze(["v1","bootstrap","code"]),seal:"sealed.json",files:"files",moduleRoot:"🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"})});
 
 const hex64V1=value=>typeof value==="string"&&/^[a-f0-9]{64}$/u.test(value);
 
@@ -926,6 +1078,23 @@ export function nativePromotionHoldsV1(record,marker){
 
 const nativeMarkerOfV1=directory=>{try{const file=join(directory,nativePublicationV1.promotion.file);return statSync(file).size>nativePublicationV1.promotion.maximumBytes?null:JSON.parse(readFileSync(file,"utf8"));}catch{return null;}};
 
+const promotionMarkerV1=(row,flight,nowMs)=>{
+ const marker={version:1,target:row.target,sha256:row.sha256,sourceDigest:row.sourceDigest,flight,promotedAtMs:nowMs,proof:""};
+ marker.proof=nativePromotionProofV1(marker);
+ return marker;
+};
+
+/** 🚀️ The promotion of a fleet without a person (`Verification` of the native schema): the running daemon that was started from the binary `launched` writes the marker of its record by a rename when `nativePromotionDueV1` says so, so the store upgrade path no longer waits for a verb that nothing calls. Every read and write of the store is asynchronous and ends after `milliseconds`. Resolves to whether a marker was written; a record that holds one stays.
+ * @see ../../🔄️native/🧬️schema/🔣️.json `Verification` */
+export async function promoteVerifiedNativeV1(store,{launched,uptimeMs,rebaselineAgeMs,healthy,flight,milliseconds,nowMs=Date.now(),policy=nativePublicationV1}){
+ if(typeof launched!=="string")return false;
+ const row=(await nativeRecordsBoundedV1(store,targetV1(),milliseconds)).find(item=>item.sha256===launched);
+ if(row===undefined||!nativePromotionDueV1({uptimeMs,running:launched,sha256:row.sha256,healthy,promoted:row.promoted,rebaselineAgeMs},{...nativePublicationV1,...policy}))return false;
+ const file=join(row.directory,nativePublicationV1.promotion.file),part=`${file}.${process.pid}.tmp`;
+ try{await timed(fs.writeFile(part,`${JSON.stringify(promotionMarkerV1(row,flight,nowMs))}\n`),milliseconds);await timed(fs.rename(part,file),milliseconds);}catch(error){await fs.rm(part,{force:true}).catch(()=>{});throw error;}
+ return true;
+}
+
 /** 🚀️ The one verb of a landed flight: promotes the published native binary `sha256` (default the newest record) of `target` by writing its marker `promoted.json` into the record directory by a rename; a record that already holds a marker stays. Throws for an empty flight or a record the store does not hold.
  * @see ../🔄️native/📤️publication/🦀️.rs `promote` */
 export function promoteNativeV1(store,{target=targetV1(),sha256,flight,nowMs=Date.now()}){
@@ -933,10 +1102,8 @@ export function promoteNativeV1(store,{target=targetV1(),sha256,flight,nowMs=Dat
  const held=nativeRecordsV1(store,target),row=sha256===undefined?held[0]:held.find(item=>item.sha256===sha256);
  if(row===undefined)throw Error(`no published native binary${sha256===undefined?"":` ${sha256.slice(0,12)}`} of ${target}`);
  if(row.promoted)return {promoted:false,already:true,target,sha256:row.sha256};
- const marker={version:1,target,sha256:row.sha256,sourceDigest:row.sourceDigest,flight,promotedAtMs:nowMs,proof:""};
- marker.proof=nativePromotionProofV1(marker);
  const file=join(row.directory,nativePublicationV1.promotion.file),part=`${file}.${process.pid}.tmp`;
- try{writeFileSync(part,`${JSON.stringify(marker)}\n`);renameSync(part,file);}catch(error){rmSync(part,{force:true});throw error;}
+ try{writeFileSync(part,`${JSON.stringify(promotionMarkerV1(row,flight,nowMs))}\n`);renameSync(part,file);}catch(error){rmSync(part,{force:true});throw error;}
  return {promoted:true,already:false,target,sha256:row.sha256};
 }
 
@@ -1040,7 +1207,7 @@ export async function upgradeNativeFromStoreV1(entry,store,environment,limits,sa
  let mtimeMs=null;try{mtimeMs=Math.floor(statSync(file).mtimeMs);}catch{}
  const installed={sha256:fileShaV1(file)??null,mtimeMs,sourceDigest:hex64V1(held)?held:null},verdict=nativeUpgradeV1({records,installed,target,nowMs});
  if(verdict.action!=="stage")return {action:verdict.action,digest:null};
- const top=records.find(item=>item.sha256===verdict.sha256),reason=hold===undefined?null:nativeUpgradeHoldV1({uptimeMs:hold.uptimeMs,topPublishedAtMs:top.publishedAtMs,rebaselining:hold.rebaselining,nowMs},hold.policy??nativePublicationV1);
+ const top=records.find(item=>item.sha256===verdict.sha256),reason=hold===undefined?null:nativeUpgradeHoldV1({uptimeMs:hold.uptimeMs,topPublishedAtMs:top.publishedAtMs,rebaselineAgeMs:hold.rebaselineAgeMs,nowMs},hold.policy??nativePublicationV1);
  if(reason!==null)return {action:"held",digest:null,reason};
  const row=records.find(item=>item.sha256===verdict.sha256),payload=join(row.directory,process.platform==="win32"?"repo.exe":"repo");
  let data;try{data=await timed(fs.readFile(payload),limits.gateMs);}catch(error){return {action:"refused",digest:verdict.sha256,reason:`the published binary cannot be read: ${text(error)}`};}
@@ -1100,10 +1267,69 @@ export async function gateNativeV1(entry,store,environment,limits,say=()=>{}){
 /** 🩺️ Why the daemon child of the supervisor did not start, written by it to `.cache/f/boot/start-failure.json` (the self-check or import error of the code on disk): appended to the bare exit reason when it is newer than `sinceMs`, so a start failure right after a lift names the module or JSON that did not load instead of `exit 70`. */
 export const startFailureV1=(root,sinceMs,reason)=>{const found=readJson(join(root,".cache","f","boot","start-failure.json"));return typeof found?.reason==="string"&&found.reason!==""&&Number(found.atMs)>=sinceMs?`${reason}: ${found.reason}`.slice(0,1500):reason;};
 
+/** 🗒️ Wraps the sink of the notices of the boot stage so that its last `keep` lines, each with its time and at most 600 characters, are also kept in `<entry>/notes.txt` (on the closed list of the gate verb `log`): what the stage decided between two attempts (which code it tried, why none ran, what it put in place) is otherwise only in a service log that Linux and Windows machines do not serve through the gate. Never throws.
+ * @see ../🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json `Policy.log` */
+export function notesV1(entry,say,keep=60,now=Date.now){
+ const lines=[];
+ return line=>{
+  try{say?.(line);}finally{
+   try{lines.push(`${new Date(now()).toISOString()} ${String(line).replace(/\s+/gu," ").slice(0,600)}`);if(lines.length>keep)lines.splice(0,lines.length-keep);writeAtomic(join(entry,"notes.txt"),`${lines.join("\n")}\n`);}catch{}
+  }
+ };
+}
+
+/** 📜️ The attempts of the boot stage as plain lines, newest last: per attempt its time, source, digest and outcome, then the last lines the code printed. `<entry>/attempts.txt` is on the closed list of the gate verb `log`, so a machine whose start ends in a loop tells why without a person on it (the service log of Linux and Windows is not readable through the gate).
+ * @see ../🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json `Policy.log` */
+export function attemptsTextV1(attempts,keep=6,lines=8){
+ return attempts.slice(-keep).flatMap(row=>[`${new Date(Number(row.atMs)||0).toISOString()} ${row.source??"-"} ${String(row.digest??"-").slice(0,12)} ${String(row.outcome??"")}`.slice(0,400),...(Array.isArray(row.tail)?row.tail.slice(-lines).map(line=>`  ${String(line).slice(0,400)}`):[])]).join("\n")+"\n";
+}
+
 function stateOf(entry,startedMs){
  let value={version:1,pid:process.pid,startedMs,bootVersion:bootVersionV1,phase:"starting",source:null,digest:null,base:null,reason:"",attempts:[],nextMs:null,step:null,stepSinceMs:null,child:null,wallMs:Date.now()};
  const write=()=>{try{writeAtomic(join(entry,"state.json"),JSON.stringify(value));}catch{}};
- return {get:()=>value,set:patch=>{value={...value,...patch,wallMs:Date.now()};write();},attempt:record=>{value={...value,attempts:[...value.attempts,{...record,atMs:Date.now()}].slice(-8),wallMs:Date.now()};write();}};
+ return {get:()=>value,set:patch=>{value={...value,...patch,wallMs:Date.now()};write();},attempt:record=>{value={...value,attempts:[...value.attempts,{...record,atMs:Date.now()}].slice(-8),wallMs:Date.now()};write();try{writeAtomic(join(entry,"attempts.txt"),attemptsTextV1(value.attempts));}catch{}}};
+}
+
+/** 🩹️ Whether a start failure says that the worktree lacks files its code imports (a module or file that is not there) and not that its code is wrong: an incomplete worktree, which no code of the worktree can heal because it is the replica that fills it and the replica needs running code first. A syntax error, a missing export or a thrown error is code in flux and stays a failure of the code. Pure. */
+export function incompleteWorktreeV1(why){return /Cannot find module|Cannot find package|ERR_MODULE_NOT_FOUND|Module not found|ENOENT: no such file/iu.test(String(why??""));}
+
+/** 💧️ Puts the files of an intact sealed code that the worktree lacks into the worktree, never replacing or touching a file that is there (a link, even a broken one, counts as there), each verified by its sha256 and written atomically; stops at `deadlineMs` and answers what it did, so a later call goes on where this one stopped. Pure but for the files.
+ * @see ../🧬️schema/🔣️.json `Hydration` */
+export function hydrateWorktreeV1({root,directory,deadlineMs=Infinity,now=Date.now}){
+ const seal=readJson(join(directory,"sealed.json"));
+ if(!Array.isArray(seal?.files))return {created:0,present:0,refused:0,partial:false};
+ let created=0,present=0,refused=0,partial=false;
+ for(const file of seal.files){
+  const parts=typeof file.path==="string"?file.path.split("/"):[];
+  if(parts.length===0||parts.some(part=>part===""||part===".."||part===".git"||part===".cache")){refused++;continue;}
+  const destination=join(root,...parts);
+  try{lstatSync(destination);present++;continue;}catch{}
+  if(now()>=deadlineMs){partial=true;break;}
+  try{
+   const data=readFileSync(join(directory,"files",...parts));
+   if(sha(data)!==file.sha256){refused++;continue;}
+   mkdirSync(dirname(destination),{recursive:true});
+   const temporary=`${destination}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+   try{writeFileSync(temporary,data,file.executable===true?{mode:0o755}:undefined);renameSync(temporary,destination);}catch(error){rmSync(temporary,{force:true});throw error;}
+   created++;
+  }catch{refused++;}
+ }
+ return {created,present,refused,partial};
+}
+
+/** 💧️ Heals an incomplete worktree from the first intact sealed code the ladder would run (green store code or local seal at or above the pinned floor): the receive-only marker is written first (the replica then publishes nothing until it compared every file with the mesh head, and keeps a file that differs from the head under `lost/` and restores the head), then the missing files are filled in, so the code of the worktree starts again by itself and the replica can catch up without the operator's `rebaseline`. Never throws; answers what `hydrateWorktreeV1` answers.
+ * @see ../../🎣️tiers/🟦️.ts `REBASELINE_POLICY_V1` */
+async function hydrateIncompleteV1({root,entry,store,floor,sealedLocals,limits,say,now}){
+ const offers=store===undefined?[]:(await storeOffers(store,entry,limits,now())).filter(offer=>aboveFloorV1(offer.createdMs,floor));
+ for(const step of codeSourcePlanV1(sealedLocals,offers)){
+  const directory=step.source==="store"?await fetchOffer(entry,offers.find(offer=>offer.digest===step.digest),limits,donorDirectoriesV1(root,entry)):sealedLocals.find(item=>item.digest===step.digest)?.directory;
+  if(directory===undefined||intact(directory)===undefined)continue;
+  try{if(!existsSync(rebaselineFile(root)))writeAtomic(rebaselineFile(root),JSON.stringify({version:1,sequence:0,atMs:Date.now(),by:"boot-hydrate",reason:"incomplete-worktree"}));}catch{return {created:0,present:0,refused:0,partial:false};}
+  const result=hydrateWorktreeV1({root,directory,deadlineMs:Date.now()+Math.floor(limits.stepMs*0.8)});
+  say(`The worktree lacked ${result.created} files of the sealed code ${step.digest.slice(0,12)}; they were put in place and the replica receives only until it caught up${result.partial?" (more follow in the next round)":""}${result.refused>0?`, ${result.refused} refused`:""} / Dem Arbeitsverzeichnis fehlten ${result.created} Dateien des versiegelten Codes ${step.digest.slice(0,12)}; sie wurden eingesetzt und die Replika empfängt nur, bis sie aufgeholt hat${result.partial?" (weitere folgen in der nächsten Runde)":""}${result.refused>0?`, ${result.refused} abgelehnt`:""}`);
+  return result;
+ }
+ return {created:0,present:0,refused:0,partial:false};
 }
 
 async function cycle(context){
@@ -1118,25 +1344,29 @@ async function cycle(context){
    goodTimer=setTimeout(()=>{try{keepLastGoodV1(entry,root,moduleRel,spec.script,started);}catch{}},limits.lastGoodMs);goodTimer.unref?.();
   }catch{}
   const outcome=await launch(spec,context);clearTimeout(goodTimer);
-  state.attempt({source:spec.source,digest:spec.digest??null,outcome:outcome.kind==="exit"?`exit ${outcome.code}${outcome.killed?` (${outcome.killed})`:""}`:outcome.kind==="reload"?"graceful reload":`early: ${outcome.reason}`});
+  state.attempt({source:spec.source,digest:spec.digest??null,outcome:outcome.kind==="exit"?`exit ${outcome.code}${outcome.killed?` (${outcome.killed})`:""}`:outcome.kind==="reload"?"graceful reload":`early: ${outcome.reason}`,tail:outcome.tail??[]});
   await recordBootFaultV1(root,state.get().attempts,limits).catch(()=>{});
   return outcome;
  };
  const environment=context.environment??process.env;
- const stepped=async(step,work,fallback)=>{state.set({step,stepSinceMs:Date.now()});try{return await timed(work(),limits.stepMs);}catch{say(`The boot step ${step} did not finish within ${Math.round(limits.stepMs/1000)} s and is skipped / Der Boot-Schritt ${step} wurde nicht innerhalb von ${Math.round(limits.stepMs/1000)} s fertig und wird übersprungen`);return fallback;}finally{state.set({step:null,stepSinceMs:null});}};
+ const stepped=async(step,work,fallback)=>{state.set({step,stepSinceMs:Date.now()});try{return await timed(work(),limits.stepMs);}catch(error){say(`The boot step ${step} did not finish within ${Math.round(limits.stepMs/1000)} s and is skipped (${String(error?.message??error).slice(0,200)}) / Der Boot-Schritt ${step} wurde nicht innerhalb von ${Math.round(limits.stepMs/1000)} s fertig und wird übersprungen (${String(error?.message??error).slice(0,200)})`);return fallback;}finally{state.set({step:null,stepSinceMs:null});}};
  {const removed=clearReplicaTmpV1(root);if(removed!==null&&removed>0)say(`Cleared ${removed} leftovers of the replica tmp folder before the start / ${removed} Reste des Replica-tmp-Ordners vor dem Start entfernt`);}
  pruneSnapshots(entry,3);
+ const adopting=existsSync(adoptStoreFile(root));
+ if(adopting){rmSync(adoptStoreFile(root),{force:true});say("The order adopts the code of the store: no code of the worktree is started / Der Auftrag übernimmt den Code des Stores: kein Code des Arbeitsverzeichnisses wird gestartet");}
  await stepped("adopt-native",()=>adoptNativeV1(entry,context.storeRoot(),environment,limits,say),"none");
  let native=nativeEngineV1(entry,root,environment);
  if(native===undefined&&engineWordV1(entry)==="auto"&&fileShaV1(nativeFileV1(entry))!==undefined&&await stepped("gate-native",()=>gateNativeV1(entry,context.storeRoot(),environment,limits,say),false))native=nativeEngineV1(entry,root,environment);
+ if(settleDeadRecoveryV1(root,context.storeRoot(),native!==undefined)==="abandon")say("A recovery that no daemon can finish is ended as exhausted / Eine Wiederherstellung, die kein Daemon beenden kann, wird als erschöpft beendet");
  if(native!==undefined){
   const first=await run({native,script:native.command,base:root,source:"worktree",reason:"",force:false});
   if(first.kind!=="early")return first;
   if(engineWordV1(entry)==="auto")writeGateV1(entry,{ok:false,sha256:fileShaV1(native.command)??null,reason:`the daemon did not start: ${first.reason}`});
   say(`The native daemon does not start (${first.reason}), the script daemon runs instead / Der native Daemon startet nicht (${first.reason}), stattdessen läuft der Skript-Daemon`);
  }
- const worktreeScript=supervisorOf(root,moduleRel);
- if(worktreeScript!==undefined){
+ const worktreeScript=adopting?undefined:supervisorOf(root,moduleRel);
+ if(adopting){why="the order adopts the code of the store";rejected=false;}
+ else if(worktreeScript!==undefined){
   const attemptedMs=Date.now(),first=await run({script:worktreeScript,base:root,source:"worktree",reason:"",force:false});
   if(first.kind!=="early")return first;
   rejected=first.code===71;why=startFailureV1(root,attemptedMs,first.reason);
@@ -1146,29 +1376,39 @@ async function cycle(context){
  const goodDirectory=lastGoodDirectoryV1(entry),good=intact(goodDirectory);
  const fallback=async(directory,digest,source)=>{
   tried.add(digest);
-  const script=supervisorOf(join(directory,"files"),moduleRel);
+  const script=supervisorOf(join(directory,"files"),moduleRel),lacking=sealedMissingImportsV1(directory);
   if(script===undefined)return undefined;
+  if(lacking.length>0){refuse(entry,digest,now(),limits);say(`The sealed code ${directory} is incomplete (${lacking[0].path} imports ${lacking[0].target}, ${lacking.length} missing in all) and is skipped / Der versiegelte Code ${directory} ist unvollständig (${lacking[0].path} importiert ${lacking[0].target}, insgesamt ${lacking.length} fehlen) und wird übersprungen`);return undefined;}
   say(`Running the sealed code ${directory} until the worktree code starts again / Der versiegelte Code ${directory} läuft, bis der Code des Arbeitsverzeichnisses wieder startet`);
   const outcome=await run({script,base:join(directory,"files"),source,reason,force:false,watch:module,digest});
   if(outcome.kind!=="early")return outcome;
   refuse(entry,digest,now(),limits);
   return undefined;
  };
- const greenStore=context.storeRoot(),floor=greenStore===undefined?undefined:await pinFloorV1(greenStore,limits),sealedLocals=snapshotsOf([join(root,".cache","f","code"),join(entry,"code")],entry,now()).filter(item=>aboveFloorV1(item.createdMs,floor));
+ const greenStore=context.storeRoot(),floor=greenStore===undefined?undefined:await pinFloorV1(greenStore,limits),sealedLocals=snapshotsOf([join(root,".cache","f","k"),join(entry,"code")],entry,now()).filter(item=>aboveFloorV1(item.createdMs,floor));
  if(floor!==undefined)say(`Fallback code older than the pinned code (${new Date(floor).toISOString()}) is never run / Rückfallcode, der älter ist als der festgelegte Code (${new Date(floor).toISOString()}), läuft nie`);
+ if(!rejected&&worktreeScript!==undefined&&incompleteWorktreeV1(why)){
+  const healed=await stepped("hydrate",()=>hydrateIncompleteV1({root,entry,store:greenStore,floor,sealedLocals,limits,say,now}),{created:0});
+  if(healed.created>0){
+   const attemptedMs=Date.now(),again=await run({script:worktreeScript,base:root,source:"worktree",reason:"",force:false});
+   if(again.kind!=="early")return again;
+   why=startFailureV1(root,attemptedMs,again.reason);
+   say(`The worktree code still does not start after the files were put in place (${again.reason}) / Der Code des Arbeitsverzeichnisses startet auch nach dem Einsetzen der Dateien nicht (${again.reason})`);
+  }
+ }
  if(greenStore!==undefined){
   const offers=(await storeOffers(greenStore,entry,limits,now())).filter(offer=>aboveFloorV1(offer.createdMs,floor));
   for(const step of codeSourcePlanV1(good===undefined?sealedLocals:[...sealedLocals,{digest:good.digest,createdMs:Number(good.createdMs)||0}],offers)){
    if(step.source!=="store")break;
    if(signal.aborted)return {kind:"exit",code:143};
    if(tried.has(step.digest))continue;
-   const directory=await fetchOffer(entry,offers.find(offer=>offer.digest===step.digest),limits);
+   const directory=await fetchOffer(entry,offers.find(offer=>offer.digest===step.digest),limits,donorDirectoriesV1(root,entry));
    if(directory===undefined){say(`The green code ${step.digest.slice(0,12)} of the store could not be fetched or its hashes differ / Der grüne Code ${step.digest.slice(0,12)} des Stores konnte nicht geholt werden oder seine Hashes weichen ab`);continue;}
    const outcome=await fallback(directory,step.digest,"store");
    if(outcome!==undefined){pruneSnapshots(entry,3);return outcome;}
   }
  }
- if(good!==undefined&&aboveFloorV1(Number(good.createdMs)||0,floor)){
+ if(good!==undefined&&aboveFloorV1(Number(good.createdMs)||0,floor)&&sealedMissingImportsV1(goodDirectory).length===0){
   const finding={code:"worktree-code-fallback",digest:good.digest,reason:why,en:`The worktree code does not start (${why}); the last good code ${good.digest.slice(0,12)} runs, never an older sealed code, and the state is kept as it is`,de:`Der Code des Arbeitsverzeichnisses startet nicht (${why}); der zuletzt gute Code ${good.digest.slice(0,12)} läuft, nie ein älterer versiegelter Code, und der Zustand bleibt unverändert`};
   say(`${finding.en} / ${finding.de}`);
   const script=supervisorOf(join(goodDirectory,"files"),moduleRel);
@@ -1176,11 +1416,11 @@ async function cycle(context){
    tried.add(good.digest);
    const outcome=await run({script,base:join(goodDirectory,"files"),source:"last-good",reason,force:false,watch:module,digest:good.digest,finding});
    if(outcome.kind!=="early")return outcome;
+   say(`The last good code does not start (${outcome.reason}), the sealed codes at or above the pinned code are tried / Der zuletzt gute Code startet nicht (${outcome.reason}), die versiegelten Codes ab dem festgelegten Code werden versucht`);
   }
-  state.set({reason:`${why}; the last good code does not start either, no older code is tried / ${why}; auch der zuletzt gute Code startet nicht, kein älterer Code wird versucht`,finding});
-  return {kind:"none"};
+  state.set({reason:`${why}; the last good code does not start either / ${why}; auch der zuletzt gute Code startet nicht`,finding});
  }
- for(const snapshot of snapshotsOf([join(root,".cache","f","code"),join(entry,"code")],entry,now()).filter(item=>aboveFloorV1(item.createdMs,floor))){
+ for(const snapshot of snapshotsOf([join(root,".cache","f","k"),join(entry,"code")],entry,now()).filter(item=>aboveFloorV1(item.createdMs,floor))){
   if(signal.aborted)return {kind:"exit",code:143};
   if(intact(snapshot.directory)===undefined){say(`The sealed code ${snapshot.directory} is damaged and skipped / Der versiegelte Code ${snapshot.directory} ist beschädigt und wird übersprungen`);continue;}
   const outcome=await fallback(snapshot.directory,snapshot.digest,"snapshot");
@@ -1190,7 +1430,7 @@ async function cycle(context){
  if(store!==undefined)for(const offer of (await storeOffers(store,entry,limits,now())).filter(offer=>aboveFloorV1(offer.createdMs,floor))){
   if(signal.aborted)return {kind:"exit",code:143};
   if(tried.has(offer.digest))continue;
-  const directory=await fetchOffer(entry,offer,limits);
+  const directory=await fetchOffer(entry,offer,limits,donorDirectoriesV1(root,entry));
   if(directory===undefined){say(`The code ${offer.digest.slice(0,12)} of the store could not be fetched or its hashes differ / Der Code ${offer.digest.slice(0,12)} des Stores konnte nicht geholt werden oder seine Hashes weichen ab`);continue;}
   const outcome=await fallback(directory,offer.digest,"store");
   if(outcome!==undefined){pruneSnapshots(entry,3);return outcome;}
@@ -1204,8 +1444,9 @@ async function cycle(context){
  return {kind:"none"};
 }
 
-/** 🥾️ The boot loop: it runs the daemon from the first code that starts, in this order, and never ends by itself. (1) The code of the worktree, as the child process of its supervisor file. (2) The newest sealed snapshot below `<worktree>/.cache/f/code` or `<entry>/code` that is intact (every file hash checked) and not refused. (3) A snapshot of `<store>/v1/bootstrap/code/<digest>/`, ranked by fresh attestations, fetched with a per-file sha256 check into `<entry>/code`. (4) The worktree code once more, forced, when it was refused only as a revert. A start that ends early (not ready or under `earlyMs`) with an error moves on to the next code and refuses a failing snapshot for `refuseMs`; a verified graceful reload starts a new worker under the same boot owner. Unmarked exit 0, exit 75 and actual stop end the owner, while a late crash is restarted with bounded delay. With nothing runnable the loop writes `state.json` (phase `exhausted`, reasons, attempts, the next try) and polls again after a doubling backoff. A missing worktree is the phase `waiting`. `context`: `entry`, `worktree`, `moduleRel`, `storeRoot` (function), `environment`, `limits`, `args`, `say`. */
+/** 🥾️ The boot loop: it runs the daemon from the first code that starts, in this order, and never ends by itself. (1) The code of the worktree, as the child process of its supervisor file. (2) The newest sealed snapshot below `<worktree>/.cache/f/k` or `<entry>/code` that is intact (every file hash checked) and not refused. (3) A snapshot of `<store>/v1/bootstrap/code/<digest>/`, ranked by fresh attestations, fetched with a per-file sha256 check into `<entry>/code`. (4) The worktree code once more, forced, when it was refused only as a revert. A start that ends early (not ready or under `earlyMs`) with an error moves on to the next code and refuses a failing snapshot for `refuseMs`; a verified graceful reload starts a new worker under the same boot owner. Unmarked exit 0, exit 75 and actual stop end the owner, while a late crash is restarted with bounded delay. With nothing runnable the loop writes `state.json` (phase `exhausted`, reasons, attempts, the next try) and polls again after a doubling backoff. A missing worktree is the phase `waiting`. `context`: `entry`, `worktree`, `moduleRel`, `storeRoot` (function), `environment`, `limits`, `args`, `say`. */
 export async function runBootV1(context,signal){
+ context={...context,say:notesV1(context.entry,context.say)};
  const startedMs=Date.now(),state=stateOf(context.entry,startedMs),full={...context,root:context.worktree,signal,state,upgrade:{ready:false,running:false,at:0},takeover:{running:false,staged:false,at:Date.now()}};
  attachFixedImagesInBackgroundV1(context.worktree);
  const watchdog=context.limits.stallMs>0?startWatchdogV1({entry:context.entry,stallMs:context.limits.stallMs,pollMs:Math.max(10,Math.min(1000,Math.floor(context.limits.stallMs/4))),kill:(context.environment??process.env).SEMIO_FLEET_ENTRY_STALL_KILL!=="0"}):undefined;
@@ -1221,6 +1462,7 @@ export async function runBootV1(context,signal){
    if(stampOf()===gateSeen)return;
    const moduleRel=readJson(join(context.entry,"entry.json"))?.module??moduleRelativeV1,result=healGateV1({entry:context.entry,from:join(context.worktree,...moduleRel.split("/"),"🔁️replica","🥾️entry"),environment});
    if(result.action==="restored"||result.action==="refreshed")context.say(`The installed gate differed from the sealed one and was put back (${result.action}) / Das installierte Tor wich vom versiegelten ab und wurde zurückgesetzt (${result.action})`);
+   enrolMeshV1({directory,worktree:context.worktree,run:context.enrolRun});
    gateSeen=stampOf();
   }catch{}
  },Math.max(50,context.limits.gateWatchMs));gateWatch.unref?.();
@@ -1395,6 +1637,11 @@ async function main(argv){
  const [command="run"]=argv,environment=process.env,entry=entryDirectoryV1(environment);
  if(command==="self-test"){const failure=await selfTestV1();process.stdout.write(failure===undefined?`boot-self-test-ok ${bootVersionV1}\n`:`boot-self-test-failed ${failure}\n`);return failure===undefined?0:1;}
  if(command==="verify"){const problems=verifyV1(entry);process.stdout.write(`${JSON.stringify({ok:problems.length===0,problems})}\n`);return problems.length===0?0:1;}
+ if(command==="held"){
+  const worktree=option(argv,"worktree")??readJson(join(entry,"entry.json"))?.worktree??readFileSync(join(entry,"worktree"),"utf8").trim(),row=lockHolderV1(worktree),held=row.state==="record"&&holderAliveV1({pid:row.pid,startMs:row.startMs},{ageMs:row.ageMs});
+  process.stdout.write(`${JSON.stringify({held,state:row.state,pid:row.pid})}\n`);
+  return held?0:1;
+ }
  if(command==="state"){process.stdout.write(`${JSON.stringify(readJson(join(entry,"state.json"))??null)}\n`);return 0;}
  if(command==="install"){
   const worktree=option(argv,"worktree");

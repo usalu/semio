@@ -216,9 +216,15 @@
         "cells",
         "interactive",
         "tolerance",
+        "journeys",
+        "states",
+        "seams",
         "scroll",
         "intro",
-        "targets"
+        "play",
+        "inset",
+        "targets",
+        "select"
       ],
       "additionalProperties": false,
       "properties": {
@@ -292,6 +298,80 @@
         "interactive": {
           "type": "string"
         },
+        "journeys": {
+          "type": "object",
+          "required": [
+            "tasks",
+            "quizzes"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "tasks": {
+              "type": "integer"
+            },
+            "quizzes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "screen",
+              "click"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "screen": {
+                "type": "string"
+              },
+              "click": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "seams": {
+          "type": "object",
+          "required": [
+            "floating",
+            "flush",
+            "double",
+            "skip",
+            "cells",
+            "structural"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "floating": {
+              "type": "string"
+            },
+            "flush": {
+              "$ref": "#/$defs/Size"
+            },
+            "double": {
+              "$ref": "#/$defs/Size"
+            },
+            "skip": {
+              "type": "string"
+            },
+            "cells": {
+              "type": "string"
+            },
+            "structural": {
+              "type": "string"
+            }
+          }
+        },
         "tolerance": {
           "type": "object",
           "required": [
@@ -352,6 +432,74 @@
             }
           }
         },
+        "play": {
+          "type": "object",
+          "required": [
+            "profile",
+            "anonymous",
+            "next",
+            "quiz",
+            "challenge",
+            "start",
+            "run",
+            "submit",
+            "results"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "profile": {
+              "type": "string"
+            },
+            "anonymous": {
+              "type": "string"
+            },
+            "next": {
+              "type": "string"
+            },
+            "quiz": {
+              "type": "string"
+            },
+            "challenge": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "run": {
+              "type": "string"
+            },
+            "submit": {
+              "type": "string"
+            },
+            "results": {
+              "type": "string"
+            }
+          }
+        },
+        "inset": {
+          "type": "object",
+          "required": [
+            "inline",
+            "block",
+            "frame",
+            "slack"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "inline": {
+              "$ref": "#/$defs/Size"
+            },
+            "block": {
+              "$ref": "#/$defs/Size"
+            },
+            "frame": {
+              "$ref": "#/$defs/Size"
+            },
+            "slack": {
+              "$ref": "#/$defs/Size"
+            }
+          }
+        },
         "targets": {
           "type": "object",
           "required": [
@@ -391,11 +539,139 @@
               "type": "integer"
             }
           }
+        },
+        "select": {
+          "type": "object",
+          "required": [
+            "description",
+            "quiz",
+            "level",
+            "start",
+            "next",
+            "tasks",
+            "passes",
+            "actionMs",
+            "frameMs",
+            "modes",
+            "viewports"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "quiz": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "level": {
+              "type": "string"
+            },
+            "next": {
+              "type": "string"
+            },
+            "tasks": {
+              "type": "integer"
+            },
+            "passes": {
+              "type": "integer"
+            },
+            "actionMs": {
+              "type": "number"
+            },
+            "frameMs": {
+              "type": "number"
+            },
+            "modes": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "select",
+                  "keyboard",
+                  "mouse"
+                ]
+              },
+              "minItems": 1
+            },
+            "viewports": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "width",
+                  "height",
+                  "class"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "width": {
+                    "type": "integer"
+                  },
+                  "height": {
+                    "type": "integer"
+                  },
+                  "class": {
+                    "enum": [
+                      "phone",
+                      "tablet",
+                      "desktop"
+                    ]
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
     "$schema": {
       "type": "string"
+    },
+    "probes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "html",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "html": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "radius",
+                "shadow",
+                "gap",
+                "inset",
+                "frame",
+                "track",
+                "float",
+                "double"
+              ]
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
     }
   }
 }

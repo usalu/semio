@@ -1,0 +1,14 @@
+import { createRequire } from "node:module";
+const require = createRequire(process.argv[2]);
+const { chromium } = require("@playwright/test");
+const b = await chromium.launch();
+const p = await (await b.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-GB" })).newPage();
+await p.goto("http://127.0.0.1:6063/"); await p.waitForTimeout(2500);
+await p.locator("button[lang=en]").click(); await p.waitForTimeout(400);
+const clean = (e) => e.outerHTML.replace(/ style="[^"]*"/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/ class="[^"]*"/g, "").slice(0, 700);
+console.log("CHIP", await p.getByRole("button", { name: /^Connection/ }).evaluate((e) => e.outerHTML.replace(/ style="[^"]*"/g, "").slice(0, 600)));
+console.log("TONES", await p.locator("[data-tone]").evaluateAll(es => es.map(e => e.tagName + ":" + e.getAttribute("data-tone") + ":" + (e.closest("nav,header,footer,main")?.tagName ?? "?"))));
+await p.getByRole("button", { name: /^Connection/ }).click(); await p.waitForTimeout(800);
+console.log("DIALOG", await p.getByRole("dialog").ariaSnapshot());
+console.log(await p.getByRole("dialog").evaluate(clean));
+await b.close();

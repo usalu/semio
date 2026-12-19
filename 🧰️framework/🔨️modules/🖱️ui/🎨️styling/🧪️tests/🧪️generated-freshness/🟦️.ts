@@ -13,6 +13,6 @@ describe("generated styling sources", () => {
   test("the Rust token source carries the fields of the theme component", () => {
     const rust = renderStylingArtifacts().find((artifact) => artifact.path.endsWith(join("🔤️tokens", "🦀️.rs")))!;
     expect(readFileSync(rust.path, "utf8")).toBe(rust.content);
-    for (const field of ["chip_row_height", "error_ink", "warning_ink", "success_ink"]) expect(rust.content).toContain(field);
+    for (const field of ["error_ink", "warning_ink", "success_ink"]) expect(rust.content).toContain(field);
   });
 });

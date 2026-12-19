@@ -15,7 +15,7 @@
     },
     "native": {
       "directory": ".cache",
-      "maximumBytes": 805306368,
+      "maximumBytes": 9563013120,
       "undeclaredUnusedAgeMs": 604800000,
       "undeclaredQuietMs": 3600000,
       "ignored": [
@@ -242,6 +242,26 @@
       }
     },
     {
+      "id": "run-records",
+      "root": "native",
+      "kind": "tree",
+      "directory": "f/runs",
+      "within": "fleet-state",
+      "budget": {
+        "bytes": 8589934592
+      },
+      "managed": {
+        "owner": "run-record"
+      },
+      "writers": [
+        "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts"
+      ],
+      "purpose": {
+        "en": "Run folders of finished and failed runs, pruned by age and size by the disk recovery.",
+        "de": "Lauf-Ordner beendeter und fehlgeschlagener Läufe, von der Speicherwiederherstellung nach Alter und Größe bereinigt."
+      }
+    },
+    {
       "id": "boot-recovery",
       "root": "native",
       "kind": "tree",
@@ -372,6 +392,91 @@
       }
     },
     {
+      "id": "rustc-ice",
+      "root": "native",
+      "kind": "tree",
+      "directory": "rustc-ice",
+      "budget": {
+        "bytes": 16777216
+      },
+      "collect": {
+        "unusedAgeMs": 604800000,
+        "quietMs": 3600000,
+        "custody": "quiet"
+      },
+      "writers": [
+        ".cargo/config.toml"
+      ],
+      "purpose": {
+        "en": "Internal-compiler-error dumps that rustc writes (RUSTC_ICE) instead of into the shared replica root.",
+        "de": "Dumps interner Compilerfehler, die rustc (RUSTC_ICE) statt in die geteilte Replikwurzel schreibt."
+      }
+    },
+    {
+      "id": "rustc-gate",
+      "root": "native",
+      "kind": "tree",
+      "directory": "rustc-gate",
+      "budget": {
+        "bytes": 16777216
+      },
+      "collect": {
+        "unusedAgeMs": 2592000000,
+        "quietMs": 3600000,
+        "custody": "quiet"
+      },
+      "writers": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🚀️ensure/🟦️.ts",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh"
+      ],
+      "purpose": {
+        "en": "The compiled rustc admission gate program.",
+        "de": "Das übersetzte Zulassungsprogramm für rustc."
+      }
+    },
+    {
+      "id": "first-open",
+      "root": "native",
+      "kind": "tree",
+      "directory": "first-open",
+      "budget": {
+        "bytes": 67108864
+      },
+      "collect": {
+        "unusedAgeMs": 604800000,
+        "quietMs": 3600000,
+        "custody": "quiet"
+      },
+      "writers": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/🔓️open/🏃️runner/🟦️.ts"
+      ],
+      "purpose": {
+        "en": "Probe outputs of the first-open benchmark scenarios.",
+        "de": "Ausgaben der Sonden der Szenarien des Benchmarks der ersten Öffnung."
+      }
+    },
+    {
+      "id": "cargo-closure",
+      "root": "native",
+      "kind": "tree",
+      "directory": "w",
+      "budget": {
+        "bytes": 67108864
+      },
+      "collect": {
+        "unusedAgeMs": 3600000,
+        "quietMs": 3600000,
+        "custody": "quiet"
+      },
+      "writers": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🟦️.ts"
+      ],
+      "purpose": {
+        "en": "Generated closed Cargo workspaces (path-dependency closures that mirror the checkout by directory links).",
+        "de": "Erzeugte geschlossene Cargo-Workspaces (Pfadabhängigkeits-Abschlüsse, die das Checkout durch Verzeichnislinks spiegeln)."
+      }
+    },
+    {
       "id": "nx-artifacts",
       "root": "rust",
       "kind": "nested",
@@ -404,7 +509,8 @@
         "unusedAgeMs": 604800000,
         "quietMs": 600000,
         "custody": "quiet",
-        "depth": 2
+        "depth": 2,
+        "admission": "evict"
       },
       "writers": [
         "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/🟦️.ts"
@@ -1278,7 +1384,7 @@
         "custody": "quiet"
       },
       "writers": [
-        "👴️leutwiler/💤️realparts-of-powers-z-n/🟦️.ts"
+        "👴️leutwiler/💤️realparts-of-powers-z-n/📋️project.json"
       ],
       "purpose": {
         "en": "Lean toolchains of the workspace-owned elan home, one per pinned elan version.",
@@ -1520,6 +1626,22 @@
       "purpose": {
         "en": "Blob cache and private action roots of this machine's remote execution worker, sized from the worker role (reserve plus one action per slot); its image is not logged by the file event service.",
         "de": "Blob-Cache und private Aktionsverzeichnisse des Remote-Execution-Workers dieser Maschine, bemessen nach der Worker-Rolle (Reserve plus eine Aktion je Slot); ihr Image wird vom Dateiereignisdienst nicht protokolliert."
+      }
+    },
+    {
+      "id": "source-snapshot-leases",
+      "root": "host",
+      "kind": "control",
+      "directory": ".snapshot-leases",
+      "managed": {
+        "owner": "control"
+      },
+      "writers": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔒️lease/🟦️.ts"
+      ],
+      "purpose": {
+        "en": "Host-wide lock custody for source snapshot bases and lanes, managed by the snapshot lease owner.",
+        "de": "Rechnerweite Sperrverwaltung für Basisverzeichnisse und Spuren der Quell-Schnappschüsse durch deren Lease-Verwaltung."
       }
     },
     {
@@ -1835,6 +1957,7 @@
   ],
   "strays": {
     "quietMs": 900000,
+    "scanMs": 120000,
     "ignoredSegments": [
       "node_modules",
       ".git"

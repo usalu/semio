@@ -23,6 +23,9 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
+#[path = "🧲️lag-snapshot/🦀️.rs"]
+pub mod lag_snapshot;
+
 const HOUR_MS: f64 = 3_600_000.0;
 const LOCK_STALE_MS: f64 = 2.0 * HOUR_MS;
 const STALE_STAGING_MS: u64 = 6 * 3_600_000;
@@ -138,6 +141,17 @@ pub fn estimate_events_behind(cursors: &BTreeMap<String, Cursor>, heads: &BTreeM
         else { total += ((head.segment - cursor.segment) * capacity + head.events) as i64; }
     }
     total.max(0) as u64
+}
+
+/// 🦘️ The jump of a replica that lags far behind the heads of the store (twin of `jumpIfFar` of the TypeScript replica, the rule is `joiner_jump` over the `JumpCase` vectors): `(looked, jump)`, where `looked` says the newest snapshot was read (the caller notes `now_ms` as its last look) and `jump` that the replica takes the snapshot, which then saves it at least `catch_up_events` events; nothing is read while the rule skips.
+pub fn joiner_jump_of(store: &Path, origin: &str, cursors: &BTreeMap<String, Cursor>, tried_ms: Option<u64>, now_ms: u64, settings: &Settings) -> (bool, bool) {
+    if lag_snapshot::joiner_jump(settings.automatic, now_ms, tried_ms, u64::MAX, None, settings.catch_up_events) == "skip" { return (false, false); }
+    let mut heads = BTreeMap::new();
+    for name in list_origins(store) { heads.insert(name.clone(), read_head(store, &name).ok().flatten()); }
+    let behind = estimate_events_behind(cursors, &heads, Some(origin));
+    if lag_snapshot::joiner_jump(settings.automatic, now_ms, tried_ms, behind, None, settings.catch_up_events) == "skip" { return (false, false); }
+    let saves = list_snapshots(store).first().map(|newest| behind as i64 - estimate_events_behind(&newest.cursors, &heads, Some(origin)) as i64);
+    (true, lag_snapshot::joiner_jump(settings.automatic, now_ms, tried_ms, behind, saves, settings.catch_up_events) == "jump")
 }
 
 /// 🧂️ Tells whether a replica with cursors `own` should jump to a snapshot with cursors `snapshot` instead of reading the journal.

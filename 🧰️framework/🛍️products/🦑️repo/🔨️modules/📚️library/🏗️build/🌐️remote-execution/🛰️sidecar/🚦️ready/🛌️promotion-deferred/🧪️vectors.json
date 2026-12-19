@@ -1,0 +1,18 @@
+{
+ "classify": [
+  {"name": "the deferral of the publication with exit 75", "exit": 75, "lines": ["The tooling publication did not get 3220 MB in 300 s and is deferred. / Die Veröffentlichung der Werkzeuge hat in 300 s keine 3220 MB erhalten und wird zurückgestellt."], "want": true},
+  {"name": "the German deferral", "exit": 75, "lines": ["Die Veröffentlichung der Werkzeuge hat in 300 s keine 2048 MB erhalten und wird zurückgestellt."], "want": true},
+  {"name": "no group covers the kernels", "exit": 75, "lines": ["[implementation] repo install cannot run: no sealed group covers its kernels (task/🟦️.ts) and the promotion that would build one did not finish (deferred); nothing ran (exit 75), the command starts again."], "want": true},
+  {"name": "the German unserved group", "exit": 75, "lines": ["[implementation] repo install kann nicht laufen: keine versiegelte Gruppe deckt seine Kerne ab (task/🟦️.ts) und die Beförderung, die eine aufbauen würde, wurde nicht fertig (zurückgestellt); nichts lief (Exit 75), der Befehl startet erneut."], "want": true},
+  {"name": "the typed code with colour codes", "exit": 75, "lines": ["\u001b[31mSEMIO_PUBLICATION_DEFERRED\u001b[0m"], "want": true},
+  {"name": "the same text with another exit is a real failure", "exit": 1, "lines": ["The tooling publication did not get 3220 MB in 300 s and is deferred."], "want": false},
+  {"name": "exit 75 without a deferral text", "exit": 75, "lines": ["error: something else failed"], "want": false},
+  {"name": "no exit", "exit": null, "lines": ["The tooling publication did not get 3220 MB in 300 s and is deferred."], "want": false}
+ ],
+ "retry": [{"at": 1000, "want": 121000}, {"at": 0, "want": 120000}],
+ "persist": [
+  {"since": 0, "now": 1799999, "want": false},
+  {"since": 0, "now": 1800000, "want": true},
+  {"since": 5000, "now": 1000000, "want": false}
+ ]
+}

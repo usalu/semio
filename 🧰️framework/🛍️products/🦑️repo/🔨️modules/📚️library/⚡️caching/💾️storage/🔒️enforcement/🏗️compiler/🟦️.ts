@@ -1,5 +1,5 @@
 import {repositoryCompilerDeadlinePolicyV1} from "./⏱️deadline/🟦️.ts";
-import {DARWIN_RUST_COMPILER_SUBSTRATE_V1,requireDarwinRustCompilerSubstrateV1} from "./🍎️substrate/🟦️.ts";
+import {DARWIN_COMPILER_LANE_HINT_V1,DARWIN_RUST_COMPILER_SUBSTRATE_V1,requireDarwinRustCompilerSubstrateV1} from "./🍎️substrate/🟦️.ts";
 import {profilePhaseV1} from "../../../../🏗️build/⏱️profile/🟨️.mjs";
 import {CARGO_TOOL_IDS_V1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
 import {progressDeadlinePolicyV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
@@ -61,7 +61,8 @@ export async function repositoryCompilerReservationV1(image:NativeImageStorageV1
 async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:string,mode:BuildMode,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(store:Omit<RepositoryCompilerStoreV1,"toolchain">,control:ResourceLeaseControl)=>Promise<T>,original:ScriptInvocation,producer:boolean):Promise<T>{
  requireIssuedResourceControlInvocationV1(control,original);mode=readBuildMode(mode);const declaration=repositoryStrictStorageV1(host);
  const mounted=process.platform===DARWIN_RUST_COMPILER_SUBSTRATE_V1.platform?await import("./🍎️substrate/📍️layout/⚓️active.ts"):undefined;
- const adopted=mounted?.repositoryAdoptableDarwinCompilerPlacementV1(host);
+ const adopted=await mounted?.repositoryRegisteredDarwinCompilerPlacementV1(host,control)??(mounted&&await(async()=>{await(await import("./🍎️substrate/🌱️birth/🛠️setup.ts")).ensureDarwinCompilerLaneV1(original,control);return mounted.repositoryRegisteredDarwinCompilerPlacementV1(host,control);})());
+ const refuseCase=():Error=>{process.stderr.write(DARWIN_COMPILER_LANE_HINT_V1.en+" / "+DARWIN_COMPILER_LANE_HINT_V1.de+"\n");return Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);};
  type SelectedCompilerImageV1=Readonly<{root:string;maximumPhysicalBytes:number;recheck:()=>Promise<void>;image:NativeImageStorageV1;control:ResourceLeaseControl}>;
  const retained=(image:NativeImageStorageV1,actual:ResourceLeaseControl):SelectedCompilerImageV1=>({root:image.root,maximumPhysicalBytes:image.maximumPhysicalBytes,recheck:()=>image.recheck(actual),image,control:actual});
  return withRequestedIssuedResourceControlV1(control,0,async imageControl=>{
@@ -72,11 +73,11 @@ async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:strin
   let failed=false,failure:unknown;
   try{
    await withRepositoryPartitionOperationV1(image,imageControl,async(canonical,phase)=>{
-    if(nativePlatformImageBackendV1(canonical)!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.directoryBackend)throw Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);
+    if(nativePlatformImageBackendV1(canonical)!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.directoryBackend)throw refuseCase();
     await canonical.recheck(phase);
     const mode=nativeDirectoryCaseModeV1(dirname(canonical.image));
     await canonical.recheck(phase);
-    if(process.platform===DARWIN_RUST_COMPILER_SUBSTRATE_V1.platform&&mode!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.caseMode)throw Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);
+    if(process.platform===DARWIN_RUST_COMPILER_SUBSTRATE_V1.platform&&mode!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.caseMode)throw refuseCase();
     admittedCaseMode=mode;
     if(admittedCaseMode===DARWIN_RUST_COMPILER_SUBSTRATE_V1.caseMode&&process.platform===DARWIN_RUST_COMPILER_SUBSTRATE_V1.platform)requireDarwinRustCompilerSubstrateV1(host,canonical,phase,mode,declaration);
    });
@@ -143,18 +144,41 @@ export function withRepositoryCompilerStoreLaneV1<T>(store:RepositoryCompilerSto
  return withCompilerLaneViewV1({host:owner.host,store,control,request:{...request,workspace:owner.workspace,...laneFlavourV1(store.buildDirectory)===undefined?{}:{flavour:laneFlavourV1(store.buildDirectory)!}},register:view=>{compilerStoreOwners.set(view,owner);}},(view,actual)=>runCompilerStoreLaneBodyV1(store,view,owner,actual,body));
 }
 
+/** 📐️ Whether a lane request must carry a held source cut: only a build that reads a managed snapshot beside the workspace has a cut to hold, a build of the live workspace itself has none. */
+export function sourceCutRequiredV1(workspace:string,sourceRoot:string|undefined):boolean{return sourceRoot!==undefined&&resolve(sourceRoot)!==resolve(workspace);}
+
+/** 🪪️ Verifies the one held source-cut authority of a lane request (playground, ordinary descriptor or frozen release) against its invocation and control; with `required` an invocation without any authority is refused with a declared refusal (a managed snapshot source needs a held cut, the live workspace itself has none to hold). */
+export async function requireHeldSourceCutV1(request:Readonly<{producer:"artifact"|"descriptor-emitter";sourceCut?:unknown;ordinarySourceCut?:unknown;releaseSourceCut?:unknown}>,invocation:ScriptInvocation|undefined,control:ResourceLeaseControl,required:boolean):Promise<Readonly<{sourceCutDigest:string;sourceRoot:string}>|undefined>{
+ const authorities=[request.sourceCut,request.ordinarySourceCut,request.releaseSourceCut].filter(value=>value!==undefined).length;
+ if(authorities>1)throw Error("One source-cut authority required");
+ if(authorities===0){if(required&&invocation!==undefined)throw refuseCachingV1("invalid","compiler.original-source-cut-required");return undefined;}
+ if(request.ordinarySourceCut!==undefined){
+  if(!invocation||request.producer!=="descriptor-emitter")throw Error("Actual ordinary descriptor source authority required");
+  const {requireOrdinaryDescriptorLaneV1}=await import("../../../📦️artifacts/🏗️native-build/📸️ordinary-lane/🟦️.ts"),held=requireOrdinaryDescriptorLaneV1(invocation,request.ordinarySourceCut,control);
+  return {sourceCutDigest:held.sourceDigest,sourceRoot:held.sourceRoot};
+ }
+ if(!invocation)throw Error("Original source-cut invocation required");
+ if(request.releaseSourceCut!==undefined){
+  if(request.producer!=="artifact")throw Error("Actual frozen release source authority required");
+  const {requireFrozenReleaseSourceLaneV1}=await import("../../../📦️artifacts/🏗️native-build/🧊️release-lane/🟦️.ts"),held=requireFrozenReleaseSourceLaneV1(invocation,request.releaseSourceCut,control);
+  return {sourceCutDigest:held.sourceDigest,sourceRoot:held.sourceRoot};
+ }
+ const {requireOwnedPlaygroundSourceCutControlV1}=await import("../../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts"),held=requireOwnedPlaygroundSourceCutControlV1(invocation,request.sourceCut,control);
+ return {sourceCutDigest:held.sourceDigest,sourceRoot:held.sourceRoot};
+}
+
 /** 🚏️ Waits for the product lane of an intended build before any store, image, toolchain or lease is opened: the key derives from the pinned toolchain file, so the caller queues holding nothing, with no bound, and reports the holder on every notice. The store entered afterwards takes the lane at once in the usual case; a caller that loses the race to another process yields again (`withRepositoryCompilerStoreProductV1` with `yieldLane`) or, inside a retained store, waits bounded. */
-export async function awaitCompilerProductLaneV1(workspace:string,mode:BuildMode,control:ResourceLeaseControl,request:Readonly<{manifest:string;command:string;producer:"artifact"|"descriptor-emitter";arguments:readonly string[];sourceCut?:unknown;ordinarySourceCut?:unknown;invocation?:ScriptInvocation}>,options:Readonly<{signal:AbortSignal;report?:PoolReportV1}>):Promise<void>{
- let sourceCutDigest:string|undefined,sourceRoot:string|undefined;if(request.sourceCut!==undefined&&request.ordinarySourceCut!==undefined)throw Error("One source-cut authority required");if(request.ordinarySourceCut!==undefined){if(!request.invocation||request.producer!=="descriptor-emitter")throw Error("Actual ordinary descriptor source authority required");const {requireOrdinaryDescriptorLaneV1}=await import("../../../📦️artifacts/🏗️native-build/📸️ordinary-lane/🟦️.ts");{const held=requireOrdinaryDescriptorLaneV1(request.invocation,request.ordinarySourceCut,control);sourceCutDigest=held.sourceDigest;sourceRoot=held.sourceRoot;}}else if(request.sourceCut!==undefined){if(!request.invocation)throw Error("Original source-cut invocation required");const {requireOwnedPlaygroundSourceCutControlV1}=await import("../../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts");{const held=requireOwnedPlaygroundSourceCutControlV1(request.invocation,request.sourceCut,control);sourceCutDigest=held.sourceDigest;sourceRoot=held.sourceRoot;}}else if(request.invocation!==undefined)throw Error("Original source cut required");
+export async function awaitCompilerProductLaneV1(workspace:string,mode:BuildMode,control:ResourceLeaseControl,request:Readonly<{manifest:string;command:string;producer:"artifact"|"descriptor-emitter";arguments:readonly string[];sourceRoot?:string;sourceCut?:unknown;ordinarySourceCut?:unknown;releaseSourceCut?:unknown;invocation?:ScriptInvocation}>,options:Readonly<{signal:AbortSignal;report?:PoolReportV1}>):Promise<void>{
+ const held=await requireHeldSourceCutV1(request,request.invocation,control,sourceCutRequiredV1(workspace,request.sourceRoot));const sourceCutDigest=held?.sourceCutDigest,sourceRoot=held?.sourceRoot;
  const key=await compilerProductKeyV1({version:1,root:workspace,manifest:resolve(workspace,request.manifest),mode,command:request.command,producer:request.producer,arguments:request.arguments,toolchain:compilerProductToolchainDigestV1(workspace),...sourceCutDigest===undefined?{}:{sourceCutDigest,sourceRoot}},control);
  await awaitProductLaneFreeV1(unitCacheRootV1(repositoryCachePartitionRootV1(workspace,"rust")),key,options);
 }
 
 /** 🎯️ Selects an intended product path under the exact live compiler owner before taking its exclusive execution claim. */
-export async function withRepositoryCompilerStoreProductV1<T>(store:RepositoryCompilerStoreV1,control:ResourceLeaseControl,request:Readonly<{manifest:string;command:string;producer:"artifact"|"descriptor-emitter";arguments:readonly string[];crates:readonly string[];yieldLane?:boolean;unitCache?:boolean;sourceCut?:unknown;ordinarySourceCut?:unknown}>,body:(view:RepositoryCompilerStoreV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+export async function withRepositoryCompilerStoreProductV1<T>(store:RepositoryCompilerStoreV1,control:ResourceLeaseControl,request:Readonly<{manifest:string;command:string;producer:"artifact"|"descriptor-emitter";arguments:readonly string[];crates:readonly string[];yieldLane?:boolean;unitCache?:boolean;sourceCut?:unknown;ordinarySourceCut?:unknown;releaseSourceCut?:unknown}>,body:(view:RepositoryCompilerStoreV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
  const owner=compilerStoreOwners.get(store);if(!owner?.live||owner.storage!==store.storage||owner.control!==store.control||owner.partition.root!==store.root)throw refuseCachingV1("stale","compiler.retained-store-required");
  requireIssuedResourceControlInvocationV1(control,owner.invocation);requireNativeStorageReservationV1(owner.storage,owner.control);requireIssuedResourceControlRefinementV1(owner.control,control);
- const captured=Object.freeze({...request,arguments:Object.freeze([...request.arguments]),crates:Object.freeze([...request.crates])});let sourceCutDigest:string|undefined,sourceRoot:string|undefined;if(captured.sourceCut!==undefined&&captured.ordinarySourceCut!==undefined)throw Error("One source-cut authority required");if(captured.ordinarySourceCut!==undefined){if(captured.producer!=="descriptor-emitter")throw Error("Actual ordinary descriptor source authority required");const {requireOrdinaryDescriptorLaneV1}=await import("../../../📦️artifacts/🏗️native-build/📸️ordinary-lane/🟦️.ts");{const held=requireOrdinaryDescriptorLaneV1(owner.invocation,captured.ordinarySourceCut,control);sourceCutDigest=held.sourceDigest;sourceRoot=held.sourceRoot;}}else if(captured.sourceCut!==undefined){const {requireOwnedPlaygroundSourceCutControlV1}=await import("../../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts");{const held=requireOwnedPlaygroundSourceCutControlV1(owner.invocation,captured.sourceCut,control);sourceCutDigest=held.sourceDigest;sourceRoot=held.sourceRoot;}}const product=await compilerProductKeyV1({version:1,root:owner.workspace,manifest:resolve(owner.workspace,captured.manifest),mode:owner.mode,command:captured.command,producer:captured.producer,arguments:captured.arguments,toolchain:compilerProductToolchainDigestV1(owner.workspace),...sourceCutDigest===undefined?{}:{sourceCutDigest,sourceRoot}},control);
+ const captured=Object.freeze({...request,arguments:Object.freeze([...request.arguments]),crates:Object.freeze([...request.crates])});const held=await requireHeldSourceCutV1(captured,owner.invocation,control,false),sourceCutDigest=held?.sourceCutDigest,sourceRoot=held?.sourceRoot;const product=await compilerProductKeyV1({version:1,root:owner.workspace,manifest:resolve(owner.workspace,captured.manifest),mode:owner.mode,command:captured.command,producer:captured.producer,arguments:captured.arguments,toolchain:compilerProductToolchainDigestV1(owner.workspace),...sourceCutDigest===undefined?{}:{sourceCutDigest,sourceRoot}},control);
  if(!owner.live)throw refuseCachingV1("stale","compiler.retained-store-required");requireNativeStorageReservationV1(owner.storage,owner.control);
  return withCompilerProductViewV1({host:owner.host,store,control,request:{workspace:owner.workspace,crates:captured.crates,...captured.unitCache===undefined?{}:{unitCache:captured.unitCache},...laneFlavourV1(store.buildDirectory)===undefined?{}:{flavour:laneFlavourV1(store.buildDirectory)!}},product,...captured.yieldLane===true?{yieldLane:true}:{},register:view=>{compilerStoreOwners.set(view,owner);}},(view,actual)=>runCompilerStoreLaneBodyV1(store,view,owner,actual,body));
 }

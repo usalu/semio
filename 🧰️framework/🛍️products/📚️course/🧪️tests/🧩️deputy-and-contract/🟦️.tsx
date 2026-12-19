@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import { type HttpTransport } from "@semio-tech/framework-server";
 import { WIRE_VERSION, learnerTag, runView, type RunView } from "@semio-tech/course";
 import { AGREEMENT_RECHECK_MS, CourseApp, Deputy, ProctorClient, ProctorUnavailable, COURSE_LOCALES, CourseSession, ScreenBoundary, connectionMessage, keysHidden, localStore, memoryStorageOrigin, newId, openRunOf, courseText, shownLeaderboard, waitingMessage, type CourseMaterial, type CourseMaterialSource, type StorageArea } from "@semio-tech/course-react";
-import { QUIZ, COURSE, FakeProctor, QUIET_PRESENCE, sloppyAnswer, TIMING, app, openConnection, dismissWalkthrough, openQuizGrid, signIn, startedRun, MATERIAL, deputisedOn, perfectAnswer, playedRun, WHOLE_RUN } from "../🧰️learner-journey-kit/🟦️.tsx";
+import { QUIZ, COURSE, FakeProctor, QUIET_PRESENCE, sloppyAnswer, TIMING, app, navbar, openConnection, dismissWalkthrough, openQuizGrid, signIn, startedRun, MATERIAL, sourced, deputisedOn, perfectAnswer, playedRun, WHOLE_RUN } from "../🧰️learner-journey-kit/🟦️.tsx";
 
 describe("🫡️ the deputy while the proctor is away", () => {
   it("never admits an already cancelled request into its patience window", async () => {
@@ -151,11 +151,37 @@ describe("🫡️ the deputy while the proctor is away", () => {
     session.stop();
   });
 
+  it("never sends a submission ahead of the answers still queued when the deputy cannot decide it", { timeout: 30_000 }, async () => {
+    const proctor = new FakeProctor();
+    const whole = sourced(MATERIAL);
+    const material: CourseMaterial = { ...whole, body: async () => { throw new ProctorUnavailable("the quiz body cannot be fetched while offline"); } };
+    const slowAnswers: HttpTransport = { send: async (request) => (String(request.body).includes("course.record-answer") ? new Promise((later) => setTimeout(later, 40)).then(() => proctor.transport.send(request)) : proctor.transport.send(request)) };
+    const session = new CourseSession({ proctor: new ProctorClient(() => slowAnswers, COURSE.id), store: localStore(memoryStorageOrigin().tab(), COURSE.id), deputy: new Deputy(material), patienceMs: 40, timing: TIMING });
+    session.start();
+    await waitFor(() => expect(session.getSnapshot().connection.reachability).toBe("reachable"));
+    const { run, tasks } = await startedRun(session);
+    proctor.away = true;
+    for (const task of tasks) session.answer(run, task.id, perfectAnswer(task));
+    await waitFor(() => expect(session.getSnapshot().connection.reachability).not.toBe("reachable"));
+    const phases: string[] = [];
+    const submitting = session.submit(run, new AbortController().signal, (phase) => phases.push(phase.phase));
+    await new Promise((later) => setTimeout(later, 300));
+    expect(proctor.envelopes.map((envelope) => envelope.kind)).toEqual(["course.identify-learner", "course.start-run"]);
+    proctor.away = false;
+    session.reconnect();
+    expect(await submitting).toBeUndefined();
+    expect(proctor.envelopes.map((envelope) => envelope.kind)).toEqual(["course.identify-learner", "course.start-run", ...tasks.map(() => "course.record-answer"), "course.submit-run"]);
+    expect(proctor.answersOf(run)).toEqual(Object.fromEntries(tasks.map((task) => [task.id, perfectAnswer(task)])));
+    expect(proctor.runOf(run)?.runs[0]).toMatchObject({ status: "submitted", result: { score: 1 } });
+    expect(phases).toContain("saving");
+    session.stop();
+  });
+
   it("does not keep a learner waiting for a proctor that says nothing: the deputy decides once the patience is spent", { timeout: 30_000 }, async () => {
     const proctor = new FakeProctor();
     let silent = false;
     const transport: HttpTransport = { send: (request) => (silent ? new Promise<never>((_, reject) => setTimeout(() => reject(new ProctorUnavailable("the request timed out")), 400)) : proctor.transport.send(request)) };
-    const session = new CourseSession({ proctor: new ProctorClient(() => transport, COURSE.id), store: localStore(memoryStorageOrigin().tab(), COURSE.id), deputy: new Deputy(MATERIAL), patienceMs: 40, timing: TIMING });
+    const session = new CourseSession({ proctor: new ProctorClient(() => transport, COURSE.id), store: localStore(memoryStorageOrigin().tab(), COURSE.id), deputy: Deputy.whole(MATERIAL.course, MATERIAL.quizzes), patienceMs: 40, timing: TIMING });
     session.start();
     await waitFor(() => expect(session.getSnapshot().connection.reachability).toBe("reachable"));
     silent = true;
@@ -266,17 +292,29 @@ describe("🫡️ the deputy while the proctor is away", () => {
     await waitFor(async () => expect(within(await openConnection(user)).getByText("Kursserver nicht erreichbar – alles wird auf diesem Gerät gespeichert")).toBeTruthy());
     await dismissWalkthrough(user);
     await signIn(user, "de", "anonymous");
+    await waitFor(() => expect(document.querySelector("[data-board-local]")?.textContent).toBe("Nur dieses Gerät – die anderen erscheinen, sobald der Kursserver antwortet"));
     await openQuizGrid(user, "de");
     const quizCard = await screen.findByRole("region", { name: "Haushaltsphysik" });
     await waitFor(async () => expect(within(await openConnection(user)).getByText("Kursserver nicht erreichbar – auf diesem Gerät gespeichert, noch zu senden: 1")).toBeTruthy());
-    await waitFor(() => expect(document.querySelector("[data-board-local]")?.textContent).toBe("Nur dieses Gerät – die anderen erscheinen, sobald der Kursserver antwortet"));
     await user.click(within(quizCard).getByRole("button", { name: "Starten (Mittel)" }));
     await screen.findByRole("heading", { level: 1, name: "Haushaltsphysik" });
     expect(screen.queryByRole("alert")).toBeNull();
     proctor.away = false;
-    await screen.findByText("Alle Antworten gespeichert", {}, { timeout: 10_000 });
+    await within(navbar()).findByRole("button", { name: /^Verbindung: Gespeichert\. Alle Antworten gespeichert/u }, { timeout: 10_000 });
     expect(proctor.envelopes.map((envelope) => envelope.kind)).toEqual(["course.identify-learner", "course.start-run"]);
+    await user.click(within(navbar()).getByRole("button", { name: "Kursübersicht" }));
+    await screen.findByRole("region", { name: "Rangliste" });
     await waitFor(() => expect(document.querySelector("[data-board-local]")).toBeNull());
+  });
+
+  it("replaces the course an earlier visit cached with the one this build ships while the proctor is away", { timeout: 30_000 }, async () => {
+    const proctor = new FakeProctor();
+    proctor.away = true;
+    const area = memoryStorageOrigin().tab();
+    localStore(area, COURSE.id).write("course", Deputy.whole({ ...COURSE, title: { en: "Last term's course", de: "Katalog des letzten Semesters" } }, MATERIAL.quizzes).course);
+    render(app(proctor, area, MATERIAL));
+    await screen.findByRole("heading", { level: 1, name: "Testkatalog" });
+    expect(screen.queryByRole("heading", { level: 1, name: "Katalog des letzten Semesters" })).toBeNull();
   });
 
   for (const locale of COURSE_LOCALES) {
@@ -295,7 +333,7 @@ describe("🫡️ the deputy while the proctor is away", () => {
       expect(requested).toHaveBeenCalled();
       expect(screen.queryByRole("heading", { level: 1, name: locale === "en" ? "Test course" : "Testkatalog" })).toBeNull();
       expect(screen.queryAllByText(text("course.connection.local"))).toEqual([]);
-      act(() => arrivals.forEach((arrive) => arrive(MATERIAL)));
+      act(() => arrivals.forEach((arrive) => arrive(sourced(MATERIAL))));
       await screen.findByRole("heading", { level: 1, name: locale === "en" ? "Test course" : "Testkatalog" });
       await waitFor(async () => expect(within(await openConnection(userEvent.setup())).getByText(text("course.connection.local"))).toBeTruthy());
     });
@@ -306,7 +344,7 @@ describe("🫡️ the deputy while the proctor is away", () => {
       const proctor = new FakeProctor();
       const user = userEvent.setup();
       const arrivals: ((material: CourseMaterial) => void)[] = [];
-      const arrive = () => act(() => arrivals.forEach((resolve) => resolve(MATERIAL)));
+      const arrive = () => act(() => arrivals.forEach((resolve) => resolve(sourced(MATERIAL))));
       render(
         <StrictMode>
           <CourseApp proctor="" tenant={COURSE.id} material={() => new Promise((resolve) => arrivals.push(resolve))} presence={QUIET_PRESENCE} transport={() => proctor.transport} storage={memoryStorageOrigin().tab()} languages={["en"]} timing={TIMING} />
@@ -345,7 +383,7 @@ describe("🫡️ the deputy while the proctor is away", () => {
  * another contract is asked again; without `deputy` the proctor decides everything. */
 function agreeingOn(proctor: FakeProctor, area: StorageArea, clock: { now: number }, deputy = true): CourseSession {
   const client = new ProctorClient(() => proctor.transport, COURSE.id, () => clock.now);
-  const session = new CourseSession({ proctor: client, store: localStore(area, COURSE.id), ...(deputy ? { deputy: new Deputy(MATERIAL) } : {}), timing: TIMING });
+  const session = new CourseSession({ proctor: client, store: localStore(area, COURSE.id), ...(deputy ? { deputy: Deputy.whole(MATERIAL.course, MATERIAL.quizzes) } : {}), timing: TIMING });
   session.start();
   return session;
 }
@@ -523,6 +561,7 @@ describe("🧩️ a proctor of another contract", () => {
     expect(screen.getAllByText("Seite veraltet – alles bleibt auf diesem Gerät, bis du sie neu lädst").length).toBeGreaterThan(0);
     await dismissWalkthrough(user);
     await signIn(user, "de", "anonymous");
+    await waitFor(() => expect(document.querySelector("[data-board-local]")?.textContent).toBe("Nur dieses Gerät – die anderen erscheinen, sobald der Kursserver antwortet"));
     await openQuizGrid(user, "de");
     const quizCard = await screen.findByRole("region", { name: "Haushaltsphysik" });
     await user.click(within(quizCard).getByRole("button", { name: "Starten (Mittel)" }));

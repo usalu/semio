@@ -1,19 +1,21 @@
 /** 🌪️ A whole class at once, with the network and the proctor misbehaving: real browser learners (as many as the machine sustains, `CHAOS_BROWSERS`) and lightweight protocol learners (`CHAOS_PROTOCOL`) that speak the site's own client protocol add up to about a hundred simultaneous learners. Every browser learner plays every quiz of the course end to end while the network drops and returns at random moments in the middle of an answer or a submission, pages reload, tabs close and reopen, the proctor is killed and started again, and the requests of the page slow down. Afterwards every learner's truth is read back from the proctor itself: each quiz was submitted and scored exactly once, the totals are exact, the leaderboard ranks everyone with the right total, and the presence counts converge on how many are online.
  * A hundred real browsers (`CHAOS_PROTOCOL=0 CHAOS_BROWSERS=100`) is a mode of this spec: `CHAOS_CONTEXTS_PER_BROWSER` spreads the learners over Chromium processes of that many contexts each, `CHAOS_ARRIVAL_S` is the time the class takes to arrive, `CHAOS_BROWSER_QUIZZES=1` gives every browser one quiz (spread evenly over the course; `CHAOS_QUIZZES` still sets how many quizzes the protocol learners play), `CHAOS_CALM=1` switches the learners' pets, icon animations and shared cursors off through the app's own preferences and asks for reduced motion, `CHAOS_VIEWPORT=WxH` makes the windows small, `CHAOS_PLAY_SLOTS=N` keeps every browser connected until the whole class has arrived and counts everyone online at once, and only then lets at most N of them play at the same moment, and `CHAOS_SAMPLE_S` is how often the memory, the connected browsers and the presence count are sampled.
+ * `CHAOS_ZOMBIES` is the share of answer requests the page gives up on (it sees a timeout at once) while the request still reaches the proctor later (`CHAOS_ZOMBIE_DELAY_S`, eleven to sixteen seconds by default), after whatever the page sent behind it — what a starved proctor does with a request whose client has gone — so a stale answer must never end up as the one the proctor holds.
+ * `CHAOS_FREEZES` freezes the proctor (it takes requests in and answers none, like a host that starves its processes) for longer than the page waits for an answer, so the requests the pages gave up on reach it late, in arrival order, after the newer ones the pages sent behind them: a learner's answers must still end as the last the learner gave. A run below par is diagnosed against what each page sent last: an answer the proctor holds that is not the last the page sent is a lost or altered one; one it holds exactly is the page's own; one still queued on the device is late.
  * The stack comes from the gate (`TEACHING_ARCHITECTURE_COURSE_E2E_*`); a run writes its timings and counters to `CHAOS_REPORT` (a JSON file path) when set.
  * @see ./🥒️.feature — the scenarios in words
  * @see ./🤖️protocol-learner/🟦️.ts — the learners without a browser
  * @see ../../🎭️e2e/🚶️learner/🟦️.ts — the learner journey the browsers follow */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { freemem, totalmem } from "node:os";
+import { freemem, loadavg, totalmem } from "node:os";
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { ProctorClient, proctorTransport } from "../../../../../🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/📦️packages/🟦️typescript/🔨️modules/🛂️proctor/🟦️.ts";
-import { COURSE, PAR, QUIZZES, activeOverview, arrive, openQuizGrid, authorPreview, card, titleLink, connection, count, expect, goHome, learnerId, way, openTask, answerTask, pane, playQuiz, primary, proctor, readIntroduction, scoredPoints, percent, screen, submitRun, test, PROCTOR_ORIGIN, type Challenge, type Device, type Locale, type SourceQuiz } from "../../🎭️e2e/🚶️learner/🟦️.ts";
+import { COURSE, PAR, identify, tileAction, QUIZZES, activeOverview, arrive, openQuizGrid, showing, card, titleLink, connection, count, expect, goHome, learnerId, way, openTask, answerTask, pane, playQuiz, primary, proctor, readIntroduction, scoredPoints, percent, screen, submitRun, test, PROCTOR_ORIGIN, type Challenge, type Device, type Locale, type SourceQuiz } from "../../🎭️e2e/🚶️learner/🟦️.ts";
 import { learnerTag, rosterScope } from "../../../../../🧰️framework/🛍️products/📚️course/📦️packages/🟦️typescript/🟦️.ts";
 import { ghost, rosterAudit, type Vanish, ProtocolLearner } from "./🤖️protocol-learner/🟦️.ts";
 
@@ -27,6 +29,8 @@ const REPORT = process.env.CHAOS_REPORT ?? "";
 const CONTEXTS_PER_BROWSER = Number(process.env.CHAOS_CONTEXTS_PER_BROWSER ?? 0);
 const ARRIVAL_MS = Number(process.env.CHAOS_ARRIVAL_S ?? 0) * 1_000;
 const CALM = process.env.CHAOS_CALM === "1";
+const LEAN = process.env.CHAOS_LEAN === "1";
+const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAfbLI3wAAAABJRU5ErkJggg==", "base64");
 const MAX_BROWSERS_MB = Number(process.env.CHAOS_MAX_BROWSERS_MB ?? 0);
 const RETRIES = Number(process.env.CHAOS_RETRIES ?? 8);
 const PATIENCE_MS = Number(process.env.CHAOS_ADMIT_PATIENCE_S ?? 0) * 1_000;
@@ -52,6 +56,21 @@ function presenceTimeouts(): { readonly idleS: number; readonly keepaliveS: numb
   return { idleS: Number(idle[1]), keepaliveS: Number(keepalive[1]) };
 }
 const GHOSTS = Number(process.env.CHAOS_GHOSTS ?? 2);
+const FREEZES = Number(process.env.CHAOS_FREEZES ?? 2);
+const ZOMBIES = Number(process.env.CHAOS_ZOMBIES ?? 0);
+const [ZOMBIE_LOW_S, ZOMBIE_HIGH_S] = (process.env.CHAOS_ZOMBIE_DELAY_S ?? "11-16").split("-").map(Number) as [number, number];
+const PLAN_IDS = (process.env.CHAOS_QUIZ_IDS ?? "").split(",").filter(Boolean);
+const SEED = process.env.CHAOS_SEED;
+const TRAIL = process.env.CHAOS_TRAIL ?? "";
+if (SEED !== undefined) {
+  let state = Number(SEED) >>> 0;
+  Math.random = (): number => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
 //#endregion 🎚️Settings
 
 //#region 📒️Ledger
@@ -59,7 +78,7 @@ const GHOSTS = Number(process.env.CHAOS_GHOSTS ?? 2);
 interface Ledger {
   readonly events: Record<string, number>;
   readonly timings: { learner: string; quiz: string; challenge: Challenge; ms: number }[];
-  readonly memory: { atMs: number; freeMb: number; freePct: number; browsersMb: number; renderers: number; proctorMb: number; runnerMb: number; connected: number; presence: number }[];
+  readonly memory: { atMs: number; load: number; freeMb: number; freePct: number; browsersMb: number; renderers: number; proctorMb: number; runnerMb: number; connected: number; presence: number }[];
   readonly latency: { arrive: number[]; quizStart: number[]; submit: number[]; submitAll: number[] };
   readonly notes: string[];
 }
@@ -107,6 +126,21 @@ const proctorState = { up: true, downSince: 0 };
 //#endregion 📒️Ledger
 
 //#region 🧑‍🎓️Browser learner
+/** 📨️ The quiz command a request body carries, if it is one. */
+function commandOf(body: string | null): { type: string; id?: string; run?: string; task?: string; answer?: unknown; at?: number } | undefined {
+  try {
+    const envelope = JSON.parse(body ?? "null") as { payload: Record<string, number> | number[] };
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(Object.values(envelope.payload)))) as { type: string };
+  } catch {
+    return undefined;
+  }
+}
+
+/** 🔑️ A canonical text of `value`: object keys in order, so two answers that say the same compare equal. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_, inner: unknown) => (inner !== null && typeof inner === "object" && !Array.isArray(inner) ? Object.fromEntries(Object.entries(inner).sort(([left], [right]) => (left < right ? -1 : 1))) : inner));
+}
+
 const OUTBOX = `semio.course.${COURSE.id}.outbox/`;
 
 /** 🧑‍🎓️ One real browser learner: a device in the sense of the learner journey, whose network, tabs and page the chaos acts on. Console and request noise is a problem only outside a shortage — the learner's own offline window, an injected slowdown, or the proctor being away, plus a grace of a few seconds after each — while a page error and a violation of the content security policy are problems always. */
@@ -115,6 +149,8 @@ class Chaotic implements Device {
   page!: Page;
   readonly problems: string[] = [];
   readonly offlineMarks: number[] = [];
+  /** ✍️ The answer with the latest instant (the learner's last edit) that any page of this learner sent per `run/task`, and how many requests carried an answer to it. */
+  readonly sent = new Map<string, { answer: unknown; at: number; sends: number }>();
   readonly counts = { offline: 0, reload: 0, closed: 0, slow: 0, offlineAnswers: 0, offlineSubmits: 0 };
   readonly plan: SourceQuiz[];
   id = "";
@@ -135,7 +171,7 @@ class Chaotic implements Device {
     this.handle = handle;
     this.browser = browser;
     this.viewport = viewport;
-    this.plan = Array.from({ length: BROWSER_QUIZZES }, (_, place) => QUIZZES[(index + place) % QUIZZES.length]!);
+    this.plan = Array.from({ length: BROWSER_QUIZZES }, (_, place) => PLAN_IDS.length > 0 ? QUIZZES.find((quiz) => quiz.id === PLAN_IDS[(index + place) % PLAN_IDS.length])! : QUIZZES[(index + place) % QUIZZES.length]!);
   }
 
   get quiet(): boolean {
@@ -154,7 +190,7 @@ class Chaotic implements Device {
 
   /** 📣️ Failures that only a learner's own injected offline window or the proctor's restart can cause, however late a starved page reports them: the network emulation's disconnect error, and the proctor's "does not exist (yet)" answer to a view whose commands the device has not delivered yet (the page retries it through the projection lag). */
   private announced(line: string): boolean {
-    return line.includes("net::ERR_INTERNET_DISCONNECTED") || (/\b404\b/u.test(line) && line.includes("/queries"));
+    return line.includes("net::ERR_INTERNET_DISCONNECTED") || (ZOMBIES > 0 && line.includes("net::ERR_TIMED_OUT")) || (/\b404\b/u.test(line) && line.includes("/queries"));
   }
 
   private tolerated(): boolean {
@@ -172,8 +208,52 @@ class Chaotic implements Device {
     return `roster socket +${opened}s, welcomed ${welcomed === 0 ? "never" : `+${welcomed}s`}, ${states} states sent (last +${lastState}s), refused [${refused.join(", ")}]`;
   }
 
+  /** 🧵️ Appends one line of this learner's trail (what its page sent, what the proctor decided, what the chaos did) to the trail file when `CHAOS_TRAIL` names a directory. */
+  trail(entry: Record<string, unknown>): void {
+    if (TRAIL === "") return;
+    mkdirSync(TRAIL, { recursive: true });
+    appendFileSync(resolve(TRAIL, `${this.index}.jsonl`), `${JSON.stringify({ t: Date.now(), ...entry })}\n`);
+  }
+
+  private trace(page: Page): void {
+    if (TRAIL === "") return;
+    const kept = new WeakMap<object, string>();
+    const brief = (body: string | null): unknown => {
+      try {
+        const envelope = JSON.parse(body ?? "null") as { commandId: string; kind: string; payload: Record<string, number> | number[] };
+        const command = JSON.parse(new TextDecoder().decode(Uint8Array.from(Object.values(envelope.payload)))) as { type: string; run?: string; task?: string; answer?: unknown; at?: number };
+        return { type: command.type, id: envelope.commandId.slice(0, 6), run: command.run?.slice(0, 6), task: command.task, at: command.at, answer: command.answer };
+      } catch {
+        return body?.slice(0, 120);
+      }
+    };
+    page.on("request", (request) => {
+      if (request.method() !== "POST" || !/\/commands$/u.test(request.url())) return;
+      kept.set(request, JSON.stringify(brief(request.postData())));
+      this.trail({ ev: "send", command: brief(request.postData()) });
+    });
+    page.on("response", (response) => {
+      const request = response.request();
+      if (request.method() !== "POST" || !/\/commands$/u.test(request.url())) return;
+      void response.text().then((text) => this.trail({ ev: "verdict", status: response.status(), command: JSON.parse(kept.get(request) ?? "null"), body: text.replace(/"explanation":\{[^}]*\}/gu, "").slice(0, 400) }), () => undefined);
+    });
+    page.on("requestfailed", (request) => request.method() === "POST" && /\/commands$/u.test(request.url()) && this.trail({ ev: "failed", command: JSON.parse(kept.get(request) ?? "null"), why: request.failure()?.errorText }));
+    page.on("console", (message) => message.text().startsWith("[trace]") && this.trail({ ev: "trace", text: message.text().slice(8) }));
+    page.on("framenavigated", (frame) => frame === page.mainFrame() && this.trail({ ev: "navigated", url: frame.url().slice(-40) }));
+  }
+
   private watch(page: Page): void {
-    const report = (line: string): void => void (this.tolerated() || ((this.counts.offline > 0 || ledger.events["proctor-killed"] !== undefined) && this.announced(line)) ? (ledger.events["tolerated-noise"] = (ledger.events["tolerated-noise"] ?? 0) + 1) : this.problems.push(line));
+    this.trace(page);
+    page.on("request", (request) => {
+      if (request.method() !== "POST" || !/\/commands$/u.test(request.url())) return;
+      const command = commandOf(request.postData());
+      if (command?.type !== "record-answer" || command.run === undefined || command.task === undefined) return;
+      const key = `${command.run}/${command.task}`;
+      const known = this.sent.get(key);
+      const at = command.at ?? 0;
+      this.sent.set(key, { ...(known !== undefined && known.at > at ? known : { answer: command.answer, at }), sends: (known?.sends ?? 0) + 1 });
+    });
+    const report = (line: string): void => void (this.tolerated() || ((this.counts.offline > 0 || ledger.events["proctor-killed"] !== undefined || ZOMBIES > 0) && this.announced(line)) ? (ledger.events["tolerated-noise"] = (ledger.events["tolerated-noise"] ?? 0) + 1) : this.problems.push(line));
     page.on("console", (message) => message.type() === "error" && report(`console error: ${message.text().slice(0, 300)} (${message.location().url})`));
     page.on("pageerror", (error) => this.problems.push(`page error: ${error.message}`));
     page.on("requestfailed", (request) => (request.failure()?.errorText ?? "") !== "net::ERR_ABORTED" && report(`request failed: ${request.method()} ${request.url()} ${request.failure()?.errorText}`));
@@ -189,11 +269,12 @@ class Chaotic implements Device {
         const trail = { opened, welcomed: 0, states: 0, lastState: 0, refused: [] as string[] };
         this.roster = trail;
         const at = (): number => Math.round((Date.now() - this.bornAt) / 1000);
-        socket.on("framesent", ({ payload }) => String(payload).startsWith('{"type":"state"') && ((trail.states += 1), (trail.lastState = at())));
+        let lastSent = "";
+        socket.on("framesent", ({ payload }) => String(payload).startsWith('{"type":"state"') && ((lastSent = String(payload)), (trail.states += 1), (trail.lastState = at())));
         socket.on("framereceived", ({ payload }) => {
           const text = String(payload);
           if (text.startsWith('{"type":"welcome"')) trail.welcomed = at();
-          else if (text.startsWith('{"type":"refused"')) trail.refused.push(`+${at()}s ${(JSON.parse(text) as { reason: string }).reason}`);
+          else if (text.startsWith('{"type":"refused"')) (trail.refused.push(`+${at()}s ${(JSON.parse(text) as { reason: string }).reason}`), this.trail({ ev: "refused", text, sent: lastSent }));
         });
       }
       socket.on("close", () => this.sockets.push(`+${Math.round((Date.now() - this.bornAt) / 1000)}s closed ${scope}`));
@@ -211,9 +292,17 @@ class Chaotic implements Device {
         if (stored.petsChosen !== true) localStorage.setItem(key, JSON.stringify({ ...stored, pets: "off", petsChosen: true, animateIcons: false, iconsChosen: true, showCursors: false }));
       } catch {}
     }, `semio.course.${COURSE.id}.preferences`);
+    if (LEAN) await this.context.route((url) => /\.(png|jpe?g|webp|avif|gif)$/u.test(url.pathname), (route) => route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }));
     await this.context.exposeBinding("courseSecurityViolation", (_source, violation: string) => void this.problems.push(`content security policy: ${violation}`));
     await this.context.addInitScript(() => document.addEventListener("securitypolicyviolation", (event) => (window as unknown as { courseSecurityViolation(violation: string): void }).courseSecurityViolation(`${event.effectiveDirective} blocked ${event.blockedURI || "inline code"}`)));
     await this.context.route(/\/(commands|queries)$/u, async (route) => {
+      const request = route.request();
+      if (ZOMBIES > 0 && !this.offline && request.method() === "POST" && /\/commands$/u.test(request.url()) && commandOf(request.postData())?.type === "record-answer" && Math.random() < ZOMBIES) {
+        const [headers, body] = [await request.allHeaders(), request.postDataBuffer()];
+        inject("answer-zombie");
+        setTimeout(() => void fetch(request.url(), { method: "POST", headers, body: body ?? undefined }).catch(() => undefined), between(ZOMBIE_LOW_S * 1_000, ZOMBIE_HIGH_S * 1_000)).unref();
+        return void (await route.abort("timedout").catch(() => undefined));
+      }
       if (this.latency > 0) await sleep(this.latency * between(0.5, 1.5));
       await route.continue().catch(() => undefined);
     });
@@ -223,27 +312,10 @@ class Chaotic implements Device {
     await arrive(this, 120_000);
     ledger.latency.arrive.push(Math.round(performance.now() - arriving));
     await readIntroduction(this);
-    const form = screen(this.page, "identity");
-    await expect(async () => {
-      await form.locator('input[type="radio"][value="pseudonym"]').locator("xpath=ancestor::label[1]").click({ timeout: 10_000 });
-      await form.locator('input[type="text"]').fill(this.handle, { timeout: 10_000 });
-    }).toPass({ timeout: 150_000, intervals: [500, 1_000, 2_000] }).catch(async (error: unknown) => {
-      const state = await Promise.race([
-        this.page.evaluate(() => {
-          const radio = document.querySelector<HTMLInputElement>('input[type="radio"][value="pseudonym"]');
-          const box = radio?.getBoundingClientRect();
-          const top = box === undefined ? null : document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-          return JSON.stringify({ disabled: radio?.disabled, checked: radio?.checked, box: box === undefined ? null : [box.x, box.y, box.width, box.height], top: top === null ? null : `${top.tagName}.${top.className}`.slice(0, 120), visibility: document.visibilityState, focus: document.hasFocus(), text: document.body.innerText.slice(0, 160), dialogs: document.querySelectorAll("[role=dialog]").length });
-        }).catch((failure: unknown) => `page unresponsive: ${String(failure).slice(0, 80)}`),
-        sleep(5_000).then(() => "page unresponsive: identity diagnostic timed out"),
-      ]);
-      throw new Error(`${this.handle} identity step: ${state} | ${error instanceof Error ? error.message.split("\n")[0] : ""}`);
-    });
-    await primary(form).click({ noWaitAfter: true });
-    await expect(activeOverview(this.page)).toBeVisible();
+    await identify(this, { kind: "pseudonym", handle: this.handle });
     await expect.poll(() => learnerId(this), { message: "the identified learner is kept on the device", timeout: 120_000 }).not.toBe("");
     this.id = await learnerId(this);
-    await authorPreview(this);
+    await showing(this, "everything");
     this.live = true;
     if (PLAY_SLOTS === 0) this.disturb();
   }
@@ -274,6 +346,7 @@ class Chaotic implements Device {
     this.offline = true;
     this.counts.offline += 1;
     inject("offline");
+    this.trail({ ev: "chaos", kind: "offline", forMs: Math.round(forMs) });
     try {
       await this.context.setOffline(true);
       await sleep(forMs);
@@ -297,6 +370,7 @@ class Chaotic implements Device {
     if (this.offline || this.recovering > 0) return;
     this.counts.reload += 1;
     inject("reload");
+    this.trail({ ev: "chaos", kind: "reload" });
     this.epoch += 1;
     this.disturbedAt = Date.now();
     await this.page.reload({ waitUntil: "domcontentloaded" }).catch(() => undefined);
@@ -306,6 +380,7 @@ class Chaotic implements Device {
     if (this.offline || this.recovering > 0) return;
     this.counts.closed += 1;
     inject("tab-closed-reopened");
+    this.trail({ ev: "chaos", kind: "reopen" });
     this.epoch += 1;
     this.disturbedAt = Date.now();
     const gone = this.page;
@@ -313,7 +388,7 @@ class Chaotic implements Device {
     this.watch(this.page);
     await gone.close({ runBeforeUnload: false }).catch(() => undefined);
     await sleep(between(500, 3_000));
-    await this.page.goto(`/?preview=1`, { waitUntil: "domcontentloaded" }).catch(() => undefined);
+    await this.page.goto(`/?show=everything`, { waitUntil: "domcontentloaded" }).catch(() => undefined);
   }
 
   get isOffline(): boolean {
@@ -348,7 +423,7 @@ class Chaotic implements Device {
           this.page = await this.context.newPage();
           this.watch(this.page);
         }
-        await this.page.goto("/?preview=1", { waitUntil: "domcontentloaded" }).catch(() => undefined);
+        await this.page.goto("/?show=everything", { waitUntil: "domcontentloaded" }).catch(() => undefined);
         const shown = await activeOverview(this.page).waitFor({ state: "visible", timeout: 120_000 }).then(() => true, () => false);
         if (shown) return;
         const state = `${this.handle} did not boot in attempt ${attempt} (offline ${this.offline}, proctor up ${proctorState.up}, waiting on ${[...this.inflight.values()].slice(0, 8).join(" | ")}; page: ${(await this.page.evaluate(() => document.body.innerText.slice(0, 200)).catch(() => "?")).replace(/\n/gu, " / ")})`;
@@ -435,7 +510,7 @@ async function playOne(learner: Chaotic, truth: ProctorClient, quiz: SourceQuiz,
     await learner.recover();
     if (await screen(learner.page, "run").isVisible()) return true;
     await openQuizGrid(learner, quiz.id);
-    const action = primary(card(learner.page, quiz.id));
+    const action = tileAction(card(learner.page, quiz.id));
     await expect(action).toBeVisible();
     if ((await action.locator('[data-icon="skip-forward"]').count()) === 0) return false;
     await action.click();
@@ -449,6 +524,7 @@ async function playOne(learner: Chaotic, truth: ProctorClient, quiz: SourceQuiz,
   for (let index = 0; index < quiz.tasks.length; index++) {
     await resilient(learner, `${quiz.id} task ${index + 1}`, async () => {
       if (!(await screen(learner.page, "run").isVisible())) await resume();
+      learner.trail({ ev: "task", quiz: quiz.id, index });
       await openTask(learner, index);
       const offline = await learner.page.evaluate(() => !navigator.onLine);
       await answerTask(learner, quiz, "perfect");
@@ -457,6 +533,7 @@ async function playOne(learner: Chaotic, truth: ProctorClient, quiz: SourceQuiz,
         expect(await learner.pending(), `${learner.handle}: an answer made offline waits on the device`).toBeGreaterThan(0);
       }
       await expect(screen(learner.page, "run").locator("nav button").nth(index).locator("[data-complete]")).toBeVisible();
+      learner.trail({ ev: "task-done", quiz: quiz.id, index, pending: await learner.pending() });
     }, resume);
   }
   const submittedByTruth = async () => (await truth.learner(learner.id)).runs.find((run) => run.quiz === quiz.id && run.status === "submitted");
@@ -479,6 +556,7 @@ async function playOne(learner: Chaotic, truth: ProctorClient, quiz: SourceQuiz,
         void learner.goOffline(between(3_000, 9_000));
         await sleep(300);
       }
+      learner.trail({ ev: "submit", quiz: quiz.id, attempt, pending: await learner.pending() });
       const quietSubmit = attempt === 1 && learner.quiet;
       const submitting = performance.now();
       await submitRun(learner);
@@ -503,7 +581,10 @@ async function playOne(learner: Chaotic, truth: ProctorClient, quiz: SourceQuiz,
     const delivered = async (): Promise<number> => Math.max(-1, ...(await truth.learner(learner.id)).runs.filter((run) => run.quiz === quiz.id && run.status === "submitted").map((run) => run.points ?? 0));
     const shown = async (): Promise<number> => Math.max(await onScreen().catch(() => -1), await delivered().catch(() => -1));
     const first = results.points;
-    await expect.poll(() => shown(), { timeout: 90_000, intervals: [1_000, 2_000, 5_000], message: `${learner.handle}: ${quiz.id} earns every point of ${challenge} (first shown ${first})` }).toBe(PAR[challenge]);
+    const diagnosis = await diagnose(learner, truth, quiz.id).catch((failure: unknown): Diagnosis => ({ verdict: "none", detail: `the diagnosis failed: ${String(failure).split("\n")[0]}` }));
+    ledger.notes.push(`${learner.handle}: ${quiz.id} first showed ${first} of ${PAR[challenge]}: ${diagnosis.verdict} — ${diagnosis.detail}`);
+    inject(`below-par-${diagnosis.verdict}`);
+    await expect.poll(() => shown(), { timeout: 90_000, intervals: [1_000, 2_000, 5_000], message: `${learner.handle}: ${quiz.id} earns every point of ${challenge} (first shown ${first}; ${diagnosis.verdict}: ${diagnosis.detail})` }).toBe(PAR[challenge]);
     const again = (await onScreen().catch(() => -1)) !== PAR[challenge];
     ledger.notes.push(again ? `${learner.handle}: ${quiz.id} was started again after a submission whose answer was lost on the way back, and that run shows ${first} points; the run answered perfectly arrived with all ${PAR[challenge]}` : `${learner.handle}: ${quiz.id} first showed ${first} points of ${PAR[challenge]} and caught up`);
     results.points = PAR[challenge];
@@ -524,6 +605,35 @@ async function attendBrowser(learner: Chaotic, truth: ProctorClient, finished: (
 //#endregion 🎬️Journey
 
 //#region 🧮️Truth
+/** 🩺️ What a run below par is: `lost` when the proctor holds an answer other than the learner's last edit that a page sent (an answer lost or altered after it was sent), `unsent` when no page ever sent an answer the proctor holds, `queued` when answers still wait on the device, `own` when the proctor holds exactly what the page sent last (the page's own final answers fell short) and `none` when the proctor holds a perfect answer to every task already. */
+interface Diagnosis {
+  readonly verdict: "lost" | "unsent" | "queued" | "own" | "none";
+  readonly detail: string;
+}
+
+/** 🩺️ Compares what the proctor holds of every run of `quiz` of `learner` with the last edit its pages sent. */
+async function diagnose(learner: Chaotic, truth: ProctorClient, quiz: string): Promise<Diagnosis> {
+  const brief = (value: unknown): string => (value === undefined ? "nothing" : canonical(value).slice(0, 160));
+  const problems: string[] = [];
+  let verdict: Diagnosis["verdict"] = "none";
+  const raise = (found: Diagnosis["verdict"], line: string): void => {
+    problems.push(line);
+    if (verdict === "none" || (verdict === "own" && found !== "own")) verdict = found;
+  };
+  for (const summary of (await truth.learner(learner.id)).runs.filter((run) => run.quiz === quiz && run.status !== "voided")) {
+    const view = await truth.run(summary.run, learner.id);
+    for (const task of view.sheet.tasks) {
+      const held = view.answers[task.id];
+      const sent = learner.sent.get(`${summary.run}/${task.id}`);
+      if (sent === undefined) raise(held === undefined ? "unsent" : "own", `${summary.run.slice(0, 6)} ${task.id}: no page sent an answer, the proctor holds ${brief(held)}`);
+      else if (held === undefined || canonical(held) !== canonical(sent.answer)) raise("lost", `${summary.run.slice(0, 6)} ${task.id}: the proctor holds ${brief(held)}, the last edit a page sent (of ${sent.sends} sends) was ${brief(sent.answer)}`);
+    }
+  }
+  const waiting = await learner.pending();
+  if (waiting > 0 && verdict !== "lost") verdict = "queued";
+  return { verdict, detail: `${problems.join(" | ") || "the proctor holds every last edit that was sent"}; ${waiting} commands wait on the device` };
+}
+
 const shuffledPlan = (ids: readonly string[]): SourceQuiz[] => ids.map((id) => QUIZZES.find((quiz) => quiz.id === id)!);
 
 /** 🏆️ What a browser shows of the learner's own leaderboard row. */
@@ -618,9 +728,9 @@ test("a crowd of about a hundred learners plays every quiz while the network and
   };
   const sampler = setInterval(() => {
     const connected = learners.filter((learner) => learner.live).length;
-    const sample = { atMs: Date.now() - started, freeMb: Math.round(freemem() / 1048576), ...processes(), connected, presence: presenceSeen };
+    const sample = { atMs: Date.now() - started, load: Math.round(loadavg()[0]! * 10) / 10, freeMb: Math.round(freemem() / 1048576), ...processes(), connected, presence: presenceSeen };
     ledger.memory.push(sample);
-    console.log(`[chaos] t=${Math.round(sample.atMs / 1000)}s connected ${connected}; browser quizzes done ${done}/${total}; bots done ${bots.filter((bot) => bot.finished).length}/${PROTOCOL}; offline now ${learners.filter((learner) => learner.isOffline).length}; proctor up ${proctorState.up}; presence seen ${presenceSeen}; free ${sample.freePct}%; browsers ${sample.browsersMb} MB in ${sample.renderers} renderers; proctor ${sample.proctorMb} MB`);
+    console.log(`[chaos] t=${Math.round(sample.atMs / 1000)}s connected ${connected}; browser quizzes done ${done}/${total}; bots done ${bots.filter((bot) => bot.finished).length}/${PROTOCOL}; offline now ${learners.filter((learner) => learner.isOffline).length}; proctor up ${proctorState.up}; presence seen ${presenceSeen}; load ${sample.load}; free ${sample.freePct}%; browsers ${sample.browsersMb} MB in ${sample.renderers} renderers; proctor ${sample.proctorMb} MB`);
   }, SAMPLE_MS);
   const watcherLoop = setInterval(() => {
     const watcher = learners.find((learner) => learner.live && !learner.isOffline);
@@ -644,20 +754,56 @@ test("a crowd of about a hundred learners plays every quiz while the network and
   }) : Promise.resolve();
   const total = BROWSERS * BROWSER_QUIZZES;
   let crowdDone = false;
+  let frozen = false;
+  let disturbing = false;
+  const alone = async <T>(act: () => Promise<T>): Promise<T> => {
+    while (disturbing) await sleep(250);
+    disturbing = true;
+    try {
+      return await act();
+    } finally {
+      disturbing = false;
+    }
+  };
+  const freezer = (async () => {
+    for (let freeze = 1; freeze <= FREEZES; freeze++) {
+      const threshold = Math.ceil((total * (freeze - 0.5)) / FREEZES);
+      while (done < threshold && !give.signal.aborted && !crowdDone) await sleep(500);
+      if (crowdDone || give.signal.aborted) return;
+      await alone(async () => {
+        inject("proctor-frozen");
+        for (const learner of learners) learner.trail({ ev: "chaos", kind: "proctor-frozen" });
+        proctorState.up = false;
+        proctorState.downSince = Date.now();
+        frozen = true;
+        await proctor("pause");
+        await sleep(between(14_000, 22_000));
+        await proctor("resume");
+        frozen = false;
+        proctorState.up = true;
+        proctorState.downSince = Date.now();
+        for (const learner of learners) learner.trail({ ev: "chaos", kind: "proctor-thawed" });
+      });
+    }
+  })();
   const conductor = (async () => {
     for (let kill = 1; kill <= KILLS; kill++) {
       const threshold = Math.ceil((total * kill) / (KILLS + 1));
       while (done < threshold && !give.signal.aborted && !crowdDone) await sleep(500);
       if (crowdDone) return;
       if (give.signal.aborted) return;
-      inject("proctor-killed");
-      proctorState.up = false;
-      proctorState.downSince = Date.now();
-      await proctor("stop");
-      await sleep(kill === 2 ? 1_000 : between(6_000, 14_000));
-      await proctor("start");
-      proctorState.up = true;
-      proctorState.downSince = Date.now();
+      await alone(async () => {
+        inject("proctor-killed");
+        for (const learner of learners) learner.trail({ ev: "chaos", kind: "proctor-killed" });
+        proctorState.up = false;
+        proctorState.downSince = Date.now();
+        await proctor("stop");
+        await sleep(kill === 2 ? 1_000 : between(6_000, 14_000));
+        await proctor("start");
+        proctorState.up = true;
+        for (const learner of learners) learner.trail({ ev: "chaos", kind: "proctor-started" });
+        proctorState.downSince = Date.now();
+      });
     }
   })();
 
@@ -700,13 +846,14 @@ test("a crowd of about a hundred learners plays every quiz while the network and
       }),
     ]);
     crowdDone = true;
-    await conductor;
+    await Promise.all([conductor, freezer]);
     const attending = learners.filter((learner) => !learner.skipped).length;
     learners.splice(0, learners.length, ...learners.filter((learner) => !learner.skipped));
     stage(`all done, ${attending} of ${BROWSERS} browsers attended`);
     ledger.notes.push(`all learners finished after ${Math.round((Date.now() - started) / 1000)} s`);
 
     for (const bot of bots) expect(bot.account.problems, `bot ${bot.index}`).toEqual([]);
+    for (const bot of bots) expect(bot.refusals(), `bot ${bot.index}: the states the proctor refused on its roster socket`).toEqual([]);
     const everyone = [...learners.map((learner) => ({ id: "", name: learner.handle, expected: 0, plan: learner.plan })), ...bots.map((bot) => ({ id: bot.account.learner, name: `bot ${bot.index}`, expected: bot.account.expectedTotal, plan: shuffledPlan(bot.account.quizzes) }))];
     const expectedBrowser = (learner: Chaotic): number => learner.plan.reduce((sum, _quiz, place) => sum + PAR[challengeOf(learner, place)], 0);
     await Promise.all(learners.map((learner) => learner.settle()));
@@ -768,7 +915,8 @@ test("a crowd of about a hundred learners plays every quiz while the network and
     give.abort();
     clearInterval(sampler);
     clearInterval(watcherLoop);
-    await conductor.catch(() => undefined);
+    await Promise.all([conductor, freezer]).catch(() => undefined);
+    if (frozen) await proctor("resume").catch(() => undefined);
     if (!proctorState.up) await proctor("start").catch(() => undefined);
     for (const bot of bots) bot.leave();
     const durations = ledger.timings.map((entry) => entry.ms).sort((left, right) => left - right);
@@ -781,7 +929,7 @@ test("a crowd of about a hundred learners plays every quiz while the network and
       browserRuns: ledger.timings.length,
       chaos: ledger.events,
       perLearnerCounts: learners.map((learner) => ({ handle: learner.handle, ...learner.counts, problems: learner.problems.length })),
-      botFaults: bots.reduce((sum, bot) => ({ lostRequests: sum.lostRequests + bot.account.injected.lostRequests, lostAnswers: sum.lostAnswers + bot.account.injected.lostAnswers, doubleSends: sum.doubleSends + bot.account.injected.doubleSends, socketDrops: sum.socketDrops + bot.account.injected.socketDrops, retried: sum.retried + bot.account.injected.retried }), { lostRequests: 0, lostAnswers: 0, doubleSends: 0, socketDrops: 0, retried: 0 }),
+      botFaults: bots.reduce((sum, bot) => ({ lostRequests: sum.lostRequests + bot.account.injected.lostRequests, lostAnswers: sum.lostAnswers + bot.account.injected.lostAnswers, doubleSends: sum.doubleSends + bot.account.injected.doubleSends, socketDrops: sum.socketDrops + bot.account.injected.socketDrops, retried: sum.retried + bot.account.injected.retried, lateAnswers: sum.lateAnswers + bot.account.injected.lateAnswers }), { lostRequests: 0, lostAnswers: 0, doubleSends: 0, socketDrops: 0, retried: 0, lateAnswers: 0 }),
       quizMs: { p50: durations[Math.floor(durations.length * 0.5)], p95: durations[Math.floor(durations.length * 0.95)], max: durations[durations.length - 1] },
       memory: { totalMb: Math.round(totalmem() / 1048576), minFreeMb: Math.min(...ledger.memory.map((sample) => sample.freeMb), Infinity), minFreePct: Math.min(...ledger.memory.map((sample) => sample.freePct), Infinity), peakBrowsersMb: Math.max(...ledger.memory.map((sample) => sample.browsersMb), 0), peakRenderers: Math.max(...ledger.memory.map((sample) => sample.renderers), 0), peakProctorMb: Math.max(...ledger.memory.map((sample) => sample.proctorMb), 0), peakRunnerMb: Math.max(...ledger.memory.map((sample) => sample.runnerMb), 0) },
       peak: { connectedBrowsers: Math.max(...ledger.memory.map((sample) => sample.connected), 0), presenceSeen, browserProcesses: launched.length || 1, contextsPerBrowser: CONTEXTS_PER_BROWSER },

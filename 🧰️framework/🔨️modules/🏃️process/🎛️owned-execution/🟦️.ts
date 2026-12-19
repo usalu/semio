@@ -12,6 +12,7 @@ import {prepareTestCommandV1,testProtocolMessageV1} from "../🧪️testing/🚦
 export {withOwnedCommandChannelV1,withOwnedResidentCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,writeOwnedCommandChannelV1,finishOwnedCommandChannelInputV1,closeOwnedCommandChannelV1,readOwnedCommandChannelDiagnosticsV1,streamOwnedCommandChannelV1,type OwnedCommandChannelSinksV1,type OwnedCommandChannelV1,type OwnedCommandTerminalV1,writeOwnedCommandOutputV1,type OwnedCommandOutputSinkV1,captureOwnedCommandResultV1,readOwnedCommandEncodingContextV1,readOwnedCommandCaptureV1,type OwnedCommandCaptureV1,type OwnedCommandCaptureOptionsV1,type OwnedCommandSpawnHookV1,type OwnedCommandInputV1,type OwnedCommandInputFramesV1} from "./📥️capture/🟦️.ts";
 import { ownedKillRecorderV1, terminateOwnedChildTreeGracefullyV1 } from "../🪓️termination/🟦️.ts";
 import { reapWithParentV1 } from "../🪓️termination/🧹️reaper/🟦️.ts";
+import { ownedSessionEnvironmentV1, ownedSweepProgramV1, sweepBeforeOwnedCommandV1 } from "../🪓️termination/🧹️session/🟦️.ts";
 import { deathCauseV1, findCrashReportV1, killSenderV1, ownedDeathNoteV1, stopRequestSenderV1, wardenKillSenderV1 } from "./🪦️death-note/🟦️.ts";
 import { checkResourceLeaseControl, watchResourceLeaseControlDeadlineV1, type ResourceLeaseControl } from "../🔒️leases/🟦️.ts";
 import { StringDecoder } from "node:string_decoder";
@@ -147,18 +148,19 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
   if (commandSignal?.aborted) {if(auxiliary||commandSignal.reason instanceof ResourceLoanDeadlineExhaustedV1)throw commandSignal.reason;throw stopRefusalV1(label, "cancelled");}
   const ceiling = bunTestCeilingV1(command, args, cwd, options.env ?? process.env);
   const routed = routeRegisteredCommandV1(command, args, cwd, options.env ?? process.env);
+  if(ownedSweepProgramV1(routed.command))await sweepBeforeOwnedCommandV1(routed.command);
   const outputPipe = options.stdout !== "ignore" || options.output !== undefined;
   let descriptor:number|undefined;
   if(options.diagnosticDescriptor===2&&process.platform!=="win32")try{descriptor=openSync("/dev/fd/2","a");}catch{}
   const {bunChild,nativeChild}=(()=>{try{const bunChild = auxiliary && typeof Bun !== "undefined" && process.platform !== "win32"
-    ? spawnOwnedBunCommandV1(routed.command, routed.arguments, cwd, admissionWaitRelayEnvironmentV1(routed.environment), {
+    ? spawnOwnedBunCommandV1(routed.command, routed.arguments, cwd, { ...admissionWaitRelayEnvironmentV1(routed.environment), ...ceiling?.environment, ...ownedSessionEnvironmentV1() }, {
         input: options.input === undefined ? "inherit" : typeof options.input === "string" ? Buffer.from(options.input) : Uint8Array.from(options.input),
         output: outputPipe,
         auxiliary: true,
         ...(descriptor===undefined?{}:{diagnosticDescriptor:descriptor}),
       })
     : undefined;
-  const nativeChild = bunChild ? undefined : spawn(routed.command, [...routed.arguments], { cwd, env: admissionWaitRelayEnvironmentV1(routed.environment) as NodeJS.ProcessEnv, detached: process.platform !== "win32", stdio: [options.input === undefined ? "inherit" : "pipe", outputPipe ? "pipe" : "ignore", "pipe", ...(descriptor!==undefined?[auxiliary?"pipe" as const:"ignore" as const,descriptor]:auxiliary?["pipe" as const]:[])], windowsHide: true });return{bunChild,nativeChild};}finally{if(descriptor!==undefined)try{closeSync(descriptor);}catch{}}})();
+  const nativeChild = bunChild ? undefined : spawn(routed.command, [...routed.arguments], { cwd, env: { ...admissionWaitRelayEnvironmentV1(routed.environment), ...ceiling?.environment, ...ownedSessionEnvironmentV1() } as NodeJS.ProcessEnv, detached: process.platform !== "win32", stdio: [options.input === undefined ? "inherit" : "pipe", outputPipe ? "pipe" : "ignore", "pipe", ...(descriptor!==undefined?[auxiliary?"pipe" as const:"ignore" as const,descriptor]:auxiliary?["pipe" as const]:[])], windowsHide: true });return{bunChild,nativeChild};}finally{if(descriptor!==undefined)try{closeSync(descriptor);}catch{}}})();
   const child = bunChild ?? nativeChild!;
   const unreap = reapWithParentV1(child.pid);
   let stopped = "", stopRefusal: RepoErrorV1 | ResourceLoanDeadlineExhaustedV1 | undefined, closed = false, publicationRefused = false, publicationFailure: unknown, interruptPublication!: () => void;
@@ -171,6 +173,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     if (!closed && !terminating) { terminating = true; void terminateOwnedChildTreeGracefullyV1(child, { record: ownedKillRecorderV1(label, () => stopped) }).catch(() => undefined); }
   };
   const release = ceiling !== undefined && child.pid !== undefined ? ceiling(child.pid, terminate) : undefined;
+  let survivors: Readonly<{ orphans: readonly unknown[] }> | undefined;
   const abort = (): void => commandSignal?.reason instanceof ProgressDeadlineExpiredV1 ? terminate(commandSignal.reason.message, refuseProcessV1("timeout", "execution.progress-expired", { label, notice: commandSignal.reason.message })) : commandSignal?.reason instanceof ResourceLoanDeadlineExhaustedV1 ? terminate(commandSignal.reason.message, commandSignal.reason) : terminate("cancelled", stopRefusalV1(label, "cancelled"));
   const observe = (stream: NodeJS.ReadableStream,source:OwnedCommandStreamV1): void => {
     const decoder = new StringDecoder("utf8");
@@ -281,7 +284,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
   } finally {
     unreap();
     bunChild?.auxiliary?.destroy();
-    if (release) release();
+    survivors = release === undefined ? undefined : await release().catch(() => undefined);
     for(const stream of deliveryStreams)stream.off("error",deliveryRefused);
     commandSignal?.removeEventListener("abort", abort);
     stopProgress();
@@ -291,4 +294,5 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     process.off("SIGINT", interrupt);
     process.off("SIGTERM", stop);
   }
+  if (survivors !== undefined && survivors.orphans.length > 0) throw new Error(`${label}: ${ceiling!.describe(survivors as Parameters<NonNullable<typeof ceiling>["describe"]>[0])}`);
 }

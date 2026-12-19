@@ -88,7 +88,7 @@ test("the lifecycle allocate, activate, inactive, deactivate keeps one volume id
   expect(()=>runNativeDirectoryActionV1(["allocate",directory,"33554432","34603008"],undefined,sensitive)).toThrow();
   expect(()=>runNativeDirectoryActionV1(["format",directory])).toThrow("Closed directory partition action");expect(()=>runNativeDirectoryActionV1(["activate",directory,"extra"])).toThrow("closed-directory-partition-arguments-required");
   mkdirSync(join(directory,"other"));renameSync(join(directory,"m"),join(directory,"m.held"));renameSync(join(directory,"other"),join(directory,"m"));expect(observeNativeDirectoryStateV1(directory)).toBe("attached");expect(nativeDirectoryMappingV1(directory)).not.toBe(mapping);rmSync(join(directory,"m"),{recursive:true});renameSync(join(directory,"m.held"),join(directory,"m"));
-  renameSync(join(directory,"v"),join(directory,"v.held"));renameSync(join(directory,"m"),join(directory,"m.held"));mkdirSync(join(directory,"m"));mkdirSync(join(directory,"v"));expect(()=>observeNativeDirectoryStateV1(directory)).toThrow("Original underlying placeholder");
+  renameSync(join(directory,"v"),join(directory,"v.held"));renameSync(join(directory,"m"),join(directory,"m.held"));mkdirSync(join(directory,"m"));mkdirSync(join(directory,"v"));expect(()=>observeNativeDirectoryStateV1(directory)).toThrow("storage.directory-partition-placeholder-lost");
  }finally{rmSync(base,{recursive:true,force:true});}
 });
 

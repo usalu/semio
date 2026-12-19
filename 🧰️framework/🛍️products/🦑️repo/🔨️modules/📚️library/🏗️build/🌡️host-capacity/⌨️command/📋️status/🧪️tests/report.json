@@ -1,5 +1,5 @@
 {
-  "sample": {"version":1,"platform":"darwin","cores":8,"totalMegabytes":16384,"availableMegabytes":12000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":10,"openFilesMaximum":1000},
+  "sample": {"version":1,"platform":"darwin","cores":8,"totalMegabytes":16384,"availableMegabytes":12000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":10,"openFilesMaximum":1000,"attachedImages":null},
   "bootAtMs": 1000,
   "grant": {"id":"capacity-idle","operation":"command","jobs":1,"cpu":1,"reservedMegabytes":2048,"observedMegabytes":30,"retainReservation":true,"session":"0123456789ab.agent"},
   "waiter": {"id":"capacity-wait","operation":"command","priority":"batch","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":256,"perJobMegabytes":512,"cpuPerJob":1},

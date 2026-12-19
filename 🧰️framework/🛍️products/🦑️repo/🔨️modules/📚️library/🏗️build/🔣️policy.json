@@ -622,7 +622,7 @@
       "maximumAttempts": 2,
       "defaultActionSeconds": 1800,
       "maximumActionSeconds": 3600,
-      "maximumPreparing": 8,
+      "maximumPreparing": 64,
       "maximumQueued": 4096,
       "completedReplay": {"seconds": 60, "maximumEntries": 4096, "maximumBytes": 67108864},
       "resultPublication": {"seconds": 30, "maximumConcurrent": 8, "maximumBytes": 33554432},

@@ -20,7 +20,7 @@ const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPat
 const shipped=(buildPolicy as unknown as {hostCapacity:{wait:Record<string,unknown>;memory:Record<string,unknown>}}).hostCapacity,policy=readHostCapacityPolicyV1(shipped);
 
 const grantOf=(row:{id:string;operation:string;label?:string;jobs?:number;reservedMegabytes:number;observedMegabytes:number;lentSinceMs?:number;nestedIn?:string}):HostGrantV1=>({jobs:1,cpu:1,admittedAtMs:1,pid:1,startMs:1,bootAtMs:0,priority:"batch",...row}) as HostGrantV1;
-const hostOf=(total:number,foreign:number,grants:readonly HostGrantV1[]):HostSampleV1=>({version:1,atMs:1,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:total-foreign-grants.reduce((sum,row)=>sum+(row.observedMegabytes??0),0),pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:100,openFilesMaximum:245760}) as HostSampleV1;
+const hostOf=(total:number,foreign:number,grants:readonly HostGrantV1[]):HostSampleV1=>({version:1,atMs:1,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:total-foreign-grants.reduce((sum,row)=>sum+(row.observedMegabytes??0),0),pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:100,openFilesMaximum:245760,attachedImages:null}) as HostSampleV1;
 const foreignAt=(spec:typeof fixture.scenarios[number]["foreign"],second:number):number=>{
  let value=spec.baseMegabytes;
  const peaks=(spec as {peaks?:{firstSecond:number;everySeconds:number;lengthSeconds:number;megabytes:number}}).peaks,settle=(spec as {settle?:{fromSecond:number;megabytes:number}}).settle;

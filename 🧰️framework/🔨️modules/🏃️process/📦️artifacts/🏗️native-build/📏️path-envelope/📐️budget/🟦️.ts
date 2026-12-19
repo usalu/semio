@@ -2,22 +2,36 @@ import {spawnSync} from "node:child_process";
 import {existsSync,readFileSync,readdirSync} from "node:fs";
 import {dirname,join,posix,win32} from "node:path";
 import {runtimeParseTomlV1} from "../../../../../⚙️runtime/📄️parse/🟦️.ts";
-import {cargoCompilerIntermediatePathsV1} from "../🟦️.ts";
+import {cargoCompilerUnitPathsV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 const budget=schema.definitions.Budget.const,policy=schema.definitions.Policy.const;
-/** 🌳️ One canonical checkout root at the longest legal spelling of its account name. */
-export type CanonicalRootV1=Readonly<{id:string;root:string;flavor:"posix"|"win32"}>;
+/** 🌳️ One canonical checkout root at the longest legal spelling of its account name, and the root the compiler cache directory is relative to: the machine-local short root (`~/.l/<4 hex>`, fixed length whatever the checkout root) when the platform declares one, else the checkout root itself. */
+export type CanonicalRootV1=Readonly<{id:string;root:string;laneRoot:string;shortRoot:boolean;flavor:"posix"|"win32";cacheDirectory:string}>;
 /** 📦️ One Cargo package: its library name, the names of its other units and the targets that compile it. */
 export type BudgetPackageV1=Readonly<{name:string;lib:string|null;others:readonly string[];zones:readonly string[]}>;
 /** 🚨️ One output or checkout path with its length. */
 export type BudgetPathV1=Readonly<{subject:string;root:string;target:string;profile:string;length:number;path:string}>;
 /** 🌳️ The longest checkout root of every supported platform. */
-export function canonicalRootsV1():readonly CanonicalRootV1[]{return budget.roots.map(row=>({id:row.id,root:row.template.replace("{account}","a".repeat(budget.accountCharacters)),flavor:row.flavor as "posix"|"win32"}));}
+export function canonicalRootsV1():readonly CanonicalRootV1[]{
+ const account=(text:string)=>text.replace("{account}","a".repeat(budget.accountCharacters));
+ return budget.roots.map(row=>{const root=account(row.template),laneRoot=(row as {laneRoot:string|null}).laneRoot;return{id:row.id,root,laneRoot:laneRoot===null?root:account(laneRoot).replace("{hash}","0".repeat(budget.shortRootHashCharacters)),shortRoot:laneRoot!==null,flavor:row.flavor as "posix"|"win32",cacheDirectory:row.cacheDirectory.replace("{sibling}","0".repeat(budget.siblingCharacters))};});
+}
+/** 🛟️ Every Cargo lane of every platform at its longest legal spelling: the primary lane of each root and, where a root declares `fallbackCacheDirectory`, the native fallback lane that lives inside the checkout (`<id>-fallback`) at the longest checkout root it is allowed (`fallbackRootCharacters`, or `fallbackRoot` for a probe), so one rule bounds every lane. */
+export function canonicalLanesV1(fallbackRoot?:number):readonly CanonicalRootV1[]{
+ return canonicalRootsV1().flatMap(root=>{
+  const row=budget.roots.find(item=>item.id===root.id) as {fallbackCacheDirectory?:string|null;fallbackRootCharacters?:number|null},fallback=row.fallbackCacheDirectory;
+  if(!fallback)return[root];
+  const longest="/"+"a".repeat((fallbackRoot??row.fallbackRootCharacters!)-1);
+  return[root,{...root,id:root.id+"-fallback",root:longest,laneRoot:longest,shortRoot:false,cacheDirectory:fallback}];
+ });
+}
+/** 📏️ The worst-case root of one platform: a platform with a short root keeps its fixed-length lane root whatever the checkout; any other is placed at the declared root-length allowance, one directory of exactly `rootAllowanceCharacters` below the filesystem anchor, the longest checkout root a compiler lane path is budgeted for. */
+export function worstCaseRootV1(root:CanonicalRootV1):CanonicalRootV1{if(root.shortRoot)return root;const anchor=root.flavor==="win32"?"C:\\":"/",worst=anchor+"a".repeat(budget.rootAllowanceCharacters-anchor.length);return{...root,root:worst,laneRoot:worst};}
 /** 🛤️ The compiler lane directory with the longest lane identifier below one root. */
-export function laneDirectoryV1(root:CanonicalRootV1):string{return(root.flavor==="win32"?win32:posix).join(root.root,...budget.cacheDirectory.split("/"),budget.laneDirectory,"q"+"0".repeat(budget.laneCharacters-1));}
+export function laneDirectoryV1(root:CanonicalRootV1):string{return(root.flavor==="win32"?win32:posix).join(root.laneRoot,...root.cacheDirectory.split("/"),budget.laneDirectory,"q"+"0".repeat(budget.laneCharacters-1));}
 /** 🗂️ The files that exist below one worktree and that version control tracks or would track (ignored files excluded). */
-export function trackedFilesV1(workspace:string):readonly string[]{const run=spawnSync("git",["ls-files","-z","--cached","--others","--exclude-standard"],{windowsHide:true,cwd:workspace,maxBuffer:1<<30});if(run.status!==0)throw refuseNativeBuildV1("invalid","path-envelope.tracked-file-list-required");return[...new Set(run.stdout.toString("utf8").split("\0").filter(Boolean))].filter(file=>existsSync(join(workspace,file)));}
+export function trackedFilesV1(workspace:string):readonly string[]{const list=(...flags:string[])=>{const run=spawnSync("git",["ls-files","-z",...flags],{windowsHide:true,cwd:workspace,maxBuffer:1<<30});if(run.status!==0)throw refuseNativeBuildV1("invalid","path-envelope.tracked-file-list-required");return run.stdout.toString("utf8").split("\0").filter(Boolean);},removed=new Set(list("--deleted"));return[...new Set(list("--cached","--others","--exclude-standard"))].filter(file=>!removed.has(file));}
 const manifest=(text:string):Record<string,any>|undefined=>{try{return runtimeParseTomlV1(text);}catch{return undefined;}};
 const sources=(directory:string,folder:string)=>{const full=join(directory,folder);return existsSync(full)?readdirSync(full,{withFileTypes:true}).filter(entry=>entry.isFile()&&entry.name.endsWith(".rs")).map(entry=>entry.name.slice(0,-3)):[];};
 /** 🕸️ Reads every tracked local package and every locked registry package into unit names and target zones (the closure of normal and build dependencies below the zone roots). */
@@ -43,16 +57,16 @@ export function readBudgetPackagesV1(workspace:string,files:readonly string[]):r
  return Object.freeze([...[...local].map(([name,row])=>({name,lib:row.lib,others:[...row.others].sort(),zones:membership.get(name)??[]})),...[...registry].map(name=>({name,lib:name,others:["build-script-build"],zones:everything}))].sort((a,b)=>a.name<b.name?-1:1));
 }
 /** 📐️ The longest output path per root, target and profile, and every output path over the bound, below the lane directory of each canonical root. */
-export function cargoBudgetV1(packages:readonly BudgetPackageV1[]):Readonly<{table:readonly BudgetPathV1[];offenders:readonly BudgetPathV1[]}>{
+export function cargoBudgetV1(packages:readonly BudgetPackageV1[],lanes:readonly CanonicalRootV1[]=canonicalLanesV1()):Readonly<{table:readonly BudgetPathV1[];offenders:readonly BudgetPathV1[]}>{
  const table:BudgetPathV1[]=[],offenders:BudgetPathV1[]=[];
- for(const root of canonicalRootsV1()){const directory=laneDirectoryV1(root);
+ for(const root of lanes){const directory=laneDirectoryV1(root);
   for(const target of budget.targets)for(const profile of budget.profiles){
    let worst:BudgetPathV1={subject:"",root:root.id,target:target.id,profile,length:0,path:""};
    for(const row of packages){
     if(target.zone&&!row.zones.includes(target.zone))continue;
     const units=[...(row.lib!==null?[{name:row.lib,kind:"library"}]:[]),...(target.zone?[]:row.others.map(name=>({name,kind:"test"})))];
     for(const unit of units){
-     let longest="";for(const path of cargoCompilerIntermediatePathsV1(directory,[{packageName:row.name,name:unit.name,platform:target.directory||null,profileName:profile,kind:unit.kind,operation:"build"}],root.flavor))if(path.length>longest.length)longest=path;
+     let longest="";for(const path of cargoCompilerUnitPathsV1(directory,{packageName:row.name,name:unit.name,platform:target.directory||null,profileName:profile,kind:unit.kind,operation:"build"} as never,root.flavor))if(path.length>longest.length)longest=path;
      const found={subject:row.name+(unit.kind==="test"?" ("+unit.name+")":""),root:root.id,target:target.id,profile,length:longest.length,path:longest};
      if(found.length>worst.length)worst=found;if(found.length>policy.maximumCharacters)offenders.push(found);
     }

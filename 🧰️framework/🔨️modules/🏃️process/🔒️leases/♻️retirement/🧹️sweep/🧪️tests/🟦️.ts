@@ -83,6 +83,16 @@ test("a returning acquirer recreates a retired entry, and the store keeps its pe
  again.release();
 }));
 
+test("custody rows of a mounted image survive every sweep while any other idle resource retires",async()=>withScratch(async(scratch,original)=>{
+ const control=createIssuedResourceControlV1(original,"lease:sweep-retained",120000),directory=join(scratch,"data"),mapping="native-storage-mapping:"+"c".repeat(64),image="native-fixed-image:/checkout/.cache/b/r",plain="sweep-plain-idle",later=Date.now()+2*policy.idleMilliseconds;mkdirSync(directory);
+ for(const resource of [mapping,image,plain])(await lease(control,directory,resource)).release();
+ for(const mode of [{freeRatio:1},{freeRatio:0}]){const sweep=await sweepResourceLeaseStoreV1(directory,control,{...mode,nowMilliseconds:later});expect(sweep.complete).toBe(true);}
+ const names=readdirSync(directory).filter(name=>name.endsWith(".sqlite")),listed=python("resources",{directory,names},scratch) as string[];
+ expect(listed.filter(resource=>resource.startsWith("native-")).sort()).toEqual([image,mapping].sort());
+ expect(listed).not.toContain(plain);
+ expect(python("prefixes",{path:fileURLToPath(new URL("../../🧬️schema/🔣️.json",import.meta.url))},scratch)).toEqual(["native-fixed-image:","native-storage-mapping:"]);
+}));
+
 test("acquire and release stamp the idle clock of ordinary resources and leave internal databases alone",async()=>withScratch(async(scratch,original)=>{
  const control=createIssuedResourceControlV1(original,"lease:sweep-clock",120000),directory=join(scratch,"data"),resource="sweep-clock";mkdirSync(directory);
  (await lease(control,directory,resource)).release();const path=resourceLeasePathV1(directory,resource),gate=resourceLeasePathV1(directory,"resource-directory-admission:v1"),old=Date.now()-86400000;

@@ -12,9 +12,11 @@ import policy from "../../../🔣️policy.json";
 import {connectGrpcV1} from "../../📡️wire/🚪️grpc/🟦️.ts";
 import {encodeProtobufV1,decodeProtobufV1,REAPI_V1} from "../../📡️wire/📦️protobuf/🟦️.ts";
 import texts from "../../📖️texts/🔣️.json";
+import {refuseBuildV1} from "../../../📖️texts/🟦️.ts";
+import {selectRemoteExecutionSandboxV1} from "../../🔒️sandbox/🟦️.ts";
 import {readRemoteExecutionPolicyV1,requireRemoteExecutionShapeV1} from "../../🟦️.ts";
 import {eventuallyV1,startClusterV1,writeHostViewV1} from "../../🧪️tests/🧰️cluster/🟦️.ts";
-import {parseRemoteExecutionArgumentsV1,REMOTE_EXECUTION_OPTIONS_V1,remoteExecutionStatusV1,remoteExecutionTextV1,runRemoteExecutionCommandV1,type RemoteExecutionCommandContextV1} from "../🟦️.ts";
+import {parseRemoteExecutionArgumentsV1,REMOTE_EXECUTION_OPTIONS_V1,remoteExecutionStatusV1,remoteExecutionTextV1,remoteExecutionWorkerRefusalV1,runRemoteExecutionCommandV1,type RemoteExecutionCommandContextV1} from "../🟦️.ts";
 process.env.SEMIO_REMOTE_EXECUTION_WORKER_ACTIONS="any";process.env.SEMIO_REMOTE_EXECUTION_UNCONFINED_ANY="I-ACCEPT-THE-RISK";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 
@@ -132,6 +134,20 @@ test("workers refuses to start without a scheduler and serve refuses to listen b
   await expect(runRemoteExecutionCommandV1(["serve","--tls-certificate","x.pem"],context(root))).rejects.toThrow(/TLS needs[\s\S]*TLS braucht/u);
   await expect(runRemoteExecutionCommandV1(["serve","--local-workers","65"],context(root))).rejects.toThrow(/whole number from 0 to 64[\s\S]*ganze Zahl von 0 bis 64/u);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the refusals of a worker start are restated in both languages by their catalog key and any other failure passes unchanged",async()=>{
+ const missing=process.platform==="darwin"?"linux-sandbox":"darwin-sandbox";
+ let real:unknown;try{selectRemoteExecutionSandboxV1(missing);}catch(error){real=error;}
+ expect(real).toBeInstanceOf(Error);
+ const sandbox=remoteExecutionWorkerRefusalV1(real,missing) as Error;
+ expect(sandbox.message).toMatch(new RegExp(`Sandbox strategy ${missing} is not available[\\s\\S]*Sandbox-Strategie ${missing} ist auf diesem Rechner nicht verfügbar`,"u"));
+ const confinement=remoteExecutionWorkerRefusalV1(refuseBuildV1("invalid","remote-execution.confinement-required-but-this-host-has-no",{name:"isolated-root"}),missing) as Error;
+ expect(confinement.message).toMatch(/no confining sandbox[\s\S]*keine einschränkende Sandbox/u);
+ const other=refuseBuildV1("failed","remote-execution.scheduler-answered",{status:"500"}),plain=Error("Sandbox strategy not available on this host: x");
+ expect(remoteExecutionWorkerRefusalV1(other,missing)).toBe(other);expect(remoteExecutionWorkerRefusalV1(plain,missing)).toBe(plain);
+ const root=mkdtempSync(join(testScratchRootV1("rexec-inhouse"),"cmd-"));
+ try{await expect(runRemoteExecutionCommandV1(["workers","--join","http://127.0.0.1:1","--sandbox",missing],context(root))).rejects.toThrow(/not available[\s\S]*nicht verfügbar/u);}finally{rmSync(root,{recursive:true,force:true});}
 });
 
 void policy;

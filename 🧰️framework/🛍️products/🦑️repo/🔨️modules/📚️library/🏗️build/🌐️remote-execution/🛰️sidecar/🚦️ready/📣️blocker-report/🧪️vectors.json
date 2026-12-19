@@ -21,7 +21,7 @@
   },
   {
    "name": "digest",
-   "line": "native compile fallback failed for 588bd424bd472ff277c92766 at /Users/ueli/.cache/x",
+   "line": "native compile fallback failed for 588bd424bd472ff277c92766 at /Users/ueli/.l/3f08/x",
    "code": "stage-failed",
    "expected": "native compile fallback failed for at <path>"
   },
@@ -36,6 +36,72 @@
    "line": "Interner Fehler: Bestehende Lease-Datenbank erforderlich",
    "code": "stage-failed",
    "expected": "Bestehende Lease-Datenbank erforderlich"
+  },
+  {
+   "name": "scoped package keeps its name, paths are folded",
+   "line": "The package @iarna/toml cannot be resolved because /Users/x/node_modules/@iarna/toml points to /Volumes/img/@iarna/toml which does not exist: the storage image behind it is not attached",
+   "code": "stage-failed",
+   "expected": "The package @iarna/toml cannot be resolved because <path> points to <path> which does not exist: the storage image behind it is not attached"
+  },
+  {
+   "name": "sizes in MiB are folded, free space 11087",
+   "line": "The \"rust\" cache image needs 24640 MiB but the host volume has only 11087 MiB free. Free disk space and run the command again; nothing was created. / Das Cache-Abbild braucht 24640 MiB",
+   "code": "stage-failed",
+   "expected": "The \"rust\" cache image needs <n> MiB but the host volume has only <n> MiB free. Free disk space and run the command again; nothing was created."
+  },
+  {
+   "name": "sizes in MiB are folded, free space 11050",
+   "line": "The \"rust\" cache image needs 24640 MiB but the host volume has only 11050 MiB free. Free disk space and run the command again; nothing was created.",
+   "code": "stage-failed",
+   "expected": "The \"rust\" cache image needs <n> MiB but the host volume has only <n> MiB free. Free disk space and run the command again; nothing was created."
+  },
+  {
+   "name": "durations and fractions are folded, ids and exit codes stay",
+   "line": "stage 2 timed out after 30.5 seconds with exit code 124 using 87% of 4 GB",
+   "code": "stage-failed",
+   "expected": "stage 2 timed out after <n> seconds with exit code 124 using <n>% of <n> GB"
+  },
+  {
+   "name": "German half behind a pipe is dropped, sizes folded",
+   "line": "The \"rust\" cache image needs 24640 MiB but the host volume has only 11087 MiB free. Free disk space (for example with \"repo cache gc\") and run the command again; nothing was created. | Das Cache-Abbild \"rust\" braucht 24640 MiB, aber das Host-Volume hat nur 11087 MiB frei.",
+   "code": "stage-failed",
+   "expected": "The \"rust\" cache image needs <n> MiB but the host volume has only <n> MiB free. Free disk space (for example with \"repo cache gc\") and run the command again; nothing was created."
+  },
+  {
+   "name": "inline JSON tail is replaced by its reason, held commitments",
+   "line": "APFS host commitment would exceed free space above its reserve: {\"version\":1,\"reason\":\"held-commitments\",\"availableBytes\":32982646784,\"floorBytes\":24510719591,\"heldBytes\":8589934592,\"requestedBytes\":4294967296,\"shortfallBytes\":\"4412974695\"}",
+   "code": "stage-failed",
+   "expected": "APFS host commitment would exceed free space above its reserve (held-commitments)"
+  },
+  {
+   "name": "inline JSON tail with other numbers is the same reason",
+   "line": "APFS host commitment would exceed free space above its reserve: {\"version\":1,\"reason\":\"held-commitments\",\"availableBytes\":30945148928,\"floorBytes\":24510719591,\"heldBytes\":8589934592,\"requestedBytes\":4294967296,\"shortfallBytes\":\"6450472551\"}",
+   "code": "stage-failed",
+   "expected": "APFS host commitment would exceed free space above its reserve (held-commitments)"
+  },
+  {
+   "name": "inline JSON tail of another reason keeps its reason",
+   "line": "APFS host commitment would exceed free space above its reserve: {\"version\":1,\"reason\":\"insufficient-free-after-floor\",\"availableBytes\":30320410624,\"floorBytes\":24510719591,\"heldBytes\":0,\"requestedBytes\":8589934592}",
+   "code": "stage-failed",
+   "expected": "APFS host commitment would exceed free space above its reserve (insufficient-free-after-floor)"
+  },
+  {
+   "name": "a stored summary cut inside the JSON tail still folds to its reason",
+   "line": "APFS host commitment would exceed free space above its reserve: {\"version\":1,\"reason\":\"held-commitments\",\"availableBytes\":32982646784,\"floorBytes\":24510719591,\"heldBytes\":8589934592,\"requestedBytes\":4",
+   "code": "stage-failed",
+   "expected": "APFS host commitment would exceed free space above its reserve (held-commitments)"
+  },
+  {
+   "name": "emoji straddles the summary cut",
+   "line": "Internal error: wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww🚧 tail",
+   "code": "stage-failed",
+   "expected": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww🚧"
+  },
+  {
+   "name": "emoji after the summary cut is dropped whole",
+   "line": "Internal error: wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww🚧 tail",
+   "code": "stage-failed",
+   "expected": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
   }
  ],
  "causes": [
@@ -76,6 +142,226 @@
     "repository:command failed with exit code 1"
    ],
    "expected": "repository:command failed with exit code 1"
+  },
+  {
+   "name": "internal error before the repo install note and disk facts (g1-m10 native)",
+   "lines": [
+    "[implementation] repo run repo-mcp:install could not promote the current live tree (status blocked)",
+    "Internal error: [green] the live tree could not be promoted and no green generation of darwin-arm64 could be adopted (incompatible); nothing is compiled from a tree that cannot be loaded (reference 07dabe96)",
+    "repository:command failed with exit code 1",
+    "build:neutral-child failed with exit code 1",
+    "Run 20261218T115318818Z-61490-qv0y0e ended with exit code 1: output and log in /Users/x/.cache/f/runs/20261218T115318818Z-61490-qv0y0e / Lauf 20261218T115318818Z-61490-qv0y0e endete mit Exit-Code 1: Ausgabe und Protokoll in /Users/x/.cache",
+    "The repo install failed (exit status: 1); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 1); ihre letzte Ausgabe folgt.",
+    "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+    "/Users/x/semio: 48831 of 233752, inodes 500036800 of 504744637"
+   ],
+   "expected": "[green] the live tree could not be promoted and no green generation of darwin-arm64 could be adopted (incompatible); nothing is compiled from a tree that cannot be loaded"
+  },
+  {
+   "name": "dangling dependency store in the same run, run id and path stripped",
+   "lines": [
+    "Run 20261218T104845088Z-90267-51809q: output and log are kept on this machine in /Users/x/.cache/f/runs/20261218T104845088Z-90267-51809q",
+    "[DATA] Fault detail / Fehlerdetail afe2561d [{\"name\":\"DanglingDependencyStoreErrorV1\"}]",
+    "Internal error: The package @iarna/toml cannot be resolved because /Users/x/semio/node_modules points to /Users/x/.cache/b/d/m/j/99ba/w/125/node_modules, which does not exist",
+    "Run 20261218T104845088Z-90267-51809q ended with exit code 1: output and log in /Users/x/.cache/f/runs/x",
+    "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+    "/Users/x/semio: 48831 of 233752, inodes 500036800 of 504744637"
+   ],
+   "expected": "The package @iarna/toml cannot be resolved because <path> points to <path> which does not exist"
+  },
+  {
+   "name": "first failure with a tool in parentheses wins over the run ending",
+   "lines": [
+    "error: Installed package changed since capture: typescript (typescript@absent -> installed).",
+    "Bun v1.4.2 (macOS arm64)",
+    "[implementation] The sealed front door did not start (no start report / keine Startmeldung); exit 75.",
+    "First failure (bun test): error: Installed package changed since capture: typescript (typescript@absent -> installed). Fix: rerun the command so the capture records the installed version again. / Erster Fehler (bun test): Installierte Pakete haben sich geändert.",
+    "Run 20261218T110525465Z-46922-ztmzyl ended with exit code 75: output and log in /Users/x/runs/x / Lauf endete mit Exit-Code 75",
+    "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+    "/Users/x/semio: 48831 of 233752, inodes 500036800 of 504744637"
+   ],
+   "expected": "error: Installed package changed since capture: typescript (typescript@absent -> installed). Fix: rerun the command so the capture records the installed version again."
+  },
+  {
+   "name": "a stall refusal is the cause, not the run note after it",
+   "lines": [
+    "This process (repository:build) made no progress for 10 min and its 1 child process(es) used no CPU time for 57 min: the children are stopped and this process exits now. / Dieser Prozess machte keinen Fortschritt.",
+    "Run 20261218T015135925Z-58612-4pzysm ended with exit code 124: output and log in /Users/x/runs/x / Lauf endete mit Exit-Code 124"
+   ],
+   "expected": "This process (repository:build) made no progress for <n> min and its 1 child process(es) used no CPU time for <n> min: the children are stopped and this process exits now."
+  },
+  {
+   "name": "a declared cause line of the emitting side wins over everything",
+   "lines": [
+    "Cause: Partition limit reached / Ursache: Partitionsgrenze erreicht",
+    "Bun v1.4.2 (macOS arm64)",
+    "Run 20261218T110525465Z-46922-ztmzyl ended with exit code 1: output and log in /Users/x/runs/x"
+   ],
+   "expected": "Partition limit reached"
+  },
+  {
+   "name": "progress notes and a drive path are no cause",
+   "lines": [
+    "The wrapper hit a tool refusal near the end",
+    "info: component clippy is up to date",
+    "[capacity] admitted run: 1 job(s), 2048 MB reserved",
+    "C:\\semio: 27000 of 233752"
+   ],
+   "expected": "The wrapper hit a tool refusal near the end"
+  }
+ ],
+ "causeLines": [
+  {
+   "name": "a declared cause line needs no cause line",
+   "lines": [
+    "Internal error: Existing lease database required (reference c267f9ab)",
+    "repository:command failed with exit code 1"
+   ],
+   "ending": {
+    "en": "exit status 1",
+    "de": "Exit-Status 1"
+   },
+   "expected": null
+  },
+  {
+   "name": "a stall refusal is a declared cause",
+   "lines": [
+    "This process (repository:build) made no progress for 10 min: it exits now.",
+    "Run 20261218T015135925Z-58612-4pzysm ended with exit code 124: output and log in /Users/x/runs/x"
+   ],
+   "ending": {
+    "en": "exit status 124",
+    "de": "Exit-Status 124"
+   },
+   "expected": null
+  },
+  {
+   "name": "the last line that is no noise becomes the cause line",
+   "lines": [
+    "Unexpected token near the stage wrapper",
+    "Bun v1.4.2 (macOS arm64)",
+    "repository:command failed with exit code 1",
+    "Run 20261218T115318818Z-61490-qv0y0e ended with exit code 1: output and log in /Users/x/runs/x",
+    "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+    "/Users/x/semio: 48831 of 233752, inodes 500036800 of 504744637"
+   ],
+   "ending": {
+    "en": "exit status 1",
+    "de": "Exit-Status 1"
+   },
+   "expected": "Cause: Unexpected token near the stage wrapper"
+  },
+  {
+   "name": "a log of only noise gets the ending as bilingual cause",
+   "lines": [
+    "repository:command failed with exit code 1",
+    "Run 20261218T115318818Z-61490-qv0y0e ended with exit code 1: output and log in /Users/x/runs/x"
+   ],
+   "ending": {
+    "en": "exit status 1",
+    "de": "Exit-Status 1"
+   },
+   "expected": "Cause: the stage ended (exit status 1) and its log holds no cause line / Ursache: die Stufe endete (Exit-Status 1) und ihr Protokoll enthält keine Ursachenzeile"
+  },
+  {
+   "name": "an empty log gets the signal ending",
+   "lines": [],
+   "ending": {
+    "en": "no exit status, ended by signal SIGKILL",
+    "de": "kein Exit-Status, durch das Signal SIGKILL beendet"
+   },
+   "expected": "Cause: the stage ended (no exit status, ended by signal SIGKILL) and its log holds no cause line / Ursache: die Stufe endete (kein Exit-Status, durch das Signal SIGKILL beendet) und ihr Protokoll enthält keine Ursachenzeile"
+  }
+ ],
+ "flux": [
+  {
+   "name": "a young rust fault is friction",
+   "stage": "native",
+   "file": "crates/a/src/lib.rs",
+   "code": "E0308",
+   "persisting": false,
+   "expected": {
+    "summary": "Source in flux: crates/a/src/lib.rs (E0308)",
+    "severity": "friction"
+   }
+  },
+  {
+   "name": "the same fault from another stage and worker has the same summary",
+   "stage": "workspace",
+   "file": "crates/a/src/lib.rs",
+   "code": "E0308",
+   "persisting": false,
+   "expected": {
+    "summary": "Source in flux: crates/a/src/lib.rs (E0308)",
+    "severity": "friction"
+   }
+  },
+  {
+   "name": "a persisting fault is a blocking blocker of its own with the last writer",
+   "stage": "native",
+   "file": "crates/a/src/lib.rs",
+   "code": "E0308",
+   "persisting": true,
+   "writer": "g1-m15",
+   "expected": {
+    "summary": "Source in flux for more than 30 minutes: crates/a/src/lib.rs (E0308)",
+    "severity": "blocking"
+   }
+  },
+  {
+   "name": "a typescript export fault",
+   "stage": "workspace",
+   "file": "m/z.ts",
+   "code": "ts-export",
+   "persisting": false,
+   "expected": {
+    "summary": "Source in flux: m/z.ts (ts-export)",
+    "severity": "friction"
+   }
+  }
+ ],
+ "persistence": [
+  {
+   "name": "first seen",
+   "firstSeenMs": null,
+   "nowMs": 5000000,
+   "expected": false
+  },
+  {
+   "name": "young",
+   "firstSeenMs": 4000000,
+   "nowMs": 5000000,
+   "expected": false
+  },
+  {
+   "name": "exactly at the limit",
+   "firstSeenMs": 3200000,
+   "nowMs": 5000000,
+   "expected": true
+  },
+  {
+   "name": "long persisting",
+   "firstSeenMs": 1000,
+   "nowMs": 5000000,
+   "expected": true
+  }
+ ],
+ "deferred": [
+  {
+   "name": "a persisting deferral is one friction blocker whatever the stage",
+   "stage": "repo-mcp",
+   "expected": {
+    "summary": "Promotion deferred for memory: a start waited for the tooling publication",
+    "severity": "friction"
+   }
+  },
+  {
+   "name": "another stage folds into the same blocker",
+   "stage": "dependencies",
+   "expected": {
+    "summary": "Promotion deferred for memory: a start waited for the tooling publication",
+    "severity": "friction"
+   }
   }
  ]
 }

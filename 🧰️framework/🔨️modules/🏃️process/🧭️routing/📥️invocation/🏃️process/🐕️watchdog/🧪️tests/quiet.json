@@ -9,5 +9,5 @@
     "en",
     "de"
   ],
-  "expected": "This process (repo:build) has produced no progress for 2 min; live child process IDs: 42, 73.\nDieser Prozess (repo:build) hat seit 2 min keinen Fortschritt gemeldet; lebende Kindprozess-IDs: 42, 73.\n"
+  "expected": "[watchdog] This process (repo:build) has seen no output for 2 min and 2 child process(es) run (42, 73). Nothing is cancelled yet: it stops them and exits after 10 min without output once they use no CPU time for 30 min; Ctrl-C cancels at any time.\n[watchdog] Dieser Prozess (repo:build) hat seit 2 min keine Ausgabe gesehen und 2 Kindprozess(e) laufen (42, 73). Noch wird nichts abgebrochen: er beendet sie und sich selbst nach 10 min ohne Ausgabe, sobald sie 30 min keine CPU-Zeit verbrauchen; Strg-C bricht jederzeit ab.\n"
 }

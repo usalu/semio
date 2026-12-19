@@ -35,28 +35,42 @@
       "const": {
         "version": 1,
         "accountCharacters": 16,
+        "rootAllowanceCharacters": 56,
+        "shortRootHashCharacters": 4,
+        "siblingCharacters": 8,
         "roots": [
           {
             "id": "macos",
             "template": "/Users/{account}/Documents/semio",
-            "flavor": "posix"
+            "flavor": "posix",
+            "laneRoot": "/Users/{account}/.l/{hash}",
+            "cacheDirectory": "x/p-{sibling}/m/u",
+            "fallbackCacheDirectory": ".cache/b/r/m/u",
+            "fallbackRootCharacters": 36
           },
           {
             "id": "linux",
             "template": "/home/{account}/semio",
-            "flavor": "posix"
+            "flavor": "posix",
+            "laneRoot": null,
+            "cacheDirectory": ".cache/b/r/m/u",
+            "fallbackCacheDirectory": null,
+            "fallbackRootCharacters": null
           },
           {
             "id": "windows",
             "template": "C:\\semio",
-            "flavor": "win32"
+            "flavor": "win32",
+            "laneRoot": null,
+            "cacheDirectory": ".cache/b/r/m/u",
+            "fallbackCacheDirectory": null,
+            "fallbackRootCharacters": null
           }
         ],
         "generatedTrees": [
           ".cache",
           "dist"
         ],
-        "cacheDirectory": ".cache/b/r/m/u",
         "laneDirectory": "l",
         "laneCharacters": 7,
         "profiles": [

@@ -54,6 +54,24 @@
         "rampMilliseconds": 1200000
       },
       "expected": 512
+    },
+    {
+      "name": "warden booked resident status agent",
+      "grant": {
+        "id": "idle0002",
+        "operation": "unadmitted-run",
+        "jobs": 1,
+        "cpu": 1,
+        "reservedMegabytes": 1024,
+        "observedMegabytes": 104,
+        "priority": "lent",
+        "admittedAtMs": 996400000,
+        "pid": 100,
+        "bootAtMs": 0,
+        "lowSinceMs": 999340000,
+        "retainReservation": true
+      },
+      "expected": 208
     }
   ]
 }

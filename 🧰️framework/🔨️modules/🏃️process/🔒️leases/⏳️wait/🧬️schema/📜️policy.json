@@ -16,7 +16,8 @@
         "maximumReportedResourceCharacters",
         "continuationDrainMilliseconds",
         "reapSliceTickets",
-        "reapSliceMilliseconds"
+        "reapSliceMilliseconds",
+        "waitBudgetMilliseconds"
       ],
       "properties": {
         "version": {
@@ -71,6 +72,12 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 5000
+        },
+        "waitBudgetMilliseconds": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 86400000,
+          "description": "The wait budget of a lease request that names none: it is measured from the start of that wait and is never the remainder of a command-wide deadline that queueing, suspension or other waits already consumed."
         }
       }
     },
@@ -86,7 +93,8 @@
         "maximumReportedResourceCharacters": 400,
         "continuationDrainMilliseconds": 300,
         "reapSliceTickets": 256,
-        "reapSliceMilliseconds": 150
+        "reapSliceMilliseconds": 150,
+        "waitBudgetMilliseconds": 1800000
       }
     },
     "Messages": {

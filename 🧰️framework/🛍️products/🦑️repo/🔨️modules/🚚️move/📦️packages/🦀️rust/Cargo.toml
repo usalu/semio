@@ -22,4 +22,5 @@ semio-framework-repo-workspace = { path = "../../../🏠️workspace/📦️pack
 semio-framework-repo-identity = { path = "../../../🪪️identity/📦️packages/🦀️rust" }
 semio-framework-repo-model = { path = "../../../📐️model/📦️packages/🦀️rust" }
 semio-framework-repo-languages = { path = "../../../🗣️languages/📦️packages/🦀️rust" }
+semio-framework-hash = { path = "../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
 semio-framework-repo-events = { path = "../../../📡️events/📦️packages/🦀️rust" }

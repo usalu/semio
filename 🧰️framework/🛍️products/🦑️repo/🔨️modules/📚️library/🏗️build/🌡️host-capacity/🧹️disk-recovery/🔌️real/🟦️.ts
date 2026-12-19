@@ -26,7 +26,7 @@ import {casUsageV1} from "../../../🗄️cas/🗃️store/📏️usage/🟦️.
 import {LAND_CHECKOUT_PROTOCOL_V1,landCheckoutRecordPathV1,landOverlayBaseLockedV1,landOverlayBaseOrphanedV1} from "../../../🚉️land/🏷️checkout/🟦️.ts";
 import {retireCompiledCacheV1} from "../🧺️bounds/📦️compiled-cache/🟦️.ts";
 import {cacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
-import {applyBoundV1,boundedBytesV1,DISK_BOUNDS_V1,finishedReadVerdictV1,selectExpiredV1,selectRotatedV1,selectTemporaryV1} from "../🧺️bounds/🟦️.ts";
+import {applyBoundV1,boundedBytesV1,DISK_BOUNDS_V1,finishedReadVerdictV1,selectExpiredV1,selectRotatedV1,selectTemporaryV1,sweepLaneCodegenLeftoversV1} from "../🧺️bounds/🟦️.ts";
 import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🔌️ Where the real writers live and what they may touch: the workspace, the home of the user, the temporary directory, the user id, the clock, the liveness of a process and the one spawn of the product's own collector; tests replace every one of them. */
@@ -137,6 +137,8 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     const unmounted=(entry:{name:string})=>{try{const own=statSync(join(root,entry.name)).dev;return readdirSync(join(root,entry.name),{withFileTypes:true}).every(child=>!child.isDirectory()||statSync(join(root,entry.name,child.name)).dev===own);}catch{return false;}};
     return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,candidate:unmounted,select:entries=>selectExpiredV1(entries.filter(unmounted),now(),bounds.testScratch)})).freedBytes};
    }
+   case "lane-codegen-leftovers":return{...base,collect:async({signal})=>sweepLaneCodegenLeftoversV1({directory:root,limit,dryRun,signal,now:now(),bound:bounds.laneCodegenLeftovers})};
+   case "obsolete-code-snapshots":return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectExpiredV1(entries,now(),bounds.obsoleteCodeSnapshots)})).freedBytes};
    case "replica-lost":return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectExpiredV1(entries,now(),bounds.replicaLost)})).freedBytes};
    case "footprint-logs":return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectRotatedV1(entries,now(),bounds.footprintLogs)})).freedBytes};
    case "read-verdicts":return{...base,collect:async({signal})=>{
@@ -163,6 +165,15 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     }};
    }
    case "nx-native-data":return{...base,measure:async()=>readNativeShardsV1(context.workspace).reduce((sum,fact)=>sum+planNativeShardReliefV1([fact]).reduce((bytes,item)=>bytes+item.bytes,0),0),collect:async({signal})=>(await relieveNativeShardsV1({facts:readNativeShardsV1(context.workspace),hold:nativeShardHoldV1(context.workspace),language:context.language??"both",dryRun,signal})).freedBytes};
+   case "leaked-births":return{...base,measure:async()=>{const{readLeakedBirthCandidatesV1,leakedBirthVerdictV1}=await import("../🥚️leaked-births/🟦️.ts");return readLeakedBirthCandidatesV1(context.workspace).filter(row=>row.shape&&!row.declared&&!row.claimed&&row.entries==="known"&&leakedBirthVerdictV1({shape:true,declared:false,entries:"known",claimed:false,attached:false,device:false,holders:0,idleMs:row.idleMs}).action==="remove").reduce((sum,row)=>sum+row.bytes,0);},collect:async({signal})=>{
+    if(process.platform!=="darwin")return 0;
+    const{sweepLeakedBirthsV1,realLeakedBirthPortsV1}=await import("../🥚️leaked-births/🟦️.ts");
+    return(await sweepLeakedBirthsV1(context.workspace,realLeakedBirthPortsV1(signal),{dryRun,language:context.language??"both",...context.report===undefined?{}:{report:context.report},...signal===undefined?{}:{signal}})).filter(row=>row.result==="removed").reduce((sum,row)=>sum+row.bytes,0);
+   }};
+   case "image-compaction":return{...base,measure:async()=>0,collect:async({signal})=>{
+    const{compactSparseImagesV1,realImageCompactionPortsV1}=await import("../🗜️image-compaction/🟦️.ts");
+    return(await compactSparseImagesV1(context.workspace,realImageCompactionPortsV1(signal),{dryRun,language:context.language??"both",...context.report===undefined?{}:{report:context.report},...signal===undefined?{}:{signal}})).filter(row=>row.result==="compacted").reduce((sum,row)=>sum+Math.max(0,row.beforeBytes-row.afterBytes),0);
+   }};
    case "leaked-images":return{...base,measure:async()=>0,collect:async({signal})=>{if(process.platform==="darwin"&&!dryRun)await sweepWorkspaceSandboxImagesV1(context.workspace,signal);return 0;}};
    case "cas-lru":return{...base,measure:async signal=>(await casUsageV1(root,signal)).bytes,collect:async({signal})=>{
     const partition=measureCasPartitionV1(root);
@@ -179,6 +190,15 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     if(dryRun||!lstatSync(root,{throwIfNoEntry:false})?.isDirectory())return 0;
     await runLedgerCollectorV1(context.workspace,context.environment,signal,undefined,"dependencies",{...collectorMarks,[DISK_RECOVERY_POLICY_V1.environmentBunCache]:"1"});
     return 0;
+   }};
+   case "worktree-cache-sweep":return{...base,collect:async({signal})=>{
+    if(dryRun)return 0;
+    const mesh="../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/",{emergencyPortsV1}=await import(mesh+"🚨️emergency/🟨️.mjs"),{meshCollectLedgerV1,meshCollectUndeclaredV1,meshDirectoryV1,meshPolicyV1}=await import(mesh+"🟨️.mjs"),policy=meshPolicyV1.disk;
+    const free=context.free??context.reclaimPressure?.freeBytes??(()=>freeSpaceSyncV1(context.workspace)?.availableBytes),pressure=context.pressure??context.reclaimPressure,target=pressure?.requiredFreeBytes,measure=()=>free()??null,environment=context.environment as Record<string,string|undefined>;
+    const reach=emergencyPortsV1(policy.emergency,measure,environment),mounts=():readonly{path:string}[]=>(reach.mounts()??[]) as readonly{path:string}[],ports={free:measure,mounted:(path:string)=>mounts().some(mount=>mount.path===path),nested:(path:string)=>mounts().map(mount=>mount.path).filter((mount:string)=>mount.startsWith(path+"/")).sort((first:string,second:string)=>second.length-first.length),emergency:reach},cancelled=()=>signal?.aborted===true,now=Date.now(),deadline=now+DISK_RECOVERY_POLICY_V1.collectorBudgetMilliseconds,directory=meshDirectoryV1(environment);
+    const before=measure()??0,ledger=meshCollectLedgerV1(directory,context.workspace,now,deadline,ports,cancelled,true);
+    if(ledger.note===undefined)meshCollectUndeclaredV1(directory,context.workspace,now,deadline,ports,cancelled,true,()=>target!==undefined&&(measure()??0)>=target,environment);
+    return Math.max(0,(measure()??before)-before);
    }};
    case "retired-overlay-volume":return{...base,collect:async()=>{
     if(process.platform!=="darwin")return 0;

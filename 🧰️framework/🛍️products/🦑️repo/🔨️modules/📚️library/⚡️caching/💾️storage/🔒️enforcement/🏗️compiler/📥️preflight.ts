@@ -11,7 +11,7 @@ import {nativePlatformExistingImageCustodyPublishedV1,nativePlatformExistingImag
 import {nativeDirectoryCaseModeV1,nativeDirectoryProtocolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {observeNativeDirectoryStateV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {DARWIN_RUST_COMPILER_SUBSTRATE_V1} from "./🍎️substrate/🟦️.ts";
-import {repositoryAdoptableDarwinCompilerPlacementV1,withAdoptedDarwinCompilerChildV1} from "./🍎️substrate/📍️layout/⚓️active.ts";
+import {repositoryRegisteredDarwinCompilerPlacementV1,withAdoptedDarwinCompilerChildV1} from "./🍎️substrate/📍️layout/⚓️active.ts";
 import {nativeStorageMountedAtV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📋️contract/🟦️.ts";
 import {nativeImageMountedCaseSensitiveV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/⚖️availability/🟦️.ts";
 
@@ -27,7 +27,7 @@ export async function observeExistingRepositoryCompilerV1(workspace:string,invoc
  const host=repositoryCompilerHostV1(resolve(callerMachineRootV1(invocation.capabilities)),resolve(callerMachineWorkspaceV1(invocation.capabilities,workspace)));
  if(host!==resolve(workspace)){if(required)throw Error("Existing Darwin compiler custody required");return;}
  if(host===readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot){
-  const placement=repositoryAdoptableDarwinCompilerPlacementV1(host);
+  const placement=await repositoryRegisteredDarwinCompilerPlacementV1(host,control);
   if(placement){
    const checked=await withExistingRepositoryStrictCommandLeasesV1(host,invocation,control,()=>withAdoptedDarwinCompilerChildV1(placement,invocation,control,async(image,actual)=>{return await nativeImageMountedCaseSensitiveV1(image.root,actual.signal)?"sensitive" as const:"fold-safe" as const;},"preflight"),true);
    if(checked===undefined)throw Error("Original mounted compiler command lease required");

@@ -50,6 +50,10 @@ export const cacheImageReserveBytesV1=(totalBytes:number|null):number=>Math.max(
 /** 🖼️ How many host bytes the host volume lacks to its reserve: nothing at or above it. Pure. */
 export const cacheImageMissingBytesV1=(volume:Readonly<{freeBytes:number;totalBytes:number}>):number=>Math.max(0,cacheImageReserveBytesV1(volume.totalBytes)-volume.freeBytes);
 
+/** 🩺️ The words of a failed cache collection: the last lines of its output without the closing line of the run wrapper (`Run <id> ended with exit code <n>: output and log in <folder>`, which only names a folder on the worker and filled the whole message so far), the cause at the end of the output. Pure.
+ * @see ../🧪️tests/🖼️cache-images/🟦️.ts */
+export const cacheImageFailureV1=(tail:string):string=>tail.split("\n").map(line=>line.trim()).filter(line=>line!==""&&!/^Run \S+ ended with exit code /u.test(line)&&!/^Run \S+: output and log are kept/u.test(line)).slice(-6).join(" | ").slice(-600);
+
 /** 🖼️ The collector of the class `cache-images`: the one thing the other classes cannot do, giving host blocks of the cache images back. The classes `unit-cache` and `content-store` evict inside an image; a fixed image larger than the limit its platform returns freed blocks from never gives them to the host, so a full disk stays full. While the host volume has at least its reserve this class keeps everything (`host-free-enough`). Below it, a run starts the worker's own `repo cache gc` (whole collection: the retirement of every oversize image with the bounded wait for a quiet moment, the eviction of stale lanes, targets and incremental sessions, the return of freed blocks), bounded and cancelled with the request, and answers the bytes the host volume gained; a dry run starts nothing and answers the host bytes of the oversize images that a run would give back.
  * @see ../🧪️tests/🖼️cache-images/🟦️.ts */
 export async function collectCacheImagesV1(root:string,ports:CacheImagePortsV1,input:Readonly<{dryRun:boolean;signal:AbortSignal;report(line:string):void;environment:NodeJS.ProcessEnv}>):Promise<FleetCollectClassOutcomeV1>{
@@ -65,7 +69,7 @@ export async function collectCacheImagesV1(root:string,ports:CacheImagePortsV1,i
  input.report(fleetCollectBothV1("item.cache-images-inventory",{images:items.map(row=>`${row.path} ${formatDiskBytesV1(row.bytes)}`).join(", ")||"-"}));
  const startedAt=Date.now(),done=await ports.start(repo,I.arguments,{...input.environment,SEMIO_WORKSPACE_ROOT:root,SEMIO_LANGUAGE:"en"},input.signal);
  input.report(done.tail);
- if(done.code!==0)throw Error(`cache collection ended with ${done.code}: ${done.tail.slice(-300)}`);
+ if(done.code!==0)throw Error(`cache collection ended with ${done.code}: ${cacheImageFailureV1(done.tail)}`);
  const after=ports.volume(),gained=after===null?0:Math.max(0,after.freeBytes-before.freeBytes);
  input.report(fleetCollectBothV1("item.cache-images-done",{bytes:formatDiskBytesV1(gained)}));
  const holders=oversize.length>0?ports.holders?.(oversize.map(row=>row.partition))??[]:[];

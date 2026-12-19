@@ -1,0 +1,1093 @@
+{
+ "sets": [
+  {
+   "name": "one contract set",
+   "contracts": {
+    "a.json": "1111111111111111111111111111111111111111111111111111111111111111",
+    "b.json": "2222222222222222222222222222222222222222222222222222222222222222"
+   },
+   "expected": "5cae1a345889bf1bcade42b2"
+  },
+  {
+   "name": "the order of the keys does not matter",
+   "contracts": {
+    "b.json": "2222222222222222222222222222222222222222222222222222222222222222",
+    "a.json": "1111111111111111111111111111111111111111111111111111111111111111"
+   },
+   "expected": "5cae1a345889bf1bcade42b2"
+  },
+  {
+   "name": "another digest is another set",
+   "contracts": {
+    "a.json": "1111111111111111111111111111111111111111111111111111111111111111",
+    "b.json": "3333333333333333333333333333333333333333333333333333333333333333"
+   },
+   "expected": "335410e179f8a65276906402"
+  }
+ ],
+ "ranks": [
+  {
+   "name": "rank a",
+   "set": "s1",
+   "origin": "g1-m01",
+   "expected": 0.3510674396529794
+  },
+  {
+   "name": "rank b",
+   "set": "s1",
+   "origin": "g1-m02",
+   "expected": 0.43326364178210497
+  },
+  {
+   "name": "another set reorders",
+   "set": "s2",
+   "origin": "g1-m01",
+   "expected": 0.33025646139867604
+  },
+  {
+   "name": "server",
+   "set": "s1",
+   "origin": "g1-server",
+   "expected": 0.5457732491195202
+  }
+ ],
+ "backoffs": [
+  {
+   "name": "no failure",
+   "failures": 0,
+   "expected": 0
+  },
+  {
+   "name": "first",
+   "failures": 1,
+   "expected": 600000
+  },
+  {
+   "name": "second",
+   "failures": 2,
+   "expected": 1200000
+  },
+  {
+   "name": "third",
+   "failures": 3,
+   "expected": 2400000
+  },
+  {
+   "name": "capped",
+   "failures": 9,
+   "expected": 3600000
+  }
+ ],
+ "settles": [
+  {
+   "name": "nothing observed",
+   "changedMs": null,
+   "nowMs": 10000000,
+   "waitingSinceMs": null,
+   "expected": 0
+  },
+  {
+   "name": "just changed",
+   "changedMs": 10000000,
+   "nowMs": 10000000,
+   "waitingSinceMs": 10000000,
+   "expected": 15000
+  },
+  {
+   "name": "half the window",
+   "changedMs": 9940000,
+   "nowMs": 10000000,
+   "waitingSinceMs": 9940000,
+   "expected": 15000
+  },
+  {
+   "name": "quiet long enough",
+   "changedMs": 9880000,
+   "nowMs": 10000000,
+   "waitingSinceMs": 9870000,
+   "expected": 0
+  },
+  {
+   "name": "the rest is shorter than the poll",
+   "changedMs": 9890000,
+   "nowMs": 10000000,
+   "waitingSinceMs": 9890000,
+   "expected": 10000
+  },
+  {
+   "name": "never quiet but held the maximum",
+   "changedMs": 9999000,
+   "nowMs": 10000000,
+   "waitingSinceMs": 8200000,
+   "expected": 0
+  },
+  {
+   "name": "held almost the maximum",
+   "changedMs": 9999000,
+   "nowMs": 10000000,
+   "waitingSinceMs": 8205000,
+   "expected": 5000
+  }
+ ],
+ "views": [
+  {
+   "name": "no records",
+   "records": {
+    "claims": [],
+    "beats": [],
+    "outcomes": []
+   },
+   "expected": {
+    "latest": null,
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   }
+  },
+  {
+   "name": "one live claim with a beat",
+   "records": {
+    "claims": [
+     {
+      "number": 1,
+      "origin": "o1",
+      "claimedMs": 100
+     }
+    ],
+    "beats": [
+     {
+      "number": 1,
+      "atMs": 500
+     }
+    ],
+    "outcomes": []
+   },
+   "expected": {
+    "latest": {
+     "number": 1,
+     "origin": "o1",
+     "lastBeatMs": 500,
+     "outcome": null
+    },
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   }
+  },
+  {
+   "name": "a claim without a beat",
+   "records": {
+    "claims": [
+     {
+      "number": 1,
+      "origin": "o1",
+      "claimedMs": 100
+     }
+    ],
+    "beats": [],
+    "outcomes": []
+   },
+   "expected": {
+    "latest": {
+     "number": 1,
+     "origin": "o1",
+     "lastBeatMs": 100,
+     "outcome": null
+    },
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   }
+  },
+  {
+   "name": "two claims, the first failed, the second cancelled",
+   "records": {
+    "claims": [
+     {
+      "number": 1,
+      "origin": "o1",
+      "claimedMs": 100
+     },
+     {
+      "number": 2,
+      "origin": "o2",
+      "claimedMs": 900
+     }
+    ],
+    "beats": [
+     {
+      "number": 2,
+      "atMs": 950
+     }
+    ],
+    "outcomes": [
+     {
+      "number": 1,
+      "state": "failed",
+      "atMs": 400
+     },
+     {
+      "number": 2,
+      "state": "cancelled",
+      "atMs": 960
+     }
+    ]
+   },
+   "expected": {
+    "latest": {
+     "number": 2,
+     "origin": "o2",
+     "lastBeatMs": 950,
+     "outcome": {
+      "state": "cancelled",
+      "atMs": 960
+     }
+    },
+    "failures": {
+     "count": 1,
+     "lastMs": 400
+    }
+   }
+  },
+  {
+   "name": "published counts as a failure of an incompatible set",
+   "records": {
+    "claims": [
+     {
+      "number": 1,
+      "origin": "o1",
+      "claimedMs": 100
+     }
+    ],
+    "beats": [],
+    "outcomes": [
+     {
+      "number": 1,
+      "state": "published",
+      "atMs": 300
+     }
+    ]
+   },
+   "expected": {
+    "latest": {
+     "number": 1,
+     "origin": "o1",
+     "lastBeatMs": 100,
+     "outcome": {
+      "state": "published",
+      "atMs": 300
+     }
+    },
+    "failures": {
+     "count": 1,
+     "lastMs": 300
+    }
+   }
+  }
+ ],
+ "decisions": [
+  {
+   "name": "an unfleeted machine heals nothing",
+   "nowMs": 10000000,
+   "fleet": false,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": null,
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   },
+   "expected": {
+    "action": "none",
+    "waitMs": 0
+   }
+  },
+  {
+   "name": "a compatible receipt needs no heal",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": true,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": null,
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   },
+   "expected": {
+    "action": "none",
+    "waitMs": 0
+   }
+  },
+  {
+   "name": "a tree that is not quiet waits",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 15000,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": null,
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   },
+   "expected": {
+    "action": "settling",
+    "waitMs": 15000
+   }
+  },
+  {
+   "name": "an ineligible host waits",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": false,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": null,
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   },
+   "expected": {
+    "action": "ineligible",
+    "waitMs": 0
+   }
+  },
+  {
+   "name": "a host whose place is first claims number 1",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": null,
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   },
+   "expected": {
+    "action": "claim",
+    "waitMs": 0,
+    "number": 1
+   }
+  },
+  {
+   "name": "a host whose place is late staggers",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.5,
+   "readySinceMs": 9990000,
+   "view": {
+    "latest": null,
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   },
+   "expected": {
+    "action": "staggering",
+    "waitMs": 50000
+   }
+  },
+  {
+   "name": "a host whose place came claims",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.5,
+   "readySinceMs": 9900000,
+   "view": {
+    "latest": null,
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   },
+   "expected": {
+    "action": "claim",
+    "waitMs": 0,
+    "number": 1
+   }
+  },
+  {
+   "name": "a host without a ready time starts its stagger now",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.25,
+   "readySinceMs": null,
+   "view": {
+    "latest": null,
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   },
+   "expected": {
+    "action": "staggering",
+    "waitMs": 30000
+   }
+  },
+  {
+   "name": "a live claim of another host holds",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m02",
+     "lastBeatMs": 9970000,
+     "outcome": null
+    },
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   },
+   "expected": {
+    "action": "held",
+    "waitMs": 150000,
+    "number": 1
+   }
+  },
+  {
+   "name": "a claim at the lease edge is abandoned",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m02",
+     "lastBeatMs": 9820000,
+     "outcome": null
+    },
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   },
+   "expected": {
+    "action": "claim",
+    "waitMs": 0,
+    "number": 2
+   }
+  },
+  {
+   "name": "an abandoned claim is taken over with the next number",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": {
+     "number": 3,
+     "origin": "g1-m02",
+     "lastBeatMs": 9600000,
+     "outcome": null
+    },
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   },
+   "expected": {
+    "action": "claim",
+    "waitMs": 0,
+    "number": 4
+   }
+  },
+  {
+   "name": "a cancelled claim is claimable at once",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": {
+     "number": 2,
+     "origin": "g1-m02",
+     "lastBeatMs": 9999000,
+     "outcome": {
+      "state": "cancelled",
+      "atMs": 9999000
+     }
+    },
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   },
+   "expected": {
+    "action": "claim",
+    "waitMs": 0,
+    "number": 3
+   }
+  },
+  {
+   "name": "a failed claim backs off",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m02",
+     "lastBeatMs": 9800000,
+     "outcome": {
+      "state": "failed",
+      "atMs": 9800000
+     }
+    },
+    "failures": {
+     "count": 1,
+     "lastMs": 9800000
+    }
+   },
+   "expected": {
+    "action": "backoff",
+    "waitMs": 400000
+   }
+  },
+  {
+   "name": "the back-off ends and the next number is claimed",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m02",
+     "lastBeatMs": 9300000,
+     "outcome": {
+      "state": "failed",
+      "atMs": 9300000
+     }
+    },
+    "failures": {
+     "count": 1,
+     "lastMs": 9300000
+    }
+   },
+   "expected": {
+    "action": "claim",
+    "waitMs": 0,
+    "number": 2
+   }
+  },
+  {
+   "name": "the second failure doubles the back-off",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": {
+     "number": 2,
+     "origin": "g1-m02",
+     "lastBeatMs": 9100000,
+     "outcome": {
+      "state": "failed",
+      "atMs": 9100000
+     }
+    },
+    "failures": {
+     "count": 2,
+     "lastMs": 9100000
+    }
+   },
+   "expected": {
+    "action": "backoff",
+    "waitMs": 300000
+   }
+  },
+  {
+   "name": "three failures leave the set to the next edit",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": {
+     "number": 3,
+     "origin": "g1-m02",
+     "lastBeatMs": 1000000,
+     "outcome": {
+      "state": "failed",
+      "atMs": 1000000
+     }
+    },
+    "failures": {
+     "count": 3,
+     "lastMs": 1000000
+    }
+   },
+   "expected": {
+    "action": "exhausted",
+    "waitMs": 0
+   }
+  },
+  {
+   "name": "a published outcome that left the set incompatible counts as a failure",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 0,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m02",
+     "lastBeatMs": 9900000,
+     "outcome": {
+      "state": "published",
+      "atMs": 9900000
+     }
+    },
+    "failures": {
+     "count": 1,
+     "lastMs": 9900000
+    }
+   },
+   "expected": {
+    "action": "backoff",
+    "waitMs": 500000
+   }
+  },
+  {
+   "name": "settling beats the held claim",
+   "nowMs": 10000000,
+   "fleet": true,
+   "compatible": false,
+   "settleWaitMs": 1000,
+   "eligible": true,
+   "rank": 0.0,
+   "readySinceMs": 9500000,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m02",
+     "lastBeatMs": 9999000,
+     "outcome": null
+    },
+    "failures": {
+     "count": 0,
+     "lastMs": null
+    }
+   },
+   "expected": {
+    "action": "settling",
+    "waitMs": 1000
+   }
+  }
+ ],
+ "awaits": [
+  {
+   "name": "the heal install itself builds",
+   "nowMs": 10000000,
+   "source": "heal",
+   "origin": "g1-m02",
+   "waitedMs": 0,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 9400000,
+     "lastBeatMs": 9999000,
+     "outcome": null
+    },
+    "failures": 0
+   },
+   "expected": {
+    "action": "build",
+    "reason": "holder"
+   }
+  },
+  {
+   "name": "no claim at all builds",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m02",
+   "waitedMs": 0,
+   "view": {
+    "latest": null,
+    "failures": 0
+   },
+   "expected": {
+    "action": "build",
+    "reason": "none"
+   }
+  },
+  {
+   "name": "exhausted attempts build",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m02",
+   "waitedMs": 0,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 9400000,
+     "lastBeatMs": 9999000,
+     "outcome": null
+    },
+    "failures": 3
+   },
+   "expected": {
+    "action": "build",
+    "reason": "exhausted"
+   }
+  },
+  {
+   "name": "a failed claim builds",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m02",
+   "waitedMs": 0,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 9400000,
+     "lastBeatMs": 9999000,
+     "outcome": {
+      "state": "failed",
+      "atMs": 9995000
+     }
+    },
+    "failures": 1
+   },
+   "expected": {
+    "action": "build",
+    "reason": "ended"
+   }
+  },
+  {
+   "name": "a published claim that left no fit builds",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m02",
+   "waitedMs": 0,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 9400000,
+     "lastBeatMs": 9999000,
+     "outcome": {
+      "state": "published",
+      "atMs": 9995000
+     }
+    },
+    "failures": 0
+   },
+   "expected": {
+    "action": "build",
+    "reason": "ended"
+   }
+  },
+  {
+   "name": "a cancelled claim builds",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m02",
+   "waitedMs": 0,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 9400000,
+     "lastBeatMs": 9999000,
+     "outcome": {
+      "state": "cancelled",
+      "atMs": 9995000
+     }
+    },
+    "failures": 0
+   },
+   "expected": {
+    "action": "build",
+    "reason": "ended"
+   }
+  },
+  {
+   "name": "the own claim is not waited for",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m01",
+   "waitedMs": 0,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 9400000,
+     "lastBeatMs": 9999000,
+     "outcome": null
+    },
+    "failures": 0
+   },
+   "expected": {
+    "action": "build",
+    "reason": "own"
+   }
+  },
+  {
+   "name": "a claim past the heal bound builds",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m02",
+   "waitedMs": 0,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 4600000,
+     "lastBeatMs": 9999000,
+     "outcome": null
+    },
+    "failures": 0
+   },
+   "expected": {
+    "action": "build",
+    "reason": "overdue"
+   }
+  },
+  {
+   "name": "a claim without a beat in the lease is abandoned",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m02",
+   "waitedMs": 0,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 9400000,
+     "lastBeatMs": 9820000,
+     "outcome": null
+    },
+    "failures": 0
+   },
+   "expected": {
+    "action": "build",
+    "reason": "abandoned"
+   }
+  },
+  {
+   "name": "a spent wait bound builds",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m02",
+   "waitedMs": 3000000,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 9400000,
+     "lastBeatMs": 9999000,
+     "outcome": null
+    },
+    "failures": 0
+   },
+   "expected": {
+    "action": "build",
+    "reason": "waited"
+   }
+  },
+  {
+   "name": "a live claim is waited for by one poll",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m02",
+   "waitedMs": 0,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 9400000,
+     "lastBeatMs": 9999000,
+     "outcome": null
+    },
+    "failures": 0
+   },
+   "expected": {
+    "action": "wait",
+    "waitMs": 5000,
+    "number": 1
+   }
+  },
+  {
+   "name": "the wait ends with the lease",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m02",
+   "waitedMs": 0,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 9400000,
+     "lastBeatMs": 9822000,
+     "outcome": null
+    },
+    "failures": 0
+   },
+   "expected": {
+    "action": "wait",
+    "waitMs": 2000,
+    "number": 1
+   }
+  },
+  {
+   "name": "the wait ends with the heal bound",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m02",
+   "waitedMs": 0,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 4601000,
+     "lastBeatMs": 9999000,
+     "outcome": null
+    },
+    "failures": 0
+   },
+   "expected": {
+    "action": "wait",
+    "waitMs": 1000,
+    "number": 1
+   }
+  },
+  {
+   "name": "the wait ends with the wait bound",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m02",
+   "waitedMs": 2998000,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 9400000,
+     "lastBeatMs": 9999000,
+     "outcome": null
+    },
+    "failures": 0
+   },
+   "expected": {
+    "action": "wait",
+    "waitMs": 2000,
+    "number": 1
+   }
+  },
+  {
+   "name": "an adopt install waits too",
+   "nowMs": 10000000,
+   "source": "adopt",
+   "origin": "g1-m02",
+   "waitedMs": 0,
+   "view": {
+    "latest": {
+     "number": 1,
+     "origin": "g1-m01",
+     "claimedMs": 9400000,
+     "lastBeatMs": 9999000,
+     "outcome": null
+    },
+    "failures": 0
+   },
+   "expected": {
+    "action": "wait",
+    "waitMs": 5000,
+    "number": 1
+   }
+  },
+  {
+   "name": "the newest claim counts",
+   "nowMs": 10000000,
+   "source": "green",
+   "origin": "g1-m02",
+   "waitedMs": 0,
+   "view": {
+    "latest": {
+     "number": 4,
+     "origin": "g1-m01",
+     "claimedMs": 9400000,
+     "lastBeatMs": 9999000,
+     "outcome": null
+    },
+    "failures": 1
+   },
+   "expected": {
+    "action": "wait",
+    "waitMs": 5000,
+    "number": 4
+   }
+  }
+ ]
+}

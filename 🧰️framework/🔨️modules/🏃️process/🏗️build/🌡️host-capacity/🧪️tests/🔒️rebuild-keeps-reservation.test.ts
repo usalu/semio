@@ -3,7 +3,7 @@ import {evaluateHostCapacityV1,hostRebuildKeepsReservationV1,readHostCapacityPol
 import fixture from "./🧫️fixtures/🔣️.json";
 
 const policy=readHostCapacityPolicyV1({...fixture.policy,memory:{...fixture.policy.memory,rampMilliseconds:60000}});
-const host:HostSampleV1={version:1,atMs:9000000,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:3500,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
+const host:HostSampleV1={version:1,atMs:9000000,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:3500,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null};
 const held:HostGrantV1={id:"runheldaa01",operation:"run",jobs:6,cpu:6,reservedMegabytes:6433,admittedAtMs:1000,observedMegabytes:4028,priority:"batch",pid:5,startMs:1,bootAtMs:1,arrivedAtMs:1000,rebuildScope:"scope-current"};
 const install:HostGrantV1={id:"installaaa01",operation:"run",jobs:4,cpu:4,reservedMegabytes:2223,admittedAtMs:8000000,observedMegabytes:2019,priority:"interactive",pid:6,startMs:1,bootAtMs:1};
 const quote=(megabytes:number):HostRequestV1=>({id:held.id,operation:"run",priority:"batch",minimumJobs:6,preferredJobs:6,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});

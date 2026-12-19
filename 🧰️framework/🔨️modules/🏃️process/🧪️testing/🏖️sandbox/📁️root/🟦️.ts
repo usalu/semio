@@ -3,8 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync, ut
 import { join, resolve } from "node:path";
 import { readTestSandboxProtocolV1, testSandboxParentV1, type TestSandboxProtocolV1 } from "../📐️layout/🟦️.ts";
 import { releaseTestPortV1, reserveTestPortV1 } from "../🔌️ports/🟦️.ts";
+import orphans from "../../🟨️bun/🪦️orphans/🧬️schema/🔣️.json" with { type: "json" };
 import { summarizeGuardReportV1 } from "../🛡️guard/🟦️.ts";
 import { reclaimAbandonedTestSandboxesV1 } from "../♻️reclaim/🟦️.ts";
+import { assertNoSandboxImagesAttachedV1, releaseSandboxRootV1 } from "../🧹️image-sweep/🟦️.ts";
 import { agentSessionAddressV1, currentAgentSessionV1 } from "../../../🪪️agent-sessions/🟦️.ts";
 import { runtimeTestApiV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
 
@@ -51,7 +53,7 @@ export function createTestSandboxV1(options: TestSandboxOptionsV1, declared: Tes
   for (const name of declared.layout.directories) mkdirSync(join(root, name), { recursive: true, mode: 0o700 });
   const artifacts = join(root, "artifacts", options.route), owner = join(root, declared.layout.owner), guard = options.guard ?? declared.guard.defaultMode as TestGuardModeV1;
   mkdirSync(artifacts, { recursive: true, mode: 0o700 });
-  writeFileSync(owner, JSON.stringify({ version: 1, pid: process.pid, route: options.route, startedAt: Date.now(), checkout: options.checkout ?? null, session: agentSessionAddressV1(session) }));
+  writeFileSync(owner, JSON.stringify({ version: 1, pid: process.pid, run: process.env[orphans.definitions.Protocol.const.tokenVariable] || null, route: options.route, startedAt: Date.now(), checkout: options.checkout ?? null, session: agentSessionAddressV1(session) }));
   const tmp = join(root, "tmp"), environment: Record<string, string> = {
     [names.sandbox]: root, [names.artifacts]: artifacts, [names.cache]: join(root, "cache"),
     [names.guard]: guard, [names.report]: join(root, "guard.jsonl"), TMPDIR: tmp, TMP: tmp, TEMP: tmp,
@@ -78,12 +80,12 @@ export function createTestSandboxV1(options: TestSandboxOptionsV1, declared: Tes
       live.delete(id);
       try { for (const line of summarizeGuardReportV1(readFileSync(join(root, "guard.jsonl"), "utf8"))) console.error(line); } catch {}
       try { for (const port of ports) releaseTestPortV1(parent, port, id, declared); } catch {}
-      try { rmSync(root, { recursive: true, force: true, maxRetries: 3 }); } catch (error) { console.error(`[leak] test sandbox ${root} not released: ${String(error)}`); }
+      try { if (!releaseSandboxRootV1(root)) console.error(`[leak] test sandbox ${root} keeps disk images attached`); } catch (error) { console.error(`[leak] test sandbox ${root} not released: ${String(error)}`); }
       try { rmdirSync(home); } catch {}
     },
   });
   live.set(id, sandbox);
-  if (options.disposeAtTestEnd!==false) atTestEnd(() => sandbox.dispose());
+  if (options.disposeAtTestEnd!==false) atTestEnd(() => { sandbox.dispose(); assertNoSandboxImagesAttachedV1(root); });
   if (!exitHook) { exitHook = true; process.on("exit", disposeAll); for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.once(signal, () => { disposeAll(); process.kill(process.pid, signal); }); }
   return sandbox;
 }

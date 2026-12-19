@@ -68,11 +68,11 @@ pub(super) fn serving_in(memory: &Value, grant: &Value, now: Number) -> Option<N
     Some(grant.number("reservedMegabytes").min(rules.number("keepMegabytes").max((observed * rules.number("keepBasisPoints") / 10_000.).ceil())))
 }
 
-/// 🏋️ Whether a waiter is heavy: its whole need exceeds `wait.heavyBasisPoints` of the bookable memory; growth, lent, quiet, elastic, graph-plan, upgrade and rebuild requests never are.
-pub fn heavy_waiter(policy: &Value, cap: Number, waiter: &Value) -> bool {
+/// 🏋️ Whether a waiter is heavy: its whole need exceeds `wait.heavyBasisPoints` of the bookable memory and fits within `reachable` (what the host could give once everything of ours ended: a whole that never fits is not waited for); growth, lent, quiet, elastic, graph-plan, upgrade and rebuild requests never are.
+pub fn heavy_waiter(policy: &Value, cap: Number, waiter: &Value, reachable: Number) -> bool {
     let Some(share) = policy["wait"].optional("heavyBasisPoints") else { return false };
     let request = &waiter["request"];
     if request.text("priority") == "lent" || request.yes("quiet") || request.yes("elastic") || request.text("operation") == "graph-plan" || waiter.yes("grow") || waiter.yes("upgrade") || waiter.has("rebuild") || request.text("label").starts_with("unit-growth:") { return false; }
     let whole = (request.number("fixedMegabytes") + request.number("preferredJobs") * request.number("perJobMegabytes")).min(cap);
-    whole * 10_000. > (cap * policy["memory"].number("budgetBasisPoints") / 10_000.).floor() * share
+    whole <= reachable && whole * 10_000. > (cap * policy["memory"].number("budgetBasisPoints") / 10_000.).floor() * share
 }

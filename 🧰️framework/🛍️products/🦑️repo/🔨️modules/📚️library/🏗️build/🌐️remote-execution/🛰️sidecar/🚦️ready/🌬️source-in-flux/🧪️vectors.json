@@ -1,0 +1,31 @@
+{
+ "classify": [
+  {"name": "rustc type error in a fresh file", "root": "/w", "lines": ["error[E0308]: mismatched types", "  --> /w/a/b.rs:10:5", "   |"], "ages": {"a/b.rs": 5000}, "want": {"file": "a/b.rs", "code": "E0308", "ageMs": 5000}},
+  {"name": "rustc error in a file that did not change recently", "root": "/w", "lines": ["error[E0308]: mismatched types", "  --> /w/a/b.rs:10:5"], "ages": {"a/b.rs": 700000}, "want": null},
+  {"name": "colour codes and a relative path", "root": "/w", "lines": ["\u001b[31merror[E0425]\u001b[0m: cannot find value `x` in this scope", "  --> a/b.rs:3:1"], "ages": {"a/b.rs": 10}, "want": {"file": "a/b.rs", "code": "E0425", "ageMs": 10}},
+  {"name": "a file outside the checkout", "root": "/w", "lines": ["error[E0308]: mismatched types", "  --> /elsewhere/b.rs:10:5"], "ages": {"b.rs": 1}, "want": null},
+  {"name": "the second error names the fresh file", "root": "/w", "lines": ["error[E0308]: mismatched types", "  --> /w/old.rs:1:1", "error[E0599]: no method named `reshaped`", "  --> /w/new.rs:2:2"], "ages": {"old.rs": 900000, "new.rs": 20}, "want": {"file": "new.rs", "code": "E0599", "ageMs": 20}},
+  {"name": "a location without an error code before it", "root": "/w", "lines": ["note: defined here", "  --> /w/a/b.rs:10:5"], "ages": {"a/b.rs": 5}, "want": null},
+  {"name": "cargo dependency of a package whose manifest is fresh", "root": "/w", "lines": ["error: failed to get `semio-os-flow-host-authoring-plans` as a dependency of package `semio-os-flow-host-read-authoring v0.1.0 (/w/crates/y)`", "Caused by:", "  failed to load source for dependency `semio-os-flow-host-authoring-plans`"], "ages": {"crates/y/Cargo.toml": 1000}, "want": {"file": "crates/y/Cargo.toml", "code": "cargo-dependency", "ageMs": 1000}},
+  {"name": "cargo dependency named without a package path, manifest read failed", "root": "/w", "lines": ["error: failed to get `x` as a dependency", "Caused by:", "  failed to read `/w/c/Cargo.toml`"], "ages": {"c/Cargo.toml": 30}, "want": {"file": "c/Cargo.toml", "code": "cargo-dependency", "ageMs": 30}},
+  {"name": "cargo dependency with a stale manifest", "root": "/w", "lines": ["error: failed to get `x` as a dependency of package `y v0.1.0 (/w/crates/y)`"], "ages": {"crates/y/Cargo.toml": 3600000}, "want": null},
+  {"name": "bun import of a missing module", "root": "/w", "lines": ["error: Cannot find module \"./gone.ts\" from \"/w/x/y.ts\""], "ages": {"x/y.ts": 100}, "want": {"file": "x/y.ts", "code": "ts-import", "ageMs": 100}},
+  {"name": "missing export", "root": "/w", "lines": ["SyntaxError: Export named 'machineResolvedPathV1' not found in module '/w/m/z.ts'."], "ages": {"m/z.ts": 7}, "want": {"file": "m/z.ts", "code": "ts-export", "ageMs": 7}},
+  {"name": "bundle without a matching export", "root": "/w", "lines": ["Internal error: Bundle failed: No matching export in \"semio-captured-source:/w/q.ts\" for import \"x\" (reference 0eae3eda)"], "ages": {"q.ts": 9}, "want": {"file": "q.ts", "code": "ts-export", "ageMs": 9}},
+  {"name": "a dependency directory is never in flux", "root": "/w", "lines": ["SyntaxError: Export named 'x' not found in module '/w/node_modules/p/i.js'."], "ages": {"node_modules/p/i.js": 1}, "want": null},
+  {"name": "an unknown root accepts relative paths only", "root": "", "lines": ["error[E0308]: mismatched types", "  --> /abs/a.rs:1:1"], "ages": {"a.rs": 1}, "want": null},
+  {"name": "an unknown root with a relative path", "root": "", "lines": ["error[E0308]: mismatched types", "  --> ./a.rs:1:1"], "ages": {"a.rs": 1}, "want": {"file": "a.rs", "code": "E0308", "ageMs": 1}},
+  {"name": "a windows checkout", "root": "C:\\w", "lines": ["SyntaxError: Export named 'x' not found in module 'C:\\w\\a\\b.ts'."], "ages": {"a/b.ts": 3}, "want": {"file": "a/b.ts", "code": "ts-export", "ageMs": 3}},
+  {"name": "a file that is gone", "root": "/w", "lines": ["error[E0308]: mismatched types", "  --> /w/a/b.rs:10:5"], "ages": {}, "want": null},
+  {"name": "no compile error at all", "root": "/w", "lines": ["stage failed with exit code 1", "out of memory"], "ages": {"a": 1}, "want": null}
+ ],
+ "settle": [
+  {"name": "tree unknown", "changedMs": null, "now": 1000000, "waitingSinceMs": null, "want": 0},
+  {"name": "quiet long enough", "changedMs": 975000, "now": 1000000, "waitingSinceMs": null, "want": 0},
+  {"name": "just changed, wait is capped by the poll", "changedMs": 995000, "now": 1000000, "waitingSinceMs": null, "want": 5000},
+  {"name": "rest of the window is shorter than the poll", "changedMs": 982000, "now": 1000000, "waitingSinceMs": null, "want": 2000},
+  {"name": "waited the maximum already", "changedMs": 999000, "now": 1000000, "waitingSinceMs": 700000, "want": 0},
+  {"name": "the maximum ends sooner than the poll", "changedMs": 999000, "now": 1000000, "waitingSinceMs": 700001, "want": 1},
+  {"name": "waited a while but not the maximum", "changedMs": 999000, "now": 1000000, "waitingSinceMs": 900000, "want": 5000}
+ ]
+}

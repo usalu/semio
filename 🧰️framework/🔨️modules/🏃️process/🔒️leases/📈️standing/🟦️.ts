@@ -59,10 +59,13 @@ const state:State={starts:new Map(),progressAtMs:Date.now(),notifiedAtMs:0};
 /** 👂️ The registry asks to hear about every published change of the standing. */
 export function observeLeaseStandingV1(listener:()=>void):void{state.listener=listener;}
 
+const progressTaps=new Set<(nowMs:number)=>void>();
+/** 👂️ Lets a bounded command hear every moved progress line of this process (never CPU time): the clock of a no-progress bound that does not trust a busy but silent process. Returns the call that removes the tap. */
+export function tapLeaseProgressV1(tap:(nowMs:number)=>void):()=>void{progressTaps.add(tap);return()=>{progressTaps.delete(tap);};}
 /** 📣️ Notes one progress line of this process: a line is liveness unless it repeats the counter of the phase it is already at (a loop that republishes `done` without moving it is not progress), a changed phase or counter updates the report, and listeners hear about it at most once per publish interval (at once for a new phase). */
 export function noteLeaseProgressV1(line:LeaseProgressLineV1,nowMs=Date.now()):void{
  const parsed=line.activity?parseLeaseProgressV1(line.activity.resource):line.stage&&state.phase===undefined?{phase:line.stage}:undefined;
- if(!(parsed?.done!==undefined&&parsed.phase===state.phase&&parsed.done===state.done&&parsed.total===state.total))state.progressAtMs=nowMs;
+ if(!(parsed?.done!==undefined&&parsed.phase===state.phase&&parsed.done===state.done&&parsed.total===state.total)){state.progressAtMs=nowMs;for(const tap of progressTaps)tap(nowMs);}
  let changed=false;
  if(parsed){
   const key=parsed.phase+"\0"+(parsed.total??""),series=state.starts.get(key);

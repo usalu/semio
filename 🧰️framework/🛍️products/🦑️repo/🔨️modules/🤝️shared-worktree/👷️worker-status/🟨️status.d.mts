@@ -43,9 +43,12 @@ export function readWorkerStatusV1(input: Readonly<{worktree: string; meshDirect
 export function workerStatusRequestErrorV1(request: unknown): string | undefined;
 /** 🔐️ The digest of this implementation. */
 export function workerStatusImplementationV1(): string;
-export const workerStatusLifecycleV1: Readonly<{answerMilliseconds: number; pollMilliseconds: number}>;
+export const workerStatusLifecycleV1: Readonly<{answerMilliseconds: number; pollMilliseconds: number; attempts: number; backoffMilliseconds: number; retryAnswerMilliseconds: number}>;
 export function workerStatusFreshV1(identity: Readonly<{draining: boolean; startedAtMs: number}> | null | undefined, sinceMs?: number): boolean;
-export function settleWorkerStatusV1<T extends Readonly<{draining: boolean; startedAtMs: number}>>(ports: Readonly<{identity: () => Promise<T | undefined>; sleep: (milliseconds: number) => Promise<void>}>, options?: Readonly<{gone?: boolean; sinceMs?: number}>): Promise<T | undefined>;
+export function settleWorkerStatusV1<T extends Readonly<{draining: boolean; startedAtMs: number}>>(ports: Readonly<{identity: () => Promise<T | undefined>; sleep: (milliseconds: number) => Promise<void>}>, options?: Readonly<{gone?: boolean; sinceMs?: number; answerMilliseconds?: number}>): Promise<T | undefined>;
+
+/** 🔁️ Starts the service with `start(attempt)` and waits for a fresh answer, starting again after a doubling backoff up to the attempts of the lifecycle policy. */
+export function bootWorkerStatusV1<T extends Readonly<{draining: boolean; startedAtMs: number}>>(ports: Readonly<{identity: () => Promise<T | undefined>; sleep: (milliseconds: number) => Promise<void>}>, start: (attempt: number) => string | Promise<string>, options?: Readonly<{sinceMs?: number}>): Promise<Readonly<{identity: T | undefined; trouble: string}>>;
 /** 📞️ Sends one request and collects the answer lines. */
 export function workerStatusRequestV1(socket: string, request: Readonly<Record<string, unknown>>, options?: Readonly<{signal?: AbortSignal; timeoutMs?: number; stop?: (line: any) => boolean}>): Promise<any[]>;
 /** 🍎️ Whether this process runs in a graphical session. */

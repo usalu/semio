@@ -1,14 +1,16 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { releaseSandboxRootV1 } from "../🧹️image-sweep/🟦️.ts";
+import { testRunTokenRunnerV1 } from "../👤️owner/🟦️.ts";
 import { readTestSandboxProtocolV1, testProcessAliveV1, testSandboxParentV1, type TestSandboxProtocolV1 } from "../📐️layout/🟦️.ts";
 
 /** ♻️ Names the host facts a reclaim decision depends on, so the decision stays a pure function. */
-export type TestSandboxFactsV1 = Readonly<{ pid?: number; heartbeatAgeMilliseconds: number; directoryAgeMilliseconds: number }>;
+export type TestSandboxFactsV1 = Readonly<{ pid?: number; runner?: number; heartbeatAgeMilliseconds: number; directoryAgeMilliseconds: number }>;
 
-/** ⚖️ Decides whether a sandbox is abandoned: its owner process is gone, or it stopped beating for longer than the declared stale window; an unreadable owner row is only reclaimed after the grace period. */
+/** ⚖️ Decides whether a sandbox is abandoned: its owner process is gone, the runner of its test run is gone, or it stopped beating for longer than the declared stale window; an unreadable owner row is only reclaimed after the grace period. */
 export function abandonedTestSandboxV1(facts: TestSandboxFactsV1, alive: (pid: number) => boolean = testProcessAliveV1, declared: TestSandboxProtocolV1 = readTestSandboxProtocolV1()): boolean {
   if (facts.pid === undefined) return facts.directoryAgeMilliseconds > declared.layout.graceMilliseconds;
-  return !alive(facts.pid) || facts.heartbeatAgeMilliseconds > declared.layout.staleHeartbeatMilliseconds;
+  return (facts.runner !== undefined && !alive(facts.runner)) || !alive(facts.pid) || facts.heartbeatAgeMilliseconds > declared.layout.staleHeartbeatMilliseconds;
 }
 
 /** 📇️ Lists the sandbox directories of this host with the facts a reclaim decision needs: the sandboxes of every agent session directory below the host-wide parent. */
@@ -26,9 +28,9 @@ export function listSessionSandboxesV1(home: string, now: number = Date.now(), d
       const status = statSync(root);
       if (!status.isDirectory()) return [];
       const owner = join(root, declared.layout.owner);
-      let pid: number | undefined, beat = status.mtimeMs;
-      try { pid = (JSON.parse(readFileSync(owner, "utf8")) as { pid?: number }).pid; beat = statSync(owner).mtimeMs; } catch {}
-      return [{ root, facts: { pid, heartbeatAgeMilliseconds: now - beat, directoryAgeMilliseconds: now - status.mtimeMs } }];
+      let pid: number | undefined, runner: number | undefined, beat = status.mtimeMs;
+      try { const row = JSON.parse(readFileSync(owner, "utf8")) as { pid?: number; run?: string | null }; pid = row.pid; runner = testRunTokenRunnerV1(row.run); beat = statSync(owner).mtimeMs; } catch {}
+      return [{ root, facts: { pid, runner, heartbeatAgeMilliseconds: now - beat, directoryAgeMilliseconds: now - status.mtimeMs } }];
     } catch { return []; }
   });
 }
@@ -40,7 +42,7 @@ export function reclaimAgentSessionSandboxesV1(session: Readonly<{ resources: Re
   let released = 0, kept = 0;
   for (const { root, facts } of listSessionSandboxesV1(home, now, declared)) {
     if (!abandonedTestSandboxV1(facts, alive, declared)) { kept++; continue; }
-    try { rmSync(root, { recursive: true, force: true }); released++; } catch { kept++; }
+    try { if (releaseSandboxRootV1(root)) released++; else kept++; } catch { kept++; }
   }
   if (kept === 0) { try { rmSync(home, { recursive: true, force: true }); released++; } catch { kept++; } }
   return { released, kept };
@@ -55,7 +57,7 @@ export function reclaimAbandonedTestSandboxesV1(options: Readonly<{ parent?: str
   const reclaimed: string[] = [], kept: string[] = [], alive = options.alive ?? testProcessAliveV1;
   for (const { root, facts } of listTestSandboxesV1(parent, now, declared)) {
     if (!abandonedTestSandboxV1(facts, alive, declared)) { kept.push(root); continue; }
-    try { rmSync(root, { recursive: true, force: true }); reclaimed.push(root); } catch { kept.push(root); }
+    try { if (releaseSandboxRootV1(root)) reclaimed.push(root); else kept.push(root); } catch { kept.push(root); }
   }
   const ports = join(parent, declared.ports.directory);
   if (existsSync(ports)) for (const name of readdirSync(ports)) {

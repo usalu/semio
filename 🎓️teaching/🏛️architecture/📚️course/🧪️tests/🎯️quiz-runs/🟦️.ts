@@ -5,17 +5,17 @@
  * partial credit, strictly between nothing and everything, and no badge.
  * @see ../../🎭️e2e/🚶️learner/🟦️.ts — the learner these specs drive
  * @see ../../🔣️.json — the course and its badges */
-import { COURSE, PAR, authorPreview, openGrid, openQuizGrid, QUIZZES, answerRun, badgesFor, card, titleLink, enter, expect, expectFeedback, expectNothingRevealed, goHome, handle, layoutQuiet, pane, playQuiz, primary, quizOf, screen, shownBest, shownItems, startClock, openTaskById, expectSaved, submitRun, test } from "../../🎭️e2e/🚶️learner/🟦️.ts";
+import { COURSE, PAR, showing, openGrid, openQuizGrid, QUIZZES, answerRun, badgesFor, card, titleLink, enter, expect, expectFeedback, expectNothingRevealed, goHome, expectEarnedBadges, handle, layoutQuiet, pane, playQuiz, primary, runSubmit, quizOf, screen, shownBest, shownItems, startClock, openTaskById, expectSaved, submitRun, test } from "../../🎭️e2e/🚶️learner/🟦️.ts";
 
 test("every quiz is playable to a perfect score, and the perfect runs earn every badge of the course", async ({ device }) => {
   test.setTimeout(20 * 60_000); const learner = await device("en");
   await enter(learner, { kind: "pseudonym", handle: handle("Perfect Player") });
-  await authorPreview(learner);
+  await showing(learner, "everything");
   const played: string[] = [];
   for (const quiz of QUIZZES) {
     await playQuiz(learner, quiz.id);
     await expect(screen(learner.page, "run").getByRole("heading", { level: 1 })).toHaveText(quiz.title.en);
-    await expect(primary(screen(learner.page, "run"))).toBeEnabled();
+    await expect(runSubmit(learner.page)).toBeEnabled();
     await expectNothingRevealed(learner, quiz);
     await answerRun(learner, quiz, "perfect");
     await expectNothingRevealed(learner, quiz);
@@ -30,7 +30,7 @@ test("every quiz is playable to a perfect score, and the perfect runs earn every
 
     await goHome(learner);
     expect(await shownBest(learner, quiz.id)).toEqual({ challenge: "medium", points: PAR.medium, par: PAR.medium });
-    await expect(card(learner.page, "badges").locator("li[data-earned]")).toHaveCount(badgesFor(played).length);
+    await expectEarnedBadges(learner, badgesFor(played).length);
   }
 
   expect(badgesFor(played)).toEqual(COURSE.badges);
@@ -40,8 +40,8 @@ test("every quiz is playable to a perfect score, and the perfect runs earn every
   await titleLink(learner.page, "badges").click();
   const badges = pane(learner.page, "badges");
   await expect(badges).toHaveAttribute("data-opened", "");
-  expect(await badges.locator("li[data-earned] h3").allInnerTexts()).toEqual(COURSE.badges.map((badge) => badge.label.en));
-  await expect(badges.locator("li:not([data-earned])")).toHaveCount(0);
+  expect(await badges.locator('li[data-state="earned"]').getByRole("heading").allInnerTexts()).toEqual(COURSE.badges.map((badge) => badge.label.en));
+  await expect(badges.locator('li[data-state="locked"]')).toHaveCount(0);
 });
 
 for (const id of ["physics", "demand"]) {
@@ -49,7 +49,7 @@ for (const id of ["physics", "demand"]) {
     const quiz = quizOf(id);
     const learner = await device("de");
     await enter(learner, { kind: "pseudonym", handle: handle("Partial Player") });
-    await authorPreview(learner);
+    await showing(learner, "everything");
     await playQuiz(learner, quiz.id);
     await answerRun(learner, quiz, "flawed");
     await expectNothingRevealed(learner, quiz);
@@ -67,8 +67,10 @@ for (const id of ["physics", "demand"]) {
     }
     await expect(screen(learner.page, "results").locator("[data-earned]")).toHaveCount(0);
     await goHome(learner);
-    expect(await shownBest(learner, quiz.id)).toEqual({ challenge: "medium", points: results.points, par: PAR.medium });
-    await expect(card(learner.page, "badges").locator("li[data-earned]")).toHaveCount(0);
+    const best = await shownBest(learner, quiz.id);
+    expect(best).toMatchObject({ challenge: "medium", par: PAR.medium });
+    expect(Math.abs(best.points - results.points), "the card rounds the percentage to whole percent").toBeLessThanOrEqual(PAR.medium / 200);
+    await expectEarnedBadges(learner, 0);
   });
 }
 
@@ -77,7 +79,7 @@ for (const quiz of QUIZZES) {
   test(`balanced pools rotate ${quiz.id} and preserve individual answers`, async ({ device }) => {
     const learner = await device("en");
     await enter(learner, { kind: "pseudonym", handle: handle("Pool Player") });
-    await authorPreview(learner);
+    await showing(learner, "everything");
     const seen = new Map<string, Set<string>>();
     for (const challenge of ["easy", "medium", "hard", "expert"] as const) {
       await playQuiz(learner, quiz.id, challenge);
@@ -115,7 +117,7 @@ for (const quiz of QUIZZES) {
       await layoutQuiet(learner.page);
       await card(learner.page, "learner").getByRole("link").click({ noWaitAfter: true });
       await expect(pane(learner.page, "learner")).toHaveAttribute("data-opened", "");
-      await pane(learner.page, "learner").locator('[data-card="runs"] tbody tr').first().getByRole("button", { name: "View result", exact: true }).click();
+      await pane(learner.page, "learner").getByRole("button", { name: "View result", exact: true }).first().click();
       await expect(screen(learner.page, "results")).toBeVisible();
       expect(await expectFeedback(learner, quiz, "perfect", challenge)).toEqual(result);
       await goHome(learner);
@@ -128,7 +130,7 @@ for (const quiz of QUIZZES) {
 for (const locale of ["en", "de"] as const) test(`software mockups render and grade in ${locale}`, async ({ device }) => {
   const learner = await device(locale);
   await enter(learner, { kind: "anonymous" });
-  await authorPreview(learner);
+  await showing(learner, "everything");
   for (const [id, task, kind] of [["excel-workbook", "workbook-terminology", "excel"], ["grasshopper-data", "canvas-terminology", "grasshopper"]] as const) {
     const quiz = quizOf(id);
     await playQuiz(learner, id);

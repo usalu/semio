@@ -37,12 +37,15 @@ pub(super) fn run<T>(mut command: Command, stop: &impl Fn() -> Option<Stop>,
 {
     #[cfg(target_os = "linux")]
     std::fs::read_dir("/proc")?;
+    super::super::session::tag(&mut command);
+    super::super::session::sweep_before(&command);
     unsafe { command.pre_exec(|| if setsid() >= 0 { Ok(()) } else { Err(io::Error::last_os_error()) }); }
     if let Some(reason) = stop() { return Ok(Observed::BeforeStart(reason)); }
     let mut child = command.spawn()?;
     started(&mut child);
     let pid = child.id();
     let group = i32::try_from(pid).expect("POSIX process identifier");
+    let _sentinel = super::super::session::Sentinel::arm(group);
     let (poll, grace) = super::termination_waits();
     let exit = Mutex::new(None);
     let wake = Condvar::new();

@@ -1,0 +1,19 @@
+{
+ "rule": {"reclaimFloorBytes": 1073741824, "reclaimRatioPercent": 200, "reclaimTightHostFreeBytes": 51539607552},
+ "due": [
+  {"name": "far below allocation", "allocatedBytes": 11916020736, "usedBytes": 2147483648, "hostFreeBytes": 107374182400, "due": true},
+  {"name": "below the floor", "allocatedBytes": 1610612736, "usedBytes": 1073741824, "hostFreeBytes": 107374182400, "due": false},
+  {"name": "below the ratio", "allocatedBytes": 8589934592, "usedBytes": 5368709120, "hostFreeBytes": 107374182400, "due": false},
+  {"name": "tight host drops the ratio", "allocatedBytes": 8589934592, "usedBytes": 5368709120, "hostFreeBytes": 10737418240, "due": true},
+  {"name": "tight host keeps an eighth floor", "allocatedBytes": 1073741824, "usedBytes": 1000000000, "hostFreeBytes": 10737418240, "due": false}
+ ],
+ "plans": [
+  {"platform": "darwin", "image": "/w/a.sparseimage", "mechanism": "hdiutil-compact", "program": "hdiutil", "arguments": ["compact", "/w/a.sparseimage"]},
+  {"platform": "darwin", "image": "/w/a.sparsebundle", "mechanism": "hdiutil-compact", "program": "hdiutil", "arguments": ["compact", "/w/a.sparsebundle"]},
+  {"platform": "win32", "image": "C:\\w\\a.vhdx", "mechanism": "optimize-vhd", "program": "powershell", "arguments": ["-NoProfile", "-NonInteractive", "-Command", "Optimize-VHD -Path 'C:\\w\\a.vhdx' -Mode Full"]},
+  {"platform": "darwin", "image": "/w/b/t/fixed.dmg", "mechanism": "in-place-reclaim", "program": "", "arguments": []},
+  {"platform": "linux", "image": "/w/b/t/fixed.img", "mechanism": "in-place-reclaim", "program": "", "arguments": []},
+  {"platform": "linux", "image": "/w/a.sparseimage", "mechanism": "none", "program": "", "arguments": []},
+  {"platform": "darwin", "image": "/w/readme.txt", "mechanism": "none", "program": "", "arguments": []}
+ ]
+}

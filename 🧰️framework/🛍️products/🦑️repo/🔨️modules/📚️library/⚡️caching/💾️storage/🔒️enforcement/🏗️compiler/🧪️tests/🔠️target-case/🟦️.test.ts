@@ -25,7 +25,7 @@ test("actual compiler opener proves directory case before calling its writer",as
    let checked=0,opened=0,closed=0,writes=0,bindings=0;
    const canonical={root:join(directory,"m"),image:join(directory,row.backend==="mounted-image"?"fixed.dmg":"fixed.dir"),recheck:async(control:unknown)=>{expect(control).toBe(phase);if(++checked===2&&row.loss==="recheck")throw Error("lost");}};
    const ports={
-    imageControl,host:"original-workspace",dirname,process:{platform},funded:false,view:(image:unknown)=>image,declaration:Object.freeze({identity:"original-reservation"}),
+    imageControl,host:"original-workspace",dirname,process:{platform},funded:false,adopted:undefined,mounted:undefined,original:undefined,retained:(image:unknown)=>image,compilerCloseEchoesFailureV1:()=>false,refuseCase:()=>Error("case-sensitive target required"),view:(image:unknown)=>image,declaration:Object.freeze({identity:"original-reservation"}),
     DARWIN_RUST_COMPILER_SUBSTRATE_V1:{platform:"darwin",directoryBackend:"directory-partition",mountedBackend:"mounted-image",caseMode:"sensitive"},
     profilePhaseV1:async(_label:string,run:()=>Promise<unknown>)=>run(),
     openRepositoryCachePartitionV1:async(host:string,id:string,control:unknown)=>{expect([host,id,control]).toEqual(["original-workspace","rust",imageControl]);opened++;return facade;},

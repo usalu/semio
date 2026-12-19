@@ -1,6 +1,13 @@
 import { courseAssignmentPdfsVitePlugin } from "./📖️assignments/🟦️.ts";
 import { courseChromeNamespacesVitePlugin } from "./✂️chrome-namespaces/🟦️.ts";
 import { courseIconCatalogPruneVitePlugin } from "./✂️icon-catalog/🟦️.ts";
+import { courseQuizMaterialVitePlugin } from "./🗜️quiz-material/🟦️.ts";
+import { courseFirstViewVitePlugin } from "./🌅️first-view/🟦️.ts";
+import { COURSE_BUNDLE_EN } from "../../../../../🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english-bundle/🟦️.ts";
+import { COURSE_BUNDLE_DE } from "../../../../../🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german-bundle/🟦️.ts";
+import { ARCHITECTURE_COURSE_TENANT } from "../../📚️course/🏛️tenant/🟦️.ts";
+import { courseEmojiSubsetVitePlugin } from "./✂️emoji-subset/🟦️.ts";
+import { courseModuleHasSideEffects } from "./🌳️pure-elements/🟦️.ts";
 import { canonicalWasmBuildVitePlugin } from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/⚡️caching/🌐️vite/🕸️wasm/🟦️.ts";
 import { viteCacheDirectory } from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/⚡️caching/🌐️vite/📂️paths/🟦️.ts";
 import { buildModePolicy, readBuildMode } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
@@ -9,7 +16,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineOwnedBuildConfigFactory, uiReactBuildPlugin, uiTailwindBuildPlugins, type OwnedBuildPlugin } from "../../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
+import { defineOwnedBuildConfigFactory, uiReactBuildPlugin, uiTailwindBuildPlugins, type OwnedBuildConfig, type OwnedBuildPlugin } from "../../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
 import { closeProxiedSocketWithBrowser, playgroundStaticSiteBuildOptions, semioViteBuild } from "../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts";
 import { semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, semioHostTitleText, type SemioHostHtmlSpec } from "../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🌐️site-html/🟦️.ts";
 import { semioReferencedAssetsVitePlugin } from "../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🗃️assets/🟦️.ts";
@@ -26,6 +33,17 @@ const repoRoot = resolve(siteRoot, "../../..");
 const devProctor = `http://127.0.0.1:${process.env.PROCTOR_PORT ?? String(deployment.proctor.port)}`;
 const gatewayRoutes = ["/instance", "/commands", "/queries", "/actors", "/scopes"];
 const siteTitles = Object.entries(course.title).map(([lang, text]) => ({ lang, text }));
+
+/** 🌅️ What the release document welcomes with before the client has loaded: the course's own words, in every language of the course. */
+export const courseFirstViewSpec = {
+  tenant: ARCHITECTURE_COURSE_TENANT,
+  siteLanguage: deployment.site.language,
+  languages: Object.keys(course.title),
+  title: course.title,
+  welcome: course.introduction.title,
+  paragraphs: course.introduction.paragraphs,
+  caption: { en: COURSE_BUNDLE_EN.course.home.caption.label.normal, de: COURSE_BUNDLE_DE.course.home.caption.label.normal },
+};
 
 /** 📄️ The site's document before the app runs: it assumes no language. Its title and loading text are the course's
  * title in every language of the course, in the course's order (English, then German); a reader without scripts is
@@ -125,12 +143,12 @@ function courseReleaseDocumentVitePlugin(proctorOrigin: string): OwnedBuildPlugi
 }
 
 /** 📥️ Vite: the release document hints, at low priority, the lazy chunks of the site's material (the course document and
- * every quiz it names) — `modulepreload` with `fetchpriority="low"`, which the Content-Security-Policy governs as a script
+ * the index of the quizzes it names — the bodies of the quizzes are fetched when a quiz is in play) — `modulepreload` with `fetchpriority="low"`, which the Content-Security-Policy governs as a script
  * from the site's own origin, where a `prefetch` would need `connect-src` to admit the site — so they sit in the browser's
  * cache when the client asks for them while it already shows. A low-priority hint runs nothing and waits behind the entry:
  * the entry's size budget does not charge it. */
 export function courseMaterialPreloadVitePlugin(): OwnedBuildPlugin {
-  const documents = new Set([resolve(siteRoot, "🔣️.json"), ...course.quizzes.map((path) => resolve(siteRoot, path))]);
+  const documents = new Set([resolve(siteRoot, "🔣️.json"), resolve(siteRoot, "📚️course/🧩️pieces/🟦️.ts"), resolve(siteRoot, "📚️course/🗜️index/🟦️.ts")]);
   return {
     name: "architecture-course-material-preload",
     apply: "build",
@@ -144,6 +162,13 @@ export function courseMaterialPreloadVitePlugin(): OwnedBuildPlugin {
       },
     },
   };
+}
+
+/** 🏗️ The build options of the site: the shared defaults of the build mode, and — optimized — the UI elements nothing uses dropped from the entry script. */
+function courseBuild(mode: ReturnType<typeof readBuildMode>): NonNullable<OwnedBuildConfig["build"]> {
+  const policy = buildModePolicy(mode);
+  const build = semioViteBuild(undefined, policy);
+  return playgroundStaticSiteBuildOptions({ ...build, rollupOptions: { ...build.rollupOptions, treeshake: policy.optimize ? { moduleSideEffects: courseModuleHasSideEffects } : false }, outDir: resolve(bundleRoot, "dist", mode) });
 }
 
 /** 📚️ Vite configuration of `@teaching/architecture-course`, the course website the CDN serves at the site host of
@@ -175,18 +200,21 @@ export default defineOwnedBuildConfigFactory(({ command, mode }) => ({
     ...semioReferencedAssetsVitePlugin(repoRoot),
     ...uiTailwindBuildPlugins(),
     uiReactBuildPlugin(),
+    courseFirstViewVitePlugin(courseFirstViewSpec),
     courseReleaseDocumentVitePlugin(proctorOrigin),
+    courseQuizMaterialVitePlugin(Object.keys(course.title)),
     courseMaterialPreloadVitePlugin(),
     courseAssignmentPdfsVitePlugin(),
     courseChromeNamespacesVitePlugin(),
     courseIconCatalogPruneVitePlugin(),
+    courseEmojiSubsetVitePlugin(repoRoot),
   ],
-  build: playgroundStaticSiteBuildOptions({ ...semioViteBuild(undefined, buildModePolicy(readBuildMode(mode))), outDir: resolve(bundleRoot, "dist", readBuildMode(mode)) }),
+  build: courseBuild(readBuildMode(mode)),
   define: { "import.meta.vitest": "undefined", ...(command === "build" ? { "import.meta.env.VITE_PROCTOR_URL": JSON.stringify(proctorOrigin) } : {}) },
   server: {
     fs: { allow: [repoRoot] },
     proxy: Object.fromEntries(gatewayRoutes.map((route) => [route, { target: devProctor, ws: true, configure: closeProxiedSocketWithBrowser }])),
-    ...(process.env.TEACHING_ARCHITECTURE_COURSE_WATCH === "off" ? { hmr: false, watch: null } : {}),
+    ...(process.env.TEACHING_ARCHITECTURE_COURSE_WATCH === "off" ? { hmr: false, watch: null } : { watch: { ignored: ["**/.🧬semio/**", "**/.cache/**", "**/🗑️generated/**", "**/node_modules/**", "**/target/**", "**/.git/**", "**/🧰️framework/🔨️modules/🏃️process/**"] } }),
   },
   resolve: {
     alias: [

@@ -10,6 +10,7 @@ import { useSharedBorderFrameRef } from "../🗂️WindowChrome/shared-border.ts
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { useDialogLayer } from "../💬️Dialog/🟦️.tsx";
+import { resolvePopoverPlacement, type PopoverAlign, type PopoverPlacement, type PopoverSide } from "./📍️placement/🟦️.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { Slot } from "../../🔨️modules/🏷️class-name-composition/🪆️slot/🟦️.tsx";
 import { glassClass } from "../../🔨️modules/🌈️surface-presentation/🟦️.ts";
@@ -20,8 +21,6 @@ import { SurfaceScope } from "../🌈️Surface/🟦️.tsx";
 
 // #region 🌐️Popover
 // #region 📐️Contract
-export type PopoverSide = "top" | "right" | "bottom" | "left";
-export type PopoverAlign = "start" | "center" | "end";
 
 /** 🛑️ Owned preventable event used by popover focus and dismissal policies. */
 export interface PopoverPreventableEvent<TEvent extends Event = Event> {
@@ -207,13 +206,6 @@ const PopoverAnchor = React.forwardRef<HTMLElement, PopoverAnchorProps>(function
 // #endregion 🖱️TriggerAndAnchor
 
 // #region 📍️Placement
-interface PopoverPlacement {
-  side: PopoverSide;
-  left: number;
-  top: number;
-  transformOrigin: string;
-}
-
 /** 🧲️ A trigger sitting inside its own shared-border frame (a button's frame wraps the button by its border) docks to that frame's outer rect, so the popover frame shares the trigger frame's line instead of overlapping it by the border width. */
 export function dockedAnchorRect(anchor: Element): DOMRect {
   const rect = anchor.getBoundingClientRect();
@@ -226,52 +218,6 @@ export function dockedAnchorRect(anchor: Element): DOMRect {
     if (outer.bottom - bottom >= 0 && outer.bottom - bottom <= 2) bottom = outer.bottom;
   }
   return new DOMRect(left, top, right - left, bottom - top);
-}
-
-/** 📍️ Resolves measured fixed placement, flipping the main axis and clamping to the viewport. */
-export function resolvePopoverPlacement(
-  anchor: Pick<DOMRect, "top" | "right" | "bottom" | "left" | "width" | "height">,
-  content: Pick<DOMRect, "width" | "height">,
-  viewport: { width: number; height: number },
-  side: PopoverSide,
-  align: PopoverAlign,
-  sideOffset: number,
-  alignOffset: number,
-  collisionPadding: number,
-  rtl: boolean,
-  avoidCollisions: boolean,
-): PopoverPlacement {
-  const alignedLeft = align === "center" ? anchor.left + (anchor.width - content.width) / 2 + alignOffset : align === (rtl ? "end" : "start") ? anchor.left + alignOffset : anchor.right - content.width + alignOffset;
-  const alignedTop = align === "center" ? anchor.top + (anchor.height - content.height) / 2 + alignOffset : align === "start" ? anchor.top + alignOffset : anchor.bottom - content.height + alignOffset;
-  const position = (candidate: PopoverSide): { left: number; top: number } => {
-    if (candidate === "top") return { left: alignedLeft, top: anchor.top - content.height - sideOffset };
-    if (candidate === "bottom") return { left: alignedLeft, top: anchor.bottom + sideOffset };
-    if (candidate === "left") return { left: anchor.left - content.width - sideOffset, top: alignedTop };
-    return { left: anchor.right + sideOffset, top: alignedTop };
-  };
-  const opposite: Record<PopoverSide, PopoverSide> = { top: "bottom", right: "left", bottom: "top", left: "right" };
-  const overflowsMainAxis = (candidate: PopoverSide, point: { left: number; top: number }): boolean => {
-    if (candidate === "top") return point.top < collisionPadding;
-    if (candidate === "bottom") return point.top + content.height > viewport.height - collisionPadding;
-    if (candidate === "left") return point.left < collisionPadding;
-    return point.left + content.width > viewport.width - collisionPadding;
-  };
-  let resolvedSide = side;
-  let point = position(side);
-  if (avoidCollisions && overflowsMainAxis(side, point)) {
-    const flipped = opposite[side];
-    const flippedPoint = position(flipped);
-    if (!overflowsMainAxis(flipped, flippedPoint)) {
-      resolvedSide = flipped;
-      point = flippedPoint;
-    }
-  }
-  if (avoidCollisions) {
-    point.left = Math.min(Math.max(point.left, collisionPadding), Math.max(collisionPadding, viewport.width - collisionPadding - content.width));
-    point.top = Math.min(Math.max(point.top, collisionPadding), Math.max(collisionPadding, viewport.height - collisionPadding - content.height));
-  }
-  const transformOrigin = resolvedSide === "top" ? "center bottom" : resolvedSide === "bottom" ? "center top" : resolvedSide === "left" ? "right center" : "left center";
-  return { side: resolvedSide, left: point.left, top: point.top, transformOrigin };
 }
 
 function isInsidePopoverBoundary(target: EventTarget | null, context: PopoverContextValue, content: HTMLElement | null): boolean {
@@ -468,5 +414,6 @@ const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(fun
 });
 // #endregion 🪟️Content
 
-export { Popover, PopoverAnchor, PopoverContent, PopoverTrigger };
+export { Popover, PopoverAnchor, PopoverContent, PopoverTrigger, resolvePopoverPlacement };
+export type { PopoverAlign, PopoverSide };
 // #endregion 🌐️Popover

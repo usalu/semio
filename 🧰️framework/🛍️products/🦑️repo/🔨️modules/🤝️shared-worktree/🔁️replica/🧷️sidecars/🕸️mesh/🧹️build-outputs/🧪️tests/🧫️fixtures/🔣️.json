@@ -275,5 +275,173 @@
   "description": "EN: when git cannot say what is ignored or tracked nothing is eligible. DE: Wenn git nicht sagt, was ignoriert oder versioniert ist, ist nichts zulässig.",
   "ignored": null,
   "expectedRows": []
+ },
+ "images": {
+  "description": "EN: A disk image among the build outputs: a mounted image is judged by its holders and never by its write time, is only released below the floor, and is removed only after a plain detach found nothing open on its volume; an image that is not mounted keeps the age rule and the holder check. DE: Ein Disk-Image unter den Build-Ausgaben: ein eingehängtes Image wird nach seinen Haltern beurteilt, nie nach der Schreibzeit, nur unter der Untergrenze losgelassen und erst nach einem einfachen Aushängen entfernt, das nichts Offenes auf dem Volume fand; ein nicht eingehängtes Image behält Altersregel und Halterprüfung.",
+  "scenarios": [
+   {
+    "name": "a mounted idle image is released and removed below the floor",
+    "file": {
+     "path": "ticket/🗑️generated/case.sparseimage",
+     "bytes": 100000,
+     "ageHours": 1
+    },
+    "pressure": true,
+    "attachment": "attached",
+    "release": null,
+    "holders": {},
+    "expect": {
+     "state": "removed"
+    }
+   },
+   {
+    "name": "a mounted image with a busy volume stays",
+    "file": {
+     "path": "ticket/🗑️generated/case.sparseimage",
+     "bytes": 100000,
+     "ageHours": 1
+    },
+    "pressure": true,
+    "attachment": "attached",
+    "release": "process 9 on the volume",
+    "holders": {},
+    "expect": {
+     "state": "kept",
+     "reason": "attached"
+    }
+   },
+   {
+    "name": "a mounted image above the floor stays",
+    "file": {
+     "path": "ticket/🗑️generated/case.sparseimage",
+     "bytes": 100000,
+     "ageHours": 1
+    },
+    "pressure": false,
+    "attachment": "attached",
+    "release": null,
+    "holders": {},
+    "expect": {
+     "state": "kept",
+     "reason": "attached"
+    }
+   },
+   {
+    "name": "an image whose attachment is unknown stays",
+    "file": {
+     "path": "ticket/🗑️generated/case.sparseimage",
+     "bytes": 100000,
+     "ageHours": 1
+    },
+    "pressure": true,
+    "attachment": null,
+    "release": null,
+    "holders": {},
+    "expect": {
+     "state": "kept",
+     "reason": "attachment-unknown"
+    }
+   },
+   {
+    "name": "an unmounted young image stays",
+    "file": {
+     "path": "ticket/🗑️generated/case.sparseimage",
+     "bytes": 100000,
+     "ageHours": 1
+    },
+    "pressure": true,
+    "attachment": "detached",
+    "release": null,
+    "holders": {},
+    "expect": {
+     "state": "kept",
+     "reason": "young"
+    }
+   },
+   {
+    "name": "an unmounted old image goes",
+    "file": {
+     "path": "ticket/🗑️generated/case.sparseimage",
+     "bytes": 100000,
+     "ageHours": 30
+    },
+    "pressure": true,
+    "attachment": "detached",
+    "release": null,
+    "holders": {},
+    "expect": {
+     "state": "removed"
+    }
+   },
+   {
+    "name": "an unmounted old image that a process holds stays",
+    "file": {
+     "path": "ticket/🗑️generated/case.sparseimage",
+     "bytes": 100000,
+     "ageHours": 30
+    },
+    "pressure": true,
+    "attachment": "detached",
+    "release": null,
+    "holders": {
+     "ticket/🗑️generated/case.sparseimage": [
+      77
+     ]
+    },
+    "expect": {
+     "state": "kept",
+     "reason": "held"
+    }
+   }
+  ]
+ },
+ "budget": {
+  "description": "EN: Below the floor the newest outputs up to the budget keep the full age and every older output beyond it needs only the budget age of quiet; above the floor the budget is not consulted. DE: Unter der Untergrenze behalten die neuesten Ausgaben bis zum Budget das volle Alter, jede ältere darüber hinaus braucht nur das Budget-Alter an Ruhe; über der Untergrenze gilt das Budget nicht.",
+  "budgetBytes": 250000,
+  "budgetAgeHours": 0.1,
+  "files": [
+   {
+    "path": "old/dist/a.wasm",
+    "bytes": 100000,
+    "ageHours": 2
+   },
+   {
+    "path": "new/dist/b.wasm",
+    "bytes": 100000,
+    "ageHours": 1
+   },
+   {
+    "path": "quiet/dist/c.wasm",
+    "bytes": 100000,
+    "ageHours": 0.05
+   }
+  ],
+  "scenarios": [
+   {
+    "name": "below the floor the oldest output beyond the budget goes",
+    "pressure": true,
+    "states": {
+     "old/dist": "removed",
+     "new/dist": "kept",
+     "quiet/dist": "kept"
+    },
+    "reasons": {
+     "new/dist": "young",
+     "quiet/dist": "young"
+    }
+   },
+   {
+    "name": "above the floor nothing young goes",
+    "pressure": false,
+    "states": {
+     "old/dist": "kept",
+     "new/dist": "kept",
+     "quiet/dist": "kept"
+    },
+    "reasons": {
+     "old/dist": "young"
+    }
+   }
+  ]
  }
 }

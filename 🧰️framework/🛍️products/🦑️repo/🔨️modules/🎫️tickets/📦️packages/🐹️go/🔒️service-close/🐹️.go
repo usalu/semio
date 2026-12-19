@@ -152,6 +152,9 @@ func (service *TicketService) Change(request TicketChangeRequest) (TicketOutcome
 		if parent, nested := id.ParentSlug(); nested {
 			slug = parent + "/" + slug
 		}
+		if err := EnsureTicketSlugBound(slug); err != nil {
+			return TicketOutcome{}, err
+		}
 		nextID = NewTicketID(id.Year, id.Month, id.Day, slug)
 
 		ticket.Title = title

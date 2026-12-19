@@ -343,6 +343,30 @@ def list_query(rows, query):
     return kept[: query.get("limit", len(kept))]
 
 
+def clip(value, width):
+    flat = " ".join(value.split())
+    return flat if len(flat) <= width else flat[: width - 1] + "…"
+
+
+def table(rows, language):
+    """📊️ The table of ranked rows in exactly one language, or None when the schema's `Table` has none in it."""
+    texts = SCHEMA["$defs"]["Table"]["const"]
+    if language not in texts["columns"]:
+        return None
+    if not rows:
+        return [texts["empty"][language]]
+
+    def line(cells):
+        return f"{cells[0]:>3}  {cells[1]:<16} {cells[2]:<9} {cells[3]:<4} {cells[4]:<9} {cells[5]:<13} {cells[6]:>5} {cells[7]:>4} {cells[8]:>7}  {cells[9]}"
+
+    lines = [line(texts["columns"][language])]
+    for index, row in enumerate(rows, start=1):
+        lines.append(line([str(index), clip(row["id"], 16), row["status"], row.get("priority", ""), row["severity"], row["category"], f"{row['confirmations'] + 1}x", str(len(row["origins"])), f"{row['score']:.1f}", clip(row["summary"], 90)]))
+        linked = next((t for t in (row.get("triageTicket"), row.get("ticket")) if t), None)
+        lines.append(f"{'':>5}↳ [{row['suggestion']['scope']}/{row['suggestion']['kind']}] {clip(row['suggestion']['summary'], 100)}{'' if linked is None else f'  ({linked})'}")
+    return lines
+
+
 def build():
     spec = json.loads(SCENARIOS.read_text(encoding="utf8"))
     prints = []
@@ -362,7 +386,12 @@ def build():
         warnings = fleet.warnings(scenario["now"])
         queries = [{"ids": [r["id"] for r in found], "scores": [r["score"] for r in found]} for found in (list_query(rows, q) for q in scenario["queries"])]
         scenarios.append({"id": scenario["id"], "steps": steps, "queries": queries, "rows": rows, "warnings": warnings, "events": {o: log for o, log in sorted(fleet.logs.items())}})
-    return {"schema": "semio.repo.blockers.expected/1", "$comment": "🔬️ Expected answers computed by the independent Python model 🔮️oracles/🐍️.py. Regenerate with --write; never edit by hand.", "oracle": {"script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/🔮️oracles/🐍️.py", "tool": "python3", "libraries": ["jsonschema", "hashlib", "re"]}, "fingerprints": prints, "similarity": similarity, "scenarios": scenarios}
+    tables = []
+    for item in spec["tables"]:
+        scenario = next(entry for entry in scenarios if entry["id"] == item["scenario"])
+        lines = table(list_query(scenario["rows"], item["query"]), item["language"])
+        tables.append({"refused": True} if lines is None else {"lines": lines})
+    return {"schema": "semio.repo.blockers.expected/1", "$comment": "🔬️ Expected answers computed by the independent Python model 🔮️oracles/🐍️.py. Regenerate with --write; never edit by hand.", "oracle": {"script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/🔮️oracles/🐍️.py", "tool": "python3", "libraries": ["jsonschema", "hashlib", "re"]}, "fingerprints": prints, "similarity": similarity, "scenarios": scenarios, "tables": tables}
 
 
 def validator(name):

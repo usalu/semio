@@ -23,7 +23,7 @@ extension Dictionary where Key == String, Value == Any {
     func flag(_ key: String) -> Bool? { (self[key] as? NSNumber).flatMap { CFGetTypeID($0) == CFBooleanGetTypeID() ? $0.boolValue : nil } }
 }
 
-/// 🔌 One connection to the local interface of the worker status service (`🧬️service.json`): one request line, answer lines until the service closes it, `cancel()` ends it from any thread.
+/// 🔌 One connection to the local interface of the worker status service (`🧬️service.json`): one request line, answer lines until the service closes it, `cancel()` ends it from any thread. Every answer line is parsed inside its own autorelease pool: the watch runs for the life of the app on a detached thread whose pool never drains, so the parsed rows of every snapshot (2000 rows a second) stayed alive (3.4 GB after 7 hours, incident 2026-12-19).
 final class ServiceConnection: @unchecked Sendable {
     static var socketPath: String {
         ProcessInfo.processInfo.environment["SEMIO_WORKER_STATUS_SOCKET"]
@@ -68,8 +68,11 @@ final class ServiceConnection: @unchecked Sendable {
             while let end = pending.firstIndex(of: 0x0A) {
                 let slice = pending[pending.startIndex..<end]
                 pending.removeSubrange(pending.startIndex...end)
-                guard let row = try JSONSerialization.jsonObject(with: slice) as? Row else { throw POSIXError(.EBADMSG) }
-                if line(row) { return }
+                let finished: Bool = try autoreleasepool {
+                    guard let row = try JSONSerialization.jsonObject(with: slice) as? Row else { throw POSIXError(.EBADMSG) }
+                    return line(row)
+                }
+                if finished { return }
             }
         }
     }

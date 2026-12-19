@@ -43,25 +43,27 @@ impl Running {
     fn alive(&self) -> bool { self.handle.as_ref().is_some_and(|handle| !handle.is_finished()) }
 
     fn saw(&self, event: &str) -> bool { self.events.lock().unwrap().iter().any(|line| line["event"] == event) }
+
+    fn saw_retirement(&self) -> bool { self.events.lock().unwrap().iter().any(|line| line["event"] == "retired" && line["en"].as_str().is_some_and(|text| text.contains("is retired"))) }
 }
 
 impl Drop for Running { fn drop(&mut self) { self.stop.store(true, Ordering::Relaxed); } }
 
-/// ⏱️ Waits until `condition` holds, bounded by `turns` turns of the loops of all daemons and not by seconds of the host: a loaded host runs fewer turns a second and is given as much time as it needs, and a daemon that ends while the test waits fails the wait at once.
+/// ⏱️ Waits until `condition` holds, bounded by wall time (`turns / 50` seconds, at least 30 s): the loop turns are shared with the scratch daemons of the other tests of this process and slow down with the load of the host, so they bound nothing; a failure names the events the daemons said.
 pub fn until(label: &str, turns: u64, daemons: &[&Running], mut condition: impl FnMut() -> bool) {
-    let end = TURNS.load(Ordering::Relaxed) + turns;
+    let (limit, began) = (Duration::from_secs((turns / 50).max(30)), std::time::Instant::now());
     loop {
         if condition() { return; }
         assert!(daemons.iter().all(|daemon| daemon.alive()), "a daemon ended while waiting for {label}");
-        assert!(TURNS.load(Ordering::Relaxed) < end, "no result within {turns} loop turns: {label}");
+        assert!(began.elapsed() < limit, "no result within {} s: {label}; events: {:?}", limit.as_secs(), daemons.iter().map(|daemon| { let mut said: Vec<String> = daemon.events.lock().unwrap().iter().filter(|line| line["event"] != "scan").map(|line| format!("{}: {}", line["event"].as_str().unwrap_or(""), line["en"].as_str().unwrap_or(""))).collect(); said.dedup(); said }).collect::<Vec<_>>());
         std::thread::sleep(Duration::from_millis(20));
     }
 }
 
-/// ⏱️ Lets the loops of the daemons run `turns` more turns: the wait of a test that has to show that something does not happen.
+/// ⏱️ Lets the loops of the daemons run `turns` more turns, at most 30 s of wall time: the wait of a test that has to show that something does not happen.
 pub fn after_turns(turns: u64, daemons: &[&Running]) {
-    let end = TURNS.load(Ordering::Relaxed) + turns;
-    while TURNS.load(Ordering::Relaxed) < end { assert!(daemons.iter().all(|daemon| daemon.alive()), "a daemon ended while the test waited for {turns} loop turns"); std::thread::sleep(Duration::from_millis(20)); }
+    let (end, began) = (TURNS.load(Ordering::Relaxed) + turns, std::time::Instant::now());
+    while TURNS.load(Ordering::Relaxed) < end && began.elapsed() < Duration::from_secs(30) { assert!(daemons.iter().all(|daemon| daemon.alive()), "a daemon ended while the test waited for {turns} loop turns"); std::thread::sleep(Duration::from_millis(20)); }
 }
 
 fn world() -> (PathBuf, PathBuf, PathBuf) {
@@ -100,6 +102,10 @@ fn two_daemons_converge_in_both_directions_with_deletes_and_links() {
     assert!(a.join(".cache").join("f").join("state.ckp").exists());
     let attest: Value = serde_json::from_str(&fs::read_to_string(_store.join("v1").join("origins").join("a").join("attest.json")).unwrap()).unwrap();
     assert_eq!(attest["publishCode"].as_u64(), Some(semio_framework_replica_tiers::current_publish_code()), "a Rust daemon attests its publish level, otherwise every receiver holds its events");
+    assert!(semio_framework_attest::record::valid_attestation(&attest), "the attestation the daemon wrote is closed under the attestation schema");
+    let refused = |list: &Value| list.as_array().is_some_and(|items| items.iter().any(|item| item["kind"] == "attest-refused"));
+    assert!(!refused(&attest["failures"]) && !refused(&attest["faults"]), "the daemon never fell back to the plain attestation");
+    assert!(attest["driftAudit"].as_object().is_none_or(|audit| audit.values().all(|value| !value.is_null())), "no member of the drift audit is null");
 }
 
 #[test]
@@ -186,7 +192,7 @@ fn a_retired_daemon_keeps_applying_what_the_fleet_publishes_and_publishes_only_n
     until("seed reaches b", 3000, &[&first, &second], || fs::read_to_string(b.join("seed.txt")).is_ok_and(|text| text == "seed"));
     let record = serde_json::json!({"version": 1, "originId": "b", "by": "a", "hlc": "1700000000000-000000-a", "wallMs": 1_700_000_000_000u64, "reason": "left the fleet", "retired": true});
     semio_framework_attest::record::write_retirement(&store, &record).unwrap();
-    until("b reads its retirement", 3000, &[&first, &second], || second.saw("retired"));
+    until("b reads its retirement", 3000, &[&first, &second], || second.saw_retirement());
     fs::write(b.join("seed.txt"), "modified while retired").unwrap();
     fs::write(b.join("fresh.txt"), "new while retired").unwrap();
     fs::write(a.join("later.txt"), "later").unwrap();
@@ -230,6 +236,13 @@ fn the_follow_slice_grows_with_the_backlog_and_returns_when_it_is_small() {
 }
 
 #[test]
+fn the_resume_vectors_hold_for_the_daemon() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("resume.json")).unwrap();
+    for row in vectors.as_array().unwrap() { assert_eq!(super::resumes(row["wasWorking"].as_bool().unwrap(), row["working"].as_bool().unwrap(), row["gapMs"].as_u64().unwrap(), row["gapLimitMs"].as_u64().unwrap()), row["resumed"].as_bool().unwrap(), "{row}"); }
+    assert!(pace("resumeGapMilliseconds") > pace("slowTurnMilliseconds") && pace("resumeGapMilliseconds") < pace("stallMilliseconds"));
+}
+
+#[test]
 fn the_drain_policy_vectors_hold_for_the_daemon() {
     let vectors: serde_json::Value = serde_json::from_str(include_str!("drain-policy.json")).unwrap();
     let flag = |row: &serde_json::Value, key: &str| row[key].as_bool().unwrap();
@@ -238,6 +251,8 @@ fn the_drain_policy_vectors_hold_for_the_daemon() {
     for row in vectors["slices"].as_array().unwrap() { assert_eq!(super::follow_slice_milliseconds(number(row, "queued") as usize, flag(row, "draining")), number(row, "expected"), "{row}"); }
     for row in vectors["publish"].as_array().unwrap() { assert_eq!(super::publish_skipped(flag(row, "receiveOnly"), number(row, "queued") as usize, flag(row, "compareOpen")), flag(row, "expected"), "{row}"); }
     for row in vectors["duties"].as_array().unwrap() { assert_eq!(super::duty_due(flag(row, "draining"), number(row, "now"), number(row, "last")), flag(row, "expected"), "{row}"); }
+    for row in vectors["gitGaps"].as_array().unwrap() { assert_eq!(super::git_gap(number(row, "cost"), number(row, "dutyPercent"), number(row, "maximum")), number(row, "expected"), "{row}"); }
+    assert_eq!((pace("gitDutyPercent"), pace("gitMaximumGapMilliseconds")), (10, 120000));
     assert_eq!((pace("catchUpQueue"), pace("drainFollowSliceMilliseconds"), pace("drainDutyMilliseconds")), (2000, 20000, 30000));
     assert!(pace("drainDutyMilliseconds") < pace("stallMilliseconds") && pace("drainFollowSliceMilliseconds") < pace("healthMilliseconds") * 6);
 }
@@ -313,7 +328,7 @@ fn a_retired_daemon_with_a_large_queue_and_an_idle_retired_daemon_attest_again_a
     until("seed reaches b", 3000, &[&first, &second], || fs::read_to_string(b.join("seed.txt")).is_ok_and(|text| text == "seed"));
     let record = serde_json::json!({"version": 1, "originId": "b", "by": "a", "hlc": "1700000000000-000000-a", "wallMs": 1_700_000_000_000u64, "reason": "left the fleet", "retired": true});
     semio_framework_attest::record::write_retirement(&store, &record).unwrap();
-    until("b reads its retirement", 3000, &[&first, &second], || second.saw("retired"));
+    until("b reads its retirement", 3000, &[&first, &second], || second.saw_retirement());
     for index in 0..4000 { let directory = a.join("bulk").join(format!("d{}", index % 40)); fs::create_dir_all(&directory).unwrap(); fs::write(directory.join(format!("f{index}.txt")), format!("content {index}")).unwrap(); }
     let mut stamps: Vec<u64> = Vec::new();
     let mut turn_marks: Vec<u64> = Vec::new();
@@ -421,6 +436,20 @@ fn a_long_walk_of_a_retired_replica_leaves_follow_at_least_half_of_every_turn_an
     for index in 0..300 { assert_eq!(fs::read_to_string(b.join(format!("rows/f{index}.txt"))).unwrap(), format!("row {index}")); }
 }
 
+/// 🚰️ Rows of the virtual index realm stay queued by design and a row without a manifest entry cannot be applied: neither may keep a receive-only replica draining or hold its publish, because the lift of the rebaseline runs inside that publish (g1-m04, m05, m06 and m21 stayed in `rebaseline` for hours).
+#[test]
+fn queued_index_realm_rows_and_unappliable_rows_neither_drain_nor_hold_the_rebaseline_lift() {
+    let _serial = serial();
+    let (store, worktree) = (temp("openstore"), temp("openwork"));
+    let settings = semio_framework_replica_engine_base::Settings { worktree, store, origin: "open-a".into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(semio_framework_replica_lock::wall_ms), kill: None };
+    let mut replica = semio_framework_replica_engine::Replica::open(settings).unwrap();
+    replica.queue.insert(semio_framework_replica_git::INDEX_BASE.to_owned());
+    replica.queue.insert(format!("{}src/a.ts", semio_framework_replica_git::INDEX_PREFIX));
+    replica.queue.insert("gone/without-manifest-row.txt".to_owned());
+    assert_eq!((replica.queue.len(), replica.open_queue()), (3, 0));
+    assert!(!super::drains(true, false, replica.open_queue()) && !super::publish_skipped(true, replica.open_queue(), false));
+}
+
 /// 🏎️ The attestation round of the loop thread cost 7 s of every 12 s turn on a worker with 353k rows and left the apply of its 250k queue 40 paths a minute: the wait after a round now grows with its cost so that the round takes at most `attestDutyPercent` of the turns, and stays below the age at which the duties thread attests `sync: false` (30 s).
 #[test]
 fn a_slow_attestation_round_waits_so_that_it_takes_a_fifth_of_the_turns_at_most_and_a_fast_one_keeps_the_pace() {
@@ -457,4 +486,36 @@ fn the_change_meter_states_the_events_per_minute_of_the_last_window_like_the_ind
     assert_eq!(actual.len(), model.len());
     for (left, right) in actual.iter().zip(&model) { assert!((left - right).abs() < 1e-6, "{left} != {right}"); }
     assert!(actual.last().unwrap() > &0.0);
+}
+
+#[test]
+fn a_native_replica_far_behind_the_journal_jumps_to_the_newest_snapshot_and_reads_only_the_tail() {
+    use semio_framework_replica_engine::Replica;
+    use semio_framework_replica_engine_base::Settings;
+    use semio_framework_replica_engine_follow::Budget;
+    use semio_framework_replica_journal::{append::append_events, event::{Event, Operation}};
+    let _guard = serial();
+    let (store, count) = (temp("jump-store"), 80_000usize);
+    let link = |index: usize| Event { hlc: format!("{:013}-{:06}-x", 1_700_000_000_000u64 + index as u64, index), path: format!("far/{}/{index}", index % 50), operation: Operation::Link { target: "../keep.txt".to_owned() }, base: None, kind: None };
+    for chunk in (0..count).collect::<Vec<_>>().chunks(5000) { append_events(&store, "x", &chunk.iter().map(|index| link(*index)).collect::<Vec<_>>(), &mut |_| {}, &|| false).unwrap(); }
+    semio_framework_replica_operations::snapshot(&store, "x", &|| SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64, &|| false, &mut |_, _| {}).unwrap().unwrap();
+    let tail: Vec<Event> = (count..count + 10).map(link).collect();
+    append_events(&store, "x", &tail, &mut |_| {}, &|| false).unwrap();
+    let settings = Settings { worktree: temp("jump-worktree"), store: store.clone(), origin: "w".into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(|| SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64), kill: None };
+    let mut joiner = Replica::open(settings).unwrap();
+    let mut notices = Vec::new();
+    super::far_jump(&mut joiner, super::wall_ms(), &mut |event| notices.push(event));
+    assert!(joiner.jump_wanted, "the replica asks for the jump");
+    assert_eq!(notices.len(), 1);
+    assert_eq!(joiner.jump_tried_ms.is_some(), true);
+    super::far_jump(&mut joiner, super::wall_ms(), &mut |event| notices.push(event));
+    assert_eq!(notices.len(), 1, "the next look waits for the retry");
+    let room = |_: u64| true;
+    for _ in 0..200 {
+        joiner.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(Duration::from_millis(2000)), stop: &|| false, room: &room }).unwrap();
+        if joiner.seeded && joiner.seed.is_none() && !joiner.jump_wanted && joiner.manifest.len() >= count + tail.len() { break; }
+    }
+    assert!(joiner.seeded, "the manifest came from the snapshot");
+    assert!(joiner.cursors["x"].segment >= 1);
+    assert_eq!(joiner.manifest.len(), count + tail.len());
 }

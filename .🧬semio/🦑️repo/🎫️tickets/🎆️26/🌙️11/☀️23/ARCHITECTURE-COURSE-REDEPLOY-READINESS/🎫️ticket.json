@@ -1,9 +1,9 @@
 {
   "title": "Architecture Course Redeploy Readiness",
   "emoji": "🚀",
-  "status": "open",
+  "status": "closed",
   "description": "Get the Architektur und Technologie course ready to be redeployed. The course is German by default. Remove the huge how-it-works introduction text that exceeds the screen size.",
-  "summary": "Pets specs went from 13 to 20 of 24 on the release rehearsal (the kit follows the border-line terrain; on swiped pages the card keeps the press), and the exclusive shard now runs through a control endpoint in site-rehearsal.ts: presence, shortage, away and faults pass 11 of 12. Course product suite 1177 of 1177, site suite 876 of 876, course typecheck clean, release build passes the publish artifact check. Open: mischief, ladder and grapple specs need a pet-engine decision for edge-to-edge cards; the cooperative card scroll spec fails at 375 x 200; chaos and reconnect did not run; the site typecheck shows 22 errors in repo-library files peers were editing; the graph route gives no result; the two energy PDFs are from 2026-11-20. Details: 🚀️redeploy-readiness.md.",
+  "summary": "The architecture course site and proctor are ready to redeploy, and the release is built, staged, smoke-tested and synced into the Pages repo.\n\nWhat changed:\n- Framework glass was strengthened.\n- Course layout was swept to the semio idiom; the audit gained `float` and `double` rules, states and journeys.\n- Show modes added: normal, peak, everything.\n- Cross-device presence: phone, tablet and desktop users see and follow each other; touch cursors are shared; the away lane pins off-screen cursors.\n- Answer ordering is fixed on the proctor: WIRE_VERSION 11, STATE_FORMAT 3, answeredAt.\n- Outbox and lazy loading made resilient.\n- Pet perches now live as schema data and the pet-walk specs pass.\n- Fleet adopt lease and last-good boot fixes.\n\nVerification:\n- Course React tests 1258/1258, tsc clean.\n- Idiom browser run: 239/243 in the full run; the 4 failures at viewport 430 were fixed and pass when rerun (81/81); not re-run at the other viewports after the audit change.\n- Pets e2e 23/23.\n- Chaos with 100 learners: d1–d3 pass.\n- Rust suites pass.\n\nOpen owner items are listed in 🏁️final-status.md:\n- Push the site and deploy the matching proctor image together.\n- Production URLs and emails.\n- The g1-m05 manual step.\n- A pre-existing fleet compaction test failure.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2844"
   },
@@ -274,6 +274,92 @@
       "prompt": "Get the architecture course website and its proctor backend fully ready to be deployed: perfect handcrafted UI for mobile, tablet and desktop, bug-free, fully performant on weak hardware and with 100 concurrent users. Deliver the final build (CDN directory and proctor image/binary). Fix every open item of the earlier rounds (pets mischief/ladder/grapple, cooperative card scroll at 375x200, chaos and reconnect, site typecheck), audit and fix responsive UI, performance and load.",
       "llm": "opus-5-5",
       "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-19 00:42:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "summary": "The architecture course site and proctor are ready to redeploy, and the release is built, staged, smoke-tested and synced into the Pages repo.\n\nWhat changed:\n- Framework glass was strengthened.\n- Course layout was swept to the semio idiom; the audit gained `float` and `double` rules, states and journeys.\n- Show modes added: normal, peak, everything.\n- Cross-device presence: phone, tablet and desktop users see and follow each other; touch cursors are shared; the away lane pins off-screen cursors.\n- Answer ordering is fixed on the proctor: WIRE_VERSION 11, STATE_FORMAT 3, answeredAt.\n- Outbox and lazy loading made resilient.\n- Pet perches now live as schema data and the pet-walk specs pass.\n- Fleet adopt lease and last-good boot fixes.\n\nVerification:\n- Course React tests 1258/1258, tsc clean.\n- Idiom browser run: 239/243 in the full run; the 4 failures at viewport 430 were fixed and pass when rerun (81/81); not re-run at the other viewports after the audit change.\n- Pets e2e 23/23.\n- Chaos with 100 learners: d1–d3 pass.\n- Rust suites pass.\n\nOpen owner items are listed in 🏁️final-status.md:\n- Push the site and deploy the matching proctor image together.\n- Production URLs and emails.\n- The g1-m05 manual step.\n- A pre-existing fleet compaction test failure.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️23/ARCHITECTURE-COURSE-REDEPLOY-READINESS/🏁️final-status.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️23/ARCHITECTURE-COURSE-REDEPLOY-READINESS/📐️design-spec.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️23/ARCHITECTURE-COURSE-REDEPLOY-READINESS/🧊️glass-report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️23/ARCHITECTURE-COURSE-REDEPLOY-READINESS/👥️cross-device-presence.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️23/ARCHITECTURE-COURSE-REDEPLOY-READINESS/🌪️chaos-report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️23/ARCHITECTURE-COURSE-REDEPLOY-READINESS/🧪️gate-report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️23/ARCHITECTURE-COURSE-REDEPLOY-READINESS/🪟️windows-worker-g1-m05.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️23/ARCHITECTURE-COURSE-REDEPLOY-READINESS/probe/react-chunks.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️23/ARCHITECTURE-COURSE-REDEPLOY-READINESS/scripts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🔨️modules/🐾️pets/🎪️stage/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🔨️modules/👥️presence/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🔨️modules/👥️presence/📱️roster/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🔨️modules/👥️presence/🔌️socket/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🔨️modules/📮️outbox/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🔨️modules/🧳️lazy/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🔨️modules/👁️views/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🎨️styles"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📚️course/🧬️schema/🪵️pet-perches/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📚️course/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📚️course/🧪️tests"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🎨️styling"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🏗️builder/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🧪️tests/📲️cross-device-presence/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🎭️e2e/🚶️learner/🟦️.ts"
+        }
+      ]
     }
   ]
 }

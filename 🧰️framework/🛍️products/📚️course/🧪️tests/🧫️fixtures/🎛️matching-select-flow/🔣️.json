@@ -1,0 +1,10 @@
+{
+  "schema": "semio.course.matching-select-flow/v1",
+  "description": "Choosing every option of every select of the matching tasks of the heating quiz completes: each choice is one commit of the task view's own answer and a bounded number of renders (no event loop, no re-render storm), the selects keep their value and stay unfocused-safe, the answer read back from the selects equals the answer the view reported, it is complete and it scores. The Playwright twin (`🌐️browser.test.ts`, `matching selects`) drives the same flow in Chromium with `selectOption`, the keyboard and the mouse at 390 and 1440 px.",
+  "quiz": "heating",
+  "seeds": [1, 7, 42],
+  "challenge": "easy",
+  "maxRendersPerChoice": 12,
+  "maxRendersWithoutChoice": 40,
+  "choose": "first free option"
+}

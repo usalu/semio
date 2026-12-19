@@ -7,7 +7,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { counts, introduction, launch, measure, schemes, viewports, type Browser, type Measured } from "./🏃️run.mjs";
+import { counts, geometry, introduction, launch, matchingSelects, measure, schemes, viewports, type Browser, type Measured } from "./🏃️run.mjs";
 
 let browser: Browser;
 beforeAll(async () => { browser = await launch(); }, 120_000);
@@ -27,6 +27,26 @@ for (const vp of viewports()) {
 
       it("shares one seam between the cells of every owner: no gap or margin, at most 1.5 px apart", () => {
         expect(lines(found, (entry) => entry.gap)).toEqual([]);
+      });
+
+      it("keeps every text a cell padding away from the hairlines of its cell", () => {
+        expect(lines(found, (entry) => entry.inset)).toEqual([]);
+      });
+
+      it("has no bordered box inset inside a bordered parent: a frame in a frame", () => {
+        expect(lines(found, (entry) => entry.frame)).toEqual([]);
+      });
+
+      it("leaves no small gap: boxes that draw a border, a hairline or a fill sit flush or a cell padding apart, from each other and from the frame that holds them", () => {
+        expect(lines(found, (entry) => entry.float)).toEqual([]);
+      });
+
+      it("draws one shared line, never two parallel borders within 3 px of each other", () => {
+        expect(lines(found, (entry) => entry.double)).toEqual([]);
+      });
+
+      it("gives every grid cell the width of its column and every cell of one column of a wrapped row the same width", () => {
+        expect(lines(found, (entry) => entry.track)).toEqual([]);
       });
 
       it("reads the same cell rectangles through Playwright's boundingBox", () => {
@@ -65,4 +85,18 @@ for (const vp of viewports()) {
       expect(steps.filter((step) => step.overlap > 0).map((step) => `step ${step.step}: ${step.overlap} px2 of ${step.targets} targets`)).toEqual([]);
     }, 300_000);
   });
+}
+
+for (const vp of geometry.select.viewports) {
+  for (const mode of geometry.select.modes) {
+    describe(`🌐️ idiom ${vp.name}, matching selects by ${mode}`, () => {
+      it("completes when every option of the heating quiz is chosen, never freezes a frame and scores", async () => {
+        const result = await matchingSelects(browser, vp, mode);
+        expect(result.slowestFrame, "a frame after every choice").toBeLessThan(geometry.select.frameMs);
+        expect(result.slowestAction, "ms of the slowest choice").toBeLessThan(geometry.select.actionMs);
+        expect(result.chosen, "selects chosen").toBeGreaterThanOrEqual(16);
+        expect(result.scored, "the results show a score").toBe(true);
+      }, 600_000);
+    });
+  }
 }

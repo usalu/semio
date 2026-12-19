@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SEALED = os.path.join(HERE, "..", "..", "..", "..", "🔣️.json")
 TARGET = os.path.join(HERE, "size.json")
 RULES = json.load(open(SEALED, encoding="utf-8"))["promotion"]["verify"]["publication"]
-FLAT = 5120
+FLAT = json.load(open(SEALED, encoding="utf-8"))["promotion"]["verify"]["publicationMegabytes"]
 CEILING = 8192
 
 
@@ -19,7 +19,17 @@ def ceil_div(a, b):
     return -(-a // b)
 
 
-def size(total, completed, stopped):
+def segment(segmented, megabytes):
+    window = segmented[: RULES["windowSamples"]]
+    if window:
+        peak = max(window)
+        wanted = min(RULES["segmentMegabytes"], max(RULES["segmentFloorMegabytes"], peak + min(ceil_div(peak * RULES["marginBasisPoints"], 10000), RULES["marginMaximumMegabytes"])))
+    else:
+        wanted = RULES["segmentMegabytes"]
+    return min(wanted, megabytes)
+
+
+def size(total, completed, stopped, segmented):
     completed = completed[: RULES["windowSamples"]]
     stopped = stopped[: RULES["windowSamples"]]
     learned = None
@@ -29,7 +39,7 @@ def size(total, completed, stopped):
     bound = max(stopped) if stopped else None
     base = learned if learned is not None else FLAT
     wanted = max(base, bound if bound is not None else 0)
-    cap = min(total * RULES["capBasisPoints"] // 10000, CEILING)
+    cap = min(total * RULES["capBasisPoints"] // 10000, CEILING, RULES["boundMegabytes"])
     megabytes = max(1, min(wanted, cap))
     if wanted > cap:
         basis = "capped"
@@ -39,7 +49,7 @@ def size(total, completed, stopped):
         basis = "flat"
     else:
         basis = "learned"
-    return {"megabytes": megabytes, "segmentMegabytes": min(RULES["segmentMegabytes"], megabytes), "capMegabytes": cap, "basis": basis}
+    return {"megabytes": megabytes, "segmentMegabytes": segment(segmented, megabytes), "capMegabytes": cap, "basis": basis}
 
 
 def rung(waited):
@@ -59,9 +69,37 @@ COMPLETED = (
     [8000],
     [3900] * 4 + [3900] * 16 + [9000],
     [1200, 900],
+    [900, 940],
+    [1500, 1700],
 )
-STOPPED = ([], [5244], [6555], [3000], [5244, 6555, 4100])
+STOPPED = ([], [5244], [6555], [3000], [5244, 6555, 4100], [1800], [1700, 1900, 1100])
+SEGMENTED = ([], [1100], [1100, 1300, 900], [300], [2600], [1900, 100], [1100] * 3 + [900] * 20 + [4000])
 WAITS = (0, 1000, 44999, 45000, 120000, 299999, 300000, 3600000)
+SINCES = (None, 0, 1000, 59999, 60000, 119999, 120000, 600000)
+DEFER_WAITS = (0, 299999, 300000, 300001, 420000, 1799999, 1800000, 3600000)
+WAIT_FACTS = (
+    {"queued": 5, "active": 3, "spareMegabytes": 100},
+    {"queued": 4, "active": 3, "spareMegabytes": 100},
+    {"queued": 6, "active": 3, "spareMegabytes": 100},
+    {"queued": 5, "active": 2, "spareMegabytes": 100},
+    {"queued": 5, "active": 4, "spareMegabytes": 100},
+    {"queued": 5, "active": 3, "spareMegabytes": 355},
+    {"queued": 5, "active": 3, "spareMegabytes": 356},
+    {"queued": 5, "active": 3, "spareMegabytes": 50},
+    {"queued": 5, "active": 3, "spareMegabytes": 100},
+)
+
+
+def progressed(previous, current):
+    return current["queued"] < previous["queued"] or current["active"] < previous["active"] or current["spareMegabytes"] - previous["spareMegabytes"] >= RULES["progressSpareMegabytes"]
+
+
+def deferral(waited, since):
+    if waited < RULES["deferAfterMilliseconds"]:
+        return "wait"
+    if waited >= RULES["deferMaximumMilliseconds"]:
+        return "defer"
+    return "wait" if since is not None and since < RULES["progressWindowMilliseconds"] else "defer"
 
 
 def build():
@@ -69,8 +107,9 @@ def build():
     for total in (4096, 8192, 16384, 24576, 32768, 65536):
         for completed in COMPLETED:
             for stopped in STOPPED:
-                sizes.append({"totalMegabytes": total, "completed": completed, "stopped": stopped, "expect": size(total, completed, stopped)})
-    return {"rules": RULES, "flatMegabytes": FLAT, "ceilingMegabytes": CEILING, "sizes": sizes, "rungs": [{"waitedMilliseconds": waited, "expect": rung(waited)} for waited in WAITS]}
+                for segmented in SEGMENTED:
+                    sizes.append({"totalMegabytes": total, "completed": completed, "stopped": stopped, "segmented": segmented, "expect": size(total, completed, stopped, segmented)})
+    return {"rules": RULES, "flatMegabytes": FLAT, "ceilingMegabytes": CEILING, "sizes": sizes, "rungs": [{"waitedMilliseconds": waited, "expect": rung(waited)} for waited in WAITS], "deferrals": [{"waitedMilliseconds": waited, "sinceProgressMilliseconds": since, "expect": deferral(waited, since)} for waited in DEFER_WAITS for since in SINCES], "progress": [{"previous": previous, "current": current, "expect": progressed(previous, current)} for previous in WAIT_FACTS[:1] for current in WAIT_FACTS]}
 
 
 if __name__ == "__main__":

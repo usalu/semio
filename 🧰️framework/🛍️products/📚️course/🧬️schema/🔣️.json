@@ -30,7 +30,7 @@
     },
     "WireVersion": {
       "type": "integer",
-      "const": 10,
+      "const": 11,
       "description": "The version of this contract on the wire: the `version` of every framework envelope of a quiz command or query, and the version a proctor declares for each quiz kind it serves. It is raised with every change of this contract beyond its prose (descriptions and titles), so a proctor and a client of different contracts never take each other's commands, events or views for their own: a client meeting another version treats the proctor as away. The fingerprint of the contract without its prose is pinned to the version by the wire-version case."
     },
     "Score": {
@@ -1754,7 +1754,7 @@
         "🦀️rust",
         "🟦️typescript"
       ],
-      "description": "Learner intent. Every command carries a client-generated id so a retry after a connection shortage is applied exactly once. identify-learner registers a learner: an anonymous one in its own stream, a pseudonym or name in the stream of its handle key, which refuses a second claim (`handle-claimed`). A claimed handle is recalled with the `handle` query, never by a command. start-run names the challenge of the run; at another challenge than the open run of the quiz it voids that run. open-task starts the clock of a task of a timed run; a task opens once (`already-opened`). start-run, open-task and record-answer carry `at`, the instant the learner acted: the device keeps the time. A decider lowers every `at` to five minutes (`CLOCK_LEAD`, 300000 ms) past its own clock, so a claim dated further ahead buys no time; the run starts at its `at`, and a decider raises the `at` of an opening or an answer to the run's start (or the task's opening). Beyond that lead it never consults its own clock for a time verdict.",
+      "description": "Learner intent. Every command carries a client-generated id so a retry after a connection shortage is applied exactly once. identify-learner registers a learner: an anonymous one in its own stream, a pseudonym or name in the stream of its handle key, which refuses a second claim (`handle-claimed`). A claimed handle is recalled with the `handle` query, never by a command. start-run names the challenge of the run; at another challenge than the open run of the quiz it voids that run. open-task starts the clock of a task of a timed run; a task opens once (`already-opened`). start-run, open-task and record-answer carry `at`, the instant the learner acted: the device keeps the time. A decider lowers every `at` to five minutes (`CLOCK_LEAD`, 300000 ms) past its own clock, so a claim dated further ahead buys no time; the run starts at its `at`, and a decider raises the `at` of an opening or an answer to the run's start (or the task's opening). Beyond that lead it never consults its own clock for a time verdict. The `at` of record-answer also orders the answers of one task: a decider holds the answer of the latest instant, so a command older than it, or the same answer again at the same instant, is accepted and changes nothing (no event) — a retry, a request that hung and lands late and another device of the learner never overwrite a newer answer; a client sends every answer to a task at a later instant than its former one.",
       "oneOf": [
         {
           "type": "object",
@@ -2584,7 +2584,18 @@
             "$ref": "#/$defs/Timestamp"
           }
         },
-        "hints": {
+        "answeredAt": {
+        "description": "The instant of the answer held per task id, the one the proctor orders the answers of a task by (see `Command`); present exactly when at least one answer was recorded.",
+        "type": "object",
+        "minProperties": 1,
+        "propertyNames": {
+          "$ref": "#/$defs/Slug"
+        },
+        "additionalProperties": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      },
+      "hints": {
           "description": "The hints per task id; present exactly when the run is open, its challenge hints and at least one hint exists. Only tasks with hints appear.",
           "type": "object",
           "minProperties": 1,
@@ -3577,9 +3588,6 @@
           ]
         },
         "petsPlay": {
-          "type": "boolean"
-        },
-        "petsMischief": {
           "type": "boolean"
         },
         "theme": {

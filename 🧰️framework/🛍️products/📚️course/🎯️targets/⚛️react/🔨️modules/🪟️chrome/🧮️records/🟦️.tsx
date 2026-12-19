@@ -88,19 +88,6 @@ export function Meter(props: { readonly value: number; readonly max: number; rea
   return <progress value={props.value} max={props.max} aria-labelledby={props.labelledBy} className={cn("course-meter", props.className)} />;
 }
 
-/** 🗃️ The table role of every part of a table that folds into records where its card is too narrow for its columns
- * (`.course-records` around `.course-fold` or `.course-plot`): a folded part is no table box any more, and with its role
- * spelled out it stays a table, a row, a heading or a cell for assistive technology in every browser.
- * @see https://www.w3.org/TR/html-aria/#docconformance — the roles the elements have by themselves */
-export const TABLE = {
-  table: { role: "table" },
-  group: { role: "rowgroup" },
-  row: { role: "row" },
-  column: { role: "columnheader", scope: "col" },
-  name: { role: "rowheader", scope: "row" },
-  cell: { role: "cell" },
-} as const;
-
 /** 🗄️ Retains one semantic table in a horizontal `Scrollable` and folds it below its reading tier or whenever its actual columns exceed their frame. */
 export function Records(props: { readonly fold: number; readonly children: ReactNode } & Pick<HTMLAttributes<HTMLDivElement>, "className" | "role" | "tabIndex" | "aria-labelledby" | "aria-describedby">): ReactElement {
   const { fold, children, className, ...rest } = props;

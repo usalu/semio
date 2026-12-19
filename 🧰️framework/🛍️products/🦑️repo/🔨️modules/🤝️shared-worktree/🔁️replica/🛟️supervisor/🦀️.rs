@@ -9,6 +9,12 @@ use std::{fs, path::{Path, PathBuf}, sync::LazyLock};
 #[path = "🔏️code/🦀️.rs"]
 pub mod code;
 
+#[path = "🐕️activity-watchdog/🦀️.rs"]
+pub mod watchdog;
+
+#[path = "🩺️ready-watchdog/🦀️.rs"]
+pub mod ready_watchdog;
+
 const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 const RESILIENCE: &str = include_str!("../../🛡️resilience/🧬️schema/🔣️.json");
 
@@ -39,6 +45,19 @@ pub fn limits(environment: &dyn Fn(&str) -> Option<String>) -> Limits {
 
 /// 🐌️ Whether a daemon in the run phase completed no turn for `stall` milliseconds.
 pub fn stall_due(phase: &str, progress_ms: u64, now: u64, stall: u64) -> bool { phase == "run" && stall > 0 && now.saturating_sub(progress_ms) >= stall }
+
+/// 🔁️ How many blocked ends in a row the record of the last one stands for: its `streak` while it is younger than the window (`blockStreakWindowMs` of the policy), else 0; a record without a whole positive streak counts one, one without a wall time or from the future counts none.
+pub fn blocked_streak(record: Option<&Value>, now: u64) -> u64 {
+    let Some(wall) = record.and_then(|row| row["wallMs"].as_u64()) else { return 0 };
+    if wall > now || now - wall >= policy("blockStreakWindowMs") { return 0 }
+    record.and_then(|row| row["streak"].as_u64()).filter(|streak| *streak > 0).unwrap_or(1)
+}
+
+/// 📈️ The lag of the event loop at which the boot stage ends a running daemon: `kill` doubled once per blocked end in a row, at most `blockMaximumDoublings` times of the policy and never above `ready` (a limit that is already above `ready` stays); 0 stays 0.
+pub fn block_kill_limit(kill: u64, ready: u64, streak: u64) -> u64 {
+    if kill == 0 { return 0 }
+    kill.max(ready).min(kill.saturating_mul(1u64 << streak.min(policy("blockMaximumDoublings"))))
+}
 
 /// 🕰️ The ISO 8601 UTC text of an epoch time in milliseconds.
 pub fn iso(ms: u64) -> String {
@@ -193,12 +212,24 @@ impl Watch {
 /// 🔁️ Whether a refused self-check says only that the machine was too slow or could not start the check, so the code is not blamed.
 pub fn retryable(reason: &str) -> bool { reason.starts_with("self-check timed out") || reason.starts_with("self-check could not start") }
 
-/// 📜️ The run history of `.cache/f/code/history.json`: the first start of each digest and the digests refused as a revert (at most 64 each).
+/// 📜️ The run history of `.cache/f/k/history.json`: the first start of each digest and the digests refused as a revert (at most 64 each).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct History { pub runs: Vec<(String, u64)>, pub refused: Vec<String> }
 
-/// 📍️ The code directory of a worktree (`.cache/f/code`).
-pub fn code_directory(root: &Path) -> PathBuf { root.join(".cache").join("f").join("code") }
+/// 🔑️ One field of the local snapshot layout (`CodeSnapshotLayoutPolicy` of the resilience schema).
+fn layout() -> Value { serde_json::from_str::<Value>(RESILIENCE).expect("resilience schema")["definitions"]["CodeSnapshotLayoutPolicy"]["const"].clone() }
+
+/// 📍️ The code directory of a worktree (`.cache/f/k`, the `directory` of `CodeSnapshotLayoutPolicy`).
+pub fn code_directory(root: &Path) -> PathBuf { layout()["directory"].as_array().into_iter().flatten().filter_map(Value::as_str).fold(root.to_path_buf(), |base, part| base.join(part)) }
+
+/// 🔑️ How many leading hex characters of a digest name its local snapshot directory (`keyCharacters` of `CodeSnapshotLayoutPolicy`).
+pub fn code_key_characters() -> usize { layout()["keyCharacters"].as_u64().expect("key characters") as usize }
+
+/// 📂️ The local directory of the snapshot with `digest`.
+pub fn code_snapshot_directory(root: &Path, digest: &str) -> PathBuf { code_directory(root).join(&digest[..code_key_characters().min(digest.len())]) }
+
+/// 🧰️ The companions of the sealed code, the files that no module imports but that provisioning runs from a checkout (`paths` of `SealCompanionsPolicy` of the resilience schema; twin of `sealCompanionsV1`).
+pub fn seal_companions() -> Vec<String> { serde_json::from_str::<Value>(RESILIENCE).expect("resilience schema")["definitions"]["SealCompanionsPolicy"]["const"]["paths"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect() }
 
 impl History {
     /// 📖️ Reads the history; an absent or unclosed file is an empty history.

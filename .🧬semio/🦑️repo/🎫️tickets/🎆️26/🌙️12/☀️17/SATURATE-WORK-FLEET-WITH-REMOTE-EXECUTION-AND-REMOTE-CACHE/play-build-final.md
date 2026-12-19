@@ -1,0 +1,35 @@
+# Play build final: status (2026-12-18, g1-server)
+
+Result: `🏢️semio-tech/🎡️play/dist` was NOT produced in this pass. Step 1 is fixed in source; step 2 is not verified; step 3 was not started. No timings, offload ratio, per-worker counts or cache-hit numbers exist for a play build from this pass (nothing was built, so none are invented here).
+
+## Step 1: lock refresh of standalone workspaces
+
+Reproduction and root cause (logs in `🗑️generated/lock/`):
+- Puzzle `◻️2d` workspace: with the current sealed launcher the lock stage passed. The shared Cargo home now holds geo (`geo-0.31.0.crate` fetched through the launcher's own registry ensure: "39 crates ... missing from the shared registry ... fetching them online", then "holds all 412 locked crates"). A scratch home with the geo index entry removed gives `no matching package named geo found`, which the cold-registry path already handles.
+- Draw plugin workspace (`draw-2.txt`): real failure reproduced. The registry ensure reported "98 crates missing, fetching online" and then failed: `cargo fetch --locked` answered `cannot update the lock file ...draw/Cargo.lock because --locked was passed`. Cause: the lock lagged its workspace path crates (two path rows, `semio-plugin-window-transient`, `semio-framework-actor`) AND the registry was cold. The minimal offline refresh cannot run on a cold registry, and the registry fetch is `--locked`, so neither could repair the other; the refusal then surfaced as "crate X cannot be resolved". That is the general class for every standalone workspace whose lock lags path crates while the Cargo home is incomplete.
+- Fix (schema-neutral, both implementations): in `ensure`, when the registry ensure is refused because the fetch hit a stale lock, run the minimal refresh once online (same `metadata` arguments without `--offline`). That read settles the path rows and downloads the missing crates; the existing path-only check still restores the lock and refuses when any registry or git row changed, and the offline verification probe still follows.
+  - Rust: `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🔒️lock/🦀️.rs` (`online_refresh_arguments`, new match arm).
+  - TypeScript twin: `🧰️framework/🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🟦️.ts`.
+- Tests (shared corpus `🧷️locked-arguments/🧪️tests/cold-registry.json`, two new rows `online-stale-lock`, `offline-stale-lock`; the SQLite oracle in the TS test and the Rust twin in `🧪️tests/🦀️.rs` assert the second `metadata` call has no `--offline`): bun `cold-registry.test.ts` 1 pass (51 expects); `repo cargo ... test -p semio-framework-repo-cargo-lock --lib`: 18 pass, 1 fail. The failure `the_manifest_set_of_a_workspace_equals_the_typescript_walk` (`StripPrefixError` at tests line 75) is pre-existing and unrelated (the walk finds an owning workspace above the scratch dir; environment dependent).
+- Not active yet: the sealed `repo` binary (`~/.local/share/semio/repo/g/89f4.../repo`) predates the change; needs promotion. Immediate unblock done by hand through the sanctioned lock operation: `repo cargo ... -- update --workspace --manifest-path <draw>/Cargo.toml` (0 packages relocked; two path rows added to the draw `Cargo.lock`; backup `🗑️generated/lock/draw.Cargo.lock.before`). The root `Cargo.lock` update was a no-op.
+
+## Step 2: draw plugin, flow engine, puzzle engine checks
+
+- Started: `repo cargo --store=shared --configuration=prototype -- check --manifest-path <draw>/Cargo.toml` (`draw-3.txt`). The lock stage now passes. The run then waited on the host capacity ledger for over 12 minutes ("not enough free memory", need 2064 MB, about 3 GB short, load 85; g1-server also runs archivist git jobs, a 2.4 GB `git log -S`, replica daemon and other agents' builds) and had not started compiling when this report was written. Puzzle engine check waited the same way until its 900 s timeout (after passing the lock stage).
+- Consequently no compile result exists for the `🖍️draw` plugin against the restored `🔐️scene-read` API (`DrawingTextTransfer`, `DrawingTextDecimal`, `TextSceneView`), nor for the flow and puzzle engines natively or for wasm32 / wasm32-wasip2. Static reading found one symbol the draw `🖼️source` file uses that scene-read-restore.md does not list: `flow_extension_sdk::drawing_text_step`; confirm it is exported when the check compiles.
+- `draw-3.txt` run may still be alive in the background (timeout 3000 s); read its tail for the first compile errors.
+
+## Step 3: play build
+
+Not run. Prerequisite is a green step 2 (the flow engine, the puzzle engine and the 9 flow extension passes depend on the draw/scene-read closure), and the host cannot currently admit a cargo of 2 GB. The scripts and the case-sensitive image in `🗑️generated/play-native/` are unchanged and ready; order in play-native-fallback-build.md section 6. Before any retry, free host memory (stop the leftover `play-native/cargo-run.sh` jobs if any, check `ps`) so the fleet, not g1-server, compiles.
+
+## Files touched in this pass
+
+- Edited: lock `🦀️.rs`, `🧪️tests/🦀️.rs` (Rust), `🔒️lock/🟦️.ts`, `🧷️locked-arguments/🧪️tests/cold-registry.json`, `cold-registry.test.ts`, draw `Cargo.lock`.
+- Ticket: this report, `🗑️generated/lock/*` (tool output, delete when done).
+
+## Update: capacity admission is the hard block (later pass)
+
+- draw-3 queued 2422 s and ended with the 3000 s timeout (exit 130) without being admitted; draw-4 (timeout 7000 s, `🗑️generated/lock/draw-4.txt`, RSS sampler `tree-rss.py` -> `draw4-tree-rss.json`) is queued again behind "reserved but not yet resident" reservations of 4 to 8 GB held by other admitted jobs.
+- Estimate investigation (`🏗️build/🌡️host-capacity/🦀️cargo-grant`): the "need 2064 MB" is the orchestration floor `ceil((300 + units * 1 MB) * 1.15)` for a 1495-unit graph; it prices the orchestrating process, not local rustc, so offloading does not change it. Measured whole-tree peaks of recent `cargo` / `cargo:check` runs in `~/Library/Caches/semio/host-capacity/estimates.json` are 326 to 794 MB (graphs of 2 to 737 units), i.e. at most 40 % of what the formula asks for 1500 units. The 1 MB per unit comes from a 2026-12 kill of a test-build orchestrator at 1960 MB for 1660 units before the snapshot cut layout shrank. Strong hint that the formula is stale, but no measurement exists yet for an orchestrator above 800 units under the current layout, so I did NOT change the policy: it is a safety gate and the only larger sample is dominated by local rustc. To decide: let draw-4 get admitted and read `draw4-tree-rss.json` (peak tree RSS at 1495 units); if peak < 1000 MB, lower `perUnitKilobytes` to about 256 in `🧬️schema/🔣️.json` and update `🧪️tests/🎻️orchestration/🧫️floor.json` (the Python model `🐍️floor.py` reads the rule and needs no change).
+- Needs a human/coordinator: free memory on g1-server (long-running idle reservations of other agents) or admit the draw check ahead of the queue. Steps 2 and 3 resume right after (scripts in `🗑️generated/play-native/`).

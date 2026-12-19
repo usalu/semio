@@ -16,6 +16,8 @@ import {packPartsV1} from "../🧷️packgate/🟦️.ts";
 import {readOthersWantsV1,wantsLimitV1,wantsQueueLimitV1,writeWantsV1} from "../🩹️blobs/🟦️.ts";
 import {createDurabilityV1,createTornLedgerV1,tornFindingV1,type DurabilityV1,type TornFindingV1,type TornLedgerV1} from "../⚓️durable/🟦️.ts";
 import {createHash} from "node:crypto";
+import lostSchema from "../🗃️lost-layout/🧬️schema/🔣️.json" with {type:"json"};
+import {lostCopyV1,lostEventPathV1,lostLocationV1} from "../🗃️lost-layout/🟦️.ts";
 import {existsSync,readFileSync,type Stats} from "node:fs";
 import {appendFile,chmod,copyFile,lstat,mkdir,open,readFile,readdir,readlink,rename,rm,rmdir,symlink,unlink,writeFile} from "node:fs/promises";
 import {dirname,join,sep} from "node:path";
@@ -237,7 +239,7 @@ async function installMerged(replica:ReplicaV1,path:string,target:string,merged:
  const nativeCode=await replaceTarget(replica,temporary,target,await lstat(target).catch(()=>undefined));
  if(nativeCode!==undefined){await rm(temporary,{force:true});return;}
  durabilityOf(replica).note(dirname(target));
- replica.say({event:"merged",path,hlc:entry.hlc,lost:`lost/${entry.hlc}/${path}`});
+ replica.say({event:"merged",path,hlc:entry.hlc,lost:lostEventPathV1(entry.hlc,path)});
 }
 
 /** 🧱️ The inbound put that cannot be merged with the unpublished local edit: the local file stays whatever the age of both, the inbound bytes are kept in `lost/<hlc>/<path>`, the clash is recorded in the conflict ledger with the base, the local and the inbound hash, and the edit publishes on top as an ordinary local edit. */
@@ -249,18 +251,19 @@ async function recordDeleteLoss(replica:ReplicaV1,path:string,entry:FleetManifes
  }catch{}
 }
 async function holdBack(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1,here:Stats,known:StateEntry|undefined):Promise<Outcome>{
- const target=absolute(replica.settings.worktree,path),copy=join(replica.paths.lost,entry.hlc,...path.split("/"));
+ const target=absolute(replica.settings.worktree,path),copy=lostCopyV1(replica.paths.lost,entry.hlc,path);
  try{
   await mkdir(dirname(copy),{recursive:true});
   await chmodFileOnlyV1(copy,0o666);
   await copyFile(blobPathV1(replica.settings.storeRoot,entry.sha256!),copy);
   await chmod(copy,0o644);
+  await writeLostManifestV1(copy,entry.hlc,path);
   const local=await hashFileV1(target);
   const record=await recordConflictV1(conflictHome(replica),{path,loserOrigin:parseHlcV1(entry.hlc).originId,winnerOrigin:replica.settings.originId,winnerHlc:entry.hlc,winnerOperation:"put",winnerSha256:local.sha256,loserSha256:entry.sha256!,loserBytes:entry.bytes!,baseSha256:known?.operation==="put"?known.sha256??null:null,kept:copy});
   if(record!==undefined)await publishConflictsV1(conflictHome(replica)).catch(()=>undefined);
  }catch{}
  if(holdsConflictsV1(replica.settings.worktree)){const outcome=await openConflictV1(replica,path,entry,known,"diverged",here);if(outcome!==undefined)return outcome;}
- replica.say({event:"held-back",path,hlc:entry.hlc,winner:parseHlcV1(entry.hlc).originId,lost:`lost/${entry.hlc}/${path}`});
+ replica.say({event:"held-back",path,hlc:entry.hlc,winner:parseHlcV1(entry.hlc).originId,lost:lostEventPathV1(entry.hlc,path)});
  return keepNewer(replica,path,entry,here);
 }
 
@@ -268,8 +271,8 @@ async function holdBack(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1
 export async function openConflictV1(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1,known:StateEntry|undefined,reason:ConflictReasonV1,here:Stats|undefined):Promise<Outcome|undefined>{
  const target=absolute(replica.settings.worktree,path),local=here?.isFile()===true?(await hashFileV1(target)).sha256:null,held=holdsConflictsV1(replica.settings.worktree);
  if(!held&&here!==undefined)await keepLost(replica,path,target,here,entry.hlc,entry);
- appendConflictEventV1(replica.settings.worktree,{event:"conflict-detected",path,hlc:entry.hlc,sha256:entry.sha256??"",base:known?.operation==="put"?known.sha256??null:null,local,reason,held,...(held?{}:{lost:`lost/${entry.hlc}/${path}`}),atMs:replica.settings.now()});
- replica.say({event:"held-back",path,hlc:entry.hlc,winner:parseHlcV1(entry.hlc).originId,lost:`lost/${entry.hlc}/${path}`,reason});
+ appendConflictEventV1(replica.settings.worktree,{event:"conflict-detected",path,hlc:entry.hlc,sha256:entry.sha256??"",base:known?.operation==="put"?known.sha256??null:null,local,reason,held,...(held?{}:{lost:lostEventPathV1(entry.hlc,path)}),atMs:replica.settings.now()});
+ replica.say({event:"held-back",path,hlc:entry.hlc,winner:parseHlcV1(entry.hlc).originId,lost:lostEventPathV1(entry.hlc,path),reason});
  return held?"kept":undefined;
 }
 
@@ -279,7 +282,7 @@ export async function resolveConflictV1(replica:ReplicaV1,path:string,choice:Con
  if(open===undefined||id===undefined)return false;
  if(!open.held){
   if(choice==="keep-local"){
-   const copy=join(replica.paths.lost,open.hlc,...path.split("/")),target=absolute(replica.settings.worktree,path);
+   const copy=lostCopyV1(replica.paths.lost,open.hlc,path),target=absolute(replica.settings.worktree,path);
    if(!existsSync(copy))return false;
    await mkdir(dirname(target),{recursive:true});await copyFile(copy,target);
   }else if(choice==="merge")return false;
@@ -317,9 +320,16 @@ export async function resolveConflictV1(replica:ReplicaV1,path:string,choice:Con
  return true;
 }
 
+const lostPolicy=lostSchema.definitions.Policy.const;
+
+/** 🧾️ Writes the manifest of the folder of a kept file: the original path, the hlc, its origin, the name and the size and digest of the kept bytes. */
+async function writeLostManifestV1(copy:string,hlc:string,path:string):Promise<void>{
+ try{const kept=await hashFileV1(copy);await writeFile(join(dirname(copy),lostPolicy.manifestName),`${JSON.stringify({version:1,path,hlc,origin:parseHlcV1(hlc).originId,name:copy.split(sep).at(-1),bytes:kept.bytes,sha256:kept.sha256})}\n`);}catch{}
+}
+
 /** 🛟️ Keeps the local file an incoming event is about to overwrite under `lost/<hlc>/<path>` and records the loss in the conflict ledger (`📣️conflicts`): the event names the winner, the lost bytes are named by their hash. `winner` is the incoming entry; a structural loss has none. The copy is always writable: a copy inherits the read-only attribute of its source, and a round that is repeated after a later failure writes the same copy again, which a read-only copy would refuse forever. */
 export async function keepLost(replica:ReplicaV1,path:string,target:string,here:Stats,hlc:string,winner?:FleetManifestEntryV1):Promise<void>{
- const copy=join(replica.paths.lost,hlc,...path.split("/"));
+ const copy=lostCopyV1(replica.paths.lost,hlc,path);
  await mkdir(dirname(copy),{recursive:true});
  try{
   if(here.isSymbolicLink())await writeFile(copy,await readlink(target));
@@ -329,7 +339,8 @@ export async function keepLost(replica:ReplicaV1,path:string,target:string,here:
    await chmod(copy,(here.mode|0o200)&0o777);
   }
  }catch(error){if(gone(error))return;throw error;}
- replica.say({event:"overwritten",path,hlc,lost:`lost/${hlc}/${path}`});
+ await writeLostManifestV1(copy,hlc,path);
+ replica.say({event:"overwritten",path,hlc,lost:lostEventPathV1(hlc,path)});
  await noteConflict(replica,path,copy,hlc,winner);
 }
 

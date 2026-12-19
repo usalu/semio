@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.flow.drawing.text-scene-transport.v1",
+  "title": "Drawing text scene capability",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/reply"
+    },
+    {
+      "$ref": "#/$defs/cancel"
+    },
+    {
+      "$ref": "#/$defs/cancelled"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "windowId",
+        "revision",
+        "handle",
+        "cancellationId",
+        "windowKindId",
+        "generation"
+      ],
+      "properties": {
+        "kind": {
+          "const": "readText"
+        },
+        "windowId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "handle": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "cancellationId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "windowKindId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        }
+      }
+    },
+    "reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "windowId",
+        "revision",
+        "handle",
+        "cancellationId",
+        "owner",
+        "epoch",
+        "text",
+        "windowKindId",
+        "generation"
+      ],
+      "properties": {
+        "kind": {
+          "const": "readTextResult"
+        },
+        "windowId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "handle": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "cancellationId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "owner": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "epoch": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "text": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "content",
+            "family",
+            "x",
+            "y",
+            "size",
+            "transform",
+            "opacity",
+            "fill",
+            "stroke"
+          ],
+          "properties": {
+            "content": {
+              "type": "string"
+            },
+            "family": {
+              "enum": [
+                "Anta",
+                "Kelly Slab",
+                "Share Tech Mono",
+                "Noto Emoji"
+              ]
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "size": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "transform": {
+              "type": "array",
+              "minItems": 6,
+              "maxItems": 6,
+              "items": {
+                "type": "number"
+              }
+            },
+            "opacity": {
+              "type": "number"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "stroke": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "color",
+                    "width",
+                    "cap",
+                    "join"
+                  ],
+                  "properties": {
+                    "color": {
+                      "type": "array",
+                      "minItems": 4,
+                      "maxItems": 4,
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "width": {
+                      "type": "number"
+                    },
+                    "cap": {
+                      "const": "butt"
+                    },
+                    "join": {
+                      "const": "miter"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "windowKindId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        }
+      }
+    },
+    "cancel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "cancellationId",
+        "windowId",
+        "revision",
+        "handle",
+        "windowKindId",
+        "generation"
+      ],
+      "properties": {
+        "kind": {
+          "const": "readTextCancel"
+        },
+        "cancellationId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "windowKindId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "windowId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "handle": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "cancelled": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "cancellationId",
+        "windowId",
+        "revision",
+        "handle",
+        "windowKindId",
+        "generation"
+      ],
+      "properties": {
+        "kind": {
+          "const": "readTextCancelled"
+        },
+        "cancellationId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "windowKindId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "windowId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "handle": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

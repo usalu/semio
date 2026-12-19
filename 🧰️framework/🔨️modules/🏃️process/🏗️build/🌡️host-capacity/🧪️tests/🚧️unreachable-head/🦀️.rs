@@ -38,7 +38,7 @@ fn played(fixture: &Value, row: &Value, waited_seconds: f64) -> Vec<String> {
     let total = fixture["totalMegabytes"].as_f64().unwrap();
     let ledger = if row["holder"] == "present" { vec![json!({"id": HOLDER, "operation": "command", "jobs": 1, "cpu": 1, "reservedMegabytes": fixture["holderReservedMegabytes"], "admittedAtMs": NOW - 3_600_000., "observedMegabytes": fixture["holderReservedMegabytes"], "pid": 1, "startMs": 1, "bootAtMs": 0})] } else { vec![] };
     let available = floor(&policy, total) + row["roomMegabytes"].as_f64().unwrap();
-    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": total, "availableMegabytes": available, "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760}), &ledger);
+    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": total, "availableMegabytes": available, "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760,"attachedImages": null}), &ledger);
     let head = request("head", &row["headMegabytes"], None);
     let mut head_waiter = json!({"request": head, "arrivedAtMs": NOW - waited, "pid": 1, "startMs": 1});
     if let Some(seconds) = row["unreachableSeconds"].as_f64() { head_waiter["unreachableSinceMs"] = json!(NOW - seconds * 1000.); }

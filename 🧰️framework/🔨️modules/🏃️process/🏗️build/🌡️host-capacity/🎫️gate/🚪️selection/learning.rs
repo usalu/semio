@@ -39,9 +39,10 @@ impl GatePolicy {
         use semio_framework_capacity_run_request::cargo;
         use semio_framework_capacity_estimates::{forecast,history,read_history};
         let lineage=cargo::lineage(args)?;
+        let cores=std::thread::available_parallelism().map_or(1,|value|value.get() as u64);
+        if let Some(sized)=self.plan.offloaded_cargo(id,priority,args,std::env::var(cargo::fleet_slots_variable()).ok().as_deref(),cores){return Some((sized,lineage));}
         let store=read_history(directory).ok().and_then(|bytes|history(&bytes)).unwrap_or_else(||json!({"version":1,"classes":{}}));
         let estimated=forecast(self.plan.document(),&store,&lineage,now)?;
-        let cores=std::thread::available_parallelism().map_or(1,|value|value.get() as u64);
         let jobs=cargo::preferred_jobs(args,std::env::var("CARGO_BUILD_JOBS").ok().as_deref(),cores);
         let sized=self.plan.size_cargo(id,priority,total,jobs,estimated.ratio_basis_points,estimated.ramp_milliseconds,estimated.measured,cargo::unit_megabytes(&lineage).max(cargo::selection_peak_hint(cargo::peak_hint_of_lineage(directory,&lineage,std::env::current_dir().ok().and_then(|here|cargo::read_lock(&here)).as_deref()),ClassPolicy::from_host(self.plan.document()).and_then(|policy|policy.measured(&store,lineage.last()?,now))).unwrap_or(0)),cargo::reduced_start(&lineage)).ok()?;
         let sized=semio_framework_capacity_run_request::SizedCargo{request:sized.request.expecting(estimated.expected_milliseconds),..sized};
@@ -135,6 +136,7 @@ fn scope_codes(result:semio_framework_capacity_ledger::ScopedOutcome<i32>)->(i32
 impl Grant {
     /// 🪜 Applies the unsmoothed Cargo baseline to the selected job count for the eventual sample.
     pub fn cargo_history(&mut self,lineage:Vec<String>,base:&semio_framework_capacity_run_request::Request) {
+        if base.offload().is_some(){self.learning=None;return;}
         if let Some(class)=&mut self.learning {
             class.default_megabytes=base.fixed_megabytes.saturating_add(base.per_job_megabytes.saturating_mul(self.plan.jobs)).max(1);
             class.lineage=Some(lineage);

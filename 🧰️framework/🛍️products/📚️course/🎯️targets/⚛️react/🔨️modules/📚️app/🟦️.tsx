@@ -1,16 +1,13 @@
 /** 📚️ The course application shell, without the package's task and view reexports. */
 import { usePreload } from "../💤️idle-preload/🟦️.ts";
-import { AccessGate, useReleaseClock } from "../🔓️access/🟦️.tsx";
+import { AccessGate, useReleaseClock, useShownCourse } from "../🔓️access/🟦️.tsx";
 import { bindIntrinsicScrollport } from "../🪟️chrome/📏️scrollport/🟦️.ts";
-import { Component, StrictMode, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactElement, type ReactNode } from "react";
+import { Component, StrictMode, Suspense, cloneElement, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { presenceProfile, type PresencePreferences, type PresencePresentation } from "@semio-tech/course";
 import {
   DEFAULT_UI_DRIVER,
   Navbar,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
   Scrollable,
   SharedBorderRow,
   SharedBorderRowCell,
@@ -33,7 +30,8 @@ import type { CourseMaterial, CourseMaterialSource } from "../🫡️deputy/🟦
 import { CourseSession } from "../🧭️session/🟦️.ts";
 import { DEFAULT_BOARD, HOME_PAGES, boardKey, runAwards, shownLeaderboard, type CourseNotice, type CourseState, type CourseStep } from "../🧭️session/🧮️state/🟦️.ts";
 import { type CourseConnection } from "../🧭️session/📋️session-model/🟦️.ts";
-import { LOCALE_NAMES, LanguageChoice, effectiveIconMotion, everyLanguage, readPreferences, textScale, withPets, writePreferences, type CoursePreferences } from "../🎛️preferences/🟦️.tsx";
+import { LOCALE_AUTONYMS, LOCALE_NAMES, LanguageChoice, effectiveIconMotion, everyLanguage, readPreferences, textScale, withPets, writePreferences, type CoursePreferences } from "../🎛️preferences/🟦️.tsx";
+import { releaseFirstView } from "../🌅️first-view/🟦️.ts";
 import { COURSE_LANGUAGE_ANCHOR, CourseIntroduction, loadIntroduction } from "../👋️introduction/🟦️.tsx";
 import { learnerName, noticeProblem } from "../🪪️identity/🟦️.tsx";
 import type { HomeScreen } from "../🏠️home/🟦️.tsx";
@@ -45,11 +43,12 @@ import { LegalFooter, type CourseLegal } from "../⚖️legal/🟦️.tsx";
 import { ClipPostersProvider, type ClipPosters } from "../🎬️clips/🟦️.tsx";
 import { BodyButton, CELL, CardIcon, ProblemNote, CourseCard, cn, playTappedIcons, useCourseClass, useMeasuredDevice } from "../🪟️chrome/🟦️.tsx";
 import { PresenceFooter, PresenceOverlay, PresenceProvider, useDocumentVisible, usePresencePointer } from "../👥️presence/🟦️.tsx";
-import { CoursePresence, presencePlace, presenceDrafts, sheetItemLabels } from "../👥️presence/🧭️rooms/🟦️.ts";
+import { presencePlace, presenceDrafts, sheetItemLabels, type PresenceChannel } from "../👥️presence/🧭️places/🟦️.ts";
+import { LazyPresence } from "../👥️presence/🧳️lazy/🟦️.ts";
 import { presenceSelf, presenceView } from "../👥️presence/👁️view/🟦️.ts";
 import { type PresenceConnect } from "../👥️presence/🔌️socket/🟦️.ts";
 import { FollowProvider, followedPreferences, followedCourseState, observerSession, publicPresenceRun, useFollow, usePresenceCapture, CameraRelay, usePresenceViewport } from "../👀️follow/🟦️.tsx";
-import { PetsSwitch, usePetsOnStage, CoursePets, CoursePetsProvider, effectivePetMode, switchedPets, type CoursePetsSource } from "../🐾️pets/🟦️.tsx";
+import { PetsSwitch, usePetsLane, CoursePets, CoursePetsProvider, effectivePetMode, switchedPets, type CoursePetsSource } from "../🐾️pets/🟦️.tsx";
 import { currentDevicePower, subscribeDevicePower, watchDevicePower } from "../🔋️power/🟦️.ts";
 import { loadBounded, useBoundedLoad } from "./📥️bounded-load/🟦️.ts";
 import { LoadFallback } from "./🛟️load-fallback/🟦️.tsx";
@@ -334,6 +333,19 @@ function useRootTextScale(scale: number): void {
 /** 🏷️ The five states the status chip names, each with its words (`course.connection.chip.*`) and the chip status it shows as. */
 export type ConnectionChipKind = "saved" | "saving" | "connecting" | "offline" | "local";
 
+const loadPopoverMenu = (): Promise<{ default: typeof import("./🫧️popover-menu/🟦️.tsx").PopoverMenu }> => import("./🫧️popover-menu/🟦️.tsx").then(({ PopoverMenu }) => ({ default: PopoverMenu }));
+const LazyPopoverMenu = lazy(loadPopoverMenu);
+
+/** 🫧️ `PopoverMenu` once its chunk is in; until then the `trigger`, so the bar never waits for the popover: a press on it meanwhile opens the menu the moment it has arrived. */
+function Menu(props: ComponentProps<typeof LazyPopoverMenu>): ReactElement {
+  const { trigger, onOpenChange } = props;
+  return (
+    <Suspense fallback={cloneElement(trigger as ReactElement<{ readonly onClick?: () => void }>, { onClick: () => onOpenChange(true) })}>
+      <LazyPopoverMenu {...props} />
+    </Suspense>
+  );
+}
+
 const CHIP_KEYS: { readonly [K in ConnectionChipKind]: CourseLabelKey } = { saved: "course.connection.chip.saved", saving: "course.connection.chip.saving", connecting: "course.connection.chip.connecting", offline: "course.connection.chip.offline", local: "course.connection.chip.local" };
 
 const CHIP_STATUS: { readonly [K in ConnectionChipKind]: ComponentProps<typeof StatusChip>["status"] } = { saved: "ok", saving: "busy", connecting: "busy", offline: "offline", local: "error" };
@@ -365,20 +377,17 @@ export function ConnectionStatus(props: { readonly connection: CourseConnection;
   }, [shown.tone]);
   return (
     <>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button type="button" data-shared-border-cell="" data-tone={shown.tone} data-pill={kind} aria-label={`${text("course.connection.label")}: ${text(CHIP_KEYS[kind])}. ${sentence}`} title={sentence} className="course-cell course-status">
-            <StatusChip status={CHIP_STATUS[kind]} label={text(CHIP_KEYS[kind])} />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent side="bottom" align="end" sideOffset={0} aria-label={text("course.connection.details")} className="course-popover">
-          <SharedBorderRowCell className="course-popover-title">{text("course.connection.details")}</SharedBorderRowCell>
-          <SharedBorderRowCell data-tone={shown.tone}>{sentence}</SharedBorderRowCell>
-          {connection.pending > 0 ? <SharedBorderRowCell className="text-muted-foreground">{text("course.connection.waiting", { waiting: connection.pending })}</SharedBorderRowCell> : null}
-          {synced === undefined ? null : <SharedBorderRowCell className="text-muted-foreground">{text("course.connection.lastSync", { time: new Date(synced).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) })}</SharedBorderRowCell>}
-          {alert && onRetry !== undefined ? <BarCell icon="rotate-cw" label={text("course.connection.retry")} word="always" className="course-popover-action" onClick={() => { onRetry(); setOpen(false); }} /> : null}
-        </PopoverContent>
-      </Popover>
+      <Menu open={open} onOpenChange={setOpen} label={text("course.connection.details")} trigger={
+    <button type="button" data-shared-border-cell="" data-tone={shown.tone} data-pill={kind} aria-label={`${text("course.connection.label")}: ${text(CHIP_KEYS[kind])}. ${sentence}`} title={sentence} className="course-cell course-status">
+      <StatusChip status={CHIP_STATUS[kind]} label={text(CHIP_KEYS[kind])} />
+    </button>
+      }>
+        <SharedBorderRowCell className="course-popover-title">{text("course.connection.details")}</SharedBorderRowCell>
+        <SharedBorderRowCell data-tone={shown.tone}>{sentence}</SharedBorderRowCell>
+        {connection.pending > 0 ? <SharedBorderRowCell className="text-muted-foreground">{text("course.connection.waiting", { waiting: connection.pending })}</SharedBorderRowCell> : null}
+        {synced === undefined ? null : <SharedBorderRowCell className="text-muted-foreground">{text("course.connection.lastSync", { time: new Date(synced).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) })}</SharedBorderRowCell>}
+        {alert && onRetry !== undefined ? <BarCell icon="rotate-cw" label={text("course.connection.retry")} word="always" className="course-popover-action" onClick={() => { onRetry(); setOpen(false); }} /> : null}
+      </Menu>
       <p role="status" data-connection-announcer="" className="sr-only">
         {spoken.said === undefined ? "" : text(spoken.said.key, spoken.said.values)}
       </p>
@@ -390,7 +399,7 @@ export function ConnectionStatus(props: { readonly connection: CourseConnection;
 function LanguageCells(props: { readonly locale: CourseLocale; readonly text: CourseText; readonly onChange: (locale: CourseLocale) => void; readonly bare?: boolean }): ReactElement {
   const { locale, text, onChange } = props;
   const cells = COURSE_LOCALES.map((option) => (
-    <BarCell key={option} lang={option} aria-pressed={option === locale} label={courseText(option)(LOCALE_NAMES[option])} word="always" onClick={() => onChange(option)}>
+    <BarCell key={option} lang={option} aria-pressed={option === locale} label={LOCALE_AUTONYMS[option]} word="always" onClick={() => onChange(option)}>
       {option.toUpperCase()}
     </BarCell>
   ));
@@ -402,20 +411,17 @@ function MoreMenu(props: { readonly locale: CourseLocale; readonly text: CourseT
   const { locale, text, onChange, onInfo } = props;
   const [open, setOpen] = useState(false);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button type="button" data-shared-border-cell="" data-element-alias={COURSE_LANGUAGE_ANCHOR} title={text("course.nav.more")} aria-label={text("course.nav.more")} className="course-cell">
-          <Icon icon="more-horizontal" size="small" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent side="bottom" align="end" sideOffset={0} aria-label={text("course.nav.more")} className="course-popover">
+    <Menu open={open} onOpenChange={setOpen} label={text("course.nav.more")} trigger={
+    <button type="button" data-shared-border-cell="" data-element-alias={COURSE_LANGUAGE_ANCHOR} title={text("course.nav.more")} aria-label={text("course.nav.more")} className="course-cell">
+      <Icon icon="more-horizontal" size="small" />
+    </button>
+    }>
         <BarCell icon="info" label={text("course.introduction.replay")} word="always" className="course-popover-action" onClick={() => { onInfo(); setOpen(false); }} />
         <SharedBorderRowCell className="course-popover-title">{text("course.preferences.language")}</SharedBorderRowCell>
         <SharedBorderRow as="div" framed={false} role="group" aria-label={text("course.preferences.language")}>
           <LanguageCells locale={locale} text={text} bare onChange={(chosen) => { onChange(chosen); setOpen(false); }} />
         </SharedBorderRow>
-      </PopoverContent>
-    </Popover>
+    </Menu>
   );
 }
 
@@ -424,7 +430,7 @@ interface ObservedScene { readonly state: CourseState; readonly locale: CourseLo
 interface ClientProps {
   readonly options: CourseOptions;
   readonly session: CourseSession;
-  readonly presence: CoursePresence;
+  readonly presence: PresenceChannel;
   readonly state: CourseState;
   readonly connection: CourseConnection;
   readonly locale: CourseLocale;
@@ -486,7 +492,7 @@ function Client(props: ClientProps): ReactElement {
   const quizzes = useMemo(() => state.course?.quizzes.map((quiz) => quiz.id) ?? [], [state.course]);
   const leaderboard = shownLeaderboard(state);
   const chosen = boardKey(state.board) !== boardKey(DEFAULT_BOARD);
-  const presentation = useMemo<PresencePresentation>(() => ({ locale, home: state.step.screen === "home" ? state.step.page : undefined, camera: undefined, swipe: state.step.screen === "home" && swipe?.scope === ownScope ? swipe.page : undefined, layout: state.step.screen === "home" && layout?.scope === ownScope ? layout.value : undefined, reveal, revealedBy, pressed, viewport, taskPage: state.step.screen === "run" ? taskPage : undefined, submission: state.step.screen === "run" ? submission : undefined, sort, run: publicPresenceRun(onScreen), profile: state.learnerView === undefined ? undefined : presenceProfile(state.learnerView), asked: state.asked, board: state.board, leaderboard: chosen ? leaderboard?.board : undefined, leaderboardAt: chosen ? leaderboard?.at : undefined, crowd: onScreen === undefined ? undefined : state.crowds[onScreen.quiz], awards: onScreen === undefined ? undefined : runAwards(state, onScreen.run), preferences: { theme: preferences.theme, textSize: preferences.textSize, device: preferences.device, showCursors: preferences.showCursors, others: preferences.others, animateIcons: preferences.animateIcons, iconsChosen: preferences.iconsChosen, pets: preferences.pets, petsLiveliness: preferences.petsLiveliness, petsChosen: preferences.petsChosen, petsPlay: preferences.petsPlay, petsMischief: preferences.petsMischief, challenges: preferences.challenges } }), [state, locale, ownScope, swipe, layout, reveal, revealedBy, pressed, viewport, taskPage, submission, sort, onScreen, preferences, leaderboard, chosen]);
+  const presentation = useMemo<PresencePresentation>(() => ({ locale, home: state.step.screen === "home" ? state.step.page : undefined, camera: undefined, swipe: state.step.screen === "home" && swipe?.scope === ownScope ? swipe.page : undefined, layout: state.step.screen === "home" && layout?.scope === ownScope ? layout.value : undefined, reveal, revealedBy, pressed, viewport, taskPage: state.step.screen === "run" ? taskPage : undefined, submission: state.step.screen === "run" ? submission : undefined, sort, run: publicPresenceRun(onScreen), profile: state.learnerView === undefined ? undefined : presenceProfile(state.learnerView), asked: state.asked, board: state.board, leaderboard: chosen ? leaderboard?.board : undefined, leaderboardAt: chosen ? leaderboard?.at : undefined, crowd: onScreen === undefined ? undefined : state.crowds[onScreen.quiz], awards: onScreen === undefined ? undefined : runAwards(state, onScreen.run), preferences: { theme: preferences.theme, textSize: preferences.textSize, device: preferences.device, showCursors: preferences.showCursors, others: preferences.others, animateIcons: preferences.animateIcons, iconsChosen: preferences.iconsChosen, pets: preferences.pets, petsLiveliness: preferences.petsLiveliness, petsChosen: preferences.petsChosen, petsPlay: preferences.petsPlay, challenges: preferences.challenges } }), [state, locale, ownScope, swipe, layout, reveal, revealedBy, pressed, viewport, taskPage, submission, sort, onScreen, preferences, leaderboard, chosen]);
   useEffect(() => relay.adopt({ course: state.course?.id, quizzes, self, at, home: remote === undefined ? state.step.screen === "home" : observed?.step.screen === "home", homeRoute: remote === undefined ? presentation.home : remote.view?.home, drafts: remote === undefined ? drafts : undefined, active: visible, view: remote === undefined ? presentation : undefined }), [relay, state.course?.id, quizzes, self, at?.place.screen, at?.place.quiz, at?.place.task, at?.room, state.step.screen, observed?.step.screen, remote === undefined, remote?.view?.home, drafts, visible, presentation]);
   usePresencePointer(presence, remote === undefined);
   useAddress(session, state);
@@ -518,7 +524,7 @@ function Client(props: ClientProps): ReactElement {
   const editingPreferences = remote === undefined && state.step.screen === "home" && state.step.page === HOME_PAGES.preferences;
   const narrow = useMediaQuery("(max-width: 599px)");
   const courseClass = useCourseClass();
-  const petsOnStage = usePetsOnStage();
+  const petsLane = usePetsLane();
   const language = (chosen: CourseLocale): void => onPreferences({ ...preferences, locale: chosen });
   const introduce = (): void => session.open({ screen: "introduction" });
   const info = <BarCell data-course-info="" icon="info" label={text("course.introduction.replay")} onClick={introduce} />;
@@ -526,19 +532,19 @@ function Client(props: ClientProps): ReactElement {
     { key: "brand", className: "min-w-0 shrink", content: brand },
     { key: "ways", content: <NavigationControls session={session} state={state} locale={locale} text={text} /> },
     ...(narrow ? [] : [{ key: "introduction", content: info }]),
-    navbarFillItem("fill"),
-    { key: "connection", className: "min-w-0 shrink", content: <ConnectionStatus connection={connection} text={text} locale={locale} onRetry={() => session.reconnect()} /> },
+    ...(narrow ? [] : [navbarFillItem("fill")]),
+    { key: "connection", className: narrow ? "min-w-0 grow" : "min-w-0 shrink", content: <ConnectionStatus connection={connection} text={text} locale={locale} onRetry={() => session.reconnect()} /> },
     ...(narrow ? [{ key: "more", content: <MoreMenu locale={locale} text={text} onChange={language} onInfo={introduce} /> }] : editingPreferences ? [] : [{ key: "language", content: <LanguageCells locale={locale} text={text} onChange={language} /> }]),
   ];
   return (
     <PresenceProvider view={view} showCursors={preferences.showCursors} setTask={setTask}>
-      <Surface level="base" ref={publishBandHeights} className="course-app relative flex min-h-0 flex-col overflow-hidden text-foreground" style={{ height: UI_AVAILABLE_HEIGHT }} lang={locale} data-course-class={courseClass} data-pets-lane={petsOnStage ? "" : undefined} data-icon-motion={icons ? "on" : "off"} onPointerDownCapture={(event) => {
-        if (remote !== undefined && event.target instanceof Element && event.target.closest("[data-presence-footer]") === null) { event.preventDefault(); event.stopPropagation(); follow.stop("interaction"); return; }
+      <Surface level="base" ref={publishBandHeights} className="course-app relative flex min-h-0 flex-col overflow-hidden text-foreground" style={{ height: UI_AVAILABLE_HEIGHT }} lang={locale} data-course-class={courseClass} data-pets-lane={petsLane ? "" : undefined} data-icon-motion={icons ? "on" : "off"} onPointerDownCapture={(event) => {
+        if (remote !== undefined && event.target instanceof Element && event.target.closest("[data-presence-footer], [data-presence-menu]") === null) { event.preventDefault(); event.stopPropagation(); follow.stop("interaction"); return; }
         playTappedIcons(event.target, event.pointerType);
       }} onKeyDownCapture={(event) => {
         if (remote === undefined) return;
         if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); follow.stop("escape"); }
-        else if (event.key !== "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey && event.target instanceof Element && event.target.closest("[data-presence-footer]") === null) { event.preventDefault(); event.stopPropagation(); follow.stop("interaction"); }
+        else if (event.key !== "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey && event.target instanceof Element && event.target.closest("[data-presence-footer], [data-presence-menu]") === null) { event.preventDefault(); event.stopPropagation(); follow.stop("interaction"); }
       }} onWheelCapture={(event) => { if (remote !== undefined) { event.stopPropagation(); follow.stop("interaction"); } }} data-pets={pets}>
         <a
           href="#course-main"
@@ -601,11 +607,11 @@ function Client(props: ClientProps): ReactElement {
   );
 }
 
-function useSetup(options: CourseOptions): { readonly store: LocalStore; readonly presence: CoursePresence; readonly session: CourseSession; readonly arriving: Promise<CourseMaterial | undefined> | undefined } {
+function useSetup(options: CourseOptions): { readonly store: LocalStore; readonly presence: PresenceChannel; readonly session: CourseSession; readonly arriving: Promise<CourseMaterial | undefined> | undefined } {
   const [setup] = useState(() => {
     const store = localStore(options.storage ?? browserStorageArea(), options.tenant);
     const proctor = new ProctorClient(options.transport ?? proctorTransport(options.proctor), options.tenant);
-    const presence = new CoursePresence({ proctor: options.proctor, connect: options.presence, timing: options.timing });
+    const presence = new LazyPresence({ proctor: options.proctor, connect: options.presence, timing: options.timing });
     const { material } = options;
     const arriving = material === undefined ? undefined : typeof material === "function" ? loadBounded(material, undefined, options.timing).catch(() => undefined) : Promise.resolve(material);
     return { store, presence, arriving, session: new CourseSession({ proctor, store, timing: options.timing }) };
@@ -638,23 +644,29 @@ function useLoadedLocale(wanted: CourseLocale, fallback: CourseLocale, timing: R
  * else the one the browser's list preselects among the offered ones; while none exists it shows only the language chooser. */
 export function CourseApp(options: CourseOptions): ReactElement {
   const { session, store, presence, arriving } = useSetup(options);
+  const spoken = useRef<CourseLocale | undefined>(undefined);
   useLayoutEffect(() => {
     session.start();
     return () => session.stop();
   }, [session]);
   useEffect(() => {
-    let live = true;
-    void arriving?.then(async (material) => {
-      if (material === undefined) return;
-      const { Deputy } = await import("../🫡️deputy/🟦️.ts");
-      if (live) session.attachDeputy(new Deputy(material));
-    });
-    return () => {
-      live = false;
-    };
+    void loadPopoverMenu().catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    const leaving = new AbortController();
+    void arriving
+      ?.then(async (material) => {
+        if (material === undefined) return;
+        const { Deputy } = await loadBounded(() => import("../🫡️deputy/🟦️.ts"), leaving.signal, options.timing);
+        if (!leaving.signal.aborted) session.attachDeputy(new Deputy(material, undefined, spoken.current === undefined ? [] : [spoken.current]));
+      })
+      .catch(() => undefined);
+    return () => leaving.abort();
   }, [arriving, session]);
   useEffect(() => () => presence.stop(), [presence]);
-  const { state, connection } = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
+  const { state: held, connection } = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
+  const shownCourse = useShownCourse(held.course, useReleaseClock(held.course));
+  const state = useMemo(() => (shownCourse === held.course ? held : { ...held, course: shownCourse }), [held, shownCourse]);
   const [chosenPreferences, setPreferences] = useState<CoursePreferences>(() => readPreferences(store));
   const power = useSyncExternalStore(subscribeDevicePower, currentDevicePower, currentDevicePower);
   const heldPets = power === "low" && !chosenPreferences.petsChosen && chosenPreferences.pets !== "off";
@@ -674,6 +686,18 @@ export function CourseApp(options: CourseOptions): ReactElement {
   const [unavailable, setUnavailable] = useState<CourseLocale | undefined>();
   const wanted = requested ?? preferences.locale ?? initialLocale(options.language, options.languages ?? browserLanguages());
   const { ready, locale, failed: localeFailed, retry: retryLocale } = useCourseLocale(wanted, options.timing);
+  spoken.current = locale;
+  useEffect(() => {
+    if (locale !== undefined) void session.speak(locale);
+  }, [locale, session]);
+  const step = state.step;
+  const lookedAt = step.screen === "home" && state.course?.quizzes.some((quiz) => quiz.id === step.page) ? step.page : undefined;
+  useEffect(() => {
+    if (lookedAt === undefined) return;
+    const leaving = new AbortController();
+    void session.prepare(lookedAt, leaving.signal);
+    return () => leaving.abort();
+  }, [lookedAt, locale, session]);
   const measured = useMeasuredDevice();
   useElementsSurfaceChrome({ appearance: shownPreferences.theme, device: elementsSurfaceDeviceForLayout(measured, shownPreferences.device), driver: DEFAULT_UI_DRIVER, browserDefaults: "native" });
   useRootTextScale(textScale(shownPreferences.textSize));
@@ -681,6 +705,9 @@ export function CourseApp(options: CourseOptions): ReactElement {
     void applyLocale(locale ?? wanted);
   }, [locale, wanted]);
   const title = ready ? documentTitle(state, locale) : "";
+  useEffect(() => {
+    if (ready) requestAnimationFrame(() => releaseFirstView(document));
+  }, [ready]);
   useEffect(() => {
     if (ready && locale === undefined) document.title = title;
   }, [ready, locale, title]);
@@ -715,7 +742,7 @@ export function CourseApp(options: CourseOptions): ReactElement {
   if (!ready) return <LoadFallback failed={localeFailed} onRetry={retryLocale} onReload={reloadPage} />;
   if (locale !== undefined)
     return (
-      <CoursePetsProvider source={options.pets} choice={shownPreferences.pets} chosen={shownPreferences.petsChosen} play={shownPreferences.petsPlay} mischief={shownPreferences.petsMischief} state={shownState} locale={observedScene?.locale ?? locale}>
+      <CoursePetsProvider source={options.pets} choice={shownPreferences.pets} chosen={shownPreferences.petsChosen} play={shownPreferences.petsPlay} state={shownState} locale={observedScene?.locale ?? locale}>
         <ClipPostersProvider posters={posters}>
           <Client options={options} session={session} presence={presence} state={state} connection={connection} locale={locale} preferences={preferences} onPreferences={change} unavailable={unavailable} onRetryLocale={retryLanguage} onDismissLocale={() => setUnavailable(undefined)} onObservedPreferences={setObservedPreferences} onObservedScene={setObservedScene} />
         </ClipPostersProvider>
@@ -755,6 +782,7 @@ export function mountCourse(root: HTMLElement, options: CourseOptions): () => vo
   };
   const needed = wanted === undefined ? COURSE_LOCALES : [wanted];
   void loadCourseScreen("HomeScreen").catch(() => undefined);
+  void loadPopoverMenu().catch(() => undefined);
   if (store.read("introduced") !== true) void loadIntroduction().catch(() => undefined);
   if (needed.every(courseLocaleLoaded)) render();
   else void loadCourseLocales(needed).then(render, render);

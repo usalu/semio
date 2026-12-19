@@ -137,17 +137,19 @@ export function nativeDirectorySwapPendingV1(directory:string,port:NativeDirecto
 /** 📁️ Completes or rolls back an interrupted swap from its intent receipt; only the exclusive lease holder may call it. */
 export function recoverNativeDirectoryV1(directory:string,port:NativeDirectoryPlatformPortV1=nativeDirectorySystemPortV1()):NativeDirectoryRecoveryV1{return port.recover(nativeDirectoryLayoutV1(directory).directory);}
 
-const PLACEHOLDER_LOST_V1="Original underlying placeholder directory required";
+const PLACEHOLDER_LOST_KEY_V1="storage.directory-partition-placeholder-lost";
+/** 🪪️ Whether `row` is the original placeholder named by the anchor: the inode and the file type decide, the device only has to be the device of the partition itself (a host may renumber a volume's device at a remount while its inodes stay) and the permission bits may drift without making the directory another one. */
+export function nativeDirectoryHoldsPlaceholderV1(row:NativeDirectoryIdentityV1,held:NativeDirectoryIdentityV1,home:string):boolean{return same(row,held)||row.ino===held.ino&&row.dev===home&&(row.mode&0o170000)===(held.mode&0o170000);}
 /** 🎯️ Derives the state from which of root and volume still holds the original empty placeholder named by the anchor. */
 export function observeNativeDirectoryStateV1(directory:string,port:NativeDirectoryPlatformPortV1=nativeDirectorySystemPortV1()):NativeDirectoryStateV1{
  const layout=nativeDirectoryLayoutV1(directory);if(port.pending(directory))throw Error(protocol.refusals.interrupted);
  const held=readNativeDirectoryAnchorFileV1(directory).underlying,root=observeNativeDirectoryIdentityV1(layout.root),volume=observeNativeDirectoryIdentityV1(layout.volume);
  if(root.dev!==volume.dev||root.ino===volume.ino)throw Error("Two distinct same-device partition directories required");
- if(same(root,held))return"inactive";if(same(volume,held))return"attached";throw Error(PLACEHOLDER_LOST_V1);
+ const home=observeNativeDirectoryIdentityV1(layout.directory).dev;if(nativeDirectoryHoldsPlaceholderV1(root,held,home))return"inactive";if(nativeDirectoryHoldsPlaceholderV1(volume,held,home))return"attached";throw refuseNativeBuildV1("failed",PLACEHOLDER_LOST_KEY_V1,{directory});
 }
 /** 🕳️ Whether the anchor of a partition names an empty placeholder that neither the root nor the volume is any more (the directories were replaced after the anchor was written): such a partition has no recoverable association and only a rebirth heals it; every other refusal, an interrupted swap included, answers false. */
 export function nativeDirectoryPlaceholderLostV1(directory:string,port?:NativeDirectoryPlatformPortV1):boolean{
- try{observeNativeDirectoryStateV1(directory,port);return false;}catch(error){return error instanceof Error&&error.message===PLACEHOLDER_LOST_V1;}
+ try{observeNativeDirectoryStateV1(directory,port);return false;}catch(error){return (error as{key?:string}|null)?.key?.endsWith(PLACEHOLDER_LOST_KEY_V1)===true;}
 }
 
 /** 🗺️ Derives one stable mapping string from the attached volume identity and the immutable partition anchor. */

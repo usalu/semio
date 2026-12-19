@@ -78,7 +78,7 @@ export async function repositoryCargoSnapshotEnvironmentV1(source:string,origin:
 export async function repositoryCargoSourceEnvironmentV1(caller:unknown,source:string,origin:string):Promise<Readonly<Record<string,string>>>{
  return resolve(source)===resolve(origin)||sameCallerCheckoutV1(caller,source)||resolve(source)===snapshotLaneRootOfV1(process.env)?Object.freeze({}):repositoryCargoSnapshotEnvironmentV1(source,origin);
 }
-type RepositoryCargoArtifactOptionsV1 = Omit<CargoArtifactBuildOptionsV1,"storage"|"sourceBoundary"|"maximumObservationBytes"|"withCargoInputs"|"pinWorkspaceLock"|"ledgerWorkspace"|"scheduler">&Readonly<{invocation:ScriptInvocation;producer:"artifact"|"descriptor-emitter";network:CargoDependencyNetworkV1;sourceRoot?:string;descriptorLaneCut?:unknown;descriptorLaneOrdinary?:unknown;artifactSourceCut?:unknown}>;
+type RepositoryCargoArtifactOptionsV1 = Omit<CargoArtifactBuildOptionsV1,"storage"|"sourceBoundary"|"maximumObservationBytes"|"withCargoInputs"|"pinWorkspaceLock"|"ledgerWorkspace"|"scheduler">&Readonly<{invocation:ScriptInvocation;producer:"artifact"|"descriptor-emitter";network:CargoDependencyNetworkV1;sourceRoot?:string;descriptorLaneCut?:unknown;descriptorLaneOrdinary?:unknown;artifactSourceCut?:unknown;releaseSourceCut?:unknown}>;
 
 /** 🛤️ Maps only the product lane through an issued held-cut authority. */
 export function descriptorEmitterLaneManifestV1(workspace:string,source:string,manifest:string,cut:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,verify:(invocation:ScriptInvocation,cut:unknown,control:ResourceLeaseControl)=>Readonly<{sourceRoot:string}>):string {
@@ -125,17 +125,22 @@ async function withRepositoryCargoArtifactPlanOnceV1<T>(manifest: string, args: 
     const {requireOrdinaryDescriptorLaneV1}=await import("./📸️ordinary-lane/🟦️.ts");
     lanePath=descriptorEmitterLaneManifestV1(root,source,path,options.descriptorLaneOrdinary,options.invocation,options.control,requireOrdinaryDescriptorLaneV1);
   }
+  if(options.releaseSourceCut!==undefined){
+    if(options.producer!=="artifact"||options.liveSourceOrigin!==undefined||options.descriptorLaneCut!==undefined||options.descriptorLaneOrdinary!==undefined||options.artifactSourceCut!==undefined)throw refuseCachingV1("invalid","artifacts.exact-held-release-cut-required");
+    const {requireFrozenReleaseSourceLaneV1}=await import("./🧊️release-lane/🟦️.ts");
+    if(resolve(requireFrozenReleaseSourceLaneV1(options.invocation,options.releaseSourceCut,options.control).sourceRoot)!==source||source===resolve(root))throw refuseCachingV1("invalid","artifacts.exact-held-release-cut-required");
+  }
   let artifactCutVerified=false;
   if(options.artifactSourceCut!==undefined){
-    if(options.producer!=="artifact"||options.liveSourceOrigin!==undefined||options.descriptorLaneCut!==undefined||options.descriptorLaneOrdinary!==undefined)throw refuseCachingV1("invalid","artifacts.exact-held-artifact-cut-required");
+    if(options.producer!=="artifact"||options.liveSourceOrigin!==undefined||options.descriptorLaneCut!==undefined||options.descriptorLaneOrdinary!==undefined||options.releaseSourceCut!==undefined)throw refuseCachingV1("invalid","artifacts.exact-held-artifact-cut-required");
     const {requireOwnedPlaygroundSourceCutControlV1}=await import("../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts");
     if(resolve(requireOwnedPlaygroundSourceCutControlV1(options.invocation,options.artifactSourceCut,options.control).sourceRoot)!==source||source===resolve(root))throw refuseCachingV1("invalid","artifacts.exact-held-artifact-cut-required");
     artifactCutVerified=true;
   }
   const environment = selectedEnvironment;
   const yieldLane=!compilerStoreRetainedV1(root,policy.mode),report=(kind:Parameters<typeof laneMessageV1>[0],parameters:Readonly<Record<string,string|number>>)=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],environment).language;process.stderr.write(laneMessageV1(kind,parameters,language)+"\n");};
-  const heldLane=options.descriptorLaneCut!==undefined?{sourceCut:options.descriptorLaneCut}:options.descriptorLaneOrdinary!==undefined?{ordinarySourceCut:options.descriptorLaneOrdinary}:{};
-  if(yieldLane&&!options.observationOutput)await awaitCompilerProductLaneV1(root,policy.mode,control,{manifest:lanePath,command:options.command??"build",producer:options.producer,arguments:args,...heldLane,invocation:options.invocation},{signal:control.signal,report});
+  const heldLane=options.descriptorLaneCut!==undefined?{sourceCut:options.descriptorLaneCut}:options.descriptorLaneOrdinary!==undefined?{ordinarySourceCut:options.descriptorLaneOrdinary}:options.releaseSourceCut!==undefined?{releaseSourceCut:options.releaseSourceCut}:options.artifactSourceCut!==undefined?{sourceCut:options.artifactSourceCut}:{};
+  if(yieldLane&&!options.observationOutput)await awaitCompilerProductLaneV1(root,policy.mode,control,{manifest:lanePath,command:options.command??"build",producer:options.producer,arguments:args,sourceRoot:source,...heldLane,invocation:options.invocation},{signal:control.signal,report});
   return retryWhileProductLaneBusyV1(()=>profilePhaseV1("cargo.store.scope",()=>withRepositoryCompilerStoreV1(root,policy.mode,control,environment,async (store,control)=>profilePhaseV1("cargo.store.body",async()=>{
     let produced=false;
     const storage={...repositoryCargoPreparationStorageV1(root),directory:requireNativeStoragePathV1(store.root,join(store.buildDirectory,"preparation"))},preparedEnvironment={...store.environment,CARGO_NET_OFFLINE:String(options.network.offline)},request=source!==root?undefined:cargoWorkspacePreparationInvocationV1(storage,root,[options.command??"build","--manifest-path",path,...args],root,preparedEnvironment);

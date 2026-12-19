@@ -14,7 +14,7 @@ const ledger:CacheLedgerV1=readCacheLedgerV1({
  roots:{repository:{directory:"r/cache",maximumBytes:1<<30,undeclaredUnusedAgeMs:14*DAY,undeclaredQuietMs:HOUR,ignored:[]},native:{directory:".cache",maximumBytes:1<<20,undeclaredUnusedAgeMs:7*DAY,undeclaredQuietMs:HOUR,ignored:[]},rust:{directory:".r",maximumBytes:0,undeclaredUnusedAgeMs:1000,undeclaredQuietMs:HOUR,ignored:[]}},
  areas:[{id:"t1",root:"repository",kind:"tree",directory:"t1",budget:{bytes:100000},collect:{unusedAgeMs:10*DAY,quietMs:HOUR,custody:"quiet"},writers:["w"],purpose}],
  retirements:[],
- strays:{quietMs:HOUR,ignoredSegments:["node_modules",".git"],excludedDirectories:[".semio-tickets"],reason:{en:"Stray cache roots found.",de:"Verirrte Cache-Wurzeln gefunden."}}
+ strays:{quietMs:HOUR,scanMs:HOUR,ignoredSegments:["node_modules",".git"],excludedDirectories:[".semio-tickets"],reason:{en:"Stray cache roots found.",de:"Verirrte Cache-Wurzeln gefunden."}}
 },{});
 let workspace="";
 const file=(path:string,ageMs:number,size=10):string=>{const full=join(workspace,path);mkdirSync(join(full,".."),{recursive:true});writeFileSync(full,"x".repeat(size));const time=(now-ageMs)/1000;utimesSync(full,time,time);return full;};

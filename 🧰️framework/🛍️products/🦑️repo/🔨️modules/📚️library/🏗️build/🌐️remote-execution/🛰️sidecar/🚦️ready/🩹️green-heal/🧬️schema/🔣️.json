@@ -1,0 +1,218 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/green-heal.json",
+ "title": "Ready Green Heal",
+ "description": "EN: Every edit of a contract file (the five files the green receipts bind) makes every published green generation incompatible with the checkout until some host builds and publishes again. The heal watcher of the readiness role closes that gap without a coordinator: each eligible host compares the contract digests of its live checkout with the newest verified receipt; when none is compatible it waits until the contracts and the tree were quiet (`settleMilliseconds`, never longer than `settleMaximumMilliseconds`), waits its own place in a deterministic order (`electionWindowMilliseconds` times a rank derived from the contract set and the origin), and claims the contract set in the fleet store by creating `claim-<n>` (an exclusive create: exactly one host wins each number). The holder renews `beat-<n>` every `beatMilliseconds`; a claim without a beat for `leaseMilliseconds` is abandoned and the next number is claimable at once. The holder runs the install with the source `heal` (it adopts a compatible generation that appeared meanwhile, else compiles the live tree and publishes the generation), reports progress in `green-heal.json` and the log, stops when the contract set moves, a compatible receipt appears or the role stops, and ends the claim with `outcome-<n>` (published, failed with its cause, cancelled). A failure files a fleet blocker with the cause, the next attempt waits an exponential back-off (`backoffBaseMilliseconds` doubling up to `backoffMaximumMilliseconds`), and after `maximumAttempts` failures the set is left to the next contract edit. A cancellation costs no attempt. DE: Jede Änderung einer Vertragsdatei (der fünf Dateien, die die grünen Quittungen binden) macht jede veröffentlichte grüne Generation mit dem Checkout unverträglich, bis irgendein Rechner wieder baut und veröffentlicht. Der Heilungs-Wächter der Bereitschaftsrolle schließt diese Lücke ohne Koordinator: Jeder taugliche Rechner vergleicht die Vertrags-Digests seines lebenden Checkouts mit der neuesten geprüften Quittung; ist keine verträglich, wartet er, bis Verträge und Baum ruhig waren (`settleMilliseconds`, nie länger als `settleMaximumMilliseconds`), wartet seinen eigenen Platz in einer deterministischen Reihenfolge ab (`electionWindowMilliseconds` mal ein aus Vertragssatz und Herkunft abgeleiteter Rang) und beansprucht den Vertragssatz im Flottenspeicher durch Anlegen von `claim-<n>` (exklusives Anlegen: genau ein Rechner gewinnt jede Nummer). Der Halter erneuert `beat-<n>` alle `beatMilliseconds`; eine Beanspruchung ohne Schlag seit `leaseMilliseconds` ist verlassen und die nächste Nummer sofort beanspruchbar. Der Halter führt die Installation mit der Quelle `heal` aus (sie übernimmt eine inzwischen erschienene verträgliche Generation, sonst kompiliert sie den lebenden Baum und veröffentlicht die Generation), meldet den Fortschritt in `green-heal.json` und im Protokoll, bricht ab, wenn sich der Vertragssatz bewegt, eine verträgliche Quittung erscheint oder die Rolle endet, und beendet die Beanspruchung mit `outcome-<n>` (published, failed mit Ursache, cancelled). Ein Fehlschlag meldet einen Flotten-Blocker mit der Ursache, der nächste Versuch wartet eine exponentielle Wartezeit (`backoffBaseMilliseconds`, verdoppelt bis `backoffMaximumMilliseconds`), und nach `maximumAttempts` Fehlschlägen bleibt der Satz der nächsten Vertragsänderung überlassen. Ein Abbruch kostet keinen Versuch.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "directory": ["v1", "fleet", "green-heal"],
+    "statusName": "green-heal.json",
+    "logDirectory": [".cache", "f", "green-heal"],
+    "logName": "install.log",
+    "claimPrefix": "claim-",
+    "beatPrefix": "beat-",
+    "outcomePrefix": "outcome-",
+    "numberDigits": 4,
+    "setDigits": 24,
+    "maximumClaims": 64,
+    "maximumRecordBytes": 16384,
+    "tickMilliseconds": 30000,
+    "settleMilliseconds": 120000,
+    "settleMaximumMilliseconds": 1800000,
+    "settlePollMilliseconds": 15000,
+    "electionWindowMilliseconds": 120000,
+    "leaseMilliseconds": 180000,
+    "beatMilliseconds": 30000,
+    "supersedeGraceMilliseconds": 60000,
+    "buildTimeoutMilliseconds": 5400000,
+    "backoffBaseMilliseconds": 600000,
+    "backoffMaximumMilliseconds": 3600000,
+    "maximumAttempts": 3,
+    "progressMilliseconds": 60000,
+    "waitMaximumMilliseconds": 3000000,
+    "waitPollMilliseconds": 5000,
+    "waitProbeMilliseconds": 30000,
+    "tailLines": 40,
+    "outcomeLines": 20,
+    "maximumCauseCharacters": 300,
+    "source": "heal",
+    "command": {"stage": "repo-mcp"},
+    "report": {
+     "agent": "fleet-green-heal",
+     "category": "build",
+     "severity": "blocking",
+     "scope": "fleet",
+     "suggestionKind": "fix",
+     "area": "green republish",
+     "maximumSummaryCharacters": 200,
+     "texts": {
+      "summary": "The green generation was not republished after a contract edit: {cause}",
+      "suggestion": {
+       "en": "Read the outcome {outcome} and the log of the origin in the fleet store, fix the cause of the failed heal install; the next contract edit (or a manual `repo run repo-mcp:install`) builds the generation again.",
+       "de": "Das Ergebnis {outcome} und das Protokoll der Herkunft im Flottenspeicher lesen und die Ursache der fehlgeschlagenen Heilungs-Installation beheben; die nächste Vertragsänderung (oder ein manuelles `repo run repo-mcp:install`) baut die Generation erneut."
+      },
+      "noCause": {
+       "en": "the install ended with exit {exit} and printed no cause",
+       "de": "die Installation endete mit Exit {exit} und nannte keine Ursache"
+      }
+     }
+    },
+    "texts": {
+     "settling": {
+      "en": "[green-heal] no green generation fits the contract files of this checkout; waiting {seconds} s until they and the tree are quiet",
+      "de": "[green-heal] keine grüne Generation passt zu den Vertragsdateien dieses Checkouts; warte {seconds} s, bis sie und der Baum ruhig sind"
+     },
+     "staggering": {
+      "en": "[green-heal] contract set {set} is unbuilt; this host builds it if no other host claims it within {seconds} s",
+      "de": "[green-heal] Vertragssatz {set} ist ungebaut; dieser Rechner baut ihn, wenn ihn innerhalb von {seconds} s kein anderer beansprucht"
+     },
+     "held": {
+      "en": "[green-heal] contract set {set} is built by {origin} (claim {number}); this host waits",
+      "de": "[green-heal] Vertragssatz {set} wird von {origin} gebaut (Beanspruchung {number}); dieser Rechner wartet"
+     },
+     "backoff": {
+      "en": "[green-heal] the last heal of contract set {set} failed; the next attempt in {seconds} s",
+      "de": "[green-heal] die letzte Heilung des Vertragssatzes {set} ist fehlgeschlagen; nächster Versuch in {seconds} s"
+     },
+     "exhausted": {
+      "en": "[green-heal] contract set {set} failed {count} times; it is left to the next contract edit",
+      "de": "[green-heal] Vertragssatz {set} ist {count} Mal fehlgeschlagen; er bleibt der nächsten Vertragsänderung überlassen"
+     },
+     "ineligible": {
+      "en": "[green-heal] this host is not eligible to build now ({reason})",
+      "de": "[green-heal] dieser Rechner darf jetzt nicht bauen ({reason})"
+     },
+     "claimed": {
+      "en": "[green-heal] this host claimed contract set {set} (claim {number}) and builds the green generation",
+      "de": "[green-heal] dieser Rechner hat den Vertragssatz {set} beansprucht (Beanspruchung {number}) und baut die grüne Generation"
+     },
+     "lost": {
+      "en": "[green-heal] another host claimed contract set {set} first (claim {number})",
+      "de": "[green-heal] ein anderer Rechner hat den Vertragssatz {set} zuerst beansprucht (Beanspruchung {number})"
+     },
+     "progress": {
+      "en": "[green-heal] building contract set {set}: {minutes} min, {lines} line(s), last: {last}",
+      "de": "[green-heal] baue Vertragssatz {set}: {minutes} Min., {lines} Zeile(n), zuletzt: {last}"
+     },
+     "published": {
+      "en": "[green-heal] contract set {set} has a compatible green generation again after {minutes} min",
+      "de": "[green-heal] Vertragssatz {set} hat nach {minutes} Min. wieder eine verträgliche grüne Generation"
+     },
+     "failed": {
+      "en": "[green-heal] the heal install of contract set {set} failed: {cause}",
+      "de": "[green-heal] die Heilungs-Installation des Vertragssatzes {set} ist fehlgeschlagen: {cause}"
+     },
+     "timedOut": {
+      "en": "the install ran longer than {minutes} min and was stopped",
+      "de": "die Installation lief länger als {minutes} Min. und wurde beendet"
+     },
+     "noPublication": {
+      "en": "the install ended without a compatible green generation in the fleet store",
+      "de": "die Installation endete ohne verträgliche grüne Generation im Flottenspeicher"
+     },
+     "noCommand": {
+      "en": "no repo binary is installed to run the heal install",
+      "de": "es ist kein repo-Programm für die Heilungs-Installation installiert"
+     },
+     "cancelled": {
+      "en": "[green-heal] the heal install of contract set {set} was cancelled: {reason}",
+      "de": "[green-heal] die Heilungs-Installation des Vertragssatzes {set} wurde abgebrochen: {reason}"
+     },
+     "reasons": {
+      "stopped": {"en": "the role stops", "de": "die Rolle endet"},
+      "compatible": {"en": "a compatible green generation appeared", "de": "eine verträgliche grüne Generation ist erschienen"},
+      "moved": {"en": "the contract files moved", "de": "die Vertragsdateien haben sich bewegt"}
+     },
+     "awaiting": {
+      "en": "[green-heal] contract set {set} is built by {origin} (claim {number}); this install waits for its generation instead of compiling ({seconds} s so far, at most {remaining} s more)",
+      "de": "[green-heal] Vertragssatz {set} wird von {origin} gebaut (Beanspruchung {number}); diese Installation wartet auf dessen Generation, statt zu kompilieren (bisher {seconds} s, höchstens {remaining} s weiter)"
+     },
+     "buildsItself": {
+      "en": "[green-heal] contract set {set}: {reason}; this install builds the generation itself",
+      "de": "[green-heal] Vertragssatz {set}: {reason}; diese Installation baut die Generation selbst"
+     },
+     "awaitReasons": {
+      "exhausted": {"en": "the heal failed too often", "de": "die Heilung ist zu oft fehlgeschlagen"},
+      "ended": {"en": "the claim ended without a usable generation", "de": "die Beanspruchung endete ohne nutzbare Generation"},
+      "own": {"en": "this host holds the claim itself", "de": "dieser Rechner hält die Beanspruchung selbst"},
+      "overdue": {"en": "the claim outlasted the heal time bound", "de": "die Beanspruchung überschritt die Zeitgrenze der Heilung"},
+      "abandoned": {"en": "the holder gave no sign of life within the lease", "de": "der Halter gab innerhalb der Pacht kein Lebenszeichen"},
+      "waited": {"en": "the wait bound of this install is spent", "de": "die Wartegrenze dieser Installation ist aufgebraucht"}
+     },
+     "reportFailed": {
+      "en": "[green-heal] the blocker report failed: {reason}",
+      "de": "[green-heal] die Blocker-Meldung ist fehlgeschlagen: {reason}"
+     }
+    }
+   }
+  },
+  "Claim": {
+   "const": {
+    "type": "object",
+    "required": ["version", "number", "origin", "set", "triple", "claimedMs"],
+    "additionalProperties": false,
+    "properties": {
+     "version": {"const": 1},
+     "number": {"type": "integer", "minimum": 1},
+     "origin": {"type": "string", "minLength": 1},
+     "set": {"type": "string", "minLength": 1},
+     "triple": {"type": "string", "minLength": 1},
+     "claimedMs": {"type": "integer", "minimum": 0}
+    }
+   }
+  },
+  "Beat": {
+   "const": {
+    "type": "object",
+    "required": ["version", "number", "origin", "atMs"],
+    "additionalProperties": false,
+    "properties": {
+     "version": {"const": 1},
+     "number": {"type": "integer", "minimum": 1},
+     "origin": {"type": "string", "minLength": 1},
+     "atMs": {"type": "integer", "minimum": 0}
+    }
+   }
+  },
+  "Outcome": {
+   "const": {
+    "type": "object",
+    "required": ["version", "number", "origin", "state", "atMs", "startedMs", "cause", "exit", "lines"],
+    "additionalProperties": false,
+    "properties": {
+     "version": {"const": 1},
+     "number": {"type": "integer", "minimum": 1},
+     "origin": {"type": "string", "minLength": 1},
+     "state": {"enum": ["published", "failed", "cancelled"]},
+     "atMs": {"type": "integer", "minimum": 0},
+     "startedMs": {"type": "integer", "minimum": 0},
+     "cause": {"type": "string"},
+     "exit": {"type": ["integer", "null"]},
+     "lines": {"type": "array", "items": {"type": "string"}}
+    }
+   }
+  },
+  "Status": {
+   "const": {
+    "type": "object",
+    "required": ["version", "origin", "state", "set", "number", "atMs", "startedMs", "lines", "last", "en", "de"],
+    "additionalProperties": false,
+    "properties": {
+     "version": {"const": 1},
+     "origin": {"type": "string", "minLength": 1},
+     "state": {"enum": ["settling", "staggering", "held", "backoff", "exhausted", "building", "published", "failed", "cancelled"]},
+     "set": {"type": "string"},
+     "number": {"type": ["integer", "null"]},
+     "atMs": {"type": "integer", "minimum": 0},
+     "startedMs": {"type": ["integer", "null"]},
+     "lines": {"type": "integer", "minimum": 0},
+     "last": {"type": "string"},
+     "en": {"type": "string"},
+     "de": {"type": "string"}
+    }
+   }
+  }
+ }
+}

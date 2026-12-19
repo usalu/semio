@@ -7083,6 +7083,339 @@
      ]
     }
    }
+  },
+  {
+   "name": "critical sustained swap recovers granted work including a stopped subject without pausing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 6000,
+    "swapOutMegabytesPerSecond": 250,
+    "compressedMegabytes": 6000,
+    "pressure": "critical",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedOwnedMegabytes": 5000,
+    "swapGrowthMegabytesPerMinute": 400
+   },
+   "subjects": [
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1200,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1000,
+     "suspended": true,
+     "suspendedSeconds": 120,
+     "canSuspend": false,
+     "canCancel": true,
+     "stoppedFootprintMegabytes": 1000
+    }
+   ],
+   "input": {
+    "swapSustained": true,
+    "pending": {
+     "gone": 500
+    }
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1904,
+     "terminate": [
+      {
+       "id": "p1",
+       "trigger": "swap-churn"
+      },
+      {
+       "id": "p2",
+       "trigger": "swap-churn"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "inFlightMegabytes": 500,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p1",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "incident 03:25 critical managed churn below admission floor",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2400,
+    "swapUsedMegabytes": 3000,
+    "swapOutMegabytesPerSecond": 180,
+    "compressedMegabytes": 4200,
+    "pressure": "critical",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedOwnedMegabytes": 3600
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [
+      {
+       "id": "p1",
+       "trigger": "swap-churn"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "inFlightMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "incident 03:25 high available is not emergency",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 9000,
+    "swapUsedMegabytes": 500,
+    "swapOutMegabytesPerSecond": 180,
+    "compressedMegabytes": 1000,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedOwnedMegabytes": 800
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "inFlightMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "swap",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "incident 03:25 foreign backing is not emergency",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2400,
+    "swapUsedMegabytes": 3000,
+    "swapOutMegabytesPerSecond": 180,
+    "compressedMegabytes": 4200,
+    "pressure": "critical",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedOwnedMegabytes": 300
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "inFlightMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "incident 03:25 stale swap is not emergency",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2400,
+    "swapUsedMegabytes": 3000,
+    "swapOutMegabytesPerSecond": 0.5,
+    "compressedMegabytes": 4200,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedOwnedMegabytes": 300
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "inFlightMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "swap",
+     "actions": []
+    }
+   }
   }
  ]
 }

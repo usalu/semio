@@ -13,7 +13,7 @@
   "swapOutMegabytesPerSecond": 0,
   "load": 3,
   "openFiles": 1000,
-  "openFilesMaximum": 245760,
+  "openFilesMaximum": 245760,"attachedImages": null,
   "unmanagedMegabytes": 6654
  },
  "ledger": [

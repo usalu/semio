@@ -5,8 +5,9 @@ import {decodeProtobufV1,REAPI_V1,type ProtobufMessageV1} from "../../📡️wir
 import {connectGrpcV1,GRPC_CODES_V1,GrpcErrorV1,type GrpcClientV1} from "../../📡️wire/🚪️grpc/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../../🗄️content/🟦️.ts";
 import {remoteExecutionPeakOfMetadataV1,remoteExecutionPhasesOfMetadataV1,remoteExecutionThreadsOfMetadataV1,type RemoteExecutionPhasesV1} from "../../🟦️.ts";
-import {classifyOffloadStatusV1,offloadMissingBlobsV1,offloadPreparationOfStatusV1,type OffloadFailurePhaseV1} from "../🩺️failure/🟦️.ts";
-import {OFFLOAD_POLICY_V1,type OffloadReasonV1} from "../📐️policy/🟦️.ts";
+import {classifyOffloadStatusV1,OFFLOAD_PREPARATION_FULL_V1,offloadMissingBlobsV1,offloadPreparationOfStatusV1,type OffloadFailurePhaseV1} from "../🩺️failure/🟦️.ts";
+import {OFFLOAD_POLICY_V1,offloadConnectMillisecondsV1,offloadQueueMillisecondsV1,type OffloadReasonV1} from "../📐️policy/🟦️.ts";
+import {availableParallelism,loadavg} from "node:os";
 import type {OffloadDigestV1} from "../📜️action/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
@@ -27,9 +28,9 @@ export async function executeOffloadV1(input:Readonly<{endpoint:string;token:str
  const controller=new AbortController(),connect=():GrpcClientV1=>connectGrpcV1(input.endpoint,input.sign===undefined?{}:{sign:input.sign}),cancel=()=>controller.abort();
  let client=connect();
  input.signal?.addEventListener("abort",cancel,{once:true});
- let phase="connect" as "connect"|"queue"|"execute"|"requeue",expired=false,deadlineAt:number|undefined,outageSince:number|undefined,outages=0,unknown=0,repairs=0,resent=0;
+ let phase="connect" as "connect"|"queue"|"execute"|"requeue",fullSince:number|undefined,fullRounds=0,expired=false,deadlineAt:number|undefined,outageSince:number|undefined,outages=0,unknown=0,repairs=0,resent=0;
  const repairLimit=input.repairRounds??policy.limits.repairRounds,ride=input.rideThroughMilliseconds??timeouts.rideThroughMilliseconds,pause=input.pause??sleepUnlessAborted;
- const limits={connect:input.connectMilliseconds??timeouts.connectMilliseconds,queue:input.queueMilliseconds??timeouts.queueMilliseconds,execute:input.executeMilliseconds??offloadExecuteBudgetMillisecondsV1(),requeue:input.requeueMilliseconds??deadlines.requeueMilliseconds},submitted=Date.now(),silenceLimit=input.silenceMilliseconds??deadlines.silenceMilliseconds,reattachLimit=input.reattachMilliseconds??deadlines.reattachMilliseconds;
+ const limits={connect:input.connectMilliseconds??offloadConnectMillisecondsV1(loadavg()[0]!/Math.max(1,availableParallelism())),queue:input.queueMilliseconds??offloadQueueMillisecondsV1(loadavg()[0]!/Math.max(1,availableParallelism())),execute:input.executeMilliseconds??offloadExecuteBudgetMillisecondsV1(),requeue:input.requeueMilliseconds??deadlines.requeueMilliseconds},submitted=Date.now(),silenceLimit=input.silenceMilliseconds??deadlines.silenceMilliseconds,reattachLimit=input.reattachMilliseconds??deadlines.reattachMilliseconds;
  let timer:ReturnType<typeof setTimeout>|undefined;
  const arm=(next:typeof phase):void=>{
   phase=next;if(timer)clearTimeout(timer);
@@ -91,6 +92,17 @@ export async function executeOffloadV1(input:Readonly<{endpoint:string;token:str
   }
   if(input.signal?.aborted)return declined("cancelled","");
   if(!response)return declined("infrastructure","no response",true);
+  if(response.status?.code===GRPC_CODES_V1.RESOURCE_EXHAUSTED&&String(response.status?.message??"")===OFFLOAD_PREPARATION_FULL_V1){
+   fullSince??=Date.now();
+   if(Date.now()-fullSince<timeouts.preparationWaitMilliseconds){
+    if(timer)clearTimeout(timer);
+    await pause(Math.min(1000,100*2**Math.min(fullRounds++,4))*(0.5+Math.random()),controller.signal);
+    if(input.signal?.aborted)return declined("cancelled","");
+    if(controller.signal.aborted)throw Error("aborted");
+    client.close();client=connect();response=undefined;name=undefined;seen=undefined;lastSchedulerRow=undefined;unknown=0;outageSince=undefined;arm("connect");
+    continue;
+   }
+  }
   const named=response.status?.code===GRPC_CODES_V1.FAILED_PRECONDITION?offloadMissingBlobsV1(response.status):[];
   if(named.length===0||input.repair===undefined)break;
   const first=`${named[0]!.hash}/${named[0]!.size_bytes}`;

@@ -11,6 +11,7 @@ pub use semio_s_artifact_draw_drawing_editor_io_commands::{DRAWING_BOUNDED_PAYLO
 /// missing from both lists is unreachable from the client, because `validate_tool_job_rows` demands
 /// one proof row per `Migrated` generated id and `validate_ui_dispatch_classification` rejects
 /// anything that is not `Migrated`.
+pub const DRAWING_ADD_LAYER_TOOL_IDS:&[&str]=&["addLayer"];
 pub const DRAWING_BOUNDED_TOOL_IDS: &[&str] = &[
     "deleteSelection",
     "nudgeSelectionLeft",
@@ -27,7 +28,6 @@ pub const DRAWING_BOUNDED_TOOL_IDS: &[&str] = &[
     "setActiveExample",
     "setSelectedOpacity",
     "engagementSubmit",
-    "addLayer",
     "dropLayerKind",
     "moveLayer",
     "dropOnLayerTree",
@@ -81,7 +81,6 @@ const DRAWING_BOUNDED_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublica
     semio_plugin::ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[semio_plugin::ArtifactToolPublicationLane::Interaction] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "setSelectedOpacity", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "engagementSubmit", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "addLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "dropLayerKind", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "moveLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "dropOnLayerTree", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
@@ -106,7 +105,7 @@ fn drawing_bounded_contract() -> semio_framework::ToolExecutionContract {
 /// declared envelope — a gesture id or an oversized document answers `None`, which fails the route
 /// closed instead of publishing an unbounded step.
 fn drawing_bounded_extent(command: &DrawingCommand, snapshot: &DrawingSnapshot, _interaction: &::protocol::InteractionState) -> Option<usize> {
-    if !DRAWING_BOUNDED_TOOL_IDS.contains(&command.command_id()) {
+    if !DRAWING_BOUNDED_TOOL_IDS.contains(&command.command_id()) && !DRAWING_ADD_LAYER_TOOL_IDS.contains(&command.command_id()) {
         return None;
     }
     let items = [snapshot.layers.len(), snapshot.assets.len()].into_iter().try_fold(1usize, |total, count| total.checked_add(count))?;
@@ -116,10 +115,31 @@ fn drawing_bounded_extent(command: &DrawingCommand, snapshot: &DrawingSnapshot, 
 pub struct DrawingWindowCommandWork {
     pub(super) tool_id: &'static str,
     pub(super) completed: bool,
+    pub(super) picker_custody: bool,
 }
 
 impl DrawingWindowCommandWork {
-    pub(super) fn new(tool_id: &'static str) -> Self { Self { tool_id, completed: false } }
+    pub(super) fn new(tool_id: &'static str, picker_custody:bool) -> Self { Self { tool_id, completed: false, picker_custody } }
+}
+
+impl DrawingWindowCommandWork {
+    fn picker_step(&mut self,input:&semio_plugin::retained_command::ArtifactCommandInputs<'_,semio_plugin::EditorApp<DrawingPlayApp>>,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_plugin::retained_command::ArtifactCommandWorkStep<semio_plugin::EditorApp<DrawingPlayApp>>,semio_framework_job::OriginalTurnFailure>{
+        use semio_plugin::original_media::{OriginalMediaLoan,RawMediaIntent,ORIGINAL_MEDIA_COMMAND_KIND,RAW_MEDIA_BYTES,issue::issue_args};
+        use semio_plugin::retained_command::ArtifactCommandWorkStep;
+        use semio_framework_value::{RetainedCloneProgress,ValueError};
+        if !matches!(input.command,DrawingCommand::AddLayer(payload) if payload.kind=="image") || self.tool_id!="addLayer" || input.operation.operation_id!=cx.operation().0 || input.operation.generation!=cx.generation().0 {return Err(ValueError::invariant("drawing picker changed its mounted image operation").into())}
+        let grant=cx.retained_grant();
+        if cx.should_yield()||cx.is_cancelled()||cx.fuel_remaining()<RawMediaIntent::ISSUE_WORK+2||grant.maximum_items<3||grant.maximum_copy_bytes<8192||grant.maximum_capacity_bytes<8192||grant.maximum_depth<2{return Ok(ArtifactCommandWorkStep::Pending{stage:"drawing-image-picker",preview:b""})}
+        let loan=OriginalMediaLoan{operation_id:input.operation.operation_id,generation:input.operation.generation,instance_id:input.operation.app_instance_id,document_id:&input.operation.parent_document_id,base_revision:&input.operation.canonical_base_revision};
+        let mut intent=None;
+        if !RawMediaIntent::issue(loan,[0;8],ORIGINAL_MEDIA_COMMAND_KIND,RAW_MEDIA_BYTES,&mut intent,cx)? {return Ok(ArtifactCommandWorkStep::Pending{stage:"drawing-image-picker",preview:b""})}
+        let Some(args)=issue_args(intent.as_ref().expect("funded picker intent"),cx)? else{return Ok(ArtifactCommandWorkStep::Pending{stage:"drawing-image-picker",preview:b""})};
+        let effect=semio_plugin::Effect::RequestFileOpen{req:semio_plugin::RequestId(input.operation.operation_id),accept:"image/png,image/jpeg,.png,.jpg,.jpeg".into(),read_as:None,import_action:"importImage".into(),multiple:false,args:Some(args),max_file_bytes:Some(RAW_MEDIA_BYTES as u32)};
+        let emit=Emit::effect(effect);
+        let (strings,copy)=match &emit.effects[0]{semio_plugin::Effect::RequestFileOpen{accept,import_action,..}=>(accept.capacity()+import_action.capacity(),accept.len()+import_action.len()),_=>unreachable!()};
+        cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<semio_plugin::Effect>()+copy,retained_capacity_bytes:emit.effects.capacity()*size_of::<semio_plugin::Effect>()+strings,..Default::default()})?;cx.consume_fuel(1);
+        self.completed=true;Ok(ArtifactCommandWorkStep::Complete(emit))
+    }
 }
 
 impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp<DrawingPlayApp>> for DrawingWindowCommandWork {
@@ -127,7 +147,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
     fn tool_id(&self) -> &'static str { self.tool_id }
 
     fn work_demands(&self, _input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, semio_plugin::EditorApp<DrawingPlayApp>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
-        Ok(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() })
+        Ok(if self.picker_custody { semio_framework_value::RetirementDemand { copy_bytes:8192,capacity_bytes:8192,depth:2,..Default::default() } } else { semio_framework_value::RetirementDemand { depth:1,..Default::default() } })
     }
 
     fn extent(
@@ -149,6 +169,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
         input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, semio_plugin::EditorApp<DrawingPlayApp>>,
     cx: &mut semio_framework_job::StepContext<'_>,
     ) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<semio_plugin::EditorApp<DrawingPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+        if self.picker_custody { return self.picker_step(input,cx); }
         let original: Result<_, Fault> = (|| {
         use semio_plugin::retained_command::ArtifactCommandWorkStep;
         if self.completed || input.command.command_id() != self.tool_id { return Err(Fault::from("drawing-window-work-terminal")); }
@@ -204,6 +225,25 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
     }
 }
 
+pub const DRAWING_ADD_LAYER_CONTRACT:semio_framework::ToolExecutionContract=semio_framework::ToolExecutionContract::bounded_first_step(DRAWING_BOUNDED_RAW_BYTES,DRAWING_BOUNDED_WORK_ITEMS,1030,262_144,7_500);
+pub struct DrawingAddLayerCommandJobFactory{keys:Vec<semio_framework::ToolFactoryKey>}
+impl DrawingAddLayerCommandJobFactory{pub(super) fn new(controller_id:&str)->Self{Self{keys:DRAWING_ADD_LAYER_TOOL_IDS.iter().map(|tool|semio_framework::ToolFactoryKey::new(controller_id,*tool)).collect()}}}
+impl semio_framework::ToolJobFactory for DrawingAddLayerCommandJobFactory{
+ type Payload=semio_plugin::retained_command::ArtifactRetainedCommandPayload<semio_plugin::EditorApp<DrawingPlayApp>>;
+ type Job=semio_plugin::retained_command::ArtifactRetainedCommandJob<semio_plugin::EditorApp<DrawingPlayApp>>;
+ fn keys(&self)->&[semio_framework::ToolFactoryKey]{&self.keys}
+ fn payload_schema_id(&self)->&str{DRAWING_BOUNDED_PAYLOAD_SCHEMA}
+ fn classification(&self)->semio_framework::InteractiveJobClassification{semio_framework::InteractiveJobClassification::Migrated}
+ fn execution_contract(&self)->semio_framework::ToolExecutionContract{DRAWING_ADD_LAYER_CONTRACT}
+ semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes:DRAWING_BOUNDED_RAW_BYTES,checkpoint_resume:false);
+}
+impl semio_plugin::ArtifactOwnedToolJobFactory for DrawingAddLayerCommandJobFactory{
+ type Owner=semio_plugin::EditorApp<DrawingPlayApp>;
+ const TOOL_IDS:&'static [&'static str]=DRAWING_ADD_LAYER_TOOL_IDS;
+ const DOCUMENT_SCHEMA:&'static str=DRAWING_DOCUMENT_SCHEMA;
+ const PUBLICATION_CONTRACTS:&'static [semio_plugin::ArtifactToolPublicationContract]=&[semio_plugin::ArtifactToolPublicationContract{tool_id:"addLayer",lanes:&[semio_plugin::ArtifactToolPublicationLane::Artifact]}];
+}
+
 pub struct DrawingBoundedCommandJobFactory {
     pub(super) keys: Vec<semio_framework::ToolFactoryKey>,
 }
@@ -252,7 +292,7 @@ pub(super) fn drawing_bounded_tool_job(request: &mut Option<semio_plugin::Artifa
         return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "bounded Drawing command does not match its exact registered tool or exceeds its declared extent").into());
     }
     let tool_id = original.command.command_id();
-    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, DrawingCommand::command_id, DRAWING_BOUNDED_RAW_BYTES, DRAWING_BOUNDED_WORK_ITEMS, false, |_| DrawingWindowCommandWork::new(tool_id))
+    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, DrawingCommand::command_id, DRAWING_BOUNDED_RAW_BYTES, DRAWING_BOUNDED_WORK_ITEMS, false, |input| DrawingWindowCommandWork::new(tool_id,input.picker_custody))
 }
 //#endregion 🧵️BoundedCommands
 

@@ -57,6 +57,14 @@ pub trait Port {
     fn pause(&self, milliseconds: u64) -> bool;
     /// 📣️ Says one line.
     fn report(&self, line: &str);
+    /// 📥️ Makes the Cargo home hold the locked registry crates of the workspace owning `manifest`; `None` when this port holds no home to fill.
+    fn ensure_registry(&self, _manifest: &Path) -> Option<Result<usize, Failure>> { None }
+}
+
+/// 🧊️ Whether a failed offline resolution came from a cold Cargo home (an archive it cannot fetch or an index it does not hold) instead of a crate that does not exist; the markers of `coldRegistryMarker`.
+pub fn cold_registry(output: &str) -> bool {
+    let archive = output.find("failed to download `").is_some_and(|start| output[start..].contains("attempting to make an HTTP request, but --offline was specified"));
+    archive || output.contains("no matching package named `")
 }
 
 /// 🧾️ What one ensure is asked: the workspace root, the selected manifest, where receipts live, the network grant and whether the check is forced or the explicit lock operation (`refresh`) may rewrite a stale lock.
@@ -282,6 +290,9 @@ fn repair(path: &Path) -> Vec<String> {
     match repaired { Some(text) => { let _ = write_atomic(path, &text); dropped } None => Vec::new() }
 }
 
+/// 🌐️ The minimal refresh with the network: a lock that lags its path crates cannot be fetched `--locked`, so the metadata read that settles the path rows also downloads the missing registry crates; the caller keeps the result only when no registry or git row changed.
+fn online_refresh_arguments() -> Vec<String> { locked_arguments::refresh_arguments().into_iter().filter(|word| word != "--offline").collect() }
+
 fn probe(manifest: &str) -> Vec<String> { ["update", "--workspace", "--locked", "--offline", "--manifest-path", manifest].map(str::to_owned).to_vec() }
 
 fn detail(run: &Run) -> String {
@@ -343,7 +354,21 @@ pub fn ensure(request: &Request<'_>, port: &dyn Port) -> Result<Outcome, Failure
             let lock = workspace.join("Cargo.lock");
             let before = std::fs::read_to_string(&lock).ok();
             let restore = |text: &Option<String>| match text { Some(text) => { if std::fs::read_to_string(&lock).ok().as_ref() != Some(text) { let _ = write_atomic(&lock, text); } } None => { let _ = std::fs::remove_file(&lock); } };
-            let minimal = port.run(&[locked_arguments::refresh_arguments(), vec![manifest_text.clone()]].concat());
+            let mut minimal = port.run(&[locked_arguments::refresh_arguments(), vec![manifest_text.clone()]].concat());
+            if minimal.status.is_some_and(|code| code != 0) && !request.offline && cold_registry(&both(&minimal)) {
+                let provisional = std::fs::read_to_string(&lock).ok();
+                if provisional != before && !locked_arguments::path_only(before.as_deref().unwrap_or(""), provisional.as_deref().unwrap_or("")) {
+                    restore(&before);
+                    let (en, de) = locked_arguments::texts("registryChanged", &workspace_text, &manifest_text);
+                    return Err(Failure::Refused(Box::new(Refused { crate_name: None, diagnostic: Diagnostic { version: 1, status: minimal.status, stderr: bounded(&minimal.stderr, limit("diagnosticCharacters"), limit("diagnosticLines")).to_owned(), stdout: String::new(), truncated: false }, en, de })));
+                }
+                match port.ensure_registry(&manifest) {
+                    Some(Err(Failure::Refused(refused))) if stale_output(&format!("{}\n{}", refused.diagnostic.stderr, refused.diagnostic.stdout)) => minimal = port.run(&[online_refresh_arguments(), vec![manifest_text.clone()]].concat()),
+                    Some(Err(failure)) => { restore(&before); return Err(failure); }
+                    Some(Ok(fetched)) if fetched > 0 => minimal = port.run(&[locked_arguments::refresh_arguments(), vec![manifest_text.clone()]].concat()),
+                    _ => {}
+                }
+            }
             if minimal.status != Some(0) { restore(&before); return Err(refuse(missing_crate(&both(&minimal)), &minimal)); }
             let after = std::fs::read_to_string(&lock).ok();
             if after != before && !locked_arguments::path_only(before.as_deref().unwrap_or(""), after.as_deref().unwrap_or("")) {
@@ -392,7 +417,7 @@ pub fn ensure(request: &Request<'_>, port: &dyn Port) -> Result<Outcome, Failure
 }
 
 /// 🔌️ The real port: the caller's Cargo program with its environment, a per-workspace try-lease in the lease directory and a cancellation probe.
-pub struct ProcessPort<'a> { pub program: &'a str, pub prefix: &'a [String], pub cwd: &'a Path, pub environment: &'a [(String, String)], pub lease_directory: &'a Path, pub cancelled: &'a (dyn Fn() -> bool + Sync), pub sink: &'a (dyn Fn(&str) + Sync) }
+pub struct ProcessPort<'a> { pub home: Option<&'a Path>, pub program: &'a str, pub prefix: &'a [String], pub cwd: &'a Path, pub environment: &'a [(String, String)], pub lease_directory: &'a Path, pub cancelled: &'a (dyn Fn() -> bool + Sync), pub sink: &'a (dyn Fn(&str) + Sync) }
 
 fn drain(mut stream: impl std::io::Read + Send + 'static) -> std::thread::JoinHandle<String> {
     std::thread::spawn(move || {
@@ -433,6 +458,11 @@ impl Port for ProcessPort<'_> {
     }
 
     fn report(&self, line: &str) { (self.sink)(line) }
+
+    fn ensure_registry(&self, manifest: &Path) -> Option<Result<usize, Failure>> {
+        let barred = self.environment.iter().find(|(name, _)| name == "CARGO_NET_OFFLINE").is_some_and(|(_, value)| value == "true");
+        self.home.map(|home| ensure_registry(&Registry { manifest, home, offline: barred }, self))
+    }
 }
 
 #[cfg(test)]

@@ -4,7 +4,7 @@ import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🔣️.json";
 
 const policy=readHostCapacityPolicyV1(decisionFixture.policy),NOW=1_800_000_000_000;
-const host=(total:number,available:number,grants:readonly HostGrantV1[]):HostSampleV1=>withUnmanagedHostV1({version:1,atMs:NOW,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:null,openFiles:1000,openFilesMaximum:200000} as HostSampleV1,grants);
+const host=(total:number,available:number,grants:readonly HostGrantV1[]):HostSampleV1=>withUnmanagedHostV1({version:1,atMs:NOW,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:null,openFiles:1000,openFilesMaximum:200000,attachedImages:null} as HostSampleV1,grants);
 const grant=(megabytes:number,index:number):HostGrantV1=>({id:`grant-${index}`,operation:"build",jobs:1,cpu:0,reservedMegabytes:megabytes,admittedAtMs:NOW-3_600_000,observedMegabytes:megabytes,priority:"interactive",pid:100,startMs:1+index,bootAtMs:0});
 const waiter=(id:string,priority:"batch"|"lent",megabytes:number,at:number):HostWaiterV1=>({request:{id,operation:priority==="lent"?"remote-execution":"test",priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:NOW-10_000+at,pid:1,startMs:1});
 const outcome=(row:{verdict:string;reason:string}):string=>row.verdict==="admit"?"admit":row.reason;

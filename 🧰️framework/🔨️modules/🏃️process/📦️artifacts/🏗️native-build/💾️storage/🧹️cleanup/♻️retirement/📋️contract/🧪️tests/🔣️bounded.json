@@ -1,0 +1,9 @@
+{
+ "version": 1,
+ "cases": [
+  {"name": "settles-in-time", "settleAfter": 5, "bound": 200, "outcome": "settled"},
+  {"name": "rejects-in-time", "settleAfter": 5, "rejects": true, "bound": 200, "outcome": "rejected"},
+  {"name": "never-settles", "settleAfter": null, "bound": 60, "outcome": "bounded"},
+  {"name": "settles-after-bound", "settleAfter": 150, "bound": 40, "outcome": "bounded"}
+ ]
+}

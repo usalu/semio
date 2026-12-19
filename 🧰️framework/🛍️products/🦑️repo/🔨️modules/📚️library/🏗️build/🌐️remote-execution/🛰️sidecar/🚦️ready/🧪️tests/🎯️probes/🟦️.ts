@@ -26,6 +26,6 @@ describe("ready probes",()=>{
   }
  });
  test("the stages before the workspace stage are unchanged",()=>{
-  expect(READY_STAGES_V1.map(row=>row.name)).toEqual(["native","repo-mcp","dependencies","tools","workspace"]);
+  expect(READY_STAGES_V1.map(row=>row.name)).toEqual(["native","repo-mcp","dependencies","worker-status","tools","workspace"]);
  });
 });

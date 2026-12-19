@@ -1,0 +1,13 @@
+import { launch, geometry } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/🏃️run.mjs";
+const b = await launch();
+const ctx = await b.newContext({ viewport:{width:375,height:812}, locale:"de-DE", hasTouch:true, isMobile:true });
+await ctx.addInitScript(([k])=>localStorage.setItem(k,"true"),[geometry.introducedKey]);
+const p = await ctx.newPage();
+await p.goto("http://127.0.0.1:6061/#clips",{waitUntil:"domcontentloaded"});
+await p.waitForTimeout(5000);
+console.log(await p.evaluate(()=>{const R=(e)=>{const q=e.getBoundingClientRect();return `${q.y.toFixed(2)}..${q.bottom.toFixed(2)} h${q.height.toFixed(2)}`};const out=[];
+const t=document.querySelector(".course-tile");const cc=t.querySelector("[data-slot=course-card-content]");out.push("content "+R(cc)+" "+getComputedStyle(cc).display+" kids "+[...cc.children].map(c=>c.className.split(" ")[0]+" "+R(c)).join(" ; "));const cap=t.querySelector("[data-slot=window-chrome-cap]");const body=t.querySelector("[data-slot=window-chrome-body]");const foot=t.querySelector("[data-slot=window-chrome-footer]");
+out.push("tile "+R(t));for(let a=t.querySelector("h2");a&&a!==cap&&a!==t;a=a.parentElement){const c=getComputedStyle(a);out.push("  "+a.tagName+"["+(a.dataset.slot||"")+"] "+R(a)+" lh "+c.lineHeight+" fs "+c.fontSize+" pad "+c.paddingTop+"/"+c.paddingBottom+" bd "+c.borderTopWidth)};out.push("cap "+R(cap)+" chip "+[...cap.children].map(c=>c.dataset.slot+" "+R(c)).join(" ; "));out.push("body "+R(body)+" pt "+getComputedStyle(body).paddingTop+" pb "+getComputedStyle(body).paddingBottom);
+out.push("lead/summary "+[...t.querySelectorAll(".course-tile-lead,.course-tile-summary")].map(e=>e.className.split(" ")[0]+" "+R(e)).join(" ; "));if(foot)out.push("foot "+R(foot)+" "+[...foot.children].map(c=>c.dataset.slot+" "+R(c)).join(";"));
+return out.join("\n")}));
+await b.close();

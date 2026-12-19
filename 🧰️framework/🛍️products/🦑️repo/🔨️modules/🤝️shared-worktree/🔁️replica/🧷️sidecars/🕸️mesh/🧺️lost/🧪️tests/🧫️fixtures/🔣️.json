@@ -22,7 +22,15 @@
    "target"
   ],
   "stampPattern": "^[0-9a-z][0-9a-z-]{0,47}$",
-  "maximumInputBytes": 4194304
+  "maximumInputBytes": 4194304,
+  "layout": {
+   "digestCharacters": 12,
+   "maximumNameCharacters": 80,
+   "manifestName": ".lost.json",
+   "reservedPrefix": "_",
+   "zeroMilliseconds": "0000000000000",
+   "origin": "mesh-gate"
+  }
  },
  "paths": [
   {
@@ -306,5 +314,43 @@
    "old/ticket/b.md",
    "old/c.md"
   ]
- }
+ },
+ "places": [
+  {
+   "stamp": "1797624938786-sweep",
+   "path": "old/ticket/a.md",
+   "folder": "1797624938786-76495908cb06",
+   "name": "a.md"
+  },
+  {
+   "stamp": "100-sweep",
+   "path": "old/ticket/a.md",
+   "folder": "0000000000000-5101505a9926",
+   "name": "a.md"
+  },
+  {
+   "stamp": "1797624938786-sweep",
+   "path": "deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/file.txt",
+   "folder": "1797624938786-9c0ee2468dc9",
+   "name": "file.txt"
+  },
+  {
+   "stamp": "1797624938786-sweep",
+   "path": "x/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.md",
+   "folder": "1797624938786-fc7805191819",
+   "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.md"
+  },
+  {
+   "stamp": "1797624938786-sweep",
+   "path": "x/ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää.md",
+   "folder": "1797624938786-de36e290788f",
+   "name": "äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää.md"
+  },
+  {
+   "stamp": "1797624938786-sweep",
+   "path": "x/.lost.json",
+   "folder": "1797624938786-90f11892c1e2",
+   "name": "_.lost.json"
+  }
+ ]
 }

@@ -2,7 +2,7 @@ import {writeFileSync} from "node:fs";
 import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
 import {hostRebuildCarriesV1,readHostCapacityPolicyV1} from "../../🟦️.ts";
 const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity as never),now=1_000_000_000;
-const host=(availableMegabytes:number)=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
+const host=(availableMegabytes:number)=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null});
 const service=(over:Record<string,unknown>={})=>({id:"servicexx1",operation:"interactive-service",priority:"interactive",jobs:1,cpu:1,reservedMegabytes:4096,admittedAtMs:now-3600000,observedMegabytes:300,pid:900,startMs:1,bootAtMs:0,retainReservation:true,servingSinceMs:now-600000,...over});
 const other=(id:string,reserved:number,observed:number)=>({id,operation:"command",priority:"batch",jobs:1,cpu:1,reservedMegabytes:reserved,admittedAtMs:now-3600000,observedMegabytes:observed,pid:901,startMs:1,bootAtMs:0});
 const waiter=(id:string,megabytes:number)=>({arrivedAtMs:now-5000,pid:902,startMs:1,request:{id,operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1}});

@@ -1,0 +1,16 @@
+import { createRequire } from "node:module";
+const require = createRequire(process.argv[2]);
+const { chromium } = require("@playwright/test");
+const [, , , hash, sel, w = "1440"] = process.argv;
+const b = await chromium.launch();
+const p = await (await b.newContext({ viewport: { width: +w, height: 900 }, locale: "en-GB" })).newPage();
+await p.goto("http://127.0.0.1:6063/"); await p.waitForTimeout(2500);
+await p.getByRole("button", { name: /skip|überspringen/i }).click();
+await p.locator('button[lang="en"]').click(); await p.waitForTimeout(500);
+await p.getByRole("radio", { name: /^Anonym/ }).click();
+await p.getByRole("button", { name: "Continue" }).click();
+await p.getByRole("dialog").getByRole("button", { name: "Sign in" }).click(); await p.waitForTimeout(2000);
+await p.evaluate((x) => (window.location.hash = x), hash); await p.waitForTimeout(1500);
+const strip = (h) => h.replace(/ style="[^"]*"/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "<svg/>").replace(/ class="[^"]*"/g, "");
+for (const h of await p.locator(sel).evaluateAll(es => es.slice(0, 2).map(e => e.outerHTML))) console.log(strip(h).slice(0, 2500), "\n---");
+await b.close();

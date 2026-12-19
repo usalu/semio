@@ -394,15 +394,33 @@
         "class": "phone"
       },
       {
+        "name": "430x932",
+        "width": 430,
+        "height": 932,
+        "class": "phone"
+      },
+      {
         "name": "768x1024",
         "width": 768,
         "height": 1024,
         "class": "tablet"
       },
       {
+        "name": "1024x1366",
+        "width": 1024,
+        "height": 1366,
+        "class": "tablet"
+      },
+      {
         "name": "1440x900",
         "width": 1440,
         "height": 900,
+        "class": "desktop"
+      },
+      {
+        "name": "1920x1080",
+        "width": 1920,
+        "height": 1080,
         "class": "desktop"
       },
       {
@@ -416,6 +434,28 @@
     "owners": "[data-shared-border-cells],[data-shared-border-group],[data-card-grid],[data-card-stack],[data-overview-card-stack]",
     "cells": "[data-shared-border-cell],[data-shared-border-frame],[data-overview-card],[data-card-grid-cell],.shared-border-cell",
     "interactive": "a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=radio],[role=checkbox],[role=switch],[role=menuitem],[tabindex]:not([tabindex=\"-1\"])",
+    "journeys": {
+      "tasks": 8,
+      "quizzes": ["physics", "ventilation", "heating", "demand", "parametric-design"]
+    },
+    "states": [
+      { "name": "status-popover", "screen": "", "click": ".course-status" },
+      { "name": "status-popover-prefs", "screen": "prefs", "click": ".course-status" },
+      { "name": "more-menu", "screen": "", "click": "button[aria-label=Mehr]" },
+      { "name": "more-menu-prefs", "screen": "prefs", "click": "button[aria-label=Mehr]" },
+      { "name": "roster-popover", "screen": "", "click": "button[aria-label^=Online]" },
+      { "name": "roster-popover-board", "screen": "board", "click": "button[aria-label^=Online]" },
+      { "name": "privacy-dialog", "screen": "", "click": "button[aria-label^='Was gespeichert']" },
+      { "name": "privacy-dialog-prefs", "screen": "prefs", "click": "button[aria-label^='Was gespeichert']" }
+    ],
+    "seams": {
+      "floating": "[data-slot=popover-content],[data-radix-popper-content-wrapper],[data-slot=dialog-content],[data-slot=menu-content],[data-slot=select-content]",
+      "flush": 0.5,
+      "double": 3,
+      "skip": "[data-slot=toggle-mark],[data-slot=progress-bar],input[type=radio],input[type=checkbox],.course-histogram,.course-histogram *,.course-column,.course-column *,tr:has(.course-column),.course-avatar,[data-slot=icon],details:not([open]) > :not(summary),details:not([open]) > :not(summary) *",
+      "cells": ".course-page-header,.course-page-chip,.course-page-lead",
+      "structural": "header,footer,nav,button,a[href],summary,select,input:not([type=hidden]),textarea,[role=button],[role=tab],[data-glass-chip],.ui-glass,[data-slot=badge],[data-slot=window-chrome-body],[data-slot$=chip],[data-shared-border-cell],[data-shared-border-frame],[data-overview-card],[data-card-grid-cell]"
+    },
     "tolerance": {
       "seam": 1.5,
       "margin": 0.5,
@@ -425,6 +465,23 @@
       "contrastLarge": 3,
       "largeTextPx": 24,
       "largeBoldTextPx": 18.66
+    },
+    "play": {
+      "profile": "learner",
+      "anonymous": "^(Anonym|Anonymous)$",
+      "next": "^(Weiter|Next|Continue)",
+      "quiz": "physics",
+      "challenge": "^(Mittel|Medium)$",
+      "start": "Starten|Start",
+      "run": "[data-card=\"run\"]",
+      "submit": "abgeben|submit",
+      "results": "[data-card=\"results\"]"
+    },
+    "inset": {
+      "inline": 0.5,
+      "block": 0.5,
+      "frame": 2,
+      "slack": 1.5
     },
     "targets": {
       "coarse": 48,
@@ -440,6 +497,162 @@
       "target": "[data-introduced=\"true\"]",
       "next": "Weiter|Next|Fertig|Done",
       "steps": 8
+    },
+    "select": {
+      "description": "Choosing every option of every select of the matching tasks of the heating quiz in Chromium (headless; headed is the same code with IDIOM_HEADED=1) completes and scores: every choice returns a frame within `frameMs` and takes at most `actionMs`, then the run is submitted and its results show.",
+      "quiz": "heating",
+      "level": "^(Leicht|Easy)$",
+      "start": "Starten|Start|Nochmal|Again|Retry",
+      "next": "Nächste Aufgabe|Next task",
+      "tasks": 6,
+      "passes": 4,
+      "actionMs": 5000,
+      "frameMs": 5000,
+      "modes": [
+        "select",
+        "keyboard",
+        "mouse"
+      ],
+      "viewports": [
+        {
+          "name": "390x844",
+          "width": 390,
+          "height": 844,
+          "class": "phone"
+        },
+        {
+          "name": "1440x900",
+          "width": 1440,
+          "height": 900,
+          "class": "desktop"
+        }
+      ]
     }
-  }
+  },
+  "probes": [
+    {
+      "name": "g1 text on the hairline: a cell without padding",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><section data-shared-border-cells=\"\" style=\"display:flex;flex-direction:column;width:300px\"><p data-shared-border-cell=\"\" style=\"margin:0;padding:0\">1 von 10 Quizzen gespielt</p><p data-shared-border-cell=\"\" style=\"margin:0;padding:0\">Zweite Zeile</p></section></div>",
+      "expected": {
+        "inset": 6
+      }
+    },
+    {
+      "name": "g1 fixed: the same cells on the cell padding",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><section data-shared-border-cells=\"\" style=\"display:flex;flex-direction:column;width:300px\"><p data-shared-border-cell=\"\" style=\"margin:0;padding:5px 10px\">1 von 10 Quizzen gespielt</p><p data-shared-border-cell=\"\" style=\"margin:0;padding:5px 10px\">Zweite Zeile</p></section></div>",
+      "expected": {
+        "inset": 0
+      }
+    },
+    {
+      "name": "g1 text 3 px from the hairline, closer than half the cell padding",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><section data-shared-border-cells=\"\" style=\"width:300px\"><p data-shared-border-cell=\"\" style=\"margin:0;padding:6px 3px\">Einstellungen</p></section></div>",
+      "expected": {
+        "inset": 1
+      }
+    },
+    {
+      "name": "g2 frame in frame: list cells inset 6 px on both sides of a bordered tile",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><section data-overview-card=\"\" style=\"width:300px;height:100px;padding:0 6px;box-sizing:border-box\"><ul data-shared-border-cells=\"\" style=\"margin:0;padding:0;list-style:none\"><li data-shared-border-cell=\"\" style=\"padding:5px 10px\">Du: Rang 8 von 8</li><li data-shared-border-cell=\"\" style=\"padding:5px 10px\">Zweite</li></ul></section></div>",
+      "expected": {
+        "frame": 2
+      }
+    },
+    {
+      "name": "g2 fixed: the list cells flush with the tile",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><section data-overview-card=\"\" style=\"width:300px;height:100px\"><ul data-shared-border-cells=\"\" style=\"margin:0;padding:0;list-style:none\"><li data-shared-border-cell=\"\" style=\"padding:5px 10px\">Du: Rang 8 von 8</li><li data-shared-border-cell=\"\" style=\"padding:5px 10px\">Zweite</li></ul></section></div>",
+      "expected": {
+        "frame": 0
+      }
+    },
+    {
+      "name": "g2 a cell beside its siblings in a stack is no frame in a frame",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><section data-shared-border-cell=\"\" style=\"width:300px\"><div data-shared-border-cell=\"\" style=\"padding:5px 10px\">Oben</div><div data-shared-border-cell=\"\" style=\"padding:5px 10px\">Mitte</div><div data-shared-border-cell=\"\" style=\"padding:5px 10px\">Unten</div></section></div>",
+      "expected": {
+        "frame": 0
+      }
+    },
+    {
+      "name": "g3 badges stretched: the last line of a wrapped row grows its cells beyond the column width",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><ul data-shared-border-cells=\"\" style=\"display:flex;flex-wrap:wrap;width:360px;margin:0;padding:0;list-style:none\"><li data-shared-border-cell=\"\" style=\"flex:1 1 72px;max-width:360px;min-width:72px;padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"flex:1 1 72px;max-width:360px;min-width:72px;padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"flex:1 1 72px;max-width:360px;min-width:72px;padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"flex:1 1 72px;max-width:360px;min-width:72px;padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"flex:1 1 72px;max-width:360px;min-width:72px;padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"flex:1 1 72px;max-width:360px;min-width:72px;padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"flex:1 1 72px;max-width:360px;min-width:72px;padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"flex:1 1 72px;max-width:360px;min-width:72px;padding:5px 10px\">B</li></ul></div>",
+      "expected": {
+        "track": 1
+      }
+    },
+    {
+      "name": "g3 fixed: equal columns, the rest of the last line stays empty",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><ul data-shared-border-cells=\"\" style=\"display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));width:360px;margin:0;padding:0;list-style:none\"><li data-shared-border-cell=\"\" style=\"padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"padding:5px 10px\">B</li><li data-shared-border-cell=\"\" style=\"padding:5px 10px\">B</li></ul></div>",
+      "expected": {
+        "track": 0
+      }
+    },
+    {
+      "name": "grid cell that fits no run of its tracks",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><div data-card-grid=\"\" style=\"display:grid;grid-template-columns:100px 100px 100px;width:300px\"><div data-card-grid-cell=\"\" style=\"grid-column:1;width:140px;padding:5px 10px\">A</div><div data-card-grid-cell=\"\" style=\"grid-column:2/4;padding:5px 10px\">B</div></div></div>",
+      "expected": {
+        "track": 1
+      }
+    },
+    {
+      "name": "a cell spanning two tracks is as wide as the two columns",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><div data-card-grid=\"\" style=\"display:grid;grid-template-columns:100px 100px 100px;width:300px\"><div data-card-grid-cell=\"\" style=\"grid-column:1;padding:5px 10px\">A</div><div data-card-grid-cell=\"\" style=\"grid-column:2/4;padding:5px 10px\">B</div></div></div>",
+      "expected": {
+        "track": 0
+      }
+    },
+    {
+      "name": "display contents: the gap between cells is measured through the wrapper",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><div data-card-grid=\"\" style=\"display:flex;width:300px\"><div style=\"display:contents\"><div data-card-grid-cell=\"\" style=\"width:100px;padding:5px 10px\">A</div></div><div style=\"display:contents\"><div data-card-grid-cell=\"\" style=\"width:100px;margin-left:30px;padding:5px 10px\">B</div></div></div></div>",
+      "expected": {
+        "gap": 2
+      }
+    },
+    {
+      "name": "display contents: touching cells behind wrappers are clean",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><div data-card-grid=\"\" style=\"display:flex;width:300px\"><div style=\"display:contents\"><div data-card-grid-cell=\"\" style=\"width:100px;padding:5px 10px\">A</div></div><div style=\"display:contents\"><div data-card-grid-cell=\"\" style=\"width:100px;padding:5px 10px\">B</div></div></div></div>",
+      "expected": {
+        "gap": 0
+      }
+    },
+    {
+      "name": "g4 float: a title chip 4 px inside its band",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><header data-shared-border-frame=\"\" style=\"position:relative;width:300px;height:60px\"><span data-shared-border-cell=\"\" style=\"position:absolute;left:4px;top:0;width:80px;height:30px;box-sizing:border-box;border:1px solid #000;padding:5px 10px\">Titel</span></header></div>",
+      "expected": {
+        "float": 1,
+        "double": 0
+      }
+    },
+    {
+      "name": "g4 fixed: the title chip flush on the edge of its band",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><header data-shared-border-frame=\"\" style=\"position:relative;width:300px;height:60px\"><span data-shared-border-cell=\"\" style=\"position:absolute;left:0;top:0;width:80px;height:30px;box-sizing:border-box;border:1px solid #000;padding:5px 10px\">Titel</span></header></div>",
+      "expected": {
+        "float": 0,
+        "double": 0
+      }
+    },
+    {
+      "name": "g4 a box a cell padding away from its frame is content, not a gap",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><header data-shared-border-frame=\"\" style=\"position:relative;width:300px;height:60px\"><span data-shared-border-cell=\"\" style=\"position:absolute;left:10px;top:10px;width:80px;height:30px;box-sizing:border-box;border:1px solid #000;padding:5px 10px\">Titel</span></header></div>",
+      "expected": {
+        "float": 0,
+        "double": 0
+      }
+    },
+    {
+      "name": "g5 double border: two cells 2 px apart draw two parallel lines",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><section style=\"display:flex;width:300px\"><div data-shared-border-cell=\"\" style=\"width:100px;height:30px;box-sizing:border-box;border:1px solid #000;padding:5px 10px\">A</div><div data-shared-border-cell=\"\" style=\"width:100px;height:30px;margin-left:2px;box-sizing:border-box;border:1px solid #000;padding:5px 10px\">B</div></section></div>",
+      "expected": {
+        "float": 1,
+        "double": 1
+      }
+    },
+    {
+      "name": "g5 fixed: the same cells share one line",
+      "html": "<div class=\"course-app\" style=\"--course-pad:10px;font:14px/16px sans-serif\"><section style=\"display:flex;width:300px\"><div data-shared-border-cell=\"\" style=\"width:100px;height:30px;box-sizing:border-box;border:1px solid #000;padding:5px 10px\">A</div><div data-shared-border-cell=\"\" style=\"width:100px;height:30px;margin-left:-1px;box-sizing:border-box;border:1px solid #000;padding:5px 10px\">B</div></section></div>",
+      "expected": {
+        "float": 0,
+        "double": 0
+      }
+    }
+  ]
 }

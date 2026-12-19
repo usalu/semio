@@ -25,7 +25,7 @@ test.each(scenarios)("the group worker commits one coherent group or none: $name
  const{world,calls,run}=harness(row.rounds);
  try{
   const answer=await run();
-  expect(answer.status).toBe(row.status);expect(answer.rounds).toBe(row.roundsRun);
+  expect<unknown>(answer.status).toBe(row.status);expect(answer.rounds).toBe(row.roundsRun);
   if(row.promotions!==null)expect(answer.promotions).toBe(row.promotions);
   expect(calls.every(call=>call.admitted==="fixture"&&call.due)).toBe(true);
   for(const round of new Set(calls.map(call=>call.round))){

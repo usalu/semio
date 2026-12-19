@@ -1,9 +1,0 @@
---- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/retirement.test.ts
-+++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/retirement.test.ts
-@@ -15,5 +15,5 @@
-  expect(source).toContain("retirement_allows_work(store_ok, synced, retired, retirement_latched)");
-  expect(source).toContain("if working {");
-  expect(source).toContain("replica.publish_paths(&list)");
-- expect(source).toContain("follow_slice(replica");
-+ expect(source).toContain("replica.follow_once()");
- });

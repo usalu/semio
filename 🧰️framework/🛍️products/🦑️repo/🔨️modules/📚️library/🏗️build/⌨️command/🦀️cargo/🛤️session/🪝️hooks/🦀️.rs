@@ -47,18 +47,11 @@ struct Run { code: i32, full: bool }
 impl space::Execution for Run { fn full(&self) -> bool { self.full } }
 
 #[derive(Default)]
-struct Watch { capacity: CapacityObserver, full: bool, tempfail: bool, foreign: bool, started: u32 }
+struct Watch { capacity: CapacityObserver, full: bool, tempfail: bool, foreign: bool }
 
-/// 🔁️ What one run tells the retry loop: whether it ended only on units that waited too long, and how many units it started.
+/// 🔁️ What one run tells the retry loop: whether it ended only on units that waited for admission or memory.
 #[derive(Default)]
-struct Round { tempfail: std::sync::atomic::AtomicBool, started: std::sync::atomic::AtomicU32 }
-
-/// 🧱️ Whether a Cargo line announces the start of a unit.
-fn unit_start(text: &str) -> bool { let text = text.trim_start(); text.starts_with("Compiling ") || text.starts_with("Checking ") }
-
-/// ⏳️ The instant (milliseconds since the first run) the retry budget counts from: a round that started more units than the round before, and more than the one refused unit, made progress and starts the budget anew; any other round keeps the start of the first run.
-/// @see ./../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🥇️keep-place/🔣️.json
-fn retry_budget_start(began: u64, now: u64, started_before: u32, started: u32) -> u64 { if started > started_before && started > 1 { now } else { began } }
+struct Round { tempfail: std::sync::atomic::AtomicBool }
 
 /// ⏱️ The bounds of the compiler admission (`Policy.bounds`): the tag a waiting wrapper leaves, the pauses between the runs and the budget of all of them.
 /// @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
@@ -83,11 +76,6 @@ fn tempfail_pause(round: u32) -> std::time::Duration {
     std::time::Duration::from_millis(bound("tempfailPauseMilliseconds").saturating_mul(1u64 << round.saturating_sub(1).min(16)).min(bound("tempfailPauseMaximumMilliseconds")))
 }
 
-/// 🔁️ Whether the queue budget from the first run still covers the retry pause.
-fn tempfail_again(spent: std::time::Duration, pause: std::time::Duration) -> bool {
-    spent + pause < std::time::Duration::from_millis(bound("queueMilliseconds"))
-}
-
 fn observer(watch: Arc<Mutex<Watch>>) -> crate::repo_cli::owned_child::OutputObserver {
     let mut pending = Vec::new();
     Box::new(move |bytes| {
@@ -99,7 +87,6 @@ fn observer(watch: Arc<Mutex<Watch>>) -> crate::repo_cli::owned_child::OutputObs
             let mut seen = watch.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             seen.capacity.line(text);
             if !seen.full && space::disk_full_text(text) { seen.full = true; }
-            if unit_start(text) { seen.started += 1; }
             match failure_line(text) { Some(true) => seen.tempfail = true, Some(false) => seen.foreign = true, None => {} }
         }
         if pending.len() > 1 << 20 { pending.clear(); }
@@ -194,13 +181,19 @@ fn ensure_mutable_lock(context: &Context<'_>, store: &Path, barred: bool) -> Res
     let _ = std::fs::create_dir_all(&leases);
     let request = lock::Request { workspace_root: context.source, manifest: &manifest, receipt_directory: Some(&directory), offline: barred, force: false, refresh: false };
     let sink = |line: &str| eprintln!("{line}");
-    let port = lock::ProcessPort { program: &program, prefix: &[], cwd: context.cwd, environment: &environment, lease_directory: &leases, cancelled: context.stop, sink: &sink };
+    let home = registry_home(&environment, store);
+    let port = lock::ProcessPort { home: Some(&home), program: &program, prefix: &[], cwd: context.cwd, environment: &environment, lease_directory: &leases, cancelled: context.stop, sink: &sink };
     let refused = |refused: lock::Refused| refusal(&refused.en, &refused.de, context);
     match lock::ensure(&request, &port) {
         Ok(_) => Ok(()),
         Err(lock::Failure::Cancelled) => Err(130),
         Err(lock::Failure::Refused(error)) => Err(refused(*error)),
     }
+}
+
+/// 🏠️ The Cargo home the child reads: its own `CARGO_HOME`, else the ambient one, else the home of the store.
+fn registry_home(environment: &[(String, String)], store: &Path) -> PathBuf {
+    environment.iter().find(|(name, _)| name == "CARGO_HOME").map(|(_, home)| PathBuf::from(home)).or_else(|| std::env::var_os("CARGO_HOME").map(PathBuf::from)).unwrap_or_else(|| super::cargo_home(store))
 }
 
 /// 📥️ Prepares the locked registry without changing the source workspace or its lockfile.
@@ -213,9 +206,9 @@ pub(in super::super) fn ensure_registry(context: &Context<'_>, store: &Path) -> 
     let _ = std::fs::create_dir_all(&leases);
     let barred = environment.iter().find(|(name, _)| name == "CARGO_NET_OFFLINE").map(|(_, value)| value == "true").unwrap_or_else(|| std::env::var("CARGO_NET_OFFLINE").is_ok_and(|value| value == "true"));
     let sink = |line: &str| eprintln!("{line}");
-    let port = lock::ProcessPort { program: &program, prefix: &[], cwd: context.cwd, environment: &environment, lease_directory: &leases, cancelled: context.stop, sink: &sink };
+    let port = lock::ProcessPort { home: None, program: &program, prefix: &[], cwd: context.cwd, environment: &environment, lease_directory: &leases, cancelled: context.stop, sink: &sink };
     let refused = |refused: lock::Refused| refusal(&refused.en, &refused.de, context);
-    let home = environment.iter().find(|(name, _)| name == "CARGO_HOME").map(|(_, home)| PathBuf::from(home)).or_else(|| std::env::var_os("CARGO_HOME").map(PathBuf::from)).unwrap_or_else(|| super::cargo_home(store));
+    let home = registry_home(&environment, store);
     match lock::ensure_registry(&lock::Registry { manifest: &manifest, home: &home, offline: barred }, &port) {
         Ok(_) => Ok(()),
         Err(lock::Failure::Cancelled) => Err(130),
@@ -326,7 +319,6 @@ fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option
             let (code, notice) = seen.capacity.settle(code, context.words.first().map_or("cargo", String::as_str));
             if let Some(notice) = notice { eprintln!("{notice}"); }
             round.tempfail.store(code != 0 && seen.tempfail && !seen.foreign, std::sync::atomic::Ordering::Relaxed);
-            round.started.store(seen.started, std::sync::atomic::Ordering::Relaxed);
             Run { code, full: code != 0 && seen.full }
         };
         let result = space::retry_when_full(run, |failed| {
@@ -375,17 +367,13 @@ pub(in super::super) fn drive(context: &Context<'_>, store: &Path, invocation: &
         if let Err(code) = generated_sources(context, store) { return code; }
         if let Err(code) = host_guard(context, store) { return code; }
     }
-    let (round_state, origin, mut began, mut started_before, mut round) = (Round::default(), std::time::Instant::now(), 0u64, 0u32, 0u32);
+    let (round_state, mut round) = (Round::default(), 0u32);
     loop {
         round_state.tempfail.store(false, std::sync::atomic::Ordering::Relaxed);
         let code = attempt(context, store, invocation, &round_state).code;
         if code == 0 || (context.stop)() || !round_state.tempfail.load(std::sync::atomic::Ordering::Relaxed) { return code; }
-        let (now, started) = (origin.elapsed().as_millis() as u64, round_state.started.load(std::sync::atomic::Ordering::Relaxed));
-        began = retry_budget_start(began, now, started_before, started);
-        started_before = started;
         round += 1;
         let pause = tempfail_pause(round);
-        if !tempfail_again(std::time::Duration::from_millis(now - began), pause) { return code; }
         eprintln!("{}", message("tempfailRetry", &[("round", round.to_string()), ("seconds", pause.as_secs().to_string())]));
         let until = std::time::Instant::now() + pause;
         while std::time::Instant::now() < until { if (context.stop)() { return 130; } std::thread::sleep(std::time::Duration::from_millis(250)); }
@@ -401,17 +389,6 @@ fn explicit_cargo_lock_flags_follow_the_shared_preparation_cases() {
         let expected = (row["refresh"].as_bool().unwrap(), row["registry"].as_bool().unwrap());
         assert_eq!(lock_preparation(&words, row["barred"].as_bool().unwrap()), expected, "{}", row["name"]);
     }
-}
-
-#[cfg(test)]
-#[test]
-fn the_retry_budget_counts_from_the_last_progress_like_the_shared_vectors() {
-    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/retry-budget.json")).unwrap();
-    for row in rows["budget"].as_array().unwrap() {
-        let number = |key: &str| row[key].as_u64().unwrap();
-        assert_eq!(retry_budget_start(number("beganMs"), number("nowMs"), number("startedBefore") as u32, number("started") as u32), number("expectedBeganMs"), "{}", row["name"]);
-    }
-    assert!(unit_start("   Compiling a v0.1.0") && unit_start("Checking b v0.1.0") && !unit_start("warning: unused"));
 }
 
 #[cfg(test)]
@@ -476,7 +453,7 @@ fn incremental_matches_authored_vectors() {
 
 #[cfg(test)]
 #[test]
-fn a_run_that_failed_only_on_waiting_units_is_run_again_within_the_budget() {
+fn a_run_that_failed_only_on_waiting_units_is_run_again_without_a_limit() {
     let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/⌛️deadlines/tempfail.json")).unwrap();
     for row in cases["runs"].as_array().unwrap() {
         let (mut tempfail, mut foreign) = (false, false);
@@ -484,7 +461,6 @@ fn a_run_that_failed_only_on_waiting_units_is_run_again_within_the_budget() {
         assert_eq!(tempfail && !foreign, row["onlyTempfail"].as_bool().unwrap(), "{}", row["name"]);
     }
     for row in cases["pauses"].as_array().unwrap() { assert_eq!(tempfail_pause(row["round"].as_u64().unwrap() as u32).as_millis() as u64, row["milliseconds"].as_u64().unwrap()); }
-    let budget = bound("queueMilliseconds");
-    assert!(tempfail_again(std::time::Duration::from_millis(budget / 2), tempfail_pause(1)));
-    assert!(!tempfail_again(std::time::Duration::from_millis(budget), tempfail_pause(1)), "the budget ends the runs");
+    assert!(admission_bounds().get("tempfailStalledRuns").is_none(), "no count of runs ends the retries");
+    assert_eq!(tempfail_pause(u32::MAX).as_millis() as u64, bound("tempfailPauseMaximumMilliseconds"), "the pause stays bounded however many runs wait");
 }

@@ -48,17 +48,17 @@ test("the budget boundary distinguishes a fitting minimum from an impossible req
  const base=neutral.cases.find(row=>row.name==="foreign-pressure-never-creates-a-barrier")!;
  const neutralPolicy=readHostCapacityPolicyV1(neutral.policy);
  for(const [megabytes,verdict,reason] of [[26214,"admit","fits"],[26215,"admit","fits"],[26216,"wait","never"]] as const){
-  const item={...base,host:{...base.host,availableMegabytes:base.host.totalMegabytes},queue:[{...base.queue[0]!,request:{...base.queue[0]!.request,fixedMegabytes:megabytes}}]};
+  const item={...base,host:{...base.host,availableMegabytes:base.host.totalMegabytes},queue:[{...base.queue[0]!,request:{...base.queue[0]!.request,fixedMegabytes:megabytes,minimumMegabytes:megabytes}}]};
   const actual=evaluateHostCapacityV1(neutralPolicy,item.host as HostSampleV1,item.ledger as HostGrantV1[],item.queue as HostWaiterV1[],item.nowMs);
   expect(actual.decisions[0]).toMatchObject({verdict,reason});
   expect(sqliteHostOracleV1(neutralPolicy,item as never)).toEqual(actual);
  }
 });
 
-test("an idle memory override preserves the host floor after waiting",()=>{
+test("an idle memory override dips at most half the host floor after waiting",()=>{
  const base=neutral.cases.find(row=>row.name==="foreign-pressure-never-creates-a-barrier")!,nowMs=3_000_000;
  const neutralPolicy=readHostCapacityPolicyV1(neutral.policy);
- for(const [megabytes,verdict,reason] of [[3447,"admit","fits"],[3448,"wait","memory"],[5200,"wait","memory"]] as const){
+ for(const [megabytes,verdict,reason] of [[3447,"admit","fits"],[3448,"admit","override"],[6723,"admit","override"],[6724,"wait","memory"]] as const){
   const item={...base,nowMs,host:{...base.host,atMs:nowMs,availableMegabytes:10000,load:0,openFiles:null,openFilesMaximum:null,attachedImages:null},queue:[{...base.queue[0]!,arrivedAtMs:0,request:{...base.queue[0]!.request,fixedMegabytes:megabytes}}]};
   expect(isHostCapacityV1("Host",item.host)).toBe(true);
   expect(isHostCapacityV1("Waiter",item.queue[0])).toBe(true);

@@ -15,6 +15,7 @@ pub struct ArtifactOwnedToolJobRequest<A: ArtifactApp> {
 
 /// 🏷️ Fully owned input handed to an app-defined factory after exact raw admission.
 pub struct ArtifactOwnedToolJobInputs<A: ArtifactApp> {
+    pub picker_custody: bool,
     pub source_binding: semio_framework::action_bus::OriginalToolSourceBinding,
     pub retained:RetainedCloneGrant,
     pub command: ArtifactOriginalToolCommand<A::Command>,

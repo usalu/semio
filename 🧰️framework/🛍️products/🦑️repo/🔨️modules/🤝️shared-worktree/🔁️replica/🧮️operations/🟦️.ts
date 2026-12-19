@@ -5,7 +5,8 @@ import {readAccessV1} from "../../🔐️access/🟦️.ts";
 import {cursorAheadV1,estimateEventsBehindV1,listSnapshotsV1,planRetirementV1,pruneSnapshotsV1,reclaimBlobsV1,reclaimLitterV1,requireCompactionShapeV1,retireSegmentsV1,scanSnapshotV1,storeReportV1,type CompactionSettingsV1,type ReclaimResultV1,type SnapshotRefV1,withCompactionLockV1,writeCompactionRecordV1} from "../../🗜️compaction/🟦️.ts";
 import {canaryLimitsV1,canaryReasonV1,createCanaryTrackerV1,decideCanaryV1,maximumWaitMsV1,readRefusalsV1,type CanaryLimitsV1,type CanaryPeerV1,type CanaryTrackerV1,type CanaryVerdictV1} from "../../🚦️canary/🟦️.ts";
 import {compileIgnoreV1,hashFileV1,scanSharedV1,sharedV1} from "../../🚧️boundary/🟦️.ts";
-import {NO_REFUSED_PATHS_V1,codeDirectoryV1,existingCompanionsV1,importClosureV1,listStoreCodeV1,moduleSourcesV1,readBeatV1,readHealthV1,readRefusedPathsV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
+import {NO_REFUSED_PATHS_V1,codeSnapshotDirectoryV1,existingCompanionsV1,importClosureV1,listStoreCodeV1,moduleSourcesV1,readBeatV1,readHealthV1,readRefusedPathsV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
+import {createLagSnapshotV1} from "../../🗜️compaction/🧲️lag-snapshot/🟦️.ts";
 import {readAttestationV1,readAttestationsV1,readPublishObservationV1,readRetirementsV1} from "../../🩺️attest/🟦️.ts";
 import {CompactTableV1,ReplicaBookV1,localPathsV1} from "../📇️book/🟦️.ts";
 import {packLocalV1} from "../🧷️packgate/🟦️.ts";
@@ -13,7 +14,7 @@ import {machineStateUnindexedV1} from "../../../../../../🔨️modules/🏃️p
 import {fallbackCodeV1,PUBLISH_FLOOR_POLICY_V1,heldReleaseVerdictV1,publishGateVerdictV1,type PublishObservationV1} from "../../🎣️tiers/🟦️.ts";
 import {createHash} from "node:crypto";
 import {createReadStream,type Stats} from "node:fs";
-import {copyFile,mkdir,mkdtemp,opendir,readFile,readdir,rm,stat,symlink,unlink,writeFile} from "node:fs/promises";
+import {copyFile,mkdir,mkdtemp,opendir,readFile,readdir,rm,stat,statfs,symlink,unlink,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join,relative,resolve,sep} from "node:path";
 import {judgeApplyV1,readApplySpaceV1} from "../🛑️apply-guard/🟦️.ts";
@@ -292,6 +293,31 @@ export function autoCompactV1(replica:ReplicaV1,signal?:AbortSignal):Promise<voi
  })().catch(error=>{if(signal?.aborted!==true)noteOnce(replica,`compaction:${messageOf(error)}`,{event:"error",stage:"compaction",message:messageOf(error)});}).finally(()=>{compacting.delete(replica);});
 }
 
+const lagRunners=new WeakMap<ReplicaV1,ReturnType<typeof createLagSnapshotV1>>();
+
+/** 🧲️ The snapshot on lag of a replica (on with `replica.compaction.automatic`): a healthy replica watches the attested distance of the other machines to the heads and, when a joiner lags hopelessly (`🧲️lag-snapshot` schema: more than `lagEvents` events or more than `catchUpMinutes` at its own pace) and no snapshot of the store saves it enough, takes part in the election of the one peer that writes a fresh snapshot (exclusive claim in the store, progress through the replica events, cancelled with the signal); the joiner adopts it by itself (`jumpIfFar`). The runner judges at most once per `tickMilliseconds`; a failure to read the store only means no look this time. Returns the running look, or `undefined` when the setting is off.
+ * @see ../../🗜️compaction/🧲️lag-snapshot/🟦️.ts the rules and the protocol */
+export function autoLagSnapshotV1(replica:ReplicaV1,signal?:AbortSignal):Promise<unknown>|undefined{
+ const {settings}=replica,{compaction,storeRoot,originId}=settings;
+ if(!compaction.automatic)return undefined;
+ const headsNow=async():Promise<ReadonlyMap<string,FleetHeadV1|undefined>>=>{const heads=new Map<string,FleetHeadV1|undefined>();for(const origin of await listOriginsV1(storeRoot))heads.set(origin,await readHeadV1(storeRoot,origin));return heads;};
+ let runner=lagRunners.get(replica);
+ if(runner===undefined){
+  runner=createLagSnapshotV1({storeRoot,originId,now:settings.now,...signal===undefined?{}:{signal},heads:headsNow,
+   attestations:async()=>Object.fromEntries(Object.entries(await readAttestationsV1(storeRoot,signal)).map(([origin,row])=>[origin,{wallMs:row.wallMs,cursors:row.cursors,queue:{incoming:row.queue.incoming}}])),
+   newest:async()=>(await listSnapshotsV1(storeRoot))[0],
+   own:async()=>({sync:true,behindEvents:estimateEventsBehindV1(replica.cursors,await headsNow(),originId),freeBytes:await statfs(storeRoot).then(info=>Number(info.bavail)*Number(info.bsize),()=>null)}),
+   publish:async(sig,progress)=>{
+    const made=await snapshotV1(storeRoot,originId,sig,event=>{if(event.event==="progress"&&typeof event.done==="number"&&typeof event.total==="number")progress(event.done,event.total);replica.say(event as Omit<ReplicaEventV1,"version">);});
+    return made===undefined?undefined:{file:made.file,entries:made.entries};
+   },
+   say:line=>replica.say({event:"progress",stage:"lag-snapshot",message:line}),
+   report:request=>noteOnce(replica,`lag-snapshot:${request.failures}`,{event:"error",stage:"lag-snapshot",message:`${request.failures} snapshots failed in a row: ${request.cause}`})});
+  lagRunners.set(replica,runner);
+ }
+ return runner.tick().catch(()=>undefined);
+}
+
 /** 🧮️ Counts drift rows by kind and path prefix (`.git/<directory>` below `.git/`, else the first path segment), sorted by kind then prefix. */
 export function driftSummaryV1(rows:readonly Drift[]):readonly Readonly<{kind:string;prefix:string;count:number}>[]{
  const counts=new Map<string,number>();
@@ -461,11 +487,11 @@ export async function dryOpenStateV1(worktree:string):Promise<string|null>{
  try{await loadLocal(localPathsV1(worktree),tablesV1());return null;}catch(error){return messageOf(error);}
 }
 
-/** ✍️ Tells whether every file of the code on disk that differs from the code that runs was last written by this machine: the files of the module and of everything it imports are compared with the sealed copy of the running code (`.cache/f/code/<running>/sealed.json`), and each one that differs, is new or is gone must have been published by this origin (the holder of its register in the local state). Code that arrived from another origin, even in part, is therefore never judged authored here, and a running code that was never sealed cannot be compared, so nothing is authored. */
+/** ✍️ Tells whether every file of the code on disk that differs from the code that runs was last written by this machine: the files of the module and of everything it imports are compared with the sealed copy of the running code (`.cache/f/k/<first 12 hex of the running digest>/sealed.json`), and each one that differs, is new or is gone must have been published by this origin (the holder of its register in the local state). Code that arrived from another origin, even in part, is therefore never judged authored here, and a running code that was never sealed cannot be compared, so nothing is authored. */
 export async function authoredCodeV1(replica:ReplicaV1,moduleRoot:string,running:string):Promise<boolean>{
  const root=replica.settings.worktree;
  let seal:SealedCodeV1;
- try{seal=JSON.parse(await readFile(join(codeDirectoryV1(root),running,"sealed.json"),"utf8")) as SealedCodeV1;}catch{return false;}
+ try{seal=JSON.parse(await readFile(join(codeSnapshotDirectoryV1(root,running),"sealed.json"),"utf8")) as SealedCodeV1;}catch{return false;}
  const before=new Map(seal.files.map(file=>[file.path,file.sha256])),sources=await moduleSourcesV1(moduleRoot),paths=[...new Set([...sources,...await importClosureV1(moduleRoot,sources),...await existingCompanionsV1(moduleRoot)])].map(path=>relative(root,resolve(moduleRoot,...path.split("/"))).split(sep).join("/")),now=new Set(paths);
  const mine=(path:string,deleted:boolean):boolean=>{const id=replica.book.find(path);return id!==undefined&&replica.files.live(id)&&(replica.files.operationAt(id)==="delete")===deleted&&replica.book.origins[replica.files.origin[id]!]===replica.settings.originId;};
  let changed=0;

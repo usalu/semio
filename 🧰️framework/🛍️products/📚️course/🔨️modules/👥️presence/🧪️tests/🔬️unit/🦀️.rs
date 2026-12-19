@@ -130,8 +130,8 @@ fn cursor_states_are_admitted_only_inside_their_anchor_box() {
 
 #[test]
 fn shared_presence_vectors_of_the_python_reference_hold() {
-    use course_schema::testkit::{entries, fixture, typed};
-    let vectors = fixture("shared-presence");
+    use course_schema::testkit::{entries, typed};
+    let vectors: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/👥️shared-presence/🔣️.json")).expect("shared presence vectors");
     for vector in entries(&vectors["scopes"]) {
         let course = vector["course"].as_str().unwrap_or_default();
         let place: Place = typed(&vector["place"]);
@@ -270,4 +270,65 @@ fn thinking_states_refuse_more_than_the_limit() {
     let dimensions: serde_json::Map<String, serde_json::Value> = many("d", THINKING_LIMIT + 1).into_iter().map(|dimension| (dimension, json!({}))).collect();
     assert_eq!(thinking_issues(&thinking(&json!({"buildings": {"kind": "matching", "values": dimensions}}))), [problem("/answers/buildings/values", IssueCode::TooMany)]);
     assert!(serde_json::from_value::<ThinkingState>(json!({"tag": "0a1b2c3d", "answers": {}, "learner": "0123456789abcdef0123456789abcdef"})).is_err());
+}
+
+fn reachable_patterns(schema: &Value, root: &Value, visited: &mut BTreeSet<String>, patterns: &mut BTreeSet<String>) {
+    if let Some(reference) = schema["$ref"].as_str() {
+        if visited.insert(reference.to_string()) {
+            if let Some(target) = root.pointer(reference.trim_start_matches('#')) { reachable_patterns(target, root, visited, patterns); }
+        }
+        return;
+    }
+    if let Some(pattern) = schema["pattern"].as_str() { patterns.insert(pattern.to_string()); }
+    if let Some(object) = schema.as_object() { for (_, child) in object { reachable_patterns(child, root, visited, patterns); } }
+    if let Some(entries) = schema.as_array() { for child in entries { reachable_patterns(child, root, visited, patterns); } }
+}
+
+#[test]
+fn every_pattern_a_presentation_can_reach_is_one_the_proctor_checks() {
+    let root = presentation_contract();
+    let (mut visited, mut patterns) = (BTreeSet::new(), BTreeSet::new());
+    reachable_patterns(&root["$defs"]["PresencePresentation"], root, &mut visited, &mut patterns);
+    assert!(patterns.len() >= 5, "the contract reaches the slug, tag, handle, column and tree path patterns: {patterns:?}");
+    let unchecked: Vec<_> = patterns.iter().filter(|pattern| pattern_holds(pattern, "", root).is_none()).collect();
+    assert!(unchecked.is_empty(), "patterns the proctor would refuse every value of: {unchecked:?}");
+}
+
+#[test]
+fn excel_column_letters_and_grasshopper_tree_paths_are_checked_by_hand() {
+    let root = presentation_contract();
+    let holds = |pattern: &str, text: &str| pattern_holds(pattern, text, root).expect("a checked pattern");
+    for text in ["A", "Z", "AB", "ZZ"] { assert!(holds("^[A-Z]{1,2}$", text), "{text}"); }
+    for text in ["", "a", "ABC", "A1", "Ä"] { assert!(!holds("^[A-Z]{1,2}$", text), "{text}"); }
+    for text in ["{0}", "{0;0}", "{12;3;4}"] { assert!(holds("^\\{[0-9]+(?:;[0-9]+)*\\}$", text), "{text}"); }
+    for text in ["", "{}", "{;}", "{0;}", "{;0}", "0;0", "{0;0", "0;0}", "{a}", "{0;1;;2}"] { assert!(!holds("^\\{[0-9]+(?:;[0-9]+)*\\}$", text), "{text}"); }
+    assert_eq!(pattern_holds("^unknown$", "x", root), None);
+}
+
+#[test]
+fn every_device_publishes_a_view_the_proctor_admits() {
+    let vectors: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/📲️cross-device-presence/🔣️.json")).expect("cross-device presence vectors");
+    let devices: Vec<_> = vectors["roster"].as_array().expect("roster").iter().map(|entry| entry["device"].as_str().expect("device")).collect();
+    assert_eq!(devices, ["desktop", "tablet", "phone"]);
+    for entry in vectors["roster"].as_array().expect("roster") {
+        let state: PresenceState = serde_json::from_value(entry["state"].clone()).expect("a presence state");
+        assert!(state.view.is_some(), "{} publishes a view", entry["device"]);
+        assert_eq!(presence_issues(&state), [], "{}", entry["device"]);
+    }
+}
+
+#[test]
+fn the_older_proctor_refused_exactly_the_excel_column_and_grasshopper_path_views() {
+    let (root, older) = (presentation_contract(), ["^[a-z0-9]+(?:-[a-z0-9]+)*$", "^[0-9a-f]{32}$", "^[0-9a-f]{8}$"]);
+    let (mut visited, mut patterns) = (BTreeSet::new(), BTreeSet::new());
+    reachable_patterns(&root["$defs"]["PresencePresentation"], root, &mut visited, &mut patterns);
+    let handle = root["$defs"]["Handle"]["pattern"].as_str().expect("the handle pattern");
+    let refused: Vec<_> = patterns.iter().filter(|pattern| !older.contains(&pattern.as_str()) && pattern.as_str() != handle).map(String::as_str).collect();
+    assert_eq!(refused, ["^[A-Z]{1,2}$", "^\\{[0-9]+(?:;[0-9]+)*\\}$"]);
+    let vectors: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧫️fixtures/👥️presentation/🔣️.json")).expect("cooperative presentation vectors");
+    for id in ["public-run-with-excel-mockup-columns", "public-run-with-grasshopper-tree-path"] {
+        let vector = vectors.as_array().expect("vectors").iter().find(|vector| vector["id"] == id).expect(id);
+        let state: PresenceState = serde_json::from_value(vector["state"].clone()).expect(id);
+        assert_eq!(presence_issues(&state), [], "{id} is admitted now, the older proctor refused its whole state");
+    }
 }

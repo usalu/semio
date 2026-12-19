@@ -429,6 +429,19 @@ linux_toolchain_packages() {
   esac
 }
 
+missing_linux_packages() {
+  local manager="$1" package
+  shift
+  for package in "$@"; do
+    case "$manager" in
+    apt-get) dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'install ok installed' || printf '%s\n' "$package" ;;
+    pacman) pacman -Qq "$package" >/dev/null 2>&1 || pacman -Qqg "$package" >/dev/null 2>&1 || printf '%s\n' "$package" ;;
+    dnf | zypper) rpm -q "$package" >/dev/null 2>&1 || rpm -q --whatprovides "$package" >/dev/null 2>&1 || printf '%s\n' "$package" ;;
+    *) printf '%s\n' "$package" ;;
+    esac
+  done
+}
+
 install_linux_packages() {
   local manager="$1"
   shift
@@ -783,8 +796,15 @@ ensure_native_toolchain() {
       log "System packages are not installed here (no root privileges or a read-only system volume, as on SteamOS); the user-space toolchain is used."
     elif manager="$(linux_package_manager)"; then
       while IFS= read -r package; do packages+=("$package"); done < <(linux_toolchain_packages "$manager")
-      log "Installing the native toolchain with $manager: ${packages[*]}"
-      install_linux_packages "$manager" "${packages[@]}" || log "The native toolchain install through $manager failed (package index, lock or privileges); setup continues and reports what is missing."
+      local wanted=("${packages[@]}")
+      packages=()
+      while IFS= read -r package; do [ -n "$package" ] && packages+=("$package"); done < <(missing_linux_packages "$manager" "${wanted[@]}")
+      if [ "${#packages[@]}" -eq 0 ]; then
+        log "The native toolchain is already installed through $manager; nothing to install."
+      else
+        log "Installing the native toolchain with $manager: ${packages[*]}"
+        install_linux_packages "$manager" "${packages[@]}" || log "The native toolchain install through $manager failed (package index, lock or privileges); setup continues and reports what is missing."
+      fi
     else
       log "No supported package manager (apt-get, dnf, pacman, zypper) found; install a C/C++ compiler, pkg-config, libuuid, ICU, curl, git and unzip (CMake and Ninja are provisioned by the repository)."
     fi
@@ -922,6 +942,44 @@ rust_toolchain_install_arguments() {
   printf '%s\n' --no-self-update
 }
 
+rust_toolchain_satisfied() {
+  local channel="$1" components targets flag item name
+  shift
+  case "$channel" in *-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]|[0-9]*.[0-9]*.[0-9]*) ;; *) return 1 ;; esac
+  components="$(RUSTUP_AUTO_INSTALL=0 RUSTUP_NO_UPDATE_CHECK=1 rustup component list --installed --toolchain "$channel" 2>/dev/null)" || return 1
+  targets="$(RUSTUP_AUTO_INSTALL=0 RUSTUP_NO_UPDATE_CHECK=1 rustup target list --installed --toolchain "$channel" 2>/dev/null)" || return 1
+  printf '%s\n' "$components" | grep -q '^rustc-' || return 1
+  printf '%s\n' "$components" | grep -q '^cargo-' || return 1
+  while [ $# -gt 0 ]; do
+    flag="$1"; item="${2:-}"
+    case "$flag" in
+      -c) name="${item%-preview}"; { printf '%s\n' "$components" | grep -Fxq -e "$item" -e "$name" || printf '%s\n' "$targets" | sed "s/^/${name}-/" | grep -Fxq -f - <(printf '%s\n' "$components"); } || return 1; shift 2 ;;
+      -t) printf '%s\n' "$targets" | grep -Fxq "$item" || return 1; shift 2 ;;
+      --profile) shift 2 ;;
+      *) shift ;;
+    esac
+  done
+}
+
+# 🔁️ Runs the rustup toolchain install again after a failed attempt (a download that failed on a network that is down for a moment resolves by itself); the attempts and the backoff are declared in the bootstrap schema `RustupInstallation`, and rustup resumes from what it holds.
+# @see ./🧬️schema/🔣️.json
+rustup_install_with_retry() {
+  local policy attempts backoff attempt=1 status=0
+  policy="$(grep -F '"RustupInstallation":' "$PINS_FILE")" || return 1
+  attempts="$(pin_field "$policy" downloadAttempts)"
+  backoff="$(pin_field "$policy" downloadBackoffSeconds)"
+  case "$attempts" in ""|*[!0-9]*) attempts=1 ;; esac
+  case "$backoff" in ""|*[!0-9]*) backoff=0 ;; esac
+  while :; do
+    rustup "$@" && return 0
+    status=$?
+    [ "$attempt" -lt "$attempts" ] || return "$status"
+    log "The toolchain install failed (attempt $attempt of $attempts); retrying in $((backoff * attempt)) s. / Die Installation der Werkzeugkette ist fehlgeschlagen (Versuch $attempt von $attempts); neuer Versuch in $((backoff * attempt)) s."
+    sleep "$((backoff * attempt))"
+    attempt=$((attempt + 1))
+  done
+}
+
 install_rustup_toolchain_with_receipt() {
   local policy prefix pattern toolchain tools target receipt owned=0
   policy="$(grep -F '"RustupInstallation":' "$PINS_FILE")" || return 1
@@ -950,7 +1008,11 @@ install_rustup_toolchain_with_receipt() {
   local -a install=()
   arguments="$(rust_toolchain_install_arguments)" || return $?
   while IFS= read -r item; do install+=("$item"); done <<< "$arguments"
-  rustup "${install[@]}" || return $?
+  if rust_toolchain_satisfied "${install[@]:2}"; then
+    log "The pinned toolchain ${install[2]} with its components and targets is installed; no download needed. / Die festgelegte Werkzeugkette ${install[2]} ist mit ihren Komponenten und Zielen installiert; kein Download nötig."
+  else
+    rustup_install_with_retry "${install[@]}" || return $?
+  fi
   if [ "$owned" = 1 ] && rustup_attempt_owned "$receipt" "$toolchain"; then
     rm -f -- "$receipt" || return 1
   fi
@@ -1462,6 +1524,28 @@ install_seed() {
 }
 #endregion 🔖️EnsureLauncher
 
+heal_dangling_dependency_links() {
+  local root="$1" probe dangling=0 link target aside removed=0
+  for probe in "$root/node_modules" "$root/🧰️framework/🛍️products/🦑️repo/node_modules"; do
+    [ -L "$probe" ] && [ ! -e "$probe" ] && dangling=1
+  done
+  [ "$dangling" = 1 ] || return 0
+  while IFS= read -r link; do
+    [ -L "$link" ] && [ ! -e "$link" ] || continue
+    target="$(readlink "$link")"
+    case "$target" in "$root/.cache/b/d/m/j/"*/node_modules) ;; *) continue ;; esac
+    aside="$link.dangling-$$"
+    mv -- "$link" "$aside" 2>/dev/null || continue
+    if [ -e "$aside" ] || [ "$(readlink "$aside")" != "$target" ]; then
+      [ -e "$link" ] || [ -L "$link" ] || mv -- "$aside" "$link"
+      [ -L "$aside" ] && rm -f -- "$aside"
+      continue
+    fi
+    rm -f -- "$aside" && removed=$((removed + 1))
+  done < <(find "$root" \( -path "$root/.cache" -o -path "$root/.git" -o -path "$root/.🧬semio" \) -prune -o -name node_modules -type l -print 2>/dev/null)
+  [ "$removed" = 0 ] || log "Removed $removed dangling node_modules links into a dependency store generation that no longer exists; the dependencies stage links them again. / $removed verwaiste node_modules-Verknüpfungen in eine nicht mehr vorhandene Generation des Abhängigkeitsspeichers entfernt; die Stufe dependencies verknüpft sie neu."
+}
+
 #region 🔖️RepoBootstrap
 repo_bootstrap() {
   if [ "$SKIP_REPO_BOOTSTRAP" = "1" ]; then
@@ -1470,6 +1554,7 @@ repo_bootstrap() {
   fi
   cd "$REPO_ROOT"
   export SEMIO_WORKSPACE_ROOT="$REPO_ROOT"
+  heal_dangling_dependency_links "$REPO_ROOT"
   log "Installing the native repository command…"
   (
     ensure_launcher || exit $?

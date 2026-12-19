@@ -66,6 +66,7 @@
         "fixed.dir",
         "image.json",
         "m",
+        "usage",
         "v"
       ],
       "authority": false,
@@ -326,6 +327,7 @@
         "fixed.dir",
         "image.json",
         "m",
+        "usage",
         "v"
       ],
       "authority": false,
@@ -515,6 +517,7 @@
       "fixed.dir",
       "image.json",
       "m",
+      "usage",
       "v"
     ],
     "namespace": {

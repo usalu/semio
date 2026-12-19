@@ -8,6 +8,7 @@ import {machinePathV1,machineStateUnindexedV1} from "../../../../../../../🔨�
 import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 import {snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,withSnapshotLeaseMutationV1} from "../🔒️lease/🟦️.ts";
 import {snapshotIncrementalDirectoryV1} from "../🧹️lanes/🗂️names.ts";
+import {snapshotAnyReaderV1,snapshotLaneRetireBeginV1} from "../👁️lane-readers/🟦️.ts";
 
 /** 📐️ The closed policy of the source snapshot: which commands run on it, the roots it copies, the capture bounds and where it lives.
  * @see ../🧬️schema/🔣️.json */
@@ -115,12 +116,17 @@ export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPo
    const folder=join(base,row.name),used=join(base,".used",row.name),mounts=mountPoints();
    options.signal?.throwIfAborted();
    if(snapshotHasMountV1(folder,mounts)||snapshotHasMountV1(used,mounts))continue;
-   const backup=row.name+SNAPSHOT_OWN_BACKUP_SUFFIX_V1,backupFolder=join(base,backup);
-   await snapshotRetireDirectoryV1(folder);
-   if(!snapshotHasMountV1(backupFolder,mounts)&&snapshotLeaseOwnerV1(base,backup,suffix)===undefined&&!files.some(file=>existsSync(join(base,backup+"."+file))))await snapshotRetireDirectoryV1(backupFolder);
-   await snapshotRetireDirectoryV1(used);
-   for(const file of files)rmSync(join(base,row.name+"."+file),{force:true});
-   gone.push(row.name);
+   const retiring=snapshotLaneRetireBeginV1(base,row.name);
+   if(retiring===undefined)continue;
+   let retired=false;
+   try{
+    const backup=row.name+SNAPSHOT_OWN_BACKUP_SUFFIX_V1,backupFolder=join(base,backup);
+    await snapshotRetireDirectoryV1(folder);
+    if(!snapshotHasMountV1(backupFolder,mounts)&&snapshotLeaseOwnerV1(base,backup,suffix)===undefined&&!files.some(file=>existsSync(join(base,backup+"."+file))))await snapshotRetireDirectoryV1(backupFolder);
+    await snapshotRetireDirectoryV1(used);
+    for(const file of files)rmSync(join(base,row.name+"."+file),{force:true});
+    gone.push(row.name);retired=true;
+   }finally{if(retired)retiring.commit();else retiring.abort();}
   }finally{release();}
  }
  options.signal?.throwIfAborted();
@@ -212,6 +218,7 @@ export async function snapshotRetireBaseV1(root:string,environment:NodeJS.Proces
  if(!existsSync(folder))return true;
  let entries:string[];try{entries=readdirSync(base);}catch{entries=[];}
  if(entries.some(entry=>entry.endsWith(suffix)&&snapshotLeaseOwnerV1(base,entry.slice(0,-suffix.length),suffix)!==undefined))return false;
+ if(snapshotAnyReaderV1(base))return false;
  if(snapshotHasMountV1(folder,snapshotMountsV1()))return false;
  try{rmSync(folder,{recursive:true,force:true});return true;}catch{return false;}
  });
@@ -231,6 +238,7 @@ export async function snapshotPruneOrphansV1(parent:string,nowMs:number,limits:S
   await withSnapshotLeaseMutationV1(base,()=>{
    let entries:string[];try{entries=readdirSync(base);}catch{entries=[];}
    if(entries.some(entry=>entry.endsWith(suffix)&&snapshotLeaseOwnerV1(base,entry.slice(0,-suffix.length),suffix)!==undefined))return;
+   if(snapshotAnyReaderV1(base))return;
    const roots=entries.filter(entry=>entry.endsWith(".receipt.json")).map(entry=>{try{return String((JSON.parse(readFileSync(join(base,entry),"utf8")) as {liveRoot?:string}).liveRoot??"");}catch{return "";}});
    if(roots.some(root=>root!==""&&existsSync(root)))return;
    if(entries.some(entry=>!entry.endsWith(".receipt.json")&&nowMs-(statSync(join(base,entry),{throwIfNoEntry:false})?.mtimeMs??0)<graceMs))return;

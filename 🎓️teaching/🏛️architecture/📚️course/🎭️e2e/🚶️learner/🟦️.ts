@@ -28,8 +28,8 @@ export const PROCTOR_ORIGIN = process.env.TEACHING_ARCHITECTURE_COURSE_E2E_PROCT
 
 const CONTROL = process.env.TEACHING_ARCHITECTURE_COURSE_E2E_CONTROL ?? "";
 
-/** 🎛️ Takes the stack's proctor away (`stop`) or brings it back and waits until it is ready (`start`). */
-export async function proctor(action: "stop" | "start"): Promise<void> {
+/** 🎛️ Takes the stack's proctor away (`stop`) or brings it back and waits until it is ready (`start`), or freezes it (`pause`: it takes requests in and answers none, like a host that starves its processes) and thaws it again (`resume`: every request it took in meanwhile is decided then, in arrival order). */
+export async function proctor(action: "stop" | "start" | "pause" | "resume"): Promise<void> {
   const answer = await fetch(`${CONTROL}/proctor/${action}`, { method: "POST" });
   if (answer.status !== 204) throw new Error(`the stack could not ${action} its proctor: ${answer.status} ${await answer.text()}`);
 }
@@ -247,15 +247,15 @@ async function openDevice(browser: Browser, options: Parameters<Browser["newCont
 
 /** 🧪️ The test of the gate: `device(locale)` opens a fresh device (empty storage) in the window of the running project,
  * whose browser asks for `language` (by default the British or German of `locale`, the language its learner reads and
- * {@link arrive} chooses where the site's own is another);
+ * {@link arrive} chooses where the site's own is another), in the window of `window` where a spec holds another kind of device beside it (a phone beside a desktop);
  * when the test ends every device is closed and the test fails if any of them saw a console error, a page error or a
  * failed request outside an announced shortage. */
-export const test = base.extend<{ device: (locale?: Locale, language?: string) => Promise<Device> }>({
+export const test = base.extend<{ device: (locale?: Locale, language?: string, window?: Pick<NonNullable<Parameters<Browser["newContext"]>[0]>, "viewport" | "isMobile" | "hasTouch">) => Promise<Device> }>({
   device: async ({ browser }, use, info) => {
     const opened: Device[] = [];
     const { viewport, isMobile, hasTouch, baseURL } = info.project.use;
-    await use(async (locale = "en", language = BROWSER_LOCALES[locale]) => {
-      const device = await openDevice(browser, { viewport, isMobile, hasTouch, baseURL }, locale, language);
+    await use(async (locale = "en", language = BROWSER_LOCALES[locale], window = { viewport, isMobile, hasTouch }) => {
+      const device = await openDevice(browser, { ...window, baseURL }, locale, language);
       opened.push(device);
       return device;
     });
@@ -275,7 +275,7 @@ export function card(page: Page, id: string): Locator {
 
 /** 🔗️ The title link of the overview card of `id`: the way into the page of a card that has no action of its own (`board`, `badges`). */
 export function titleLink(page: Page, id: string): Locator {
-  return card(page, id).locator(`a[href="#${id}"]`);
+  return card(page, id).locator(`a[href="#${id}"]`).first();
 }
 
 /** 🪆️ The overview accepting input, excluding the live grids inside inert previews. */
@@ -312,9 +312,19 @@ export function pane(page: Page, id: string): Locator {
   return page.locator(`[data-layered-pane="${id}"]`);
 }
 
-/** 🎬️ The main action of a card (start, submit, continue, …). */
+/** 🎬️ The main action of a card, page or dialog (start, confirm, continue, …): a primary cell of a button group or a primary footer action. */
 export function primary(scope: Locator | Page): Locator {
-  return scope.locator('[data-overview-card-action="primary"]');
+  return scope.locator('[data-overview-card-action="primary"], [data-variant="primary"]');
+}
+
+/** 📤️ The submit button of the run screen in front: a primary cell once every task is answered, a secondary one before; disabled in the accessible sense (`aria-disabled`) while the run cannot be submitted. */
+export function runSubmit(page: Page): Locator {
+  return screen(page, "run").locator('button[data-layout="cell"]');
+}
+
+/** ▶️ The action of a quiz's tile on the overview (start, resume or start again): the rightmost of its footer. */
+export function tileAction(scope: Locator | Page): Locator {
+  return scope.locator("button[data-overview-card-action]").last();
 }
 
 /** 🎴️ The other actions of a card. */
@@ -324,13 +334,13 @@ export function secondary(scope: Locator | Page): Locator {
 
 /** 🚏️ A way of the navbar (`overview`, `back`, `forward`, `up`); it carries `aria-disabled` where it leads nowhere. */
 export function way(page: Page, name: "overview" | "back" | "forward" | "up"): Locator {
-  return page.locator(`header [data-course-nav="${name}"]`);
+  return page.locator(`nav [data-course-nav="${name}"]`);
 }
 
 /** 🪧️ A card of the screen in front (`introduction`, `identity`, `run`, `task`, `results`, `task-result`, `dialog`). */
 export function screen(page: Page, name: string): Locator {
-  if (name === "introduction") return page.locator('[data-slot="introduction-info-box"]');
-  if (name === "identity") return page.getByRole("dialog").filter({ has: page.locator('input[type="radio"][value="anonymous"]') });
+  if (name === "introduction") return page.locator('[data-slot="introduction-coachmark"]');
+  if (name === "identity") return page.getByRole("dialog", { name: /^(?:How do you want to appear\?|Wie möchtest du erscheinen\?)$/u });
   return page.locator(`#course-main [data-card="${name}"]`).and(page.locator(":not([inert] *)"));
 }
 
@@ -388,35 +398,54 @@ export async function arrive(device: Pick<Device, "page"> & Partial<Pick<Device,
   await expect(screen(device.page, "introduction")).toBeVisible({ timeout });
   await expect(device.page.locator(".course-app")).toHaveAttribute("lang", SITE_LOCALE);
   if (device.locale === undefined || device.locale === SITE_LOCALE) return;
-  const choice = device.page.locator(`header button[lang="${device.locale}"]`);
-  await choice.click();
-  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await chooseLanguage(device.page, device.locale);
   await expect(device.page.locator(".course-app")).toHaveAttribute("lang", device.locale);
 }
 
-/** 👋️ Dismisses the overview's walkthrough and explicitly opens its sign-in dialog. A click that a page busy booting under a crowd's load swallows is made again until the walkthrough is gone. */
+/** 🔀️ Chooses `locale` with the language switch of the navigation, which a phone keeps in its "More" dialog (closed again afterwards). */
+export async function chooseLanguage(page: Page, locale: string): Promise<void> {
+  const choice = page.locator(`button[lang="${locale}"][aria-pressed]`).and(page.locator(":not([inert] *)")).first();
+  const more = page.getByRole("button", { name: /^(?:More|Mehr)$/u });
+  const hidden = (await choice.count()) === 0;
+  if (hidden) await more.click();
+  await choice.click();
+  if (!hidden) return expect(choice).toHaveAttribute("aria-pressed", "true");
+  const dialog = page.getByRole("dialog", { name: /^(?:More|Mehr)$/u });
+  if ((await dialog.count()) > 0) await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".course-app")).toHaveAttribute("lang", locale);
+}
+
+/** 👋️ Dismisses the overview's walkthrough; the sign-in tile of the overview then shows its identity choices. A click that a page busy booting under a crowd's load swallows is made again until the walkthrough is gone. */
 export async function readIntroduction(device: Pick<Device, "page">): Promise<void> {
   await expect(async () => {
     if ((await screen(device.page, "introduction").count()) > 0) await screen(device.page, "introduction").locator('[data-slot="introduction-close"]').click({ timeout: 10_000 });
     await expect(screen(device.page, "introduction")).toHaveCount(0, { timeout: 10_000 });
   }).toPass({ timeout: 400_000, intervals: [500, 1_000, 2_000] });
-  await primary(card(device.page, "learner")).click();
-  await expect(screen(device.page, "identity")).toBeVisible();
+  await expect(card(device.page, "learner").getByRole("radiogroup")).toBeVisible();
 }
 
-/** 🔏️ Chooses an identity on the identity step and waits for the overview. The step is submitted with a click, which
- * leaves the pointer where the button was: whichever card comes to lie there shows its page clear. `atRest` leaves the
- * overview at rest instead — the pointer is moved to the corner of the navbar first and the step is submitted from the
- * keyboard, so the overview mounts with no card under the pointer and sees no pointer move its camera would follow. */
-export async function identify(device: Device, identity: Identity, atRest = false): Promise<void> {
-  const form = screen(device.page, "identity");
-  const kind = form.locator(`input[type="radio"][value="${identity.kind}"]`);
-  await kind.locator("xpath=ancestor::label[1]").click();
-  if (identity.kind !== "anonymous") await form.locator('input[type="text"]').fill(identity.handle);
+/** ➡️ The "Continue" or "Sign in" button of the sign-in tile or dialog, in either language. */
+function forward(scope: Locator, last = false): Locator {
+  return scope.getByRole("button", { name: last ? /^(?:Sign in|Anmelden)$/u : /^(?:Continue|Weiter)$/u });
+}
+
+/** 🔏️ Signs in through the tile of the overview and the identity dialog: the kind of identity is chosen on the tile of the overview, or in the dialog that a switch of identity opens at its first step, a pseudonym or name is typed on the second step, the last step confirms. `atRest` leaves the overview at rest instead — the pointer is moved to the corner of the navbar first and the last step is confirmed from the keyboard, so the overview mounts with no card under the pointer and sees no pointer move its camera would follow. */
+export async function identify(device: Pick<Device, "page">, identity: Identity, atRest = false): Promise<void> {
+  const tile = device.page.getByRole("radiogroup").and(device.page.locator(":not([inert] *)")).locator("xpath=ancestor::*[self::section or @role='dialog'][1]");
+  await tile.locator(`input[type="radio"][value="${identity.kind}"]`).locator("xpath=ancestor::label[1]").click();
+  await forward(tile).click();
+  const dialog = screen(device.page, "identity");
+  await expect(dialog).toBeVisible();
+  if (identity.kind !== "anonymous") {
+    await dialog.getByRole("textbox").fill(identity.handle);
+    await forward(dialog).click();
+  }
   if (atRest) {
     await device.page.mouse.move(1, 1);
-    await (identity.kind === "anonymous" ? kind : form.locator('input[type="text"]')).press("Enter");
-  } else await primary(form).click();
+    await forward(dialog, true).press("Enter");
+  } else await forward(dialog, true).click();
+  await expect(dialog).toHaveCount(0);
   await expect(activeOverview(device.page)).toBeVisible();
   await expect.poll(() => learnerId(device), { message: "the identified learner is kept on the device", timeout: 20_000 }).not.toBe("");
 }
@@ -428,10 +457,10 @@ export async function enter(device: Device, identity: Identity, atRest = false):
   await identify(device, identity, atRest);
 }
 
-/** 🗝️ Explicitly enables the author URL preview for content journeys while release-gating journeys keep ordinary URLs. */
-export async function authorPreview(device: Device): Promise<void> {
+/** 🎚️ Reloads the page under the hidden `show` URL argument: content journeys use `everything`, release-gating journeys `peak` for the locked previews, and the ordinary URL is `normal`. */
+export async function showing(device: Device, mode: "normal" | "peak" | "everything"): Promise<void> {
   const url = new URL(device.page.url());
-  url.searchParams.set("preview", "1");
+  url.searchParams.set("show", mode);
   await device.page.goto(url.href);
   await expect(activeOverview(device.page)).toBeVisible();
 }
@@ -469,7 +498,7 @@ export async function playQuiz(device: Device, quiz: string, challenge: Challeng
   if ((await rememberedChallenge(device, quiz)) === challenge) {
     await openQuizGrid(device, quiz);
     if (await activeOverview(device.page).getAttribute("data-mode") === "swipe") await swipeTo(device, quiz);
-    await primary(card(device.page, quiz)).click();
+    await tileAction(card(device.page, quiz)).click();
   }
   else {
     await chooseChallenge(device, quiz, challenge);
@@ -794,7 +823,7 @@ export async function expectNothingRevealed(device: Device, quiz: SourceQuiz): P
 
 /** 📨️ Submits the run on screen as a whole — the submit action, then the confirmation — and waits for its results. */
 export async function submitRun(device: Device): Promise<void> {
-  const submit = primary(screen(device.page, "run"));
+  const submit = runSubmit(device.page);
   await expect(submit).toBeEnabled();
   await submit.click();
   await primary(device.page.getByRole("alertdialog")).click();
@@ -833,8 +862,8 @@ export function scoredPoints(device: Device, text: string): { readonly challenge
  * tables too. */
 export async function shownResults(device: Device): Promise<{ readonly score: number; readonly challenge: Challenge; readonly points: number; readonly par: number; readonly tasks: readonly { readonly task: string; readonly score: number; readonly rows: readonly { readonly item: string; readonly dimension: string | null; readonly label: string; readonly text: string; readonly miss: boolean }[] }[] }> {
   const summary = screen(device.page, "results");
-  const score = percent(await summary.locator("p").first().innerText());
-  const scored = scoredPoints(device, await summary.locator("p").nth(1).innerText());
+  const score = percent(await summary.innerText());
+  const scored = scoredPoints(device, await summary.locator("p").first().innerText());
   const cards = screen(device.page, "task-result");
   const tasks = [];
   for (let index = 0; index < (await cards.count()); index++) {
@@ -842,16 +871,21 @@ export async function shownResults(device: Device): Promise<{ readonly score: nu
     const rows = await result.locator("table:not(.course-plot) tbody tr").evaluateAll((elements) => elements.map((element) => {
       const item = element.getAttribute("data-result-item");
       if (item === null || item.length === 0) throw new Error("Result item identity required");
-      return { item, dimension: element.getAttribute("data-result-dimension"), label: (element.querySelector<HTMLElement>("th[scope=row]")?.innerText ?? "").trim(), text: (element as HTMLElement).innerText, miss: element.querySelector("[data-miss]") !== null };
+      return { item, dimension: element.getAttribute("data-result-dimension"), label: (element.querySelector<HTMLElement>("th[scope=row]")?.textContent ?? "").trim(), text: (element.textContent ?? "").replace(/\s+/gu, " ").trim(), miss: element.querySelector("[data-miss]") !== null };
     }));
-    tasks.push({ task: ((await result.getAttribute("data-presence-anchor")) ?? "").replace(/^result:/u, ""), score: percent(await result.locator("p").first().innerText()), rows: rows.map((row) => ({ ...row, label: row.label.replace(/^[^\p{L}\p{N}]+/u, "") })) });
+    tasks.push({ task: ((await result.getAttribute("data-presence-anchor")) ?? "").replace(/^result:/u, ""), score: percent(await result.locator("summary [data-tone]").innerText()), rows: rows.map((row) => ({ ...row, label: row.label.replace(/^[^\p{L}\p{N}]+/u, "") })) });
   }
   return { score, ...scored, tasks };
 }
 
-/** 🥇️ The best run of `quiz` its card shows: its challenge and its points of the most that challenge gives. */
+/** 🥇️ The best run of `quiz` its card in the topic's overview shows ("Best result 87.5 % (Medium)"): its challenge, and the points that percentage gives of the most that challenge gives. */
 export async function shownBest(device: Device, quiz: string): Promise<{ readonly challenge: Challenge; readonly points: number; readonly par: number }> {
-  return scoredPoints(device, await device.page.locator(`[data-layered-card="${quiz}"]`).locator("ul > li").nth(1).innerText());
+  await openQuizGrid(device, quiz);
+  const text = await card(device.page, quiz).locator("ul > li").first().innerText();
+  const found = /(\d+(?:[.,]\d+)?)\s*%\s*\(([^)]+)\)/u.exec(text);
+  if (found === null) throw new Error(`no best result in ${JSON.stringify(text)}`);
+  const challenge = namedChallenge(device, found[2]!);
+  return { challenge, points: Math.round(Number(found[1]!.replace(",", ".")) * PAR[challenge]) / 100, par: PAR[challenge] };
 }
 
 /** 🧾️ Checks the per-item feedback of the results on screen against the course: the run was played at `challenge` and
@@ -881,12 +915,22 @@ export async function expectFeedback(device: Device, quiz: SourceQuiz, how: "per
       const item = task.items.find((candidate) => candidate.id === row.item);
       expect(item, task.id + ": result item " + JSON.stringify(row.item) + " belongs to the task").toBeDefined();
       expect(row.label, task.id + ": the row labels its exact item").toBe(item!.label[device.locale]);
-      expect(row.text, task.id + ": the row of " + item!.id + " explains it").toContain(item!.explanation[device.locale]);
+      expect(row.text, task.id + ": the row of " + item!.id + " explains it").toContain(item!.explanation[device.locale].replace(/\s+/gu, " "));
     }
     if (how === "perfect") expect(entry.score, `${task.id}: a perfect answer scores 100 %`).toBe(100);
     else expect(entry.score, `${task.id}: one mistake costs some credit, not all`).toBeGreaterThan(0);
   }
   return results;
+}
+
+/** 🎖️ Opens the badges page and expects exactly `count` earned badges on it, then goes back to the overview: the badges tile itself only links to the page. */
+export async function expectEarnedBadges(device: Device, count: number): Promise<void> {
+  await openGrid(device);
+  await titleLink(device.page, "badges").click();
+  const badges = pane(device.page, "badges");
+  await expect(badges).toHaveAttribute("data-opened", "");
+  await expect(badges.locator('li[data-state="earned"]')).toHaveCount(count);
+  await goHome(device);
 }
 
 /** 🏠️ Goes back to the overview from a run or its results, by the navbar. */
@@ -899,7 +943,7 @@ export async function goHome(device: Device): Promise<void> {
 /** 🔌️ The connection indicator of the navigation; its `data-tone` is `calm` (saved), `busy` (saving) or `alert`
  * (the proctor does not answer). */
 export function connection(device: Device): Locator {
-  return device.page.locator("header [data-tone]");
+  return device.page.locator("nav [data-tone]");
 }
 
 /** 💾️ Waits until the connection indicator says every answer is saved with the proctor. */
@@ -959,8 +1003,13 @@ export async function touchAssignClassification(page: Page): Promise<void> {
   expect(itemId).not.toBeNull();
   const answer = task.locator(`[data-course-item="${itemId}"] select`);
   await expect(answer).toHaveValue("");
-  const scroll = page.locator("#course-main .course-page-scroll:not([inert] *)").filter({ has: page.locator('[data-card="task"]') });
   await grip.scrollIntoViewIfNeeded();
+  await grip.evaluate((element) => {
+    let node: HTMLElement | null = element.parentElement;
+    while (node !== null && !(/auto|scroll/u.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight + 2)) node = node.parentElement;
+    node?.setAttribute("data-drag-scroller", "");
+  });
+  const scroll = page.locator("[data-drag-scroller]");
   const item = await boxOf(grip);
   const viewport = await boxOf(scroll);
   const from = await scroll.evaluate((element) => element.scrollTop);

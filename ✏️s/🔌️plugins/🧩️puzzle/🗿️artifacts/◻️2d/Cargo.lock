@@ -6378,6 +6378,8 @@ dependencies = [
  "semio-framework-value-retirement-queue",
  "semio-os-flow-geometry",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-invocation",
+ "semio-os-flow-host-preview-status",
  "semio-os-flow-host-read",
  "semio-os-flow-host-source",
  "semio-os-flow-operators",
@@ -8860,9 +8862,13 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-media-export-retirement",
+ "semio-plugin-decl-original-read",
  "semio-plugin-decl-registry",
  "semio-plugin-decl-surface",
  "semio-plugin-decl-tool-contract",
+ "semio-plugin-decl-tool-records",
+ "semio-plugin-decl-viewer-actions",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
  "semio-plugin-extension",
@@ -8887,6 +8893,7 @@ dependencies = [
  "semio-plugin-job",
  "semio-plugin-mounted-owner",
  "semio-plugin-operation",
+ "semio-plugin-original-job-ownership",
  "semio-plugin-ownership",
  "semio-plugin-peer",
  "semio-plugin-plugin-program",
@@ -11023,6 +11030,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-owned",
+ "semio-plugin-window-transient",
 ]
 
 [[package]]
@@ -11130,6 +11138,7 @@ dependencies = [
  "semio-plugin-plugin-program",
  "semio-plugin-reactor-app",
  "semio-plugin-reactor-lifecycle",
+ "semio-plugin-retained-command-operation",
  "semio-plugin-runtime-instances",
  "semio-plugin-runtime-ops",
  "semio-plugin-window-config",
@@ -11240,6 +11249,7 @@ name = "semio-plugin-runtime-ops-raw-media"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
+ "semio-framework-actor",
  "semio-framework-job",
  "semio-framework-value",
  "semio-os-kernel",

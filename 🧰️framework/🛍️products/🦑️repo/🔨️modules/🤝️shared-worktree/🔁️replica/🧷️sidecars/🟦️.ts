@@ -47,7 +47,7 @@ export type SidecarRecordV1=Readonly<{version:1;name:string;pid:number;startMs:n
 export type SidecarLeaseV1=Readonly<{version:1;pid:number;wallMs:number}>;
 
 /** ⏳️ The times of the adoption protocol in milliseconds (and the bound of a log: a log file of a sidecar above `logMaximumBytes` keeps its last `logKeepBytes`, checked every `logCheckMilliseconds`, in place, so a launcher that runs for days never grows it): the daemon renews the lease every 5 s, the launcher writes its record every 2 s, a record counts as alive for 15 s and a launcher without a renewed lease ends itself after 2 h (a daemon that restarts within that time adopts the sidecar instead of starting another). */
-export const sidecarProtocolV1=Object.freeze({renewMilliseconds:5_000,recordMilliseconds:2_000,aliveMilliseconds:15_000,leaseMilliseconds:7_200_000,logMaximumBytes:4*1048576,logKeepBytes:1048576,logCheckMilliseconds:60_000,staleMilliseconds:900_000,heartbeatCheckMilliseconds:30_000,healthPublishMilliseconds:30_000,bootGraceMilliseconds:120_000,startDeadlineMilliseconds:600_000,tailLines:20,tailLineCharacters:240,tailBytes:16_384});
+export const sidecarProtocolV1=Object.freeze({renewMilliseconds:5_000,recordMilliseconds:2_000,aliveMilliseconds:15_000,leaseMilliseconds:7_200_000,logMaximumBytes:4*1048576,logKeepBytes:1048576,logCheckMilliseconds:60_000,staleMilliseconds:900_000,expireMilliseconds:1_800_000,heartbeatCheckMilliseconds:30_000,healthPublishMilliseconds:30_000,bootGraceMilliseconds:120_000,startDeadlineMilliseconds:600_000,tailLines:20,tailLineCharacters:240,tailBytes:16_384});
 
 const validators=new Map<string,CompiledJsonSchemaSubset>();
 const requireShape=(definition:"Record"|"Lease"|"Health",value:unknown):void=>{
@@ -157,6 +157,22 @@ export function readSidecarBeatV1(worktree:string,name:string):SidecarBeatV1|und
   const row=JSON.parse(readFileSync(machinePathV1(worktree,...declared.directory,declared.file),"utf8")) as Partial<SidecarBeatV1>&{version?:number};
   return row.version===1&&Number.isInteger(row.pid)&&Number.isFinite(row.atMs)&&Number.isFinite(row.loopAgeMs)?{file:declared.file,pid:row.pid!,atMs:row.atMs!,loopAgeMs:row.loopAgeMs!}:undefined;
  }catch{return undefined;}
+}
+
+/** ⌛️ The record a child must keep fresh (`Expiry` of the schema) and its age; `undefined` when none is declared or readable (a store that does not answer never ends a child). */
+export function sidecarRecordAgeV1(storeRoot:string,origin:string,name:string,nowMs:number):Readonly<{ageMs:number;file:string}>|undefined{
+ const declared=(schema.definitions.Expiry.const as Readonly<Record<string,Readonly<{file:string;field:string}>>>)[name];
+ if(declared===undefined)return undefined;
+ try{
+  const at=(JSON.parse(readFileSync(join(storeRoot,"v1","origins",origin,declared.file),"utf8")) as Record<string,unknown>)[declared.field];
+  return typeof at==="number"&&Number.isFinite(at)?{ageMs:Math.max(0,nowMs-at),file:declared.file}:undefined;
+ }catch{return undefined;}
+}
+
+/** ⌛️ The verdict on a child whose required record expired, shared with the Rust twin through the language-agnostic fixture: `record-expired <file> <n> s old, bound <n> s` when the child runs for the bound and the record is as old as the bound, however alive its own process looks (its beat ticks); `undefined` otherwise. */
+export function sidecarRecordExpiredNoteV1(input:Readonly<{startedMs:number;nowMs:number;expireMs:number;record:Readonly<{file:string;ageMs:number}>|null}>):string|undefined{
+ if(input.nowMs-input.startedMs<input.expireMs||input.record===null||input.record.ageMs<input.expireMs)return undefined;
+ return `record-expired ${input.record.file} ${Math.round(input.record.ageMs/1000)} s old, bound ${Math.round(input.expireMs/1000)} s`;
 }
 
 /** 🩺️ The verdict on a running child, a pure function shared with the Rust twin through the language-agnostic fixture: `heartbeat-stale <file> <n> s old, bound <n> s` when the child runs longer than the bound and its own launcher record has been silent (`record`), a beat written since it started (by it or by the process it supervises) is the proof of life: a record silent while that beat ticks is a busy child, left alone; the beat standing still (loop age grown by the time since the write) or the freshest of its declared records is as old as `staleMs`, in this order; `undefined` otherwise. */
@@ -316,7 +332,7 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
        const beatMs=Math.max(...[heartbeat===null?-Infinity:at-heartbeat.ageMs,beat!==null?beat.atMs:-Infinity,own===undefined?-Infinity:own.wallMs]);
        const never=sidecarStartStalledNoteV1({startedMs:slot.startedMs,nowMs:at,deadlineMs:protocol.startDeadlineMilliseconds,beatMs:Number.isFinite(beatMs)?beatMs:null});
        if(never!==undefined)slot.stalled=true;
-       const note=never??(young||slot.pid===null?undefined:sidecarStaleNoteV1({pid:slot.pid,startedMs:slot.startedMs,nowMs:at,staleMs:protocol.staleMilliseconds,recordSilentMs:own===undefined?null:Date.now()-own.wallMs,beat,heartbeat}));
+       const note=never??(young||slot.pid===null?undefined:sidecarRecordExpiredNoteV1({startedMs:slot.startedMs,nowMs:at,expireMs:protocol.expireMilliseconds,record:sidecarRecordAgeV1(options.facts.storeRoot,options.facts.originId,name,at)??null})??sidecarStaleNoteV1({pid:slot.pid,startedMs:slot.startedMs,nowMs:at,staleMs:protocol.staleMilliseconds,recordSilentMs:own===undefined?null:Date.now()-own.wallMs,beat,heartbeat}));
        if(note!==undefined){slot.note=note;void end(slot);}
       }
       continue;

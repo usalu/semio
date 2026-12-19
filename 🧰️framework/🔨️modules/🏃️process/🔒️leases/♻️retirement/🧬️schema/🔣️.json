@@ -26,7 +26,8 @@
         "nestedStoresPerSweep": 16,
         "nestedEntries": 512,
         "createReserveBytes": 8388608,
-        "createReliefIntervalMilliseconds": 30000
+        "createReliefIntervalMilliseconds": 30000,
+        "retainedResourcePrefixes": ["native-fixed-image:", "native-storage-mapping:"]
       }
     },
     "Store": {

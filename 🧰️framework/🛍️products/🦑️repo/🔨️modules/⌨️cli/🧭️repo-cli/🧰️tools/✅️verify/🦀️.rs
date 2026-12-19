@@ -64,7 +64,7 @@ impl Workspace<'_> {
         })
     }
 
-    fn verify_node_addon(&self, probe: &VersionProbe) -> report::Report {
+    fn verify_node_addon(&self, probe: &VersionProbe) -> Report {
         let file = self.root.join(probe.row()["pin"]["file"].as_str().expect("authored Node addon schema"));
         let unavailable = || probe.pin_unavailable(Some(self.language), &file.to_string_lossy());
         let Some(source) = namespace::bounded_file(&file, native_probe::pin_source_limit(probe)) else { return unavailable(); };
@@ -81,7 +81,7 @@ impl Workspace<'_> {
         probe.observe(Observation::Addon { pin, absent: absent.as_deref(), language })
     }
 
-    fn verify_content(&self, plan: Plan<'_>, pin: &native_probe::Pin) -> Result<report::Report, i32> {
+    fn verify_content(&self, plan: Plan<'_>, pin: &native_probe::Pin) -> Result<Report, i32> {
         let result = |verified| plan.probe.observe(Observation::Digest { pin: &pin.version, verified });
         if !native_probe::Installation::digest_required(&plan.probe, self.host) { return Ok(result(true)); }
         let Some(location) = native_probe::Installation::packaged(&plan.probe, pin, self.host,

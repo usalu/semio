@@ -68,7 +68,7 @@ export function homeLayoutQueries(scale: number): { readonly narrow: string; rea
 }
 
 /** 🪧️ The tile of a page on the root overview that spans two columns where the layer is wide (`wide`), or both columns of a two-column grid when it stands alone in its row (`last`). */
-const SPANS: { readonly [page: string]: "wide" | "last" } = { [HOME_PAGES.quizzes]: "wide", [HOME_PAGES.leaderboard]: "wide", [HOME_PAGES.preferences]: "last" };
+const SPANS: { readonly [page: string]: "wide" } = { [HOME_PAGES.quizzes]: "wide", [HOME_PAGES.leaderboard]: "wide" };
 
 /** 🫥️ The poster a pane shows while its page is not open: one transparent pixel, so a pane behind the tiles costs no animation. */
 const BLANK_POSTER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
@@ -189,6 +189,24 @@ interface HomeOverviewProps extends HomeProps {
 }
 
 /** 🥪️ Each container uses the same layered overview; only the current grid handles input. */
+/** 🍰️ How tall a tile of a phone's list is at least, in pixels: the tiles that start above the fold are the ones a phone shows at once, so no more than that many are mounted with the first screen. */
+const PHONE_TILE_PX = 400;
+
+/** 🍰️ How many tiles mount with each frame after the first screen. */
+const TILES_PER_FRAME = 2;
+
+/** 🍰️ How many of `count` tiles are mounted: on a phone the first screen's worth, then {@link TILES_PER_FRAME} more with every frame, so the first layout and render touch the tiles the learner sees and the rest follow one slice per frame; everywhere else all of them. */
+function useMountedTiles(count: number, sliced: boolean): number {
+  const [mounted, setMounted] = useState(() => Math.ceil((typeof window === "undefined" ? 0 : window.innerHeight) / PHONE_TILE_PX));
+  const done = !sliced || mounted >= count;
+  useEffect(() => {
+    if (done) return;
+    const frame = requestAnimationFrame(() => setMounted((before) => before + TILES_PER_FRAME));
+    return () => cancelAnimationFrame(frame);
+  }, [done, mounted]);
+  return done ? count : mounted;
+}
+
 function HomeOverview(props: HomeOverviewProps): ReactElement | null {
   const { session, state, text, locale, preferences, onPreferences, container, enabled, busy, act } = props;
   const course = state.course;
@@ -206,6 +224,7 @@ function HomeOverview(props: HomeOverviewProps): ReactElement | null {
   const activeContainer = course === undefined || isHomeGrid(selected, course) ? selected : selected === undefined ? undefined : parentPage(selected, course);
   const activeGrid = enabled && activeContainer === container;
   const interactive = activeGrid && follow.following === undefined;
+  const mounted = useMountedTiles(pages.length, narrow);
   const measuredLayout = homeLayout({ narrow, medium });
   const layout = activeGrid && follow.following !== undefined ? follow.presentation?.layout ?? measuredLayout : measuredLayout;
   useEffect(() => {
@@ -324,8 +343,9 @@ function HomeOverview(props: HomeOverviewProps): ReactElement | null {
     const contained = new Set(collection ? pagesWithin(pane.id, course).flatMap((page) => isHomeGrid(page, course) ? [page, ...pagesWithin(page, course)] : [page]) : []);
     const activity = <CardPresence anchor={PRESENCE_ANCHORS.home(key)} text={text} accepts={(place, presentation) => quiz ? place.quiz === pane.id : collection ? (place.quiz !== undefined && contained.has(place.quiz)) || (place.screen === "home" && presentation?.home !== undefined && (presentation.home === pane.id || contained.has(presentation.home))) : place.screen === (pane.id === HOME_PAGES.leaderboard ? "leaderboard" : pane.id === HOME_PAGES.preferences ? "preferences" : pane.id)} />;
     const alias = container === undefined ? `course.home.${pane.id}` : undefined;
-    const label = pane.id === first ? <p className="course-grid-label">{text("course.home.soon")}</p> : null;
-    return <>{label}<div data-card-grid-cell="" data-element-alias={alias} data-span={container === undefined ? SPANS[pane.id] : undefined} className="course-home-cell"><div className="course-home-card">{cardOf(pane, card)}{activity}</div></div></>;
+    const label = pane.id === first ? <p className="course-grid-label sr-only">{text("course.home.soon")}</p> : null;
+    const pending = pages.indexOf(pane.id) >= mounted && pane.id !== opened && pane.id !== introduced;
+    return <>{label}<div data-card-grid-cell="" data-element-alias={alias} data-span={container === undefined ? SPANS[pane.id] : undefined} className="course-home-cell"><div className="course-home-card" data-tile-pending={pending ? "" : undefined}>{pending ? null : cardOf(pane, card)}{pending ? null : activity}</div></div></>;
   };
   const heading = container === undefined ? titled(course, locale).full : pageLabel(container, state, locale, text) ?? container;
   const caption = container === undefined ? text("course.home.caption") : container === HOME_PAGES.quizzes ? text("course.home.quizzesCaption") : container === HOME_PAGES.assignments ? text("course.assignments.description") : container === HOME_PAGES.clips ? text("course.clips.description") : text("course.home.topicQuizzes", { count: pages.length });

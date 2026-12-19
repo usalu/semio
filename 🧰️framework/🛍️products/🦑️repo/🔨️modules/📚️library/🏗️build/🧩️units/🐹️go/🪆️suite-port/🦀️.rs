@@ -216,7 +216,7 @@ fn suite_projection(root:&Path,workspace:&Workspace,request:&Value,cancelled:&dy
     let binding=&request["binding"];
     let layout=&request["layout"];
     let ordered:BTreeMap<_,_>=layout.as_object().ok_or(2)?.iter().collect();
-    if binding["layoutDigest"]!=semio_framework_hash::sha256_hex(&serde_json::to_vec(&ordered).map_err(|_|2)?){return Err(2);}
+    if binding["layoutDigest"]!=sha256_hex(&serde_json::to_vec(&ordered).map_err(|_|2)?){return Err(2);}
     let manifest=format!("{module}/go.mod");
     if !read(workspace,&manifest,4096,cancelled)?.is_some_and(|bytes|plain_launcher_module(&bytes)){return Err(DECLINE);}
     let work=read(workspace,"go.work",65536,cancelled)?.ok_or(DECLINE)?;

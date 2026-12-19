@@ -281,10 +281,10 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📦�
 [workspace.dependencies.semio-s-artifact-norm-en1998-inferences]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust"
 
-[workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluators-pipe]
+[workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-catalogue-pipe]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🚰️pipe/📦️packages/🦀️rust"
 
-[workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluators-tank]
+[workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-catalogue-tank]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🛢️tank/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-norm-en1998-io]

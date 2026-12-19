@@ -1,0 +1,21 @@
+{
+  "maxBytes": 512,
+  "cases": [
+    {
+      "name": "stroked",
+      "view": { "x": 0.0, "y": 0.0, "width": 30.0, "height": 10.0, "fill": null, "stroke": { "color": [0.0, 0.0, 0.0, 1.0], "width": 1.0 } },
+      "wire": "{\"height\":10.0,\"stroke\":{\"color\":[0.0,0.0,0.0,1.0],\"width\":1.0},\"width\":30.0,\"x\":0.0,\"y\":0.0}"
+    },
+    {
+      "name": "filled",
+      "view": { "x": -2.5, "y": 4.0, "width": 0.5, "height": 1.0, "fill": [1.0, 0.0, 0.0, 1.0], "stroke": null },
+      "wire": "{\"fill\":[1.0,0.0,0.0,1.0],\"height\":1.0,\"width\":0.5,\"x\":-2.5,\"y\":4.0}"
+    },
+    {
+      "name": "bare",
+      "view": { "x": 1.0, "y": 2.0, "width": 3.0, "height": 4.0, "fill": null, "stroke": null },
+      "wire": "{\"height\":4.0,\"width\":3.0,\"x\":1.0,\"y\":2.0}"
+    }
+  ],
+  "refused": ["", "{}", "[]", "{\"height\":1.0,\"width\":1.0,\"x\":0.0,\"y\":0.0,\"z\":0.0}", "{\"x\":0.0,\"y\":0.0,\"width\":1.0,\"height\":1.0}", "{\"height\":1.0,\"width\":1.0,\"x\":0.0,\"y\":0.0} "]
+}

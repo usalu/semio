@@ -146,6 +146,9 @@ func validateTicketEmojiTitle(emoji, title string) (string, error) {
 	if slug == "" {
 		return "", fmt.Errorf("ticket title must contain at least one alphanumeric character")
 	}
+	if err := EnsureTicketSlugBound(slug); err != nil {
+		return "", err
+	}
 	return slug, nil
 }
 
@@ -167,6 +170,9 @@ func UpdateTicketTitle(ticket *model.Ticket, title string) error {
 	parentDir := filepath.Dir(ticket.Slug)
 	if parentDir != "." {
 		slug = filepath.ToSlash(filepath.Join(parentDir, slug))
+	}
+	if err := EnsureTicketSlugBound(slug); err != nil {
+		return err
 	}
 
 	newFolderPath := GetTicketPath(ticket.Year, ticket.Month, ticket.Day, slug)
@@ -276,6 +282,9 @@ func CreateTicket(emoji, title, prompt, llm, effort, client, draft string, noIss
 		day = pTicket.Day
 		parent = pTicket.Slug
 		slug = filepath.ToSlash(filepath.Join(parent, slug))
+		if err := EnsureTicketSlugBound(slug); err != nil {
+			return nil, err
+		}
 	}
 
 	var llmSlug string

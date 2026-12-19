@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {blamesCheckV1,incompleteCheckV1} from "../../🚦️canary/🟦️.ts";
 import {retryableCheckV1} from "../../🩺️attest/🟦️.ts";
-import {CODE_RESTART_POLICY_V1,CODE_SNAPSHOT_STALE_MILLISECONDS_V1,codeDirectoryV1,codeSnapshotStaleV1,pinEventVersionV1,storeCodeDirectoryV1,verifyCodeSnapshotV1} from "../../🛡️resilience/🟦️.ts";
+import {CODE_RESTART_POLICY_V1,CODE_SNAPSHOT_STALE_MILLISECONDS_V1,codeSnapshotDirectoryV1,codeSnapshotStaleV1,pinEventVersionV1,storeCodeDirectoryV1,verifyCodeSnapshotV1} from "../../🛡️resilience/🟦️.ts";
 import {sealedSelfCheckV1,stagedUpgradeStepsV1,upgradeCandidateV1} from "../🆕️newer-code/🟦️.ts";
 
 const roots:string[]=[];
@@ -50,7 +50,7 @@ test("the upgrade installs the whole snapshot beside the worktree, never writes 
  const steps=stagedUpgradeStepsV1({worktree,storeRoot:store,originId:"w",groupId:"g1"} as never,async()=>{restarted=true;},value=>adopted.push(value),5000);
  const live=new AbortController().signal;await steps.fetch(live);await steps.validate(live);await steps.apply(live);await steps.settle(live);
  expect(adopted).toEqual([digest(7)]);
- const local=join(codeDirectoryV1(worktree),digest(7));
+ const local=codeSnapshotDirectoryV1(worktree,digest(7));
  expect(await verifyCodeSnapshotV1(local)).toBeNull();
  expect(readFileSync(join(local,"files","fresh","new.ts"),"utf8")).toBe("added");
  expect(readFileSync(join(worktree,"agreed.ts"),"utf8")).toBe("stale");
@@ -76,7 +76,7 @@ test("a daemon publishes its code when the newest snapshot of the store is stale
 test("a bridge snapshot that only delivers files is never the upgrade candidate of a daemon that can take whole snapshots",async()=>{
  const store=temp("store");
  snapshot(store,1,1000,{});
- snapshot(store,2,9000,{".cache/f/code/x/sealed.json":"{}"},true);
+ snapshot(store,2,9000,{".cache/f/k/x/sealed.json":"{}"},true);
  expect((await upgradeCandidateV1(store,digest(9),0))?.digest).toBe(digest(1));
 });
 

@@ -6,7 +6,7 @@
     "required": [
       "id",
       "mutation",
-      "at",
+      "recheck",
       "accepted"
     ],
     "properties": {
@@ -23,13 +23,13 @@
           "sibling-added"
         ]
       },
-      "at": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 1
-      },
       "accepted": {
         "type": "boolean"
+      },
+      "recheck": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
       }
     }
   },
@@ -37,55 +37,31 @@
     {
       "id": "unchanged",
       "mutation": "none",
-      "at": 0,
+      "recheck": 0,
       "accepted": true
     },
     {
-      "id": "manifest-rewritten-in-first-replay",
+      "id": "manifest-rewritten-before-the-single-replay",
       "mutation": "manifest-rewritten",
-      "at": 0.55,
+      "recheck": 2,
       "accepted": false
     },
     {
-      "id": "manifest-rewritten-between-replays",
-      "mutation": "manifest-rewritten",
-      "at": 0.8,
-      "accepted": false
-    },
-    {
-      "id": "manifest-rewritten-at-end",
-      "mutation": "manifest-rewritten",
-      "at": 0.93,
-      "accepted": false
-    },
-    {
-      "id": "provider-removed-in-first-replay",
+      "id": "provider-removed-before-the-single-replay",
       "mutation": "provider-removed",
-      "at": 0.55,
+      "recheck": 2,
       "accepted": false
     },
     {
-      "id": "provider-removed-between-replays",
-      "mutation": "provider-removed",
-      "at": 0.8,
-      "accepted": false
-    },
-    {
-      "id": "provider-relinked-in-first-replay",
+      "id": "provider-relinked-before-the-single-replay",
       "mutation": "provider-relinked",
-      "at": 0.8,
-      "accepted": false
-    },
-    {
-      "id": "provider-relinked-between-replays",
-      "mutation": "provider-relinked",
-      "at": 0.85,
+      "recheck": 2,
       "accepted": false
     },
     {
       "id": "unrelated-sibling-added",
       "mutation": "sibling-added",
-      "at": 0.7,
+      "recheck": 2,
       "accepted": true
     }
   ],

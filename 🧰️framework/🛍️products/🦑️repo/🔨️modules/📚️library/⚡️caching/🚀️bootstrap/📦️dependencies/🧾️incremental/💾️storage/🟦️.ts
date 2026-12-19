@@ -162,10 +162,10 @@ export async function publishJavascriptDependencySyncFromReadsV1(storeRoot:strin
  return"published";
 }
 
-/** 🔂️ Replays the recorded physical observations of an earlier provider walk against the live tree under the caller's custody, bracketing one custody recheck exactly like the walk itself. */
+/** 🔂️ Replays the recorded physical observations of an earlier provider walk against the live tree under the caller's custody, bracketing one custody recheck exactly like the walk itself. A symbolic link carries the fixed change time `0` in its full stamp, exactly as the walk stamps it (`javascriptDependencyStampV1`), so an unchanged link replays as a match. */
 export async function replayJavascriptDependencyExecutionV1(context:JavascriptDependencyReadContextV1,control:ResourceLeaseControl,observations:readonly ExecutionObservationV1[],startedAtMs:number):Promise<ExecutionReplayResultV1>{
  const policy=installSchema.$defs.SourceOwnerExecutionProtocol.const,ports=Object.freeze({control:controlOf(context,control,"execution-replay"),
-  stat:(path:string)=>{const facts=lstatSync(path,{bigint:true,throwIfNoEntry:false});return facts?Object.freeze({stamp:JSON.stringify(policy.selectedFields.map((name:string)=>String(facts[name as keyof typeof facts]))),anchor:JSON.stringify(policy.ancestorFields.map((name:string)=>String(facts[name as keyof typeof facts])))}):undefined;},
+  stat:(path:string)=>{const facts=lstatSync(path,{bigint:true,throwIfNoEntry:false});return facts?Object.freeze({stamp:JSON.stringify(policy.selectedFields.map((name:string)=>name==="ctimeNs"&&(facts.mode&0o170000n)===0o120000n?"0":String(facts[name as keyof typeof facts]))),anchor:JSON.stringify(policy.ancestorFields.map((name:string)=>String(facts[name as keyof typeof facts])))}):undefined;},
   readlink:(path:string)=>readlinkSync(path)});
  const first=await replayExecutionObservationsV1(observations,startedAtMs,ports);if(first.status!=="match")return first;
  await context.recheck(control);return replayExecutionObservationsV1(observations,startedAtMs,ports);

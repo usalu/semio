@@ -130,11 +130,14 @@ export type CasReserveStateV1=Readonly<{reserveBytes:number;freeBytes:number;dis
 /** 🛟️ The state of a measured partition against the reserve of its role. */
 export const casReserveStateV1=(policy:Pick<CasPolicyV1,"sizing">,partition:Pick<CasPartitionV1,"totalBytes"|"freeBytes"|"role">):CasReserveStateV1=>{const reserveBytes=casReserveBytesV1(policy,partition);return Object.freeze({reserveBytes,freeBytes:partition.freeBytes,distanceBytes:partition.freeBytes-reserveBytes});};
 
-/** 🧯️ The cap in force: the smaller of the proportional cap (`casProportionalCapBytesV1`) and what keeps the free room at the role's hard reserve, `store bytes + free - reserve` (aligned down, never below `minimumCapBytes`): the store never grows into the reserve, and when the free room falls below it the cap falls below the store, so the collector frees expired inputs and unreferenced data in bounded steps (never a held entry: the planner judges those against `heldCapBytes`, the proportional cap). Without a known store size or free room only the proportional cap applies. @see ../🧬️schema/🔣️.json */
+/** 🌱️ The growth margin of a partition: `growthMarginPercent` of its size kept free above the hard reserve for the consumers the store does not own (on the 926 GiB host 3 % = 27.78 GiB, two hours of the 12 GiB/h measured on 2026-12-19). @see ../🧬️schema/🔣️.json */
+export const casGrowthMarginBytesV1=(policy:Pick<CasPolicyV1,"sizing">,totalBytes:number):number=>Math.floor(totalBytes*policy.sizing.growthMarginPercent/100);
+
+/** 🧯️ The cap in force: the smaller of the proportional cap (`casProportionalCapBytesV1`) and what keeps the free room at the role's hard reserve plus the growth margin, `store bytes + free - reserve - margin` (aligned down, never below `minimumCapBytes`): the store never grows into the reserve, and when the free room falls below it the cap falls below the store, so the collector frees expired inputs and unreferenced data in bounded steps (never a held entry: the planner judges those against `heldCapBytes`, the proportional cap). Without a known store size or free room only the proportional cap applies. @see ../🧬️schema/🔣️.json */
 export function casEffectiveCapBytesV1(policy:Pick<CasPolicyV1,"capBytes"|"minimumCapBytes"|"sizing"|"partition">,partition:Pick<CasPartitionV1,"totalBytes"|"role">&Partial<Pick<CasPartitionV1,"freeBytes"|"hostTotalBytes"|"hostBound">>,storeBytes?:number,budget:CasBudgetV1=CAS_BUDGET_V1,factor:number=CAS_RESERVE_FACTOR_V1):number{
  const proportional=casProportionalCapBytesV1(policy,partition,storeBytes,budget,factor);
  if(storeBytes===undefined||partition.freeBytes===undefined)return proportional;
- const hard=storeBytes+partition.freeBytes-casReserveBytesV1(policy,partition),step=machinePolicy.alignBytes;
+ const hard=storeBytes+partition.freeBytes-casReserveBytesV1(policy,partition)-casGrowthMarginBytesV1(policy,partition.totalBytes),step=machinePolicy.alignBytes;
  const capped=Math.min(proportional,Math.max(policy.minimumCapBytes,Math.floor(hard/step)*step));
  return partition.hostBound===true?Math.max(capped,Math.min(storeBytes,casBudgetCapBytesV1(policy,partition))):capped;
 }

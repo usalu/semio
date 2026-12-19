@@ -856,7 +856,8 @@
             "preferredJobs": 1,
             "fixedMegabytes": 30000,
             "perJobMegabytes": 0,
-            "cpuPerJob": 1
+            "cpuPerJob": 1,
+            "minimumMegabytes": 30000
           },
           "arrivedAtMs": 0,
           "pid": 1,
@@ -1564,7 +1565,8 @@
             "preferredJobs": 1,
             "fixedMegabytes": 40000,
             "perJobMegabytes": 0,
-            "cpuPerJob": 1
+            "cpuPerJob": 1,
+            "minimumMegabytes": 40000
           },
           "arrivedAtMs": 0,
           "pid": 1,
@@ -1639,7 +1641,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "never"
+            "reason": "memory"
           }
         ]
       }
@@ -2355,7 +2357,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "never"
+            "reason": "memory"
           },
           {
             "id": "bbbbbbbb1",
@@ -3117,7 +3119,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "never"
+            "reason": "memory"
           }
         ]
       }
@@ -6753,7 +6755,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "never"
+            "reason": "memory"
           }
         ]
       }
@@ -10833,7 +10835,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "never"
+            "reason": "memory"
           },
           {
             "id": "req51x1aaaa",
@@ -12458,7 +12460,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "never"
+            "reason": "memory"
           }
         ]
       }
@@ -14902,7 +14904,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "never"
+            "reason": "memory"
           }
         ]
       }
@@ -15946,7 +15948,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "never"
+            "reason": "memory"
           }
         ]
       }
@@ -19300,7 +19302,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "never"
+            "reason": "memory"
           },
           {
             "id": "req111x3aaaa",
@@ -21390,7 +21392,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "never"
+            "reason": "memory"
           },
           {
             "id": "req125x0aaaa",
@@ -24801,10 +24803,15 @@
         "decisions": [
           {
             "id": "req149x0aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "memory"
+            "verdict": "admit",
+            "jobs": 1,
+            "reservedMegabytes": 3149,
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": -1383,
+              "ahead": 0
+            }
           },
           {
             "id": "req149x3aaaa",
@@ -24825,7 +24832,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "memory"
+            "reason": "queue-order"
           }
         ]
       }
@@ -33327,10 +33334,15 @@
           },
           {
             "id": "req42x1aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "memory"
+            "verdict": "admit",
+            "jobs": 2,
+            "reservedMegabytes": 2400,
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": -518,
+              "ahead": 1
+            }
           }
         ]
       }
@@ -37288,7 +37300,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "never"
+            "reason": "memory"
           },
           {
             "id": "req70x2aaaa",
@@ -39665,7 +39677,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "never"
+            "reason": "memory"
           },
           {
             "id": "req88x3aaaa",
@@ -45986,7 +45998,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "never"
+            "reason": "memory"
           }
         ]
       }
@@ -49919,6 +49931,7 @@
         "load": 2,
         "openFiles": 100,
         "openFilesMaximum": 100000,
+        "attachedImages": null,
         "compressedMegabytes": 0,
         "unmanagedMegabytes": 0
       },

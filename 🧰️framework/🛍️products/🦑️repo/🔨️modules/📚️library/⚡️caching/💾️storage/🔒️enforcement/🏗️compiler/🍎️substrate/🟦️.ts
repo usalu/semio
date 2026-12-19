@@ -13,6 +13,14 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 export const DARWIN_RUST_COMPILER_SUBSTRATE_V1=Object.freeze(schema.definitions.Protocol.const);
 const protocol=DARWIN_RUST_COMPILER_SUBSTRATE_V1;
 
+/** 🧭️ Names what to run when no funded compiler lane stands on a case-insensitive Darwin host, in both languages.
+ * @see ./🧬️schema/🔣️.json */
+export const DARWIN_COMPILER_LANE_HINT_V1=Object.freeze(schema.definitions.LaneHint.const);
+
+const rustPartitionV1=(value:string):"rust"=>{if(value!=="rust")throw Error("Darwin Rust compiler substrate partition required");return value;};
+/** 📦️ Narrows the substrate's declared partition to its budget partition id. */
+export const DARWIN_RUST_COMPILER_PARTITION_V1=rustPartitionV1(protocol.partition);
+
 type RustReservationV1=Pick<RepositoryStrictStorageV1,"directory"|"leaseDirectory"|"filesystemBytes"|"capacityBytes">;
 
 /** 🧷️ Requires live Native custody matching the original compiler reservation and observed directory case mode.
@@ -22,7 +30,7 @@ export function requireDarwinRustCompilerSubstrateV1(workspace:string,image:Nati
  const bound={version:protocol.version,purpose:protocol.purpose,partition:protocol.partition,backend,caseMode,workspace,directory,leaseDirectory,
   root:image.root,anchor:image.image,leaseResource:protocol.resourcePrefix+directory,filesystemBytes,maximumPhysicalBytes};
  if(validateJsonSchemaSubset(schema.definitions.Binding,bound,schema).length
-  ||directory!==repositoryPartitionBaseDirectoryV1(workspace,protocol.partition)||leaseDirectory!==repositoryLeaseDirectoryV1(workspace)
+  ||directory!==repositoryPartitionBaseDirectoryV1(workspace,DARWIN_RUST_COMPILER_PARTITION_V1)||leaseDirectory!==repositoryLeaseDirectoryV1(workspace)
   ||bound.root!==nativeImageRootV1(directory)||bound.anchor!==join(directory,nativeStorageBackingFilenameV1(backend))
   ||image.filesystemBytes!==filesystemBytes||image.maximumPhysicalBytes!==maximumPhysicalBytes
   ||filesystemBytes%protocol.allocationUnitBytes!==0||maximumPhysicalBytes-filesystemBytes!==protocol.allocationUnitBytes)

@@ -4,7 +4,7 @@ import { type ReactElement } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { COURSE_PET_KEEPOUTS, COURSE_PET_SURFACES, CourseApp, localStore, memoryStorageOrigin, readPreferences, writePreferences, type CoursePetsSource, type CoursePreferences } from "@semio-tech/course-react";
 import { COURSE, PREFERENCES, motionPreference, named, settle } from "../../🪛️pet-companions-kit/🟦️.tsx";
-import { QUIET_PRESENCE, SAMPLE, TIMING, courseProctor } from "../🟠️harness/🟦️.tsx";
+import { NAMED, QUIET_PRESENCE, SAMPLE, TIMING, after, courseProctor } from "../🟠️harness/🟦️.tsx";
 
 /** 🔹 Registers the client tests of the 🐾️ pet companions suite. */
 export function registerClientTests(): void {
@@ -20,7 +20,7 @@ export function registerClientTests(): void {
     const settings = async (): Promise<void> => {
       await waitFor(() => expect(document.querySelector('[data-course-grid="root"]')).not.toBeNull());
       if (window.location.hash !== "#prefs") fireEvent.click(screen.getByRole("link", { name: "Settings" }));
-      await screen.findByRole("group", { name: "Pets" });
+      await screen.findByRole("radiogroup", { name: "Pets" });
     };
     const app = (): HTMLElement => document.querySelector<HTMLElement>(".course-app")!;
 
@@ -36,21 +36,23 @@ export function registerClientTests(): void {
         return found!;
       });
       expect(pets).toHaveBeenCalledTimes(1);
+      expect(app().hasAttribute("data-pets-lane"), "the lane is kept clear while the pets show").toBe(true);
       expect(shown.getAttribute("aria-hidden")).toBe("true");
       expect(shown).toBe(app().lastElementChild);
       expect(shown.querySelector("a, button, input, select, textarea, [tabindex]")).toBeNull();
       const parts = [...document.querySelectorAll<HTMLElement>(COURSE_PET_SURFACES)].filter((part) => part.closest("[inert]") === null);
       expect(parts, "the footer line is the only foothold").toEqual([app().querySelector(":scope > footer")]);
       expect([...document.querySelectorAll(COURSE_PET_KEEPOUTS)]).toContain(app().querySelector(":scope > header"));
-      const group = screen.getByRole("group", { name: "Pets" });
+      const group = screen.getByRole("radiogroup", { name: "Pets" });
 
-      fireEvent.click(within(group).getByRole("button", { name: "Off" }));
+      fireEvent.click(within(group).getByRole("radio", { name: "Off" }));
       expect(app().dataset.pets).toBe("off");
       expect(app().querySelector(".pet-layer")).toBeNull();
-      expect(group.parentElement!.nextElementSibling).toBeNull();
+      expect(app().hasAttribute("data-pets-lane"), "the lane is given back with the pets").toBe(false);
+      expect(after(group)?.textContent ?? "").not.toMatch(NAMED);
       expect(readPreferences(localStore(origin.tab(), COURSE.id)).pets).toBe("off");
 
-      fireEvent.click(within(group).getByRole("button", { name: "Still" }));
+      fireEvent.click(within(group).getByRole("radio", { name: "Still" }));
       expect(app().dataset.pets).toBe("still");
       expect(app().querySelector(".pet-layer")).not.toBeNull();
       expect(pets).toHaveBeenCalledTimes(1);
@@ -62,22 +64,22 @@ export function registerClientTests(): void {
       await settings();
       await waitFor(() => expect(app().querySelector(".pet-layer")).not.toBeNull());
       const footer = app().querySelector<HTMLElement>(":scope > footer")!;
-      const box = within(footer).getByRole("checkbox", { name: "Show pets" }) as HTMLInputElement;
-      expect(box.checked).toBe(true);
+      const box = within(footer).getByRole("button", { name: "Show pets" }) as HTMLButtonElement;
+      expect(box.getAttribute("aria-pressed")).toBe("true");
       expect(box.closest("nav")).toBeNull();
-      expect(within(footer).getAllByRole("button").map((button) => button.textContent)).toEqual(["What is stored"]);
-      fireEvent.click(within(screen.getByRole("group", { name: "Pets" })).getByRole("button", { name: "Lively" }));
+      expect(within(footer).getAllByRole("button").map((button) => button.textContent)).toEqual(["Pets", "Privacy"]);
+      fireEvent.click(within(screen.getByRole("radiogroup", { name: "Pets" })).getByRole("radio", { name: "Lively" }));
       expect(app().dataset.pets).toBe("lively");
 
       fireEvent.click(box);
-      expect(box.checked).toBe(false);
+      expect(box.getAttribute("aria-pressed")).toBe("false");
       expect(app().dataset.pets).toBe("off");
       expect(app().querySelector(".pet-layer")).toBeNull();
-      expect(within(screen.getByRole("group", { name: "Pets" })).getByRole("button", { name: "Off" }).getAttribute("aria-pressed")).toBe("true");
+      expect(within(screen.getByRole("radiogroup", { name: "Pets" })).getByRole("radio", { name: "Off" }).getAttribute("aria-checked")).toBe("true");
       expect(readPreferences(localStore(origin.tab(), COURSE.id))).toMatchObject({ pets: "off", petsLiveliness: "lively" });
 
       fireEvent.click(box);
-      expect(box.checked).toBe(true);
+      expect(box.getAttribute("aria-pressed")).toBe("true");
       expect(app().dataset.pets).toBe("lively");
       expect(app().querySelector(".pet-layer")).not.toBeNull();
       expect(readPreferences(localStore(origin.tab(), COURSE.id))).toMatchObject({ pets: "lively", petsLiveliness: "lively" });
@@ -87,23 +89,23 @@ export function registerClientTests(): void {
       motionPreference(true);
       const origin = memoryStorageOrigin();
       const stored = (): CoursePreferences => readPreferences(localStore(origin.tab(), COURSE.id));
-      const row = (): HTMLElement => screen.getByRole("group", { name: "Pets" });
-      const pressed = (): (string | null)[] => within(row()).getAllByRole("button").filter((button) => button.getAttribute("aria-pressed") === "true").map((button) => button.textContent?.trim() ?? null);
+      const row = (): HTMLElement => screen.getByRole("radiogroup", { name: "Pets" });
+      const pressed = (): (string | null)[] => within(row()).getAllByRole("radio").filter((button) => button.getAttribute("aria-checked") === "true").map((button) => button.textContent?.trim() ?? null);
       const first = render(client(origin.tab(), async () => SAMPLE));
       await settings();
       await waitFor(() => expect(app().querySelector(".pet-layer")).not.toBeNull());
       expect(app().dataset.pets).toBe("lively");
       expect(app().dataset.iconMotion).toBe("on");
       expect(pressed()).toEqual(["Lively"]);
-      expect((screen.getByRole("switch", { name: "Animate icons" }) as HTMLInputElement).checked).toBe(true);
+      expect(screen.getByRole("button", { name: "Animate icons" }).getAttribute("aria-pressed")).toBe("true");
 
-      fireEvent.click(within(screen.getByRole("group", { name: "Theme" })).getByRole("button", { name: "Dark" }));
-      fireEvent.click(screen.getByRole("switch", { name: "Animate icons" }));
+      fireEvent.click(within(screen.getByRole("radiogroup", { name: "Theme" })).getByRole("radio", { name: "Dark" }));
+      fireEvent.click(screen.getByRole("button", { name: "Animate icons" }));
       expect(stored()).toMatchObject({ theme: "dark", animateIcons: false, iconsChosen: true, pets: "lively", petsLiveliness: "lively", petsChosen: false });
       expect(app().dataset.pets).toBe("lively");
       expect(app().dataset.iconMotion).toBe("off");
 
-      fireEvent.click(within(row()).getByRole("button", { name: "Calm" }));
+      fireEvent.click(within(row()).getByRole("radio", { name: "Calm" }));
       expect(app().dataset.pets).toBe("calm");
       expect(pressed()).toEqual(["Calm"]);
       expect(app().querySelector(".pet-layer")).not.toBeNull();
@@ -125,21 +127,21 @@ export function registerClientTests(): void {
       render(client(origin.tab(), async () => SAMPLE));
       await settings();
       await waitFor(() => expect(app().querySelector(".pet-layer")).not.toBeNull());
-      const box = within(app().querySelector<HTMLElement>(":scope > footer")!).getByRole("checkbox", { name: "Show pets" }) as HTMLInputElement;
-      expect(box.checked).toBe(true);
+      const box = within(app().querySelector<HTMLElement>(":scope > footer")!).getByRole("button", { name: "Show pets" }) as HTMLButtonElement;
+      expect(box.getAttribute("aria-pressed")).toBe("true");
       expect(app().dataset.pets).toBe("lively");
 
       fireEvent.click(box);
-      expect(box.checked).toBe(false);
+      expect(box.getAttribute("aria-pressed")).toBe("false");
       expect(app().dataset.pets).toBe("off");
       expect(app().querySelector(".pet-layer")).toBeNull();
       expect(stored()).toMatchObject({ pets: "off", petsLiveliness: "lively", petsChosen: true });
 
       fireEvent.click(box);
-      expect(box.checked).toBe(true);
+      expect(box.getAttribute("aria-pressed")).toBe("true");
       expect(app().dataset.pets).toBe("lively");
       expect(app().querySelector(".pet-layer")).not.toBeNull();
-      expect(within(screen.getByRole("group", { name: "Pets" })).getByRole("button", { name: "Lively" }).getAttribute("aria-pressed")).toBe("true");
+      expect(within(screen.getByRole("radiogroup", { name: "Pets" })).getByRole("radio", { name: "Lively" }).getAttribute("aria-checked")).toBe("true");
       expect(stored()).toMatchObject({ pets: "lively", petsLiveliness: "lively", petsChosen: true });
     });
 
@@ -154,7 +156,7 @@ export function registerClientTests(): void {
       prefer(false);
       expect(app().dataset.pets).toBe("lively");
       prefer(true);
-      fireEvent.click(within(screen.getByRole("group", { name: "Pets" })).getByRole("button", { name: "Still" }));
+      fireEvent.click(within(screen.getByRole("radiogroup", { name: "Pets" })).getByRole("radio", { name: "Still" }));
       expect(app().dataset.pets).toBe("still");
       expect(readPreferences(localStore(origin.tab(), COURSE.id))).toMatchObject({ theme: "dark", pets: "still", petsLiveliness: "still", petsChosen: true });
     });
@@ -169,6 +171,20 @@ export function registerClientTests(): void {
       expect(app().dataset.pets).toBe("off");
       expect(pets).not.toHaveBeenCalled();
       expect(document.querySelector(".pet-layer")).toBeNull();
+      expect(app().hasAttribute("data-pets-lane")).toBe(false);
+    });
+
+    it("keeps the lane clear from the first paint on, before the pets came, and for as long as the learner wants them — so nothing moves when they arrive", async () => {
+      const origin = memoryStorageOrigin();
+      const arrival = Promise.withResolvers<typeof SAMPLE>();
+      render(client(origin.tab(), () => arrival.promise));
+      await settings();
+      expect(app().dataset.pets).toBe("lively");
+      expect(document.querySelector(".pet-layer"), "the pets have not come").toBeNull();
+      expect(app().hasAttribute("data-pets-lane"), "the lane is kept before they come").toBe(true);
+      arrival.resolve(SAMPLE);
+      await waitFor(() => expect(app().querySelector(".pet-layer")).not.toBeNull());
+      expect(app().hasAttribute("data-pets-lane")).toBe(true);
     });
 
     it("carries the choice on a site without pets, and shows none", async () => {
@@ -177,8 +193,9 @@ export function registerClientTests(): void {
       await settle();
       expect(app().dataset.pets).toBe("lively");
       expect(document.querySelector(".pet-layer")).toBeNull();
-      expect(screen.getByRole("group", { name: "Pets" }).parentElement!.nextElementSibling).toBeNull();
-      expect(screen.queryByRole("checkbox", { name: "Show pets" })).toBeNull();
+      expect(app().hasAttribute("data-pets-lane"), "a site without pets keeps no lane").toBe(false);
+      expect(after(screen.getByRole("radiogroup", { name: "Pets" }))?.textContent ?? "").not.toMatch(NAMED);
+      expect(screen.queryByRole("button", { name: "Show pets" })).toBeNull();
     });
 
     it("plays with the pets of the real layer from the settings, and keeps what the learner allows for the next visit", async () => {
@@ -196,22 +213,20 @@ export function registerClientTests(): void {
       fireEvent.click(within(pets[0]!).getByRole("button", { name: "Toss" }));
       expect(within(play).getByRole("status").textContent).toBe(`${named(pets[0]!)} is tossed up.`);
 
-      fireEvent.click(screen.getByRole("switch", { name: "Pets react to clicks and can be picked up" }));
+      fireEvent.click(screen.getByRole("button", { name: "Pets react to clicks and can be picked up" }));
       expect(screen.queryByRole("group", { name: "Play with the pets" })).toBeNull();
-      expect(stored()).toMatchObject({ pets: "lively", petsChosen: false, petsPlay: false, petsMischief: true });
-      fireEvent.click(screen.getByRole("switch", { name: "Pets may play with the page" }));
-      expect(stored()).toMatchObject({ petsPlay: false, petsMischief: false });
+      expect(stored()).toMatchObject({ pets: "lively", petsChosen: false, petsPlay: false });
+      expect(screen.queryByRole("button", { name: "Pets may play with the page" })).toBeNull();
       expect(app().querySelector(".pet-layer")).not.toBeNull();
 
       first.unmount();
       render(client(origin.tab(), async () => SAMPLE));
       await settings();
       await waitFor(() => expect(app().querySelector(".pet-layer")).not.toBeNull());
-      expect((screen.getByRole("switch", { name: "Pets react to clicks and can be picked up" }) as HTMLInputElement).checked).toBe(false);
-      expect((screen.getByRole("switch", { name: "Pets may play with the page" }) as HTMLInputElement).checked).toBe(false);
-      fireEvent.click(screen.getByRole("switch", { name: "Pets react to clicks and can be picked up" }));
+      expect(screen.getByRole("button", { name: "Pets react to clicks and can be picked up" }).getAttribute("aria-pressed")).toBe("false");
+      fireEvent.click(screen.getByRole("button", { name: "Pets react to clicks and can be picked up" }));
       expect(await screen.findByRole("group", { name: "Play with the pets" })).not.toBeNull();
-      expect(stored()).toMatchObject({ petsPlay: true, petsMischief: false, petsChosen: false });
+      expect(stored()).toMatchObject({ petsPlay: true, petsChosen: false });
     });
   });
 }

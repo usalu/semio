@@ -1,6 +1,6 @@
 [package]
 workspace = "../../../../../../../../../../.."
-name = "semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluators-pipe"
+name = "semio-s-artifact-norm-en1998-schema-formulas-catalogue-pipe"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

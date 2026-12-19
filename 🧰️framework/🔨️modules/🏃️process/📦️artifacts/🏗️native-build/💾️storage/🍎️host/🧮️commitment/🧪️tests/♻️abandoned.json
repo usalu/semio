@@ -1,0 +1,11 @@
+{
+  "containerUuid": "5100bd22-272b-4c44-82ca-9bb4a7c84a33",
+  "own": {"target": "1111111111111111111111111111111111111111111111111111111111111111", "bytes": 8192},
+  "rows": [
+    {"name": "dead-holder", "target": "2222222222222222222222222222222222222222222222222222222222222222", "bytes": 4096, "bound": false, "held": false, "kept": false},
+    {"name": "live-holder", "target": "3333333333333333333333333333333333333333333333333333333333333333", "bytes": 4096, "bound": false, "held": true, "kept": true},
+    {"name": "bound-image", "target": "4444444444444444444444444444444444444444444444444444444444444444", "bytes": 4096, "bound": true, "held": false, "kept": true},
+    {"name": "own-retry", "target": "1111111111111111111111111111111111111111111111111111111111111111", "bytes": 8192, "bound": false, "held": false, "kept": true}
+  ],
+  "resized": {"target": "5555555555555555555555555555555555555555555555555555555555555555", "bytes": 4096, "ownBytes": 8192}
+}

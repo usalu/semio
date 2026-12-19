@@ -24,13 +24,13 @@ const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
 
 test("the stage runs the sealed copy named by sealed-run.json before the worktree code and consumes the request",async()=>{
  const root=temp("root"),store=temp("store"),boot=join(root,".cache","f","boot"),digest="a".repeat(64);
- const module=bootModuleRelativeV1.split("/"),worktreeModule=join(root,...module),sealedModule=join(root,".cache","f","code",digest,"files",...module);
+ const module=bootModuleRelativeV1.split("/"),worktreeModule=join(root,...module),sealedModule=join(root,".cache","f","k",digest.slice(0,12),"files",...module);
  const files:{path:string;bytes:number;sha256:string}[]=[];
  for(const [base,name] of [[worktreeModule,"worktree"],[sealedModule,"sealed"]] as const)for(const [path,source] of [[["🔁️replica","⌨️command","🟦️.ts"],daemon(name)],...stubs] as [string[],string][]){
   mkdirSync(join(base,...path.slice(0,-1)),{recursive:true});writeFileSync(join(base,...path),source);
   if(name==="sealed")files.push({path:[...module,...path].join("/"),bytes:Buffer.byteLength(source),sha256:sha(source)});
  }
- writeFileSync(join(root,".cache","f","code",digest,"sealed.json"),JSON.stringify({version:1,digest,createdMs:1,moduleRoot:module.join("/"),files}));
+ writeFileSync(join(root,".cache","f","k",digest.slice(0,12),"sealed.json"),JSON.stringify({version:1,digest,createdMs:1,moduleRoot:module.join("/"),files}));
  mkdirSync(boot,{recursive:true});mkdirSync(join(store,"v1","origins","g1-test"),{recursive:true});
  writeFileSync(join(root,".cache","f","machine.json"),JSON.stringify({version:1,originId:"g1-test",groupId:"g1",storeRoot:store}));
  copyFileSync(join(import.meta.dir,"..","🟦️.ts"),join(boot,"stage.ts"));

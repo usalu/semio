@@ -7,8 +7,8 @@ import { waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { decodeQueryEnvelope, type HttpTransport } from "@semio-tech/framework-server";
 import { hintsOf, type Answer, type Hint, type Query, type Quiz, type RecordAnswerCommand, type RunView } from "@semio-tech/course";
-import { ProctorClient, CourseSession, evolveCourseState, initialCourseState, localStore, memoryStorageOrigin, mergeRunViews, newId, openRunOf, type CourseMaterial } from "@semio-tech/course-react";
-import { text, QUIZ, COURSE, decoder, FakeProctor, TIMING, sessionOn, classification, everyItemTo, MATERIAL, deputisedOn, perfectAnswer, clockedOn, guessedAnswer, roughAnswer, reversedSorting, taskOf } from "../🧰️learner-journey-kit/🟦️.tsx";
+import { ProctorClient, CourseSession, evolveCourseState, initialCourseState, localStore, memoryStorageOrigin, mergeRunViews, newId, openRunOf } from "@semio-tech/course-react";
+import { text, QUIZ, COURSE, decoder, FakeProctor, TIMING, sessionOn, classification, everyItemTo, MATERIAL, type WholeMaterial, deputisedOn, perfectAnswer, clockedOn, guessedAnswer, roughAnswer, reversedSorting, taskOf } from "../🧰️learner-journey-kit/🟦️.tsx";
 
 /** ✋️ A transport to `proctor` that, while `hold.on`, keeps the answer to every read of a run back until its release in
  * `held` is called — the releases in the order the reads were asked. */
@@ -33,7 +33,7 @@ function heldTransport(proctor: FakeProctor): { readonly transport: HttpTranspor
 const KITCHEN: Quiz = { ...QUIZ, id: "kitchen", emoji: "🍳", title: text("Kitchen physics", "Küchenphysik") };
 
 /** 🗄️ The household course with the kitchen quiz beside it. */
-const TWO_QUIZZES: CourseMaterial = { course: { ...COURSE, quizzes: ["household.json", "kitchen.json"] }, quizzes: [QUIZ, KITCHEN] };
+const TWO_QUIZZES: WholeMaterial = { course: { ...COURSE, quizzes: ["household.json", "kitchen.json"] }, quizzes: [QUIZ, KITCHEN] };
 
 /** ⏱️ The run view of an open timed run of the household quiz with `answers` and `extra` members, for the pure folds. */
 function heldRun(answers: RunView["answers"], extra: Partial<RunView> = {}): RunView {
@@ -176,9 +176,9 @@ describe("🧷️ what the device shows of a run stays true to its answers", () 
       expect(Object.hasOwn(closed, "hints"), event.type).toBe(false);
       expect(closed.opened, event.type).toEqual({ a: 2, b: 3 });
     }
-    expect(evolveCourseState(held, { type: "answer-given", run: view.run, task: "a", answer: order("y", "x") }).runs[view.run]!.hints).toEqual({ b: [{ kind: "category", item: "y", category: "c" }] });
-    const once = evolveCourseState(held, { type: "answer-given", run: view.run, task: "a", answer: order("y", "x") });
-    expect(Object.hasOwn(evolveCourseState(once, { type: "answer-given", run: view.run, task: "b", answer: order("x", "y") }).runs[view.run]!, "hints")).toBe(false);
+    expect(evolveCourseState(held, { type: "answer-given", run: view.run, task: "a", answer: order("y", "x"), at: 1 }).runs[view.run]!.hints).toEqual({ b: [{ kind: "category", item: "y", category: "c" }] });
+    const once = evolveCourseState(held, { type: "answer-given", run: view.run, task: "a", answer: order("y", "x"), at: 1 });
+    expect(Object.hasOwn(evolveCourseState(once, { type: "answer-given", run: view.run, task: "b", answer: order("x", "y"), at: 2 }).runs[view.run]!, "hints")).toBe(false);
   });
 
   it("reads a run again at once after the proctor refused one of its answers, while the deputy's start of a run of another quiz still waits", { timeout: 30_000 }, async () => {
@@ -239,7 +239,7 @@ describe("🧷️ what the device shows of a run stays true to its answers", () 
     session.stop();
   });
 
-  it("delivers an answer replaced while it waited with the instant of its own last edit, which is what the deciders judge", { timeout: 30_000 }, async () => {
+  it("delivers the last edit of a task with the instant of its own, which is what the deciders judge", { timeout: 30_000 }, async () => {
     const proctor = new FakeProctor();
     const session = clockedOn(proctor, memoryStorageOrigin().tab());
     const signal = new AbortController().signal;
@@ -257,6 +257,7 @@ describe("🧷️ what the device shows of a run stays true to its answers", () 
     const lastAt = proctor.now;
     session.answer(run, first!.id, guessedAnswer(first!));
     expect(session.outbox.queued(run)).toEqual([expect.objectContaining({ type: "record-answer", task: first!.id, answer: guessedAnswer(first!), at: lastAt })]);
+    expect(session.outbox.pendingAnswers(run)[first!.id]).toEqual(guessedAnswer(first!));
     proctor.away = false;
     session.reconnect();
     await waitFor(() => expect(session.outbox.queued()).toEqual([]), { timeout: 10_000 });

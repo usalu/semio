@@ -35,12 +35,12 @@ semio-os-mcp-port = { path = "../../../🔌️channel-port/📦️packages/🦀�
 semio-os-mcp-consent = { path = "../../../🙋️consent/📦️packages/🦀️rust" }
 semio-os-mcp-inference-hub = { path = "../../../🌐️inference-hub/📦️packages/🦀️rust" }
 semio-os-mcp-routing = { path = "../../../🧲️channel-routing/📦️packages/🦀️rust" }
+semio-os-mcp-wire = { path = "../../../📡️wire/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-framework = { workspace = true }
 semio-framework-actor = { path = "../../../../../../../🔨️modules/🎭️actor/📦️packages/🦀️rust" }
 semio-ui-locale = { path = "../../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
-semio-os-mcp-wire = { path = "../../../📡️wire/📦️packages/🦀️rust" }
 semio-os-mcp-port = { path = "../../../🔌️channel-port/📦️packages/🦀️rust", features = ["testkit"] }
 semio-os-mcp-routing = { path = "../../../🧲️channel-routing/📦️packages/🦀️rust", features = ["testkit"] }
 semio-os-mcp-capabilities = { path = "../../../🧰️capabilities/📦️packages/🦀️rust", features = ["testkit"] }

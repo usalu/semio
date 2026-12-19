@@ -4,7 +4,7 @@
 use semio_framework_replica_boundary::{hash::hash_file, ignore::Ignore, policy::{link_refusal, refuse_path, shared}};
 use semio_framework_replica_packgate::loose::loose_object_id;
 use semio_framework_replica_journal::{append::{append_events, append_events_marked}, blob::{blob_path, store_blob, StoreOptions}, event::{Entry, Event, Kind, Operation}, hlc::{self, Clock}, read::read_event_spans, store::{ensure_directory, list_origins, store_paths}, Cancelled, Error as JournalError};
-use semio_framework_replica_tiers::{unproven_revert_is_stale, breach_authority_verdict, rebaseline_edit_verdict, rebaseline_verdict, register_lag_verdict, publish_ground_verdict, PUBLISH_GROUND_RETRY_MILLISECONDS, REGISTER_LAG_CHECK_MILLISECONDS, lift_resync_verdict, OWN_RECORD_FRESH_MILLISECONDS, REBASELINE_FILE, RESYNCED_FILE, fallback_code, held_stays_held, jump_leftover, ring_depth, ring_holds, ring_paths, ring_push, ring_save_seconds, ring_saved, JUMP_MEMO, RING_MEMO, echo_revert_verdict, echo_revert_window_seconds, minimum_publish_code, publish_check_seconds, new_path_put_verdict, probation_put_verdict, publish_gate_verdict, retired_put_verdict, stale_base_floor_milliseconds, stale_base_is_stale, stale_base_slack_seconds, EchoRecord, EchoVerdict, PublishGate, PublishObservation};
+use semio_framework_replica_tiers::{stale_writer_holds, stale_writer_grace_seconds, unproven_revert_is_stale, breach_authority_verdict, rebaseline_edit_verdict, rebaseline_verdict, register_lag_verdict, publish_ground_verdict, PUBLISH_GROUND_RETRY_MILLISECONDS, REGISTER_LAG_CHECK_MILLISECONDS, lift_resync_verdict, OWN_RECORD_FRESH_MILLISECONDS, REBASELINE_FILE, RESYNCED_FILE, fallback_code, held_stays_held, jump_leftover, ring_depth, ring_holds, ring_paths, ring_push, ring_save_seconds, ring_saved, JUMP_MEMO, RING_MEMO, echo_revert_verdict, echo_revert_window_seconds, minimum_publish_code, publish_check_seconds, new_path_put_verdict, probation_put_verdict, publish_gate_verdict, retired_put_verdict, stale_base_floor_milliseconds, stale_base_is_stale, stale_base_slack_seconds, EchoRecord, EchoVerdict, PublishGate, PublishObservation};
 use semio_framework_watch_policy::{Admit, ChurnGate};
 use serde_json::{json, Value};
 use std::{collections::{BTreeMap, BTreeSet, HashMap, HashSet}, fs, io, path::{Path, PathBuf}, rc::Rc, sync::LazyLock};
@@ -27,6 +27,10 @@ pub mod proof;
 pub mod rejudge;
 #[path = "🧾️held/🦀️.rs"]
 pub mod held;
+#[path = "🔭️drift/🦀️.rs"]
+pub mod drift;
+#[path = "../🏛️authority/🦀️.rs"]
+pub mod authority;
 pub use semio_framework_replica_apply::{durable, module_hold};
 pub use semio_framework_replica_packgate::objectsum;
 
@@ -65,6 +69,8 @@ pub struct Replica {
     pub latency: semio_framework_replica_tiers::Latency,
     pub sampling: bool,
     pub started_ms: u64,
+    /// 🔁️ The wall time from which this replica has watched the tree: a file stamped before it was written while the replica was down or stalled, so it proves no edit and known earlier content found in it is a stale copy.
+    pub watching_ms: u64,
     pub durability: durable::Durability,
     pub torn: durable::TornLedger,
     pub faults: faults::Faults,
@@ -128,6 +134,7 @@ pub struct Replica {
     pub seed: Option<seed::Seed>,
     pub seeded: bool,
     pub jump_wanted: bool,
+    pub jump_tried_ms: Option<u64>,
     pub(crate) twin_index: Option<(usize, u64, HashMap<String, String>)>,
     pub seed_retry_ms: Option<u64>,
     pub seed_next_ms: u64,
@@ -157,8 +164,19 @@ pub struct RefreshStats { pub rounds: u64, pub wasted_rounds: u64, pub wasted_ev
 #[derive(Clone, Debug, Default)]
 pub(crate) struct RingState { pub head: Option<String>, pub ring: Vec<String>, pub touched: u64 }
 
+/// 🧓️ The log of the held stale writes, relative to the worktree (schema `📣️stale-report` `ReportPolicy.logPath`).
+const STALE_WRITES_FILE: &str = ".cache/f/lost/stale-writes.jsonl";
+
+/// 🧓️ The size after which the log of the held stale writes is rotated to `.old` (the reporter reads at most its last mebibyte).
+const STALE_WRITES_LIMIT_BYTES: u64 = 4 * 1024 * 1024;
+
 /// 🪪️ The origin a hlc (`ms-counter-origin`) was minted by.
 pub(crate) fn hlc_origin(hlc: &str) -> &str { hlc.splitn(3, '-').nth(2).unwrap_or("") }
+
+/// 🕰️ How many seconds `later` was minted after `earlier` (both hlc; negative when it was minted before, 0 for an hlc that does not parse).
+pub(crate) fn hlc_age_seconds(earlier: &str, later: &str) -> i64 {
+    match (hlc::parse_hlc(earlier), hlc::parse_hlc(later)) { (Ok(earlier), Ok(later)) => (later.ms as i64 - earlier.ms as i64) / 1000, _ => 0 }
+}
 
 /// 🔓️ The bounds of `Replica::held_lines`: contents kept per (origin, path) and paths kept before the memory of the own lines of held origins is cleared.
 const HELD_LINE_DEPTH: usize = 16;
@@ -282,7 +300,7 @@ impl Replica {
         fs::create_dir_all(&tmp)?;
         let text = fs::read_to_string(settings.worktree.join(".gitignore")).unwrap_or_default();
         let (now, started_ms) = (settings.now.clone(), (settings.now)());
-        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), ring: HashMap::new(), ring_tick: 0, ring_saved_ms: None, jump_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
+        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), ring: HashMap::new(), ring_tick: 0, ring_saved_ms: None, jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
         let restored = semio_framework_replica_engine_persist::load_state(&replica.settings.worktree).map_err(|text| Error::Io(io::Error::other(text)))?;
         let loaded = restored.is_some();
         let recovered = restored.as_ref().is_some_and(|state| state.recovered.is_some());
@@ -938,25 +956,27 @@ impl Replica {
             let Operation::Put { sha256, .. } = &event.operation else { kept.push(event); continue };
             if event.path.starts_with(".git/") || event.path.starts_with(".cache/f/") { kept.push(event); continue }
             if let Some(Entry { hlc: deleted_at, operation: Operation::Delete }) = self.manifest.get(&event.path) {
-                if *deleted_at < event.hlc && lineage::stale_over_delete(&self.lineage, &event.path, sha256, event.base.as_deref(), hlc_origin(deleted_at) == hlc_origin(&event.hlc), matches!(event.kind, Some(Kind::Reassert))) { self.note_held(origin, &event, "delete"); } else { kept.push(event); }
+                if *deleted_at < event.hlc && lineage::stale_over_delete(&self.lineage, &event.path, sha256, event.base.as_deref(), hlc_origin(deleted_at) == hlc_origin(&event.hlc), matches!(event.kind, Some(Kind::Reassert))) { self.note_held(origin, &event, "delete", None); } else { kept.push(event); }
                 continue;
             }
-            let head = match self.manifest.get(&event.path) { Some(Entry { hlc, operation: Operation::Put { sha256: head, .. } }) if *hlc < event.hlc => head.clone(), _ => { kept.push(event); continue } };
+            let (head, head_hlc) = match self.manifest.get(&event.path) { Some(Entry { hlc, operation: Operation::Put { sha256: head, .. } }) if *hlc < event.hlc => (head.clone(), hlc.clone()), _ => { kept.push(event); continue } };
             if matches!(event.kind, Some(Kind::Reassert)) && &head != sha256 { continue; }
             let state = self.ring_of(&event.path, &head).clone();
-            if !ring_holds(&state.ring, &head, sha256, event.base.as_deref()) { kept.push(event); continue; }
-            self.note_held(origin, &event, &head);
+            if ring_holds(&state.ring, &head, sha256, event.base.as_deref()) { self.note_held(origin, &event, &head, None); continue; }
+            if stale_writer_holds(&state.ring, &head, sha256, event.base.as_deref(), hlc_age_seconds(&head_hlc, &event.hlc), stale_writer_grace_seconds()) { self.note_held(origin, &event, &head, Some("stale-writer")); continue; }
+            kept.push(event);
         }
         kept
     }
 
     /// 🧾️ Audits one held put: the row in `.cache/f/held-stale.jsonl` (`head` is the content of the head, or `delete`) and the `stale-put-held` fault.
-    fn note_held(&mut self, origin: &str, event: &Event, head: &str) {
+    fn note_held(&mut self, origin: &str, event: &Event, head: &str, why: Option<&str>) {
         let Operation::Put { sha256, .. } = &event.operation else { return };
         self.judged.keep(&event.path, &event.hlc, true);
         self.stale_refused += 1;
         let now = wall(&self.settings);
-        let row = json!({"version": 1, "wallMs": now, "origin": origin, "hlc": event.hlc, "path": event.path, "sha256": sha256, "base": event.base, "head": head});
+        let mut row = json!({"version": 1, "wallMs": now, "origin": origin, "hlc": event.hlc, "path": event.path, "sha256": sha256, "base": event.base, "head": head});
+        if let Some(why) = why { row["reason"] = json!(why); }
         let directory = self.settings.worktree.join(".cache").join("f");
         if fs::create_dir_all(&directory).is_ok() { if let Ok(mut handle) = fs::OpenOptions::new().append(true).create(true).open(directory.join("held-stale.jsonl")) { use std::io::Write; let _ = writeln!(handle, "{row}"); } }
         let reason = format!("content {} on base {} while the head is {}", &sha256[..12.min(sha256.len())], event.base.as_deref().map_or("-", |base| &base[..12.min(base.len())]), &head[..12.min(head.len())]);
@@ -1082,17 +1102,22 @@ impl Replica {
     }
 
     /// ✏️ Whether the file of `path` at `target` is an edit made on top of what this replica applied, never the stale tree a receive-only restart replaces: it was written after the marker, or after the applied row of the path was stamped while that row is still the head (schema `RebaselineEditCase`; a retired origin keeps its edits unpublished until its lift, and the lift must not set them back to the head they were made on). Such bytes are kept and published, not set back.
-    pub(crate) fn edited_after_rebaseline(&self, path: &str, target: &Path) -> bool {
+    pub(crate) fn edited_after_rebaseline(&self, path: &str, target: &Path) -> bool { self.edited_after_marker(self.compare_marker().as_deref(), path, target) }
+
+    /// ✏️ The same verdict against the text of the marker as it was read before a lift removed the file, so a publish that lifts the marker still judges every path of its run against it.
+    fn edited_after_marker(&self, marker_text: Option<&str>, path: &str, target: &Path) -> bool {
         let Ok(meta) = fs::symlink_metadata(target) else { return false };
         if !meta.is_file() { return false; }
         let mtime = mtime_of(&meta);
-        let marker = self.compare_marker().and_then(|text| serde_json::from_str::<Value>(&text).ok()).and_then(|value| value["atMs"].as_u64());
+        let marker = marker_text.and_then(|text| serde_json::from_str::<Value>(text).ok()).and_then(|value| value["atMs"].as_u64());
         let applied = self.files.get(path).map(|known| (known.entry.hlc.as_str(), known.mtime_ms));
         rebaseline_edit_verdict(marker, mtime, applied, self.manifest.get(path).map(|entry| entry.hlc.as_str())) == "kept"
     }
 
     /// 🧭️ Whether the marker was written by a join (`by` is `join`): a machine that joins with its own work keeps its local-only files and shares them, every other order replaces them (`sweep_step`).
-    fn rebaseline_joining(&self) -> bool { self.compare_marker().and_then(|text| serde_json::from_str::<Value>(&text).ok()).is_some_and(|value| value["by"] == "join") }
+    fn rebaseline_joining(&self) -> bool { Self::joining_marker(self.compare_marker().as_deref()) }
+
+    fn joining_marker(marker_text: Option<&str>) -> bool { marker_text.and_then(|text| serde_json::from_str::<Value>(text).ok()).is_some_and(|value| value["by"] == "join") }
 
     /// 🧭️ Whether the boot stage ordered a receive-only restart of this replica: the marker `REBASELINE_FILE` exists until a full publish lifted it (twin of `rebaselineActiveV1`).
     pub fn rebaseline_active(&self) -> bool { absolute(&self.settings.worktree, REBASELINE_FILE).exists() }
@@ -1133,6 +1158,7 @@ impl Replica {
             self.head_compared = true;
         }
         let restoring = rebasing;
+        let marker_text = if restoring { self.compare_marker() } else { None };
         if rebasing && self.head_compared && self.open_queue() == 0 && self.compare_done() { self.rebaseline_lift(); rebasing = false; }
         self.reload_ignore();
         self.warm_modules();
@@ -1282,11 +1308,11 @@ impl Replica {
             }
             if restoring && !path.starts_with(".git/") && !path.starts_with(".cache/f/") {
                 let (kind, same) = match self.manifest.get(path).map(|entry| &entry.operation) { Some(Operation::Put { sha256: head, .. }) => ("put", *head == sha256), Some(Operation::Delete) => ("delete", false), _ => ("none", false) };
-                if rebaseline_verdict(true, true, kind, same) == "restore" && !(kind == "none" && self.rebaseline_joining()) && !self.edited_after_rebaseline(path, &target) {
+                if rebaseline_verdict(true, true, kind, same) == "restore" && !(kind == "none" && Self::joining_marker(marker_text.as_deref())) && !self.edited_after_marker(marker_text.as_deref(), path, &target) {
                     let head = self.manifest.get(path).cloned().unwrap_or_else(|| Entry { hlc: self.mint().unwrap_or_default(), operation: Operation::Delete });
                     let _ = follow::keep_lost(self, path, &target, &head.hlc);
                     let reason = format!("rebaseline: content {} differs from the mesh head", &sha256[..12.min(sha256.len())]);
-                    self.faults.note(faults::Fault { kind: "stale-base-write", origin: self.settings.origin.clone(), path: Some(path.clone()), segment: None, byte: None, event: None, reason, since_ms: wall_ms as u64, last_ms: wall_ms as u64, count: 0 }, wall_ms as u64);
+                    self.note_stale_write(path, &sha256, &match &head.operation { Operation::Put { sha256: held, .. } => held.clone(), _ => String::new() }, &head.hlc, reason, wall_ms as u64);
                     if kind == "put" {
                         updates.push((path.clone(), Known { entry: head, mtime_ms, seen_ms: Some(wall_ms), unverified: false }));
                         self.echo_restores.insert(path.clone());
@@ -1308,10 +1334,10 @@ impl Replica {
                 let head = match self.manifest.get(path) { Some(entry) if matches!(entry.operation, Operation::Put { .. }) => Some(entry.clone()), _ => None };
                 let head_sha = head.as_ref().and_then(|entry| match &entry.operation { Operation::Put { sha256: held, .. } => Some(held.as_str()), _ => None });
                 let register = current.as_ref().map(|known| (known.mtime_ms as u64, known.seen_ms.map(|seen| seen as u64)));
-                if let Some(head) = head.as_ref().filter(|_| unproven_revert_is_stale(head_sha, &sha256, by_others, register, mtime_ms as u64) && self.history_holds(path, &sha256)) {
+                if let Some(head) = head.as_ref().filter(|_| unproven_revert_is_stale(head_sha, &sha256, by_others, register, mtime_ms as u64, (mtime_ms as u64) < self.watching_ms) && self.history_holds(path, &sha256)) {
                     let _ = follow::keep_lost(self, path, &target, &head.hlc);
-                    let reason = format!("content {} is an earlier version that no write after the last sync proves, the head stays", &sha256[..12.min(sha256.len())]);
-                    self.faults.note(faults::Fault { kind: "stale-base-write", origin: self.settings.origin.clone(), path: Some(path.clone()), segment: None, byte: None, event: None, reason, since_ms: wall_ms as u64, last_ms: wall_ms as u64, count: 0 }, wall_ms as u64);
+                    let reason = format!("{} content {} (origin {}) is an earlier version of head {} (origin {}) that no write after the last sync proves, the head stays", path, &sha256[..12.min(sha256.len())], self.settings.origin, &head_sha.unwrap_or_default()[..12.min(head_sha.unwrap_or_default().len())], hlc_origin(&head.hlc));
+                    self.note_stale_write(path, &sha256, head_sha.unwrap_or_default(), &head.hlc, reason, wall_ms as u64);
                     updates.push((path.clone(), Known { entry: head.clone(), mtime_ms, seen_ms: Some(wall_ms), unverified: false }));
                     self.echo_restores.insert(path.clone());
                     self.queue.insert(path.clone());
@@ -1325,7 +1351,7 @@ impl Replica {
                     if *held != sha256 && ((jump_leftover(self.jump_ms, mtime_ms as u64) && published_before()) || self.echoes.get(path).is_some_and(|record| record.applied == sha256) || (self.kept_edits.get(path.as_str()) != Some(&(mtime_ms as u64)) && stale_base_is_stale(hlc::parse_hlc(&known.entry.hlc).ok().map(|parsed| parsed.ms), mtime_ms as u64, stale_base_slack_seconds(), stale_base_floor_milliseconds()))) {
                         let _ = follow::keep_lost(self, path, &target, &known.entry.hlc);
                         let reason = format!("content {} predates its base {}", &sha256[..12.min(sha256.len())], &held[..12.min(held.len())]);
-                        self.faults.note(faults::Fault { kind: "stale-base-write", origin: self.settings.origin.clone(), path: Some(path.clone()), segment: None, byte: None, event: None, reason, since_ms: wall_ms as u64, last_ms: wall_ms as u64, count: 0 }, wall_ms as u64);
+                        self.note_stale_write(path, &sha256, held, &known.entry.hlc, reason, wall_ms as u64);
                         updates.push((path.clone(), Known { entry: known.entry.clone(), mtime_ms, seen_ms: Some(wall_ms), unverified: false }));
                         self.echo_restores.insert(path.clone());
                         self.queue.insert(path.clone());
@@ -1342,6 +1368,22 @@ impl Replica {
             let hlc = self.mint()?;
             let unverified = current.as_ref().is_some_and(|known| known.unverified);
             let base = recorded.filter(|_| !unverified).map(|row| row.0);
+            if !revert && !path.starts_with(".git/") && !path.starts_with(".cache/f/") {
+                if let Some((head_entry, head)) = self.manifest.get(path).and_then(|entry| match &entry.operation { Operation::Put { sha256: head, .. } => Some((entry.clone(), head.clone())), _ => None }) {
+                    let head_hlc = head_entry.hlc.clone();
+                    let ring = self.ring_of(path, &head).ring.clone();
+                    if stale_writer_holds(&ring, &head, &sha256, base.as_deref(), hlc_age_seconds(&head_hlc, &hlc), stale_writer_grace_seconds()) {
+                        let _ = follow::keep_lost(self, path, &target, &head_hlc);
+                        let reason = format!("content {} is written on base {} while the head {} is older than the grace of a concurrent edit, the head stays", &sha256[..12.min(sha256.len())], base.as_deref().map_or("-", |each| &each[..12.min(each.len())]), &head[..12.min(head.len())]);
+                        self.note_stale_write(path, &sha256, &head, &head_hlc, reason, wall_ms as u64);
+                        updates.push((path.clone(), Known { entry: head_entry, mtime_ms, seen_ms: Some(wall_ms), unverified: false }));
+                        self.echo_restores.insert(path.clone());
+                        self.queue.insert(path.clone());
+                        report.stale.push((path.clone(), sha256.clone()));
+                        continue;
+                    }
+                }
+            }
             if lineage::stale(&self.lineage, path, self.manifest.get(path), self.bases.get(path).map(String::as_str), &sha256, base.as_deref()) {
                 self.stale_refused += 1;
                 self.queue.insert(path.clone());
@@ -1508,6 +1550,24 @@ impl Replica {
         let held: Vec<String> = paths.iter().filter(|path| !self.new_path(path) && !path.starts_with(".cache/f/") && fs::symlink_metadata(self.settings.worktree.join(path.as_str())).is_ok_and(|meta| meta.is_file() && !self.unchanged(path, &meta))).cloned().collect();
         self.held_edits.extend(held);
         self.publish_paths(&fresh)
+    }
+
+    /// 🔁️ Declares that this replica was stalled and resumes now: files stamped before this moment were not watched.
+    pub fn mark_resumed(&mut self) { self.watching_ms = wall(&self.settings); }
+
+    /// 🧓️ Raises the `stale-base-write` finding of one held write and logs it as one line of `.cache/f/lost/stale-writes.jsonl` (path, the loser digest with this origin, the head digest with the origin of its hlc), the record the stale-write blocker reporter folds per path; a failing append never fails the publish.
+    /// @see ../📣️stale-report/🧬️schema/🔣️.json `StaleWrite`
+    fn note_stale_write(&mut self, path: &str, loser: &str, head_sha: &str, head_hlc: &str, reason: String, wall_ms: u64) {
+        self.faults.note(faults::Fault { kind: "stale-base-write", origin: self.settings.origin.clone(), path: Some(path.to_owned()), segment: None, byte: None, event: None, reason, since_ms: wall_ms, last_ms: wall_ms, count: 0 }, wall_ms);
+        let log = absolute(&self.settings.worktree, STALE_WRITES_FILE);
+        let line = serde_json::json!({"version": 1, "path": path, "loser": {"sha256": loser, "origin": self.settings.origin}, "head": {"sha256": head_sha, "origin": hlc_origin(head_hlc)}, "atMs": wall_ms});
+        use std::io::Write;
+        let _ = (|| -> std::io::Result<()> {
+            if let Some(parent) = log.parent() { fs::create_dir_all(parent)?; }
+            if fs::metadata(&log).is_ok_and(|meta| meta.len() > STALE_WRITES_LIMIT_BYTES) { fs::rename(&log, log.with_extension("jsonl.old"))?; }
+            let mut file = fs::OpenOptions::new().create(true).append(true).open(&log)?;
+            writeln!(file, "{line}")
+        })();
     }
 
     /// 🔭️ Publishes the whole shared tree: every file and link of the worktree and every path this replica holds as live.

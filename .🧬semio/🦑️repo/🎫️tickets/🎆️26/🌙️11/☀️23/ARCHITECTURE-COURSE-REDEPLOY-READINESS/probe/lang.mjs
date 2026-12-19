@@ -1,0 +1,16 @@
+import { createRequire } from "node:module";
+const require = createRequire(process.argv[2]);
+const { chromium } = require("@playwright/test");
+const [w, h] = (process.argv[3] ?? "1440x900").split("x").map(Number);
+const b = await chromium.launch();
+const p = await (await b.newContext({ viewport: { width: w, height: h }, locale: "de-DE" })).newPage();
+await p.goto("http://127.0.0.1:6063/"); await p.waitForTimeout(2500);
+const dump = async (t) => console.log(t, JSON.stringify(await p.evaluate(() => [...document.querySelectorAll("button[lang]")].map(e => e.getAttribute("lang") + "|" + e.getAttribute("aria-pressed") + "|" + e.getAttribute("role") + "|inert:" + !!e.closest("[inert]") + "|" + (e.parentElement.closest("header,footer,nav,main,[role=dialog]")?.tagName ?? "?") + "|" + Math.round(e.getBoundingClientRect().x) + "," + Math.round(e.getBoundingClientRect().y)))));
+await dump("INTRO");
+await p.getByRole("button", { name: /skip|überspringen/i }).click().catch(() => {}); await p.waitForTimeout(800);
+await dump("HOME");
+await p.getByRole("button", { name: "Mehr" }).click(); await p.waitForTimeout(800);
+console.log("MENU", await p.getByRole("button", { name: "Mehr" }).evaluate(e => e.getAttribute("aria-expanded") + " " + e.getAttribute("aria-haspopup")));
+console.log(await p.locator("body").ariaSnapshot().then(t => t.split("\n").filter(l => /dialog|menu|radio|lang|English|Deutsch|button/i.test(l)).slice(0, 30).join("\n")));
+console.log(await p.locator("[lang=en]").evaluateAll(es => es.map(e => e.outerHTML.replace(/ style="[^"]*"/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/ class="[^"]*"/g, "").slice(0, 300))));
+await b.close();

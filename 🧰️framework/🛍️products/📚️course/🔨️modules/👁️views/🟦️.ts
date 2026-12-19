@@ -13,6 +13,7 @@ import {
   type Answer,
   type Best,
   type Course,
+  type CourseQuizView,
   type CourseView,
   type Challenge,
   type CrowdCount,
@@ -42,6 +43,7 @@ import {
 } from "../../🧬️schema/🟦️.ts";
 import { challengeRules } from "../⛰️challenge/🟦️.ts";
 import { hintsOf } from "../💡️hints/🟦️.ts";
+import { courseAccess } from "../🔓️access/🟦️.ts";
 import { learnerTag, valueKey } from "../🏷️keys/🟦️.ts";
 import { scaled } from "../📏️scoring/🟦️.ts";
 import { iconOf, sheetOf } from "../🃏️sheet/🟦️.ts";
@@ -53,8 +55,18 @@ function sortedRecord<T>(record: Readonly<Record<string, T>>): Record<string, T>
   return Object.fromEntries(Object.entries(record).sort(([left], [right]) => compareCodePoints(left, right)));
 }
 
+/** 📇️ One quiz without solutions: what the course lists of it. */
+export function quizView(quiz: Quiz): CourseQuizView {
+  return { id: quiz.id, emoji: quiz.emoji, title: quiz.title, short: quiz.short, description: quiz.description, tasks: quiz.tasks.map((task) => ({ id: task.id, kind: task.kind, title: task.title, ...iconOf(task) })) };
+}
+
 /** 📚️ The course without paths and badge rules, its quizzes without solutions, in course order. */
 export function courseView(course: Course, quizzes: readonly Quiz[]): CourseView {
+  return courseViewOf(course, quizzes.map(quizView));
+}
+
+/** 📚️ The same view from quizzes that were already reduced to what the course lists of them, in course order. */
+export function courseViewOf(course: Course, quizzes: readonly CourseQuizView[]): CourseView {
   return {
     id: course.id,
     ...(course.assignments === undefined ? {} : { assignments: course.assignments }),
@@ -64,7 +76,7 @@ export function courseView(course: Course, quizzes: readonly Quiz[]): CourseView
     short: course.short,
     introduction: course.introduction,
     ...(course.topics === undefined ? {} : { topics: course.topics }),
-    quizzes: quizzes.map((quiz) => ({ id: quiz.id, emoji: quiz.emoji, title: quiz.title, short: quiz.short, description: quiz.description, tasks: quiz.tasks.map((task) => ({ id: task.id, kind: task.kind, title: task.title, ...iconOf(task) })) })),
+    quizzes,
     badges: course.badges.map((badge) => ({ id: badge.id, emoji: badge.emoji, label: badge.label, description: badge.description })),
   };
 }
@@ -151,6 +163,7 @@ export function runView(state: LearnerState, run: string, quizzes: Readonly<Reco
     startedAt: found.startedAt,
     ...(found.submittedAt !== undefined ? { submittedAt: found.submittedAt } : {}),
     ...(rules.timed ? { opened: sortedRecord(found.opened) } : {}),
+    ...(Object.keys(found.answered).length > 0 ? { answeredAt: sortedRecord(found.answered) } : {}),
     ...(Object.keys(hints).length > 0 ? { hints } : {}),
   };
 }
@@ -354,4 +367,72 @@ export function crowdView(quiz: Quiz, results: readonly RunResult[]): CrowdView 
     }
   });
   return { quiz: quiz.id, runs: runs.length, scores: binned(runs.map((result) => result.score)), tasks };
+}
+
+/** 🎚️ How much of the course a client shows: `normal` hides what is not unlocked, `peak` previews it as visibly locked, `everything` opens whatever the build ships. Hidden from the website: a client reads it from the `show` URL parameter and documents it nowhere. */
+export const SHOW_MODES = ["normal", "peak", "everything"] as const;
+
+/** 🎚️ One of the {@link SHOW_MODES}. */
+export type ShowMode = (typeof SHOW_MODES)[number];
+
+/** 🔎️ The mode a `show` parameter value names; an absent or unknown value is `normal`. */
+export function showMode(value: string | null | undefined): ShowMode {
+  return SHOW_MODES.find((mode) => mode === value) ?? "normal";
+}
+
+/** 🪟️ How one page shows: `open` and usable, `locked` as a visible preview that cannot be opened, or `hidden` as if it did not exist. */
+export type Presence = "open" | "locked" | "hidden";
+
+/** 🌳️ The ids a mode shows: the topics, quizzes, assignments and clips by id, the questions as `quiz/task`; every id not listed is hidden. */
+export type CourseVisibility = { readonly open: readonly string[]; readonly locked: readonly string[] };
+
+/** 🧬️ The topic whose release an assignment or a clip waits for too. */
+function topicOf(course: CourseView, page: string): Slug | undefined {
+  return course.assignments?.find((assignment) => assignment.id === page)?.topic ?? course.clips?.find((clip) => clip.id === page)?.topic;
+}
+
+/** 📦️ Whether the build ships the material behind a page: a topic when one of its quizzes is in the course, a question when its quiz lists it, a clip once it is hosted in a language; assignments ship their PDFs and every other page is the client's own. */
+function shipped(course: CourseView, page: string, task?: string): boolean {
+  const topic = course.topics?.find((candidate) => candidate.id === page);
+  if (topic !== undefined) return topic.quizzes.some((quiz) => course.quizzes.some((candidate) => candidate.id === quiz));
+  const quiz = course.quizzes.find((candidate) => candidate.id === page);
+  if (quiz !== undefined) return task === undefined || quiz.tasks.some((candidate) => candidate.id === task);
+  const clip = course.clips?.find((candidate) => candidate.id === page);
+  return clip === undefined || Object.keys(clip.urls ?? {}).length > 0;
+}
+
+/** 👁️ How a topic, quiz, assignment, clip or question (`task`) shows at the instant `now` in `mode`: whatever its schedule has released is `open` in every mode, an assignment or clip waiting for its topic too; the rest is `hidden` in `normal`, `locked` in `peak` and, in `everything`, `open` when the build ships its material and `locked` when it does not. No learner progress gates anything. */
+export function pageVisibility(course: CourseView, page: string, now: Timestamp, mode: ShowMode, task?: string): Presence {
+  const parent = topicOf(course, page);
+  if (courseAccess(course, page, now, task) && (parent === undefined || courseAccess(course, parent, now))) return "open";
+  return mode === "normal" ? "hidden" : mode === "peak" ? "locked" : shipped(course, page, task) ? "open" : "locked";
+}
+
+/** 🌳️ The ids of the course at `now` in `mode`, each list in code point order. */
+export function courseVisibility(course: CourseView, now: Timestamp, mode: ShowMode): CourseVisibility {
+  const ids = [
+    ...(course.topics ?? []).map((topic) => [topic.id] as const),
+    ...course.quizzes.flatMap((quiz) => [[quiz.id] as const, ...quiz.tasks.map((task) => [quiz.id, task.id] as const)]),
+    ...(course.assignments ?? []).map((assignment) => [assignment.id] as const),
+    ...(course.clips ?? []).map((clip) => [clip.id] as const),
+  ];
+  const open: string[] = [];
+  const locked: string[] = [];
+  for (const [page, task] of ids) {
+    const presence = pageVisibility(course, page, now, mode, task);
+    if (presence !== "hidden") (presence === "open" ? open : locked).push(task === undefined ? page : `${page}/${task}`);
+  }
+  return { open: open.sort(compareCodePoints), locked: locked.sort(compareCodePoints) };
+}
+
+/** 🫥️ The course a client lists at `now` in `mode`: in `normal` without what is hidden — topics, quizzes, questions, assignments and clips — so every count, grid, pager and address derives from what exists; the other modes list it whole. The same course when nothing is hidden. */
+export function shownCourse(course: CourseView, now: Timestamp, mode: ShowMode): CourseView {
+  if (mode !== "normal") return course;
+  const shows = (page: string, task?: string): boolean => pageVisibility(course, page, now, mode, task) === "open";
+  const quizzes = course.quizzes.filter((quiz) => shows(quiz.id)).map((quiz) => (quiz.tasks.every((task) => shows(quiz.id, task.id)) ? quiz : { ...quiz, tasks: quiz.tasks.filter((task) => shows(quiz.id, task.id)) }));
+  const topics = course.topics?.filter((topic) => shows(topic.id)).map((topic) => ({ ...topic, quizzes: topic.quizzes.filter((quiz) => quizzes.some((candidate) => candidate.id === quiz)) }));
+  const assignments = course.assignments?.filter((assignment) => shows(assignment.id));
+  const clips = course.clips?.filter((clip) => shows(clip.id));
+  const same = quizzes.length === course.quizzes.length && quizzes.every((quiz, index) => quiz === course.quizzes[index]) && topics?.length === course.topics?.length && assignments?.length === course.assignments?.length && clips?.length === course.clips?.length && topics?.every((topic, index) => topic.quizzes.length === course.topics![index]!.quizzes.length) !== false;
+  return same ? course : { ...course, quizzes, ...(topics === undefined ? {} : { topics }), ...(assignments === undefined ? {} : { assignments }), ...(clips === undefined ? {} : { clips }) };
 }

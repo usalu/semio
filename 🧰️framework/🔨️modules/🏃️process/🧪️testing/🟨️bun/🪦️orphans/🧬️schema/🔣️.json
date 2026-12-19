@@ -2,12 +2,14 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/framework/process/testing/bun/orphans.json",
   "title": "TestOrphansV1",
-  "description": "What keeps a `bun test` process from outliving its runner or the host: the child side (a preload) caps the open files of the process and ends its whole tree when its parent is gone; the runner side counts the open files of the process tree of a test file, stops it above the cap by name and, when the file is over, ends and names every process it left behind.",
+  "description": "What keeps a `bun test` process from outliving its runner or the host: the child side (a preload) caps the open files of the process and ends its whole tree when its parent is gone; the runner side counts the open files of the process tree of a test file, stops it above the cap by name and, when the file is over, ends and names every process it left behind. Every process of a run carries the run token in its environment (`tokenVariable`, a value of this runner only), so a process that left its group and lost its parent is still provably the run's: the runner finds it by the token on macOS (`ps -E`) and Linux (`/proc/<pid>/environ`) and fails the run that left it; on Windows the job object of the reaper ends the tree. A test that starts long-lived helpers of its own ends them by `reapTestChildrenV1`, which stops each one that is provably its own (its command line names the scratch folder of the test) and answers what survived.",
   "definitions": {
     "Protocol": {
       "const": {
         "version": 1,
         "guardSwitch": "SEMIO_TEST_ORPHAN_GUARD",
+        "tokenVariable": "SEMIO_TEST_RUN_TOKEN",
+        "reapMilliseconds": 3000,
         "openFilesVariable": "SEMIO_TEST_OPEN_FILES_CEILING",
         "openFilesCeiling": 8192,
         "minimumOpenFilesCeiling": 256,

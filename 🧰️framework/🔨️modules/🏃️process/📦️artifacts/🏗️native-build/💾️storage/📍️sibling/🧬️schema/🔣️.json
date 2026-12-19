@@ -4,9 +4,11 @@
   "Protocol": {
    "const": {
     "version": 1,
-    "description": "A funded child image never lives inside its parent image: it is the host-level sibling `<parent directory>-<hash>` next to the parent directory, served by exactly one image layer from the host volume. The parent keeps funding it in its journal; the parent root holds no child directory.",
+    "description": "A funded child image never lives inside its parent image: it is the host-level sibling `<parent directory>-<hash>` next to the parent directory (the hash is 8 to 40 lowercase hexadecimal digits: a short content-addressed token keeps every path below the child inside the 256 character budget), served by exactly one image layer from the host volume. The parent keeps funding it in its journal; the parent root holds no child directory.",
     "separator": "-",
-    "hashPattern": "^[a-f0-9]{40}$",
+    "hashMinimumCharacters": 8,
+    "hashMaximumCharacters": 40,
+    "hashPattern": "^[a-f0-9]{8,40}$",
     "mountDirectory": "m"
    }
   },

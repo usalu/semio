@@ -41,7 +41,8 @@
         { "id": "import-closure", "name": "ImportClosureRefused", "text": "texts", "exit": 75 },
         { "id": "cargo-manifest", "name": "CargoManifestRefused", "text": "texts", "exit": 1 },
         { "id": "launcher-stale", "name": "StaleLauncherRefused", "text": "texts", "exit": 1 },
-        { "id": "host-capacity", "name": "HostCapacityRefused", "text": "texts", "exit": 1 }
+        { "id": "host-capacity", "name": "HostCapacityRefused", "text": "texts", "exit": 1 },
+        { "id": "host-commitment-target", "name": "HostCommitmentTargetRefused", "text": "texts", "exit": 1 }
       ]
     }
   }

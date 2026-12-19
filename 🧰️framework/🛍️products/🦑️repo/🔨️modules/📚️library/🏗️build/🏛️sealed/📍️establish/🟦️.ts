@@ -1,5 +1,5 @@
 import{fileURLToPath}from"node:url";
-import{repositoryCommandKernelKeyV1}from"../../⌨️command/🧭️selection/🟦️.ts";
+import{repositoryCommandKernelKeyV1}from"../../⌨️command/🧭️selection/🔑️key/🟦️.ts";
 import kernelSchema from"../../⌨️command/🧭️selection/🧬️schema/🔣️.json"with{type:"json"};
 import{readSealedPointerV1,sealedEntryOfV1,sealedPolicyV1,type SealedPolicyV1}from"../🟦️.ts";
 import{pinOwnerTokenV1,pinScopePolicyV1}from"../🪪️pin-scope/🟦️.ts";

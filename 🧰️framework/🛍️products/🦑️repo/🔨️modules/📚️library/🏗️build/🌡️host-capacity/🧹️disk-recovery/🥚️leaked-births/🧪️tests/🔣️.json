@@ -1,0 +1,14 @@
+[
+ {"name":"detached idle birth","facts":{"shape":true,"declared":false,"entries":"known","claimed":false,"attached":false,"device":false,"holders":0,"idleMs":7200000},"action":"remove","reason":"owner-gone"},
+ {"name":"attached idle birth","facts":{"shape":true,"declared":false,"entries":"known","claimed":false,"attached":true,"device":true,"holders":0,"idleMs":7200000},"action":"remove","reason":"attached-owner-gone"},
+ {"name":"wrong name or not a directory","facts":{"shape":false,"declared":false,"entries":"known","claimed":false,"attached":false,"device":false,"holders":0,"idleMs":9000000},"action":"keep","reason":"not-a-leak-shape"},
+ {"name":"declared partition directory","facts":{"shape":true,"declared":true,"entries":"known","claimed":false,"attached":true,"device":true,"holders":0,"idleMs":9000000},"action":"keep","reason":"declared"},
+ {"name":"foreign entry","facts":{"shape":true,"declared":false,"entries":"foreign","claimed":false,"attached":false,"device":false,"holders":0,"idleMs":9000000},"action":"keep","reason":"foreign-entry"},
+ {"name":"backing of a declared partition","facts":{"shape":true,"declared":false,"entries":"known","claimed":true,"attached":true,"device":true,"holders":0,"idleMs":9000000},"action":"keep","reason":"claimed"},
+ {"name":"attach table unreadable","facts":{"shape":true,"declared":false,"entries":"known","claimed":false,"attached":null,"device":false,"holders":0,"idleMs":9000000},"action":"keep","reason":"attach-unknown"},
+ {"name":"mounted without a device","facts":{"shape":true,"declared":false,"entries":"known","claimed":false,"attached":true,"device":false,"holders":0,"idleMs":9000000},"action":"keep","reason":"no-device"},
+ {"name":"holders unreadable","facts":{"shape":true,"declared":false,"entries":"known","claimed":false,"attached":true,"device":true,"holders":null,"idleMs":9000000},"action":"keep","reason":"holders-unknown"},
+ {"name":"a live opener","facts":{"shape":true,"declared":false,"entries":"known","claimed":false,"attached":true,"device":true,"holders":2,"idleMs":9000000},"action":"keep","reason":"held"},
+ {"name":"recently written","facts":{"shape":true,"declared":false,"entries":"known","claimed":false,"attached":true,"device":true,"holders":0,"idleMs":3599999},"action":"keep","reason":"young"},
+ {"name":"exactly idle long enough","facts":{"shape":true,"declared":false,"entries":"known","claimed":false,"attached":false,"device":false,"holders":0,"idleMs":3600000},"action":"remove","reason":"owner-gone"}
+]

@@ -20,9 +20,9 @@ import { mountCourse } from "@semio-tech/course-react/app";
 import { darkRoundEmblemSvgUrl as logo } from "@semio-tech/assets/logos/emblem/dark-round";
 import { loadArchitectureCourseMaterial } from "./📚️course/🟦️.ts";
 import { site } from "./🚀️deploy/🔣️.json";
+import { ARCHITECTURE_COURSE_TENANT } from "./📚️course/🏛️tenant/🟦️.ts";
 
-/** 🏛️ The course id the proctor serves for this site. */
-export const ARCHITECTURE_COURSE_TENANT = "architecture";
+export { ARCHITECTURE_COURSE_TENANT };
 
 /** 🌐️ The proctor origin a release build baked in, or `""` (the page's own origin) wherever nothing was baked. */
 export function bakedProctorOrigin(): string {

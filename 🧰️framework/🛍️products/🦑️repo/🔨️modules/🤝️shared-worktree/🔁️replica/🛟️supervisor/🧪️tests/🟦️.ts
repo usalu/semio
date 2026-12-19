@@ -7,7 +7,7 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import Ajv from "ajv";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {bootLimitsV1,codeSourcePlanV1,directiveVerdictV1,stallDueV1,stampLogLineV1} from "../🟦️.ts";
+import {BLOCK_KILL_POLICY_V1,blockedStreakV1,blockKillLimitV1,bootLimitsV1,codeSourcePlanV1,directiveVerdictV1,stallDueV1,stampLogLineV1} from "../🟦️.ts";
 import {exhaustedEscalationV1,pickUpgradeCandidateV1,upgradeCheckDueV1,type RunningCodeSourceV1} from "../../🆕️newer-code/🟦️.ts";
 import {codeSourcePlanV1 as bootCodeSourcePlanV1} from "../../🥾️entry/🟨️.mjs";
 
@@ -22,6 +22,8 @@ test("the boot limits, the stall rule and the log stamp match the fixture",()=>{
  for(const item of fixture.limits)expect<unknown>(bootLimitsV1(item.env),JSON.stringify(item.env)).toEqual(item.expected);
  for(const item of fixture.stall)expect(stallDueV1(item.phase,item.progressAtMs,item.nowMs,item.stallMs),JSON.stringify(item)).toBe(item.expected);
  for(const item of fixture.stamp)expect(stampLogLineV1(item.line,item.atMs),item.line).toBe(item.expected);
+ type BlockRow={name:string;record:{streak?:unknown;wallMs?:unknown}|null;nowMs:number;killMs:number;readyMs:number;expectedStreak:number;expectedLimitMs:number};
+ for(const item of (fixture as unknown as {blockKill:BlockRow[]}).blockKill){const streak=blockedStreakV1(item.record??undefined,item.nowMs);expect(streak,item.name).toBe(item.expectedStreak);expect(blockKillLimitV1(item.killMs,item.readyMs,streak),item.name).toBe(item.expectedLimitMs);}
 });
 
 test("an independent python oracle agrees with every vector",()=>{
@@ -64,4 +66,9 @@ test("an upgrade that ended exhausted escalates once per bound and only after it
  const rows=(fixture as unknown as {exhaustedEscalation:EscalationRow[]}).exhaustedEscalation;
  expect(rows.length).toBeGreaterThan(7);
  for(const row of rows)expect(exhaustedEscalationV1(row.state,row.atMs,row.escalatedMs??undefined,row.nowMs,{afterMilliseconds:row.afterMs,everyMilliseconds:row.everyMs}),JSON.stringify(row)).toBe(row.expected);
+});
+
+test("the escalation constants of the supervisor are the ones of its schema",()=>{
+ const policy=JSON.parse(readFileSync(join(import.meta.dir,"..","🧬️schema","🔣️.json"),"utf8")).definitions.Policy.const as Record<string,number>;
+ expect(BLOCK_KILL_POLICY_V1).toEqual({streakWindowMs:policy.blockStreakWindowMs,maximumDoublings:policy.blockMaximumDoublings});
 });

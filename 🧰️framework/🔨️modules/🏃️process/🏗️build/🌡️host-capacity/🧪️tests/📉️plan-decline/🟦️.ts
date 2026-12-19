@@ -16,7 +16,7 @@ const now=1_000_000_000_000,policy=readHostCapacityPolicyV1(buildPolicy.hostCapa
 type Case=(typeof fixture)["cases"][number];
 const evaluate=(row:Case)=>{
  const plan={id:"plan____",operation:"graph-plan",jobs:1,cpu:1,reservedMegabytes:fixture.plan.reservedMegabytes,observedMegabytes:row.observedMegabytes,admittedAtMs:now-row.ageSeconds*1000,pid:100,bootAtMs:0,label:"graph-plan",priority:"interactive",retainReservation:true,peakMegabytes:fixture.plan.peakMegabytes,deviationMegabytes:fixture.plan.deviationMegabytes,observations:fixture.plan.observations,session:"a3fba9d52db0.d"} as HostGrantV1;
- const host={version:1,atMs:now,platform:"darwin",cores:fixture.cores,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:3,openFiles:6000,openFilesMaximum:122880,compressedMegabytes:0,unmanagedMegabytes:row.foreignMegabytes} as HostSampleV1;
+ const host={version:1,atMs:now,platform:"darwin",cores:fixture.cores,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:3,openFiles:6000,openFilesMaximum:122880,attachedImages:null,compressedMegabytes:0,unmanagedMegabytes:row.foreignMegabytes} as HostSampleV1;
  const waiter={arrivedAtMs:now-1200000,pid:1,session:"df77b3d87cd9.a2klx2n0lb3",request:{id:"probe___",operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,minimumMegabytes:row.probe,perJobMegabytes:row.probe,cpuPerJob:1,label:"command",retainReservation:true}} as unknown as HostWaiterV1;
  return evaluateHostCapacityV1(policy,host,[plan],[waiter],now);
 };

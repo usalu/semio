@@ -149,7 +149,7 @@ test("the pinned toolchain of this repository is resolved, from any directory be
  expect(CARGO_GRANT_POLICY_V1.operation).toBe("cargo");
 });
 
-const sample=(available:number)=>async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760} as HostSampleV1,swappedOutMegabytes:0});
+const sample=(available:number)=>async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null} as HostSampleV1,swappedOutMegabytes:0});
 const ask=(args:readonly string[])=>({tool:"cargo",operation:"cargo",kind:"build" as const,label:"cargo",arguments:args,cwd:dirname(fileURLToPath(import.meta.url))});
 const logged:string[]=[],admission=(directory:string,available:number,peak=0)=>createToolAdmissionV1(policy,{directory,environment:{SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"},write:line=>{logged.push(line);},gate:{sample:sample(available),observe:async()=>peak}});
 
@@ -162,7 +162,7 @@ test("the jobs follow the memory that is left above the floor: a roomy host gran
 },30000);
 
 test("a build fits its grant on every host: an 8 GB machine builds with one rustc job whatever -j asks, a 16 GB one with at most three, and the grant is the CARGO_BUILD_JOBS handed over",async()=>{
- const sized=(total:number,cores:number)=>createToolAdmissionV1(policy,{directory:fresh(),environment:{SEMIO_HOST_CAPACITY_DIRECTORY:fresh(),SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:String(total),SEMIO_HOST_CAPACITY_CORES:String(cores),LANG:"en_US.UTF-8"},write:line=>{logged.push(line);},gate:{sample:async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores,totalMegabytes:total,availableMegabytes:total,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:8000,openFilesMaximum:245760} as HostSampleV1,swappedOutMegabytes:0}),observe:async()=>0}});
+ const sized=(total:number,cores:number)=>createToolAdmissionV1(policy,{directory:fresh(),environment:{SEMIO_HOST_CAPACITY_DIRECTORY:fresh(),SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:String(total),SEMIO_HOST_CAPACITY_CORES:String(cores),LANG:"en_US.UTF-8"},write:line=>{logged.push(line);},gate:{sample:async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores,totalMegabytes:total,availableMegabytes:total,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:8000,openFilesMaximum:245760,attachedImages:null} as HostSampleV1,swappedOutMegabytes:0}),observe:async()=>0}});
  const jobs:Record<string,number>={};
  for(const [name,total,cores] of [["8gb",8192,4],["16gb",16384,10],["64gb",65536,16]] as const)await sized(total,cores)(ask(["check","-p","a","-j","16"]),async grant=>{jobs[name]=grant.jobs;expect(grant.environment.CARGO_BUILD_JOBS).toBe(String(grant.jobs));return{status:0};});
  expect(jobs["8gb"]).toBe(1);
@@ -241,9 +241,9 @@ test("the Windows entry maps every command line like the POSIX entry: same compi
  expect([...listed].sort()).toEqual([...compilingOf(posix)].sort());
  expect(batch).toContain("set SEMIO_CARGO_STORE=isolated");expect(batch).toContain("set SEMIO_BUILD_MODE=prototype");
  const gate=/^\s*(repo cargo [^\r\n]*)$/mu.exec(batch)![1]!,registry=/^(repo tools exec cargo [^\r\n]*)$/mu.exec(batch)![1]!;
- expect(gate).toBe("repo cargo --store=%SEMIO_CARGO_STORE% --configuration=%SEMIO_BUILD_MODE% -- %*");expect(registry).toBe("repo tools exec cargo -- %*");
+ expect(gate).toBe('repo cargo "--store=%SEMIO_CARGO_STORE%" "--configuration=%SEMIO_BUILD_MODE%" -- %*');expect(registry).toBe("repo tools exec cargo -- %*");
  const run=(line:readonly string[]):readonly string[]=>{
-  const first=(line[0]??"").replace(/^"(.*)"$/u,"$1"),expand=(template:string):string[]=>template.replace(/^repo /u,"").split(" ").flatMap(token=>token==="%*"?[...line]:[token.replace("%SEMIO_CARGO_STORE%","isolated").replace("%SEMIO_BUILD_MODE%","prototype")]);
+  const first=(line[0]??"").replace(/^"(.*)"$/u,"$1"),expand=(template:string):string[]=>template.replace(/^repo /u,"").split(" ").flatMap(token=>token==="%*"?[...line]:[token.replace(/^"(.*)"$/u,"$1").replace("%SEMIO_CARGO_STORE%","isolated").replace("%SEMIO_BUILD_MODE%","prototype")]);
   return expand(listed.includes(first)?gate:registry);
  };
  for(const row of cases.shims)expect(run(row.arguments),row.name).toEqual(row.called);
@@ -271,7 +271,7 @@ test("an admitted graph reserves the largest runnable compiler targets including
 
 test("a cargo build whose learned class reserves more than the host can ever give is admitted with a reduced start instead of queueing for ever, while a build that fits is admitted in full",()=>{
  const policy=readHostCapacityPolicyV1(decision.policy as never),now=1_000_000,total=16384;
- const sample=(availableMegabytes:number,unmanagedMegabytes?:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,...unmanagedMegabytes===undefined?{}:{unmanagedMegabytes}}) as never;
+ const sample=(availableMegabytes:number,unmanagedMegabytes?:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null,...unmanagedMegabytes===undefined?{}:{unmanagedMegabytes}}) as never;
  const asked={id:"cargo-wait-0001",operation:"cargo",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:8563,perJobMegabytes:1088,cpuPerJob:1};
  const bound=boundCargoRequestV1(asked,total),waiter=(request:typeof bound)=>({request,arrivedAtMs:now-3_600_000,pid:1,startMs:1}) as never;
  expect(bound.fixedMegabytes+bound.perJobMegabytes).toBe(9651);

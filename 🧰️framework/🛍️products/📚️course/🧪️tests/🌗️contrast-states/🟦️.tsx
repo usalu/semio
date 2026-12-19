@@ -20,6 +20,7 @@ import { quizStylesheet as stylesheet } from "@semio-tech/course-react/styleshee
 import { paletteCssText as palette } from "@semio-tech/ui-styling/palette/text";
 import { chromeCssText as chrome } from "@semio-tech/ui-styling/chrome/text";
 import states from "../🧫️fixtures/🌗️contrast-states/🔣️.json";
+import tokenSchema from "../../🧬️schema/🎨️design-tokens/🔣️.json";
 
 extend([a11y]);
 
@@ -37,6 +38,11 @@ interface Fixture {
 }
 
 const fixture: Fixture = states;
+const { colors } = tokenSchema.default as { readonly colors: Readonly<Record<string, Readonly<Record<Appearance, string>>>> };
+const channel = (value: number): number => (value / 255 <= 0.03928 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4);
+const luminance = (hex: string): number => 0.2126 * channel(Number.parseInt(hex.slice(1, 3), 16)) + 0.7152 * channel(Number.parseInt(hex.slice(3, 5), 16)) + 0.0722 * channel(Number.parseInt(hex.slice(5, 7), 16));
+const ratio = (foreground: string, background: string): number => (Math.max(luminance(foreground), luminance(background)) + 0.05) / (Math.min(luminance(foreground), luminance(background)) + 0.05);
+const roleColour = (role: string, appearance: Appearance): string => colors[role]![appearance];
 
 /** 🧪️ The colour a token of the design system takes in `appearance` with no theme of its own: its declaration in the
  * appearance's block of the chrome stylesheet (`:root` for light, `.dark` for dark), followed through its `var()`
@@ -61,7 +67,7 @@ function composited(colour: string, share: number, ground: string): string {
 /** 📜️ Every rule at the top of `css` (not inside an at-rule) whose selector list holds `selector`, as its body. */
 function topRules(css: string, selector: string): readonly string[] {
   const written = selector.replace(/=([\w-]+)\]/gu, '="$1"]');
-  return [...css.matchAll(/^([^\s@{}][^{}]*)\{([^{}]*)\}/gmu)].filter((rule) => rule[1]!.split(",").some((part) => part.trim() === written)).map((rule) => rule[2]!);
+  return [...css.replaceAll(/\/\*[\s\S]*?\*\//gu, "").matchAll(/^([^\s@{}][^{}]*)\{([^{}]*)\}/gmu)].filter((rule) => rule[1]!.split(/,(?![^()]*\))/u).some((part) => part.trim() === written)).map((rule) => rule[2]!);
 }
 
 function slotColour(slot: number, appearance: Appearance): string {
@@ -162,6 +168,40 @@ describe("🌗️ contrast and states", () => {
       expect(rules.length, entry.selector).toBeGreaterThan(0);
       for (const body of rules) expect(body, entry.selector).not.toMatch(/(?:^|[\s;])color\s*:/u);
       if (entry.tint !== undefined) expect(rules.some((body) => body.includes(`background: color-mix(in srgb, var(${entry.tint!.colour}) ${entry.tint!.share * 100}%, transparent)`)), entry.selector).toBe(true);
+    });
+  }
+
+  for (const appearance of states.primaries.appearances as readonly Appearance[]) {
+    it(`gives every state of a primary-filled control dark ink of at least ${states.primaries.minimumText} : 1 and a focus ring of at least ${states.primaries.minimumRing} : 1 on its fill and its neighbours (${appearance})`, () => {
+      const { primaries } = states;
+      const failing: string[] = [];
+      const check = (what: string, foreground: string, background: string, minimum: number): void => {
+        const [own, twin] = [ratio(roleColour(foreground, appearance), roleColour(background, appearance)), colord(roleColour(foreground, appearance)).contrast(roleColour(background, appearance))];
+        if (own < minimum || twin < minimum || Math.abs(own - twin) >= 0.01) failing.push(`${what}: ${foreground} on ${background} = ${own.toFixed(2)} (oracle ${twin.toFixed(2)}) < ${minimum}`);
+      };
+      for (const state of primaries.states) {
+        check(`${state.state} text`, state.ink, state.background, primaries.minimumText);
+        check(`${state.state} ring`, primaries.ring, state.background, primaries.minimumRing);
+        for (const neighbour of primaries.neighbours) check(`${state.state} ring beside ${neighbour}`, primaries.ring, neighbour, primaries.minimumRing);
+      }
+      check("rest fill beside canvas", "primary", "canvas", primaries.minimumRing);
+      check("rest fill beside surface", "primary", "surface-raised", primaries.minimumRing);
+      check("disabled border", primaries.border, "well", primaries.minimumRing);
+      expect(failing).toEqual([]);
+      expect(roleColour("primary", appearance)).toBe("#ff344f");
+    });
+  }
+
+  for (const family of states.primaries.families) {
+    it(`paints every state of the primary ${family.name} with the tokens of that state, never in light text`, () => {
+      for (const state of states.primaries.states) {
+        const suffix = state.suffix === "@disabled" ? family.disabled : state.state === "hover" && "hover" in family ? family.hover : state.state === "active" && "pressed" in family ? family.pressed : state.suffix;
+        const rules = topRules(stylesheet, `${family.base}${suffix}`);
+        expect(rules.length, `${family.base}${suffix}`).toBeGreaterThan(0);
+        expect(rules.some((body) => body.includes(`background: var(--course-${state.background})`)), `${state.state} fill`).toBe(true);
+        if (state.suffix === "" || state.suffix === "@disabled") expect(rules.some((body) => body.includes(`color: var(--course-${state.ink})`)), `${state.state} ink`).toBe(true);
+      }
+      expect(topRules(stylesheet, `${"focusBase" in family ? family.focusBase : family.base}${family.focus}`).some((body) => body.includes("outline: 3px solid var(--course-focus)")), "ring").toBe(true);
     });
   }
 

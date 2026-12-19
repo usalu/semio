@@ -22,7 +22,7 @@
 
 .course-run-top {
   position: sticky;
-  inset-block-start: 0;
+  inset-block-start: var(--course-clear-top, 0px);
   z-index: 4;
   background: var(--course-surface-raised);
 }
@@ -32,6 +32,7 @@
 }
 
 .course-run-title {
+  flex-wrap: wrap;
   flex: 1 1 14rem;
 }
 
@@ -42,12 +43,10 @@
 .course-run-name {
   margin: 0;
   min-inline-size: 0;
-  overflow: hidden;
   font-size: var(--course-title-size, var(--course-t-card));
   font-weight: 400;
   line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .course-run-title > .course-tag {
@@ -59,7 +58,8 @@
 }
 
 .course-run-hint {
-  padding: var(--course-s-2) var(--course-card-pad);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
 }
 
 /* 🪜️ The steps of a run: one row of cells in a horizontal `Scrollable`, as wide as their titles. A step is its mark (a check once answered, an empty square while open), its title and its state; the chosen one is the active cell. */
@@ -74,7 +74,8 @@
   min-block-size: var(--course-target-min);
   align-items: center;
   gap: var(--course-s-2);
-  padding: var(--course-s-2) var(--course-s-3);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   background: transparent;
   color: var(--course-ink);
   font: inherit;
@@ -143,7 +144,8 @@
 
 .course-task-header {
   gap: var(--course-s-3);
-  padding: var(--course-s-3) var(--course-card-pad);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
 }
 
 .course-task-heading {
@@ -173,7 +175,8 @@
   margin: 0;
   max-inline-size: none;
   inline-size: 100%;
-  padding: var(--course-s-3) var(--course-card-pad);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   font-size: var(--course-t-body);
   line-height: var(--course-lh-body);
 }
@@ -199,13 +202,19 @@
 
 .course-task-nav {
   position: sticky;
-  inset-block-end: 0;
+  inset-block-end: var(--course-clear-bottom, 0px);
   z-index: 4;
   background: var(--course-surface-raised);
 }
 
 .course-task-nav > * {
   flex: 1 1 10rem;
+}
+
+@media (max-width: 767px) {
+  .course-task-nav {
+    inset-block-end: 0;
+  }
 }
 
 .course-confirm {
@@ -228,7 +237,14 @@
 
 /* 🧱️ The cells of the task's frames: the padding is inside the cell, never between cells. */
 :is(.course-pool-head, .course-bin-head, .course-bin-text, .course-bin-chart, .course-empty-line, .course-sort-edge, .course-row-label, .course-sort-place, .course-sort-key, .course-slot-label, .course-value > :is(.course-row-title, .course-value-state)) {
-  padding: var(--course-s-2) var(--course-s-3);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
+}
+
+.course-sort-key,
+.course-sort-place {
+  display: flex;
+  align-items: center;
 }
 
 /* 🗂️ Classification. The pool and the categories are two frames: stacked on a phone and a tablet, side by side from 48rem of the task's own width — the pool takes 7fr and stays in view while the categories, 5fr, scroll. An item is a row of cells: its grip, its label and its category select, on one line where its list is at least 32rem wide and else with the select below the label across the row. A bin is a drop zone: its frame is the dashed-free outline the drag highlight fills. */
@@ -265,7 +281,7 @@
 
   .course-pool {
     position: sticky;
-    inset-block-start: calc(var(--course-run-top-h) + var(--course-s-2));
+    inset-block-start: calc(var(--course-clear-top, 0px) + var(--course-run-top-h) + var(--course-s-2));
   }
 }
 
@@ -412,7 +428,7 @@
   min-inline-size: 0;
   flex: 1 1 auto;
   inline-size: auto;
-  padding-inline: var(--course-s-3);
+  padding-inline: var(--course-pad);
 }
 
 .course-guess-entry > .course-guess-unit {
@@ -423,7 +439,8 @@
 }
 
 .course-guess > :not(.course-guess-entry, [data-shared-border-overlay]) {
-  padding: var(--course-s-1) var(--course-s-3);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   color: var(--course-ink-2);
   font-size: var(--course-t-caption);
   line-height: var(--course-lh-caption);
@@ -465,7 +482,8 @@
 
 .course-match > h3 {
   margin: 0;
-  padding: var(--course-s-3) var(--course-card-pad);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   font-size: var(--course-t-item);
   font-weight: 400;
   line-height: var(--course-lh-item);
@@ -567,7 +585,7 @@
 
   .course-cards {
     position: sticky;
-    inset-block-start: calc(var(--course-run-top-h) + var(--course-s-2));
+    inset-block-start: calc(var(--course-clear-top, 0px) + var(--course-run-top-h) + var(--course-s-2));
   }
 
   .course-slots {
@@ -631,7 +649,8 @@
 .course-aside {
   gap: var(--course-s-3);
   align-items: flex-start;
-  padding: var(--course-s-3) var(--course-card-pad);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   color: var(--course-ink);
 }
 

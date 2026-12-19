@@ -18,13 +18,21 @@ export function cargoPreparationControlV1(phase:NativeCallerPhaseV1,nowMilliseco
 }
 
 import {parseCargoPreparationStorageV1,type CargoPreparationStorageV1} from "../../../../../🗂️workspaces/🦀️cargo/🛠️preparation/📦️storage/🟦️.ts";
-import {join,isAbsolute,resolve} from "node:path";
+import {join,isAbsolute,resolve,relative,sep,posix,win32} from "node:path";
 import {repositoryCachePartitionRootV1,repositoryLeaseDirectoryV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 
+const CARGO_PREPARATION_DIRECTORY_V1="cargo/preparation";
 const CARGO_PREPARATION_PROGRAM_V1="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/📜️script.ts";
 
 /** 🏗️ Authors the original repository launcher above the reusable Cargo storage port. */
-export function repositoryCargoPreparationStorageV1(root:string,codeRoot:string=root):CargoPreparationStorageV1{if(!isAbsolute(root)||!isAbsolute(codeRoot))throw Error("Repository storage root must be absolute");return parseCargoPreparationStorageV1({version:1,directory:join(repositoryCachePartitionRootV1(root,"rust"),"cargo/preparation"),leaseDirectory:repositoryLeaseDirectoryV1(root),program:join(codeRoot,CARGO_PREPARATION_PROGRAM_V1)});}
+export function repositoryCargoPreparationStorageV1(root:string,codeRoot:string=root):CargoPreparationStorageV1{if(!isAbsolute(root)||!isAbsolute(codeRoot))throw Error("Repository storage root must be absolute");return parseCargoPreparationStorageV1({version:1,directory:join(repositoryCachePartitionRootV1(root,"rust"),CARGO_PREPARATION_DIRECTORY_V1),leaseDirectory:repositoryLeaseDirectoryV1(root),program:join(codeRoot,CARGO_PREPARATION_PROGRAM_V1)});}
+
+/** 🧭️ Binds the declared preparation queue directory to the root that actually encloses the compiler store: a store adopted into a case-sensitive child image keeps the declared layout below its own root, never below the parent partition it was declared in. */
+export function repositoryCargoPreparationDirectoryInV1(storeRoot:string,declared:string,platform:"posix"|"win32"=process.platform==="win32"?"win32":"posix"):string{
+ const paths=platform==="win32"?win32:posix;if(!paths.isAbsolute(storeRoot)||!paths.isAbsolute(declared))throw Error("Repository storage root must be absolute");
+ const distance=paths.relative(paths.resolve(storeRoot),paths.resolve(declared));
+ return distance===".."||distance.startsWith(".."+paths.sep)||paths.isAbsolute(distance)?paths.join(paths.resolve(storeRoot),CARGO_PREPARATION_DIRECTORY_V1):paths.resolve(declared);
+}
 
 /** 🪪️ Tells whether a program is the preparation executable of one admission, whether its process runs from the original tree or from the snapshot of the code root it was started from. */
 export function repositoryCargoPreparationProgramAdmittedV1(authority:Readonly<{originalRoot:string;codeRoot:string}>,program:string):boolean{return[authority.codeRoot,authority.originalRoot].some(root=>program===join(root,CARGO_PREPARATION_PROGRAM_V1));}
@@ -53,7 +61,7 @@ export async function withRepositoryCargoPreparationV1<T>(workspace:string,root:
   const targetDirectory=store.environment.CARGO_TARGET_DIR;
   if(!targetDirectory)throw Error("Original Cargo preparation target required");
   requireNativeStoragePathV1(store.root,targetDirectory);
-  const declaration=repositoryCargoPreparationDeclarationV1(original.authority),storage=environment.SEMIO_CARGO_PREPARATION_STORAGE?parseCargoPreparationStorageV1(JSON.parse(environment.SEMIO_CARGO_PREPARATION_STORAGE)):declaration;if(storage.leaseDirectory!==declaration.leaseDirectory||!repositoryCargoPreparationProgramAdmittedV1(original.authority,storage.program))throw Error(`Preparation queue and executable belong to repository admission: lease ${storage.leaseDirectory} (declared ${declaration.leaseDirectory}), program ${storage.program} (declared ${declaration.program})`);requireNativeStoragePathV1(store.root,storage.directory);await store.storage.recheck();mkdirSync(storage.directory,{recursive:true});
+  const declaration=repositoryCargoPreparationDeclarationV1(original.authority),provided=environment.SEMIO_CARGO_PREPARATION_STORAGE?parseCargoPreparationStorageV1(JSON.parse(environment.SEMIO_CARGO_PREPARATION_STORAGE)):declaration,storage=parseCargoPreparationStorageV1({...provided,directory:repositoryCargoPreparationDirectoryInV1(store.root,provided.directory)});if(storage.leaseDirectory!==declaration.leaseDirectory||!repositoryCargoPreparationProgramAdmittedV1(original.authority,storage.program))throw Error(`Preparation queue and executable belong to repository admission: lease ${storage.leaseDirectory} (declared ${declaration.leaseDirectory}), program ${storage.program} (declared ${declaration.program})`);requireNativeStoragePathV1(store.root,storage.directory);await store.storage.recheck();mkdirSync(storage.directory,{recursive:true});
   const admitted=nativeCallerPhaseV1(invocation,workspace,actual);
   let live=true,installing=false;
   const check=()=>{if(!live)throw refuseCachingV1("failed","artifacts.original-cargo-preparation-scope-retired");};

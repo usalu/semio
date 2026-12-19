@@ -1,0 +1,57 @@
+{
+ "pick": [
+  {
+   "name": "first runs",
+   "statuses": {
+    "a": 0,
+    "b": 0,
+    "c": 0
+   },
+   "expected": "a"
+  },
+  {
+   "name": "first refused",
+   "statuses": {
+    "a": 2,
+    "b": 0,
+    "c": 0
+   },
+   "expected": "b"
+  },
+  {
+   "name": "only last runs",
+   "statuses": {
+    "a": 2,
+    "b": 127,
+    "c": 0
+   },
+   "expected": "c"
+  },
+  {
+   "name": "none runs",
+   "statuses": {
+    "a": 2,
+    "b": 1,
+    "c": 78
+   },
+   "expected": null
+  }
+ ],
+ "replace": [
+  {
+   "plist": "<dict><key>Label</key><string>x</string><key>ProgramArguments</key><array><string>/usr/local/bin/repo</string><string>./script.ts</string></array></dict>",
+   "program": "/Users/w/.local/share/semio/launcher/bin/repo",
+   "expected": "<dict><key>Label</key><string>x</string><key>ProgramArguments</key><array><string>/Users/w/.local/share/semio/launcher/bin/repo</string><string>./script.ts</string></array></dict>"
+  },
+  {
+   "plist": "<key>ProgramArguments</key><array><string>/a</string><string>/a</string></array>",
+   "program": "/Users/w & co/repo",
+   "expected": "<key>ProgramArguments</key><array><string>/Users/w &amp; co/repo</string><string>/a</string></array>"
+  },
+  {
+   "plist": "<dict></dict>",
+   "program": "/x",
+   "expected": "<dict></dict>"
+  }
+ ]
+}

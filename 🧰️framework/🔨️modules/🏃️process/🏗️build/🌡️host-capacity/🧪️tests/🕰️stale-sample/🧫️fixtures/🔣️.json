@@ -1,5 +1,5 @@
 {
- "host":{"version":1,"atMs":1000000,"platform":"linux","cores":10,"totalMegabytes":32768,"availableMegabytes":20000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":8000,"openFilesMaximum":245760},
+ "host":{"version":1,"atMs":1000000,"platform":"linux","cores":10,"totalMegabytes":32768,"availableMegabytes":20000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":8000,"openFilesMaximum":245760,"attachedImages":null},
  "fallback":[
   {"name":"the cache boundary still uses the measured sample","ageMs":1000,"fails":true,"expect":"cached"},
   {"name":"failure just beyond the cache boundary holds admission","ageMs":1001,"fails":true,"expect":"held"},

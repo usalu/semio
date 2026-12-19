@@ -1,12 +1,21 @@
 /** 🫱️ Contract: a role on a stale implementation hands over to the current one once its in-flight work drains. When the role ended for new code (status 75, after its drain) and the script of its own launcher changed too, the launcher starts the current launcher, waits until it has written its record, says so in both languages and ends; the role keeps running under the new launcher with the new code. A launcher whose script did not change keeps restarting its role by itself and never hands over.
  * @see ../../🟦️.ts (`runRemoteExecutionSidecarLauncherV1`) */
+
 import {afterAll,expect,test} from "bun:test";
 import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
+import{reapTestChildrenV1}from"../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🟨️bun/🪦️orphans/🟦️.ts";
+
 const scratch:string[]=[],pids:number[]=[];
-afterAll(()=>{for(const pid of pids)try{process.kill(pid,"SIGKILL");}catch{}for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+const loggedPids=(folder:string):number[]=>{const log=join(folder,"events.log");return existsSync(log)?readFileSync(log,"utf8").split("\n").flatMap(line=>/^(launcher|child) (\d+)/u.exec(line)?.[2]??[]).map(Number):[];};
+afterAll(async()=>{
+ const survivors:number[]=[];
+ for(const path of scratch)survivors.push(...await reapTestChildrenV1([...pids,...loggedPids(path)],path));
+ for(const path of scratch)rmSync(path,{recursive:true,force:true});
+ expect(survivors,"no process this test started survives it").toEqual([]);
+});
 const launcherModule=join(import.meta.dir,"..","..","🟦️.ts");
 const sleep=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));
 const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch{return false;}};

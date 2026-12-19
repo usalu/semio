@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "darwin": {
+    "text": "  101 /Users/dev/.rustup/toolchains/nightly/bin/rustc --crate-name semio_a --edition=2024 SEMIO_OWNED_SESSION_TOKEN=900-1797600000000 PATH=/usr/bin HOME=/Users/dev\n  102 /bin/zsh -l SEMIO_OWNED_SESSION_TOKEN=901-1797600000001 HOME=/Users/dev\n  103 /usr/bin/rustc -vV HOME=/Users/dev\n  104 cargo build -p semio_a SEMIO_OWNED_SESSION_TOKEN=902-1797600000002 X=1\n  105 /usr/bin/rustc-fake --version SEMIO_OWNED_SESSION_TOKEN=900-1797600000000\n  106 /usr/bin/cargo check SEMIO_OWNED_SESSION_TOKEN=nonsense PATH=/bin\n  107 /usr/bin/rustdoc --test SEMIO_OWNED_SESSION_TOKEN=903-1797600000003\n  108 /usr/bin/cargo build SEMIO_OWNED_SESSION_TOKEN=1-1797600000004\n",
+    "alive": [902, 1],
+    "tagged": [
+      {"pid": 101, "program": "rustc", "owner": 900},
+      {"pid": 102, "program": "zsh", "owner": 901},
+      {"pid": 104, "program": "cargo", "owner": 902},
+      {"pid": 105, "program": "rustc-fake", "owner": 900},
+      {"pid": 107, "program": "rustdoc", "owner": 903}
+    ],
+    "orphans": [101, 107]
+  }
+}

@@ -26,7 +26,7 @@
  * @see ../../🎨️.css — `.course-records`, `.course-result`, `.course-summary`, `.course-miss`
  */
 
-import { AccessGate, useReleaseClock } from "../🔓️access/🟦️.tsx";
+import { AccessGate, taskListed, useReleaseClock } from "../🔓️access/🟦️.tsx";
 import { useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
 import { reach, type Answer, type CrowdView, type Icon, type Id, type MatchingTaskResult, type Quantity, type SheetClassificationTask, type SheetMatchingTask, type SheetSortingTask, type SheetTask, type Slug, type SortingTaskResult, type TaskResult, type Text, type Challenge, type ClassificationTaskResult } from "@semio-tech/course";
 import { TASK_KIND_LABELS, localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
@@ -39,7 +39,6 @@ import { type CourseSession } from "../🧭️session/🟦️.ts";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { ScoreFigure, TaskFigures, crowdGate, crowdShown, type OthersChoice } from "../🗳️crowd/🟦️.tsx";
 import { challengeScored } from "../⛰️challenge/🟦️.tsx";
-import { PetTopic, petProp, usePetTopic } from "../🐾️pets/🟦️.tsx";
 
 const NUMBER = "course-num";
 const ANSWER = "course-answer";
@@ -179,7 +178,6 @@ function ClassificationResult(props: { readonly name: string; readonly task: She
 
 function SortingResult(props: { readonly name: string; readonly task: SheetSortingTask; readonly result: SortingTaskResult; readonly text: CourseText; readonly locale: CourseLocale }): ReactElement {
   const { task, result, text, locale } = props;
-  const topic = usePetTopic();
   const value = (amount: number): string => formatQuantity(amount, task.quantity, locale);
   const guessed = result.items.some((item) => item.miss !== undefined);
   const unanswered = guessed && result.items.every((item) => item.guess === undefined);
@@ -225,7 +223,7 @@ function SortingResult(props: { readonly name: string; readonly task: SheetSorti
         {[...result.items]
           .sort((left, right) => left.rank - right.rank)
           .map((item) => (
-            <li key={item.item} data-icon-host="" className="course-row" data-pet-prop={petProp(topic, item.item)}>
+            <li key={item.item} data-icon-host="" className="course-row">
               <Labelled items={task.items} id={item.item} locale={locale} /> — <span className={NUMBER}>{value(item.value)}</span>
             </li>
           ))}
@@ -368,8 +366,7 @@ function RetryAction(props: {
 }
 
 /** 🏆️ The results screen of `run` for a learner who chose when the `others` show (once submitted, unless said
- * otherwise). Every task's results lie in the pets' topic of the task (`<quiz>/<task>`): the true order of a sorting
- * marks its items for the pets of their topic, a table row never. Under 100 % the primary action is Try again, which starts this quiz at this run's challenge; a perfect score has no such action and the way back to the quizzes is the primary one. */
+ * otherwise). Under 100 % the primary action is Try again, which starts this quiz at this run's challenge; a perfect score has no such action and the way back to the quizzes is the primary one. */
 export function ResultsScreen(props: { readonly session: CourseSession; readonly state: CourseState; readonly run: Id; readonly text: CourseText; readonly locale: CourseLocale; readonly others?: OthersChoice }): ReactElement | null {
   const { session, state, run, text, locale } = props;
   const scope = useId();
@@ -402,7 +399,8 @@ export function ResultsScreen(props: { readonly session: CourseSession; readonly
   const shown = crowdShown(crowdGate(props.others ?? "submitted", "results", { asked: false, submitted: true, hidden: false }));
   const crowd = state.crowds[view.quiz];
   const retry = offersDirectRetry(result.score);
-  const firstMissed = result.tasks.findIndex((entry) => entry.score < 1);
+  const listed = result.tasks.filter((entry) => taskListed(state.course, view.quiz, entry.task, at));
+  const firstMissed = listed.findIndex((entry) => entry.score < 1);
   return (
     <div className="course-container course-stack course-results" data-card="results" data-presence-anchor={PRESENCE_ANCHORS.results}>
       <PageHeader icon="bar-chart-3" headingLevel={1} focusable title={title} caption={challengeScored(result.challenge, result.points, text, locale)} />
@@ -442,7 +440,7 @@ export function ResultsScreen(props: { readonly session: CourseSession; readonly
             </Rows>
           </Block>
         )}
-        {result.tasks.map((taskResult, index) => {
+        {listed.map((taskResult, index) => {
           const task = view.sheet.tasks.find((candidate) => candidate.id === taskResult.task);
           if (task === undefined) return null;
           const name = `${scope}-${taskResult.task}`;
@@ -456,9 +454,7 @@ export function ResultsScreen(props: { readonly session: CourseSession; readonly
                   <span aria-hidden="true" className="course-chevron"><CardIcon icon="chevron-down" /></span>
                 </summary>
                 <p {...CELL} className="course-block-caption course-result-kind">{text(TASK_KIND_LABELS[task.kind])}</p>
-                <PetTopic topic={petProp(view.quiz, taskResult.task)}>
-                  <TaskResultView name={name} title={localized(task.title, locale)} task={task} result={taskResult} answer={view.answers[taskResult.task]} crowd={shown ? (crowd ?? null) : undefined} text={text} locale={locale} />
-                </PetTopic>
+                <TaskResultView name={name} title={localized(task.title, locale)} task={task} result={taskResult} answer={view.answers[taskResult.task]} crowd={shown ? (crowd ?? null) : undefined} text={text} locale={locale} />
               </Disclosure>
             </AccessGate>
           );

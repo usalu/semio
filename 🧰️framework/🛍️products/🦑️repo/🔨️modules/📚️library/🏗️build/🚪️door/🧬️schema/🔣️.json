@@ -4,9 +4,10 @@
   "description": "Which commands the front door serves without loading the build implementation, which subcommand sets are closed, and the EN/DE texts of its refusals. Commands, subcommands, options and help come from the neutral operations catalogue.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "passthrough", "aliases", "fullTargetPrefixes", "environment", "light", "closedSubcommands", "localNativeQueries", "refusedExitCode", "quiet", "liveness", "texts"],
+  "required": ["version", "script", "passthrough", "aliases", "fullTargetPrefixes", "environment", "light", "closedSubcommands", "localNativeQueries", "refusedExitCode", "quiet", "liveness", "texts"],
   "properties": {
     "version": { "const": 1 },
+    "script": { "description": "EN: The file name, beside this policy, of the live entry script a restart starts again. It is named as data, never as an import, so that no snapshot of the front door captures the script and the trampoline it reaches. DE: Der Dateiname der lebenden Eintrittsdatei neben dieser Richtlinie, die ein Neustart wieder startet. Er steht als Datum, nie als Import, damit kein Schnappschuss der Vordertür die Datei und den Trampolin, den sie erreicht, erfasst.", "type": "string", "minLength": 1 },
     "passthrough": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/Word" } },
     "aliases": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/Alias" } },
     "fullTargetPrefixes": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },

@@ -196,6 +196,17 @@ export class CourseSession {
    * the device decides while the proctor is away. Does nothing when a deputy sits already. */
   attachDeputy(deputy: Deputy): void {
     this.deputising.seatDeputy(deputy);
+    void this.deputising.load(this.lifecycle.signal).catch(() => undefined);
+  }
+
+  /** 🧳️ The learner looks at `quiz`: the deputy fetches its body now, so a run started or answered during a connection shortage is decided on the device; `signal` cancels the fetch when the learner leaves. Settles quietly whether the body arrived or not. */
+  prepare(quiz: Slug, signal: AbortSignal): Promise<void> {
+    return this.deputising.hold(quiz, signal).then(() => undefined, () => undefined);
+  }
+
+  /** 🗣️ The device shows `locale` from now on ({@link Deputising.speak}): what the deputy holds comes in it too. */
+  speak(locale: string): Promise<void> {
+    return this.deputising.speak(locale, this.lifecycle.signal).catch(() => undefined);
   }
 
   /** 👋️ The learner has read the introduction. */

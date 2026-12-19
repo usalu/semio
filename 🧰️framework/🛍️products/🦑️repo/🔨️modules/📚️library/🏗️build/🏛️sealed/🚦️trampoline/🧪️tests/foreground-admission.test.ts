@@ -74,7 +74,7 @@ test("foreground reuse requires authentic, fresh publications for every entry", 
       expect(tree).toBeDefined();
       const pointer = { version: 1, entry: path, digest, loader, bytes: Buffer.byteLength(snapshot), files: 1, promotedAtMs: Date.now(), previous: [] };
       const receipt = {
-        version: 1, entry: path, digest, loader, createdAtMs: pointer.promotedAtMs, tree,
+        version: 2, entry: path, digest, loader, createdAtMs: pointer.promotedAtMs, tree,
         changes: sealedChangesV1(undefined, files.map(file => [file.path, file.sha256])),
         validation: { syntaxFiles: 1, syntaxMilliseconds: 0, loadMilliseconds: 0 },
       };

@@ -74,14 +74,13 @@ export function registerSiteBuildTests(): void {
       else process.env.SEMIO_VITE_CACHE_DIRECTORY = before;
     }
   });
-  it("hints at low priority exactly the lazy chunks of the course document and the quizzes it names, and nothing the entry runs", async () => {
+  it("hints at low priority exactly the lazy chunks of the course document and the index of the quizzes it names, and neither the quiz bodies nor anything the entry runs", async () => {
     const { courseMaterialPreloadVitePlugin } = await import("../../../🏗️builder/🌐️vite/🟦️.ts");
     const plugin = courseMaterialPreloadVitePlugin();
     type Tag = { readonly tag: string; readonly attrs: Record<string, string | boolean>; readonly injectTo: string };
     type Output = { readonly type: string; readonly fileName: string; readonly facadeModuleId?: string | null };
     const hook = plugin.transformIndexHtml as unknown as { readonly handler: (html: string, context: { readonly path: string; readonly filename: string; readonly bundle?: Record<string, Output> }) => readonly Tag[] };
-    const course = JSON.parse(readFileSync(join(site, "🔣️.json"), "utf8")) as { readonly quizzes: readonly string[] };
-    const documents = ["🔣️.json", ...course.quizzes].map((path) => resolve(site, path));
+    const documents = ["🔣️.json", "📚️course/🧩️pieces/🟦️.ts", "📚️course/🗜️index/🟦️.ts"].map((path) => resolve(site, path));
     const chunks = documents.map((id, index) => [`assets/m${index}`, { type: "chunk", fileName: `assets/material-${index}.js`, facadeModuleId: id }] as const);
     const bundle = { "assets/entry": { type: "chunk", fileName: "assets/entry.js", facadeModuleId: join(site, "🟦️.ts") }, ...Object.fromEntries(chunks), "assets/style": { type: "asset", fileName: "assets/style.css" }, "assets/pets": { type: "chunk", fileName: "assets/pets.js", facadeModuleId: join(site, "../🐾️pets/🟦️.ts") } };
     expect(plugin.apply).toBe("build");

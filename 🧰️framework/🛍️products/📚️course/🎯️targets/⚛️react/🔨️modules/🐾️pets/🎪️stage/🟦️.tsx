@@ -2,7 +2,7 @@
  * with them — a chunk of its own that the glue fetches beside the site's species and the render target the first time
  * a learner wants pets, so none of it weighs on the client's first script. It names the scene of the step on screen
  * and the pets on stage, sets the render target's layer up for the quiz — what pets stand on, what they keep clear of,
- * what of the quiz a press never takes from the learner, the topics they may play with, the other learners' glances
+ * what of the quiz a press never takes from the learner, the other learners' glances
  * and the tempo seam — and draws "Play with the pets" in the settings.
  *
  * It imports no value of the pets product: the render target arrives as the glue hands it in, and the two names the
@@ -22,6 +22,16 @@ import type { Deed, Menagerie, PetMode, Point, Slug } from "@semio-tech/pets";
 import { localized, type CourseLabelKey, type CourseLocale, type CourseText } from "../../🌐️i18n/🟦️.ts";
 import { HOME_PAGES, type CourseState, type CourseStep } from "../../🧭️session/🧮️state/🟦️.ts";
 import { BodyButton, CELL, GROUP, cn, useAnnouncement } from "../../🪟️chrome/🟦️.tsx";
+import perches from "../../../../../🧬️schema/🪵️pet-perches/🔣️.json";
+
+/** 📐️ A layout of the perch plan: the widths it covers (the widest has no end) and the lane it keeps clear above the floor. */
+export interface PetLayout {
+  readonly id: "phone" | "tablet" | "desktop";
+  readonly from: number;
+  readonly to?: number;
+  readonly lane: string;
+}
+
 
 //#region 🎬️Scene
 /** 🏡️ The scene of every screen that belongs to no quiz: the render target's own name for it. */
@@ -99,7 +109,7 @@ export interface PetPlay {
 export type CoursePetsStage = () => Promise<{ readonly PetLayer: ComponentType<PetLayerProps>; readonly PET_KEEPOUTS: string }>;
 
 /** 🎟️ What the layer of the quiz draws once the pets came: the species, the render target, the scene of the step on screen,
- * how lively the pets are, whether a run asks for quiet, what the learner allows (`play`, `mischief`), the handle the
+ * how lively the pets are, whether a run asks for quiet, what the learner allows (`play`), the handle the
  * settings ask for deeds by, and where the layer says who is on stage. */
 export interface StagedPets {
   readonly menagerie: Menagerie;
@@ -108,7 +118,6 @@ export interface StagedPets {
   readonly mode: PetMode;
   readonly quiet: boolean;
   readonly play: boolean;
-  readonly mischief: boolean;
   readonly shiny: readonly Slug[];
   readonly handle: RefObject<PetLayerHandle | null>;
   readonly onCast: (species: readonly Slug[]) => void;
@@ -116,22 +125,23 @@ export interface StagedPets {
 //#endregion 🎾️Play
 
 //#region 🗺️Stage
-/** 🪵️ What pets stand on in the quiz: the footer line of the client, which is the floor. The cards carry no pet — their words and
- * controls fill them — so a pet never moves over text or controls: it lives in the strip above the footer.
- */
-export const COURSE_PET_SURFACES = ".course-app > footer";
+/** 🪵️ What pets stand on in the quiz: the footer line of the client, which is the only floor, planned as data for the
+ * phone strip, the tablet and the desktop alike (`🧬️schema/🪵️pet-perches`). The page keeps the lane above it clear on every
+ * screen (`data-pets-lane`), and nothing else of the page is a perch: no card, chip or row carries a pet, so a pet never
+ * moves over text or controls and has neither a ladder nor a rope to lean or hang on.
+ * @see ../../../../../../🧬️schema/🪵️pet-perches/🔣️.json */
+export const COURSE_PET_SURFACES: string = perches.default.floor;
 
 /** 🚧️ What pets keep clear of in the quiz besides what the layer avoids anyway: the items a learner drags, the zones
  * they are dropped on, and the navigation bar as a whole — its mark and its title are neither controls nor text blocks. */
-export const COURSE_PET_KEEPOUTS = "[data-course-item], [data-course-drop], .course-app > header";
+export const COURSE_PET_KEEPOUTS: string = perches.default.keepouts.join(", ");
 
 /** 🖱️ What of the quiz acts on a press although the layer's own rules call it no control, so a press there is never a
  * pet's: the grip that starts the drag of an item (an `aria-hidden` span) and the zones an item is dropped on. */
-export const COURSE_PET_CONTROLS = "[data-course-grip], [data-course-drop]";
+export const COURSE_PET_CONTROLS: string = perches.default.controls.join(", ");
 
-/** 🧸️ What pets may play with in the quiz: every element marked with a topic key (`data-pet-prop`) — except the copy of
- * a row a drag carries, a deep clone of the row with all of its attributes. */
-export const COURSE_PET_PROPS = "[data-pet-prop]:not(.course-drag-ghost *)";
+/** 📐️ The layouts the perches are planned for, narrowest first: the widths they cover and the lane each keeps clear above the floor. */
+export const COURSE_PET_LAYOUTS: readonly PetLayout[] = perches.default.layouts as readonly PetLayout[];
 
 /** ⏩️ The attribute of the document root that makes the pets' time pass faster: how many times as fast as the wall
  * clock (the layer holds it between an eighth and eight). A test seam: nothing in the client ever sets it. The
@@ -146,9 +156,10 @@ export function petsTempo(): number {
 }
 
 /** 👀️ Where the other learners point right now, in viewport pixels: the tips of their cursor marks. None while their
- * cursors are switched off or nobody else is on the page, because the presence layer does not exist then. */
+ * cursors are switched off or nobody else is on the page, because the presence layer does not exist then; a name in
+ * the away lane (`data-edge="away"`) points nowhere on this screen. */
 export function peerGlances(): readonly Point[] {
-  return [...document.querySelectorAll<HTMLElement>("[data-presence-layer] .course-peer:not([hidden])")].map((mark) => {
+  return [...document.querySelectorAll<HTMLElement>("[data-presence-layer] .course-peer:not([hidden]):not([data-edge='away'])")].map((mark) => {
     const box = mark.getBoundingClientRect();
     return { x: box.left, y: box.top };
   });
@@ -172,9 +183,9 @@ class PetBoundary extends Component<{ readonly children: ReactNode }, { readonly
 /** 🫧️ The render target's layer as the quiz sets it up for the pets the glue shows: one decorative layer over the whole
  * client that stands on its footer line ({@link COURSE_PET_SURFACES}), keeps clear of what a learner reads, operates and drags
  * ({@link COURSE_PET_KEEPOUTS} beside the layer's own), answers the learner's hand where nothing of the quiz acts on a press
- * ({@link COURSE_PET_CONTROLS}), plays with copies of the marked topics ({@link COURSE_PET_PROPS}), glances at the other
+ * ({@link COURSE_PET_CONTROLS}), glances at the other
  * learners' cursors, says who is on stage and takes the deeds of the settings by its handle — as far as the learner
- * allows play and mischief. A layer that throws is taken away and the quiz stays. */
+ * allows play. A layer that throws is taken away and the quiz stays. */
 export function CoursePetLayer(props: { readonly pets: StagedPets }): ReactElement {
   const { pets } = props;
   const { PetLayer: Layer, PET_KEEPOUTS } = pets.target;
@@ -188,12 +199,10 @@ export function CoursePetLayer(props: { readonly pets: StagedPets }): ReactEleme
         mode={pets.mode}
         quiet={pets.quiet}
         play={pets.play}
-        mischief={pets.mischief}
         shiny={pets.shiny}
         surfaces={COURSE_PET_SURFACES}
         keepouts={`${PET_KEEPOUTS}, ${COURSE_PET_KEEPOUTS}`}
         controls={COURSE_PET_CONTROLS}
-        props={COURSE_PET_PROPS}
         glances={peerGlances}
         onCast={pets.onCast}
         tempo={petsTempo()}

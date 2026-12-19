@@ -46,7 +46,7 @@ test("every case of the snapshot is charged as the hand-written answer and the i
  }
 });
 
-const host=(available:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:fixture.admission.cores,totalMegabytes:fixture.admission.totalMegabytes,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
+const host=(available:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:fixture.admission.cores,totalMegabytes:fixture.admission.totalMegabytes,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null});
 const decide=(row:(typeof fixture)["admission"]["cases"][number])=>{
  const base=fixture.admission.grant,over=row.grant as Partial<typeof base&{lowAgeMilliseconds:number|null;childlessAgeMilliseconds:number|null}>,merged={...base,...over} as typeof base&{lowAgeMilliseconds:number|null;childlessAgeMilliseconds:number|null};
  const grant:HostGrantV1={id:merged.id,operation:merged.operation,jobs:merged.jobs,cpu:merged.cpu,reservedMegabytes:merged.reservedMegabytes,observedMegabytes:merged.observedMegabytes,admittedAtMs:now-merged.ageMilliseconds,priority:(merged.operation)==="command"?"batch":"interactive",pid:100,startMs:1,bootAtMs:0,rampMilliseconds:merged.rampMilliseconds,...merged.lowAgeMilliseconds===null?{}:{lowSinceMs:now-merged.lowAgeMilliseconds},...merged.childlessAgeMilliseconds===null?{}:{childlessSinceMs:now-merged.childlessAgeMilliseconds}};

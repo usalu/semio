@@ -5,7 +5,7 @@
 3. a request that does not fit and waited the bypass time, until it has waited `agingMilliseconds` (a stuck head stops holding the line then, so smaller requests that fit backfill), reserves the line: when everything of ours that ended would carry it, no later request that starts new work is admitted this round; when other applications hold the memory (it could not fit even then), later requests are admitted only while nothing of ours runs;
 3b. a request that waited `headOfLineMilliseconds` (when the scenario sets it) is the head of the line while it can be served once everything ended or has not aged: a later request starts only if it fits beside what the head needs, so a stream drains behind it;
 4. when nothing was admitted and every running grant has waited `deadlockMilliseconds` for its growth, grants are preempted, batch before interactive, youngest first, as many as it takes for a waiting request of a grant that stays to fit what is spare plus what they release;
-5. a request whose least need exceeds everything this host could give out even if all of ours ended is refused after `unreachableMilliseconds` of that: the floor is never undercut, an idle host starts a request alone once it waited `load.overrideAfterMilliseconds` only when the memory above the floor holds it (an idle host starves nobody that fits).
+5. a request is never refused for its size: when its least need exceeds everything this host could give out even if all of ours ended for `unreachableMilliseconds`, it is reshaped to what the host could give out (never below `estimates.minimumMegabytes`, else it keeps waiting) and admitted at that size; only the growth of a running grant is refused then. An idle host starts a request alone once it waited `load.overrideAfterMilliseconds` when the memory above the floor, less at most half of it, holds it (an idle host starves nobody that fits).
 
 `python3 🐍️.py` prints the event timeline [second, kind, id, megabytes] of every scenario of the fixture."""
 import json
@@ -112,7 +112,7 @@ def simulate(sc):
             floor_mb = w.get("floor")
             relaxed = floor_mb is not None and floor_mb < w["need"] and (waited >= 60000 or min(drained_room, budget) < w["need"])
             room = min(room_a, room_b)
-            override = not growth and rows == 0 and admitted == 0 and waited >= BASE["load"]["overrideAfterMilliseconds"] and need <= drained_room
+            override = not growth and rows == 0 and admitted == 0 and waited >= BASE["load"]["overrideAfterMilliseconds"] and need <= min(total - foreign - used, drained_room + floor // 2)
             if fits or (relaxed and room >= floor_mb) or override:
                 mb = need if fits or override else min(need, room)
                 room_a -= mb
@@ -165,8 +165,14 @@ def simulate(sc):
             if least > possible:
                 since.setdefault(w["id"], t)
                 if ms is not None and (t - since[w["id"]]) * 1000 >= ms:
-                    emit(t, "refuse", w["id"])
-                    (plains if w["id"] in plains else jobs)[w["id"]]["state"] = "refused"
+                    if w["kind"] == "plain":
+                        if possible >= POLICY_MINIMUM:
+                            plains[w["id"]].update(state="running", end=t + plains[w["id"]]["workSeconds"], megabytes=possible)
+                            emit(t, "admit", w["id"], possible)
+                            since.pop(w["id"], None)
+                    else:
+                        emit(t, "refuse", w["id"])
+                        (plains if w["id"] in plains else jobs)[w["id"]]["state"] = "refused"
             else:
                 since.pop(w["id"], None)
     events.sort(key=lambda e: (e[0], ORDER.index(e[1]), e[2]))

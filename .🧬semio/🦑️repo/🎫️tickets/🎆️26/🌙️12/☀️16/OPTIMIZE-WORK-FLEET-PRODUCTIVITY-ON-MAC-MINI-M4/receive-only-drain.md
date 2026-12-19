@@ -22,3 +22,15 @@ All numbers are declared in `🏃️daemon/🧬️schema/🔣️.json` (Pace); t
 
 ## Results
 See the end of this file.
+
+### Test results (native cargo, `fleet-opt-check` target, load about 85)
+- Daemon crate: `the_drain_policy_vectors_hold_for_the_daemon`, `the_follow_slice_grows_with_the_backlog_and_returns_when_it_is_small`, the pace tests pass; `bun test` of `🏃️daemon/🧪️tests/pace.test.ts` (every `pace("...")` key exists) passes.
+- Engine crate, `--test scenarios`: the new `a_missing_pack_stays_in_front_of_the_loose_objects_across_turns_and_a_draining_replica_finishes_it_in_one_turn`, the two new vectors of `the_waiting_pack_order_vector_holds_for_the_rust_engine_only` and `the_apply_class_of_every_vector_and_a_bounded_follow_takes_source_before_refs_and_notes` pass; the partial-copy, chunk and verify tests (`a_present_file_of_the_right_length_is_verified_in_slices...`) are unchanged and pass in the full run (161 ok).
+- Failing in the full engine run, none touches packs, lanes or the daemon: `the_content_compare_of_a_resync_is_...` (known), `a_staged_batch_checks_its_blobs_inside_the_workers_...` (another agent removed the `blob.is_file()` check from `stage_ahead` in the same file, visible in `git diff HEAD`), `a_register_far_behind_the_fleet_head_...`, `a_lifted_retirement_resyncs_receive_only_...`, `a_receive_only_restart_holds_until_caught_up_...`, `a_cold_join_of_a_divergent_checkout_...` (receive-only/lost-bytes paths with concurrent edits of other agents in the tree; not bisected, since no git command may modify the tree). Worth re-running once the tree is quiet.
+
+## Caveats
+- Machines pick this up only when their daemons restart on the new code digest; the drain slice is 20 s of a loop turn, so turns of a draining replica are about 20 s plus the duties; a restart still pays the 5 to 9 min state-load.
+- The 8.7 GB pack is copied in 256 MB chunks (`chunkBytes`), about 34 turns with the in-turn continuation of a draining replica; the network volume latency still bounds the copy.
+
+### Correction after the last full run
+Final `--test scenarios` run: 165 passed, 7 failed, 11 ignored (the earlier "161 ok" came from an incomplete run). The seventh failure is `three_paths_that_never_apply_do_not_hold_a_retired_then_lifted_origin_back_from_its_resync`. Only the known compare test and the `stage_ahead` blob-check test have an identified cause outside this change. The other five (receive-only/resync/lost paths) were not bisected and not run without this change, so independence from it is unproven; re-run them on a quiet tree and suspect the pack pinning or `draining` flag first if they still fail.

@@ -48,16 +48,16 @@ test("the same words in the message of another error never run again", async () 
 });
 test("a build that waits too long again and again but finishes units each run is run until it succeeds", async () => {
  let runs=0,finished=0;const waits:number[]=[];
- const built=await retryArtifactCompilerTempfailV1(async()=>{finished+=5;if(++runs<=ADMISSION_BOUNDS_V1.tempfailStalledRuns*4)throw tempfailFailure();return runs;},{check:()=>{},report:()=>{},wait:async ms=>{waits.push(ms);},progress:()=>finished});
- expect(built).toBe(ADMISSION_BOUNDS_V1.tempfailStalledRuns*4+1);expect(new Set(waits)).toEqual(new Set([ADMISSION_BOUNDS_V1.tempfailPauseMilliseconds]));
+ const built=await retryArtifactCompilerTempfailV1(async()=>{finished+=5;if(++runs<=12)throw tempfailFailure();return runs;},{check:()=>{},report:()=>{},wait:async ms=>{waits.push(ms);},progress:()=>finished});
+ expect(built).toBe(12+1);expect(new Set(waits)).toEqual(new Set([ADMISSION_BOUNDS_V1.tempfailPauseMilliseconds]));
 });
-test("a build that finishes no unit stops after the stalled runs of the schema, and a run with progress resets the count", async () => {
+test("a build that finishes no unit is run again without limit while it only waits, and a run with progress resets the pause", async () => {
  let runs=0,finished=0;const failure=tempfailFailure(),waits:number[]=[];
- await expect(retryArtifactCompilerTempfailV1(async()=>{runs++;throw failure;},{check:()=>{},report:()=>{},wait:async ms=>{waits.push(ms);},progress:()=>finished})).rejects.toBe(failure);
- expect(runs).toBe(ADMISSION_BOUNDS_V1.tempfailStalledRuns);expect(waits.length).toBe(runs-1);
- runs=0;const steps=[1,0,0,1,0,0,0];
- await expect(retryArtifactCompilerTempfailV1(async()=>{finished+=steps[runs++]!;throw failure;},{check:()=>{},report:()=>{},wait:async()=>{},progress:()=>finished})).rejects.toBe(failure);
- expect(runs).toBe(steps.length);
+ expect(await retryArtifactCompilerTempfailV1(async()=>{if(++runs<=200)throw failure;return "built";},{check:()=>{},report:()=>{},wait:async ms=>{waits.push(ms);},progress:()=>finished})).toBe("built");
+ expect(runs).toBe(201);expect(waits.length).toBe(200);
+ runs=0;waits.length=0;const steps=[1,0,0,1,0,0,0];
+ expect(await retryArtifactCompilerTempfailV1(async()=>{if(runs<steps.length){finished+=steps[runs++]!;throw failure;}return "built";},{check:()=>{},report:()=>{},wait:async ms=>{waits.push(ms);},progress:()=>finished})).toBe("built");
+ expect(waits).toEqual([5000,5000,10000,5000,5000,10000,20000]);
 });
 test("the later refusal of a closed owner is judged by the tempfail it repeats, and a closed owner after a real failure is not", async () => {
  const first=tempfailFailure(),cascade=new Error("Original process admission closed - first failure: tempfail",{cause:first}),real=Error("Cargo artifact build failed: owner\nerror[E0425]: no"),later=new Error("Original process admission closed - first failure: error[E0425]",{cause:real});

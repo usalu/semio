@@ -13,7 +13,7 @@ import{NATIVE_STORAGE_SIBLING_V1,nativeStorageSiblingDirectoryV1,nativeStorageSi
 const oracle=(...args:string[])=>{const python=testPythonV1();if(python===null)throw Error("Python required by the sibling oracle");const result=spawnSync(python,["-I",join(import.meta.dir,"🐍️.py"),...args],{encoding:"utf8"});if(result.status!==0)throw result.error??Error(result.stderr);return JSON.parse(result.stdout.trim());};
 const answers=oracle("answers",join(import.meta.dir,"🔣️.json")),slash=(value:string)=>value.replaceAll("\\","/");
 const posix=process.platform!=="win32";
-test("the corpus is schema-valid",()=>{expect(validateJsonSchemaSubset(schema.definitions.Corpus,corpus,schema)).toEqual([]);expect(NATIVE_STORAGE_SIBLING_V1.separator).toBe("-");});
+test("the corpus is schema-valid",()=>{expect(validateJsonSchemaSubset(schema.definitions.Corpus,corpus,schema)).toEqual([]);expect(NATIVE_STORAGE_SIBLING_V1.separator).toBe("-");expect(NATIVE_STORAGE_SIBLING_V1.hashPattern).toBe("^[a-f0-9]{"+NATIVE_STORAGE_SIBLING_V1.hashMinimumCharacters+","+NATIVE_STORAGE_SIBLING_V1.hashMaximumCharacters+"}$");});
 test.skipIf(!posix)("a parent and a hash map to the sibling directory of the oracle and of the hand-checked rows",()=>{
  const ours=corpus.placement.map(row=>nativeStorageSiblingDirectoryV1(row.parent,row.hash));
  expect(ours).toEqual(answers.placement);expect(ours).toEqual(corpus.placement.map(row=>row.directory));

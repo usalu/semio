@@ -45,7 +45,7 @@ function flag(name:string,value:string):string|undefined{
   case "--extern":{const equals=value.indexOf("="),spec=equals<0?value:value.slice(0,equals),path=equals<0?"":value.slice(equals+1);return /^(?:(?:priv|noprelude|nounused):)*[A-Za-z_][A-Za-z0-9_]{0,200}$/u.test(spec)&&(equals<0||strict(path))?undefined:"--extern";}
   case "--remap-path-prefix":{const equals=value.indexOf("="),from=equals<0?"":value.slice(0,equals);return equals<1||!NAME_TEXT.test(value.slice(equals+1))?name:from===rootMark||!from.startsWith(rootMark+"/")||strict(from.slice(rootMark.length+1))?undefined:name;}
   case "--remap-path-scope":return value.split(",").every(part=>REMAP_SCOPES.has(part))?undefined:name;
-  case "-Z":return /^(?:threads=[0-9]{1,3}|no-parallel-backend|unstable-options|embed-metadata=(?:yes|no)|checksum-hash-algorithm=(?:md5|sha1|sha256|blake3))$/u.test(value)?undefined:`-Z ${value.slice(0,40)}`;
+  case "-Z":return /^(?:threads=[0-9]{1,3}|no-parallel-backend|unstable-options|share-generics=(?:yes|no)|embed-metadata=(?:yes|no)|checksum-hash-algorithm=(?:md5|sha1|sha256|blake3))$/u.test(value)?undefined:`-Z ${value.slice(0,40)}`;
   case "--allow":case "--warn":case "--deny":case "--forbid":case "--force-warn":case "-A":case "-W":case "-D":case "-F":return lint.test(value)?undefined:name;
   case "-L":return value.startsWith("dependency=")?strict(value.slice("dependency=".length))?undefined:"-L":offloadSearchDirectoryRefusalV1(value);
   case "-l":return offloadLinkLibraryRefusalV1(value);

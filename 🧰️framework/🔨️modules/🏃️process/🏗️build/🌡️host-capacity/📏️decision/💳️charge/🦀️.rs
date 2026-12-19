@@ -29,7 +29,7 @@ pub(crate) fn idle(memory:&Value,grant:&Value,now:Number)->Option<Number>{
     let cutoff=rules.number("childlessAfterMilliseconds");
     if low<rules.number("afterMilliseconds")&&(childless<cutoff||low<cutoff){return None;}
     if used<=0.&&grant.yes("retainReservation") {return Some(0.);}
-    let keep=if grant.text("operation")=="interactive-service"{rules.optional("serviceKeepMegabytes").unwrap_or_else(||rules.number("keepMegabytes"))}else{rules.number("keepMegabytes")};
+    let keep=if matches!(grant.text("operation"),"interactive-service"|"unadmitted-run"){rules.optional("serviceKeepMegabytes").unwrap_or_else(||rules.number("keepMegabytes"))}else{rules.number("keepMegabytes")};
     Some(reserved(grant).min(keep.max(fraction(used,rules.number("keepBasisPoints")).ceil())))
 }
 

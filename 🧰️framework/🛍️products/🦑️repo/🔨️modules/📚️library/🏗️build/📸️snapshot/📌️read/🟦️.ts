@@ -1,8 +1,10 @@
 import {lstatSync,realpathSync} from "node:fs";
-import {basename,isAbsolute,relative,resolve,sep} from "node:path";
+import {basename,dirname,isAbsolute,relative,resolve,sep} from "node:path";
 import {MACHINE_STATE_PROTOCOL_V1,machineStateDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import policy from "../🔣️.json" with {type:"json"};
+import {snapshotLaneReaderEnterV1} from "../👁️lane-readers/🟦️.ts";
+import {refuseBuildV1} from "../../📖️texts/🟦️.ts";
 
 /** 📌️ The source snapshot a graph read is bound to: the content digest of the cut (`sha256:` and 64 hex digits) and the folder that holds it, which the command keeps leased until it ends. */
 export type SnapshotReadV1=Readonly<{digest:string;root:string;graph?:string}>;
@@ -10,6 +12,22 @@ export type SnapshotReadV1=Readonly<{digest:string;root:string;graph?:string}>;
 type EnvironmentV1=Readonly<Record<string,string|undefined>>;
 
 const names=policy.environment,DIGEST=/^sha256:[0-9a-f]{64}$/u,physical=(path:string):string=>{try{return realpathSync(path);}catch{return resolve(path);}};
+
+const readerHolds=new Set<string>();
+const RECEIPT_SUFFIX=".receipt.json";
+
+/** 👁️ Registers this process as a reader of the lane its receipt names, once per lane and for as long as the process lives, so no pruning, orphan sweep or base retirement removes the lane under a command that is still reading it (whoever holds the lease, however long the command runs). A lane that is being retired refuses the read.
+ * @see ../👁️lane-readers/🟦️.ts */
+function snapshotReaderHoldV1(receiptFile:string):void{
+ const name=basename(receiptFile);
+ if(!name.endsWith(RECEIPT_SUFFIX))return;
+ const base=dirname(receiptFile),lane=name.slice(0,-RECEIPT_SUFFIX.length),key=resolve(base,lane);
+ if(readerHolds.has(key))return;
+ let release:(()=>void)|undefined;
+ try{release=snapshotLaneReaderEnterV1(base,lane);}catch{return;}
+ if(release===undefined)throw refuseBuildV1("invalid","snapshot.lane-retiring");
+ readerHolds.add(key);
+}
 
 /** 📌️ Names the original workspace, which keeps the implementation, the stores, the caches, the publication and the native image, and the independently named held cut, from which a graph read takes the project source and every authority of the project (owner registry, membership, source authority, lock state): the read opens the cut's folder through `buildGraphAuthorityRootV1`, never the workspace.
  * A root-mode command runs inside its lane, so the lane is the held cut whether or not the capture was consistent (an inconsistent capture only means the files may mix two moments of the live tree, never that the lane moves): its read is bound and immutable, and no live observation can ever mark it changed. Only a digest-mode receipt (the command runs on the live tree) needs a consistent cut to bind.
@@ -21,6 +39,7 @@ export async function snapshotPlanRootsV1(environment:EnvironmentV1,root:string)
  if(!receipt||receipt.mode=="digest"&&!receipt.consistent&&!receipt.graphConsistent||receipt.digest!==environment[names.marker]||!DIGEST.test(receipt.digest))return {root};
  const live=physical(receipt.liveRoot),source=physical(receipt.snapshotRoot),requested=physical(root);
  if(requested!==source&&(receipt.mode!=="digest"||requested!==live))return {root};
+ snapshotReaderHoldV1(environment[names.receipt]!);
  const graph=receipt.graphDigest!==undefined&&DIGEST.test(receipt.graphDigest)?receipt.graphDigest:undefined;
  return {root:live,snapshot:Object.freeze({digest:receipt.digest,root:receipt.snapshotRoot,...graph===undefined?{}:{graph}})};
 }

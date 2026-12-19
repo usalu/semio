@@ -134,7 +134,7 @@ async function verifyAdoption(fleetMachines:{store:string;server:Machine;worker:
  const subjects=git(adopter,"log","--format=%s","main").trim().split("\n");
  expect(subjects).toEqual(["local commit","fleet commit","initial","zero"]);
  expect(git(adopter,"rev-list","--merges","main").trim()).toBe("");
- expect(readFileSync(lost(`lost/adopt-${report.stamp}/git/.git/packed-refs`),"utf8")).toContain("refs/heads/side");
+ const kept=readdirSync(lost("lost")).filter(name=>existsSync(lost(`lost/${name}/.lost.json`))&&JSON.parse(readFileSync(lost(`lost/${name}/.lost.json`),"utf8")).path===".git/packed-refs");expect(kept.length).toBe(1);expect(readFileSync(lost(`lost/${kept[0]}/packed-refs`),"utf8")).toContain("refs/heads/side");
  expect(git(adopter,"write-tree").trim()).toBe(git(server,"write-tree").trim());
  await open(adopter);
  await converge([server,worker,adopter],()=>same([server,worker,adopter],who=>who.replica!.files.manifestHex())&&same([server,worker,adopter],who=>git(who,"rev-parse","HEAD"))&&same([server,worker,adopter],who=>git(who,"write-tree")));

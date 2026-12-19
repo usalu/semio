@@ -31,9 +31,9 @@ export async function settleRefusedUnitV1<T extends Readonly<{status:number}>>(i
  return outcome;
 }
 
-/** 🔁️ Runs one Cargo build step again while it failed only on units that waited too long for admission (see `retryWhenTempfailV1`); `build` gets a sink for every output line of the step (all streams) and the step is reset by the caller at each start. A failure of any other kind, a cancellation and the exhausted budget rethrow the last error. */
-export async function retryCargoBuildOnTempfailV1(build:(seen:(line:string)=>void)=>Promise<void>,ports:Readonly<{cancelled:()=>boolean;report:(text:string)=>void;wait?:(milliseconds:number)=>Promise<void>;now?:()=>number}>):Promise<void>{
+/** 🔁️ Runs one Cargo build step again while it failed only on units that waited for admission or memory, without a limit of runs (see `retryWhenTempfailV1`); `build` gets a sink for every output line of the step (all streams) and the step is reset by the caller at each start. A failure of any other kind and a cancellation rethrow the last error. */
+export async function retryCargoBuildOnTempfailV1(build:(seen:(line:string)=>void)=>Promise<void>,ports:Readonly<{cancelled:()=>boolean;report:(text:string)=>void;wait?:(milliseconds:number)=>Promise<void>}>):Promise<void>{
  let failure:unknown;
- const outcome=await retryWhenTempfailV1({run:async()=>{const lines:string[]=[];try{await build(line=>{lines.push(line);});failure=undefined;return{status:0,lines};}catch(error){failure=error;return{status:101,lines};}},wait:ports.wait??(milliseconds=>new Promise<void>(done=>{setTimeout(done,milliseconds);})),cancelled:ports.cancelled,report:ports.report,...ports.now===undefined?{}:{now:ports.now}});
+ const outcome=await retryWhenTempfailV1({run:async()=>{const lines:string[]=[];try{await build(line=>{lines.push(line);});failure=undefined;return{status:0,lines};}catch(error){failure=error;return{status:101,lines};}},wait:ports.wait??(milliseconds=>new Promise<void>(done=>{setTimeout(done,milliseconds);})),cancelled:ports.cancelled,report:ports.report});
  if(outcome.status!==0)throw failure??Error("The Cargo build was cancelled");
 }

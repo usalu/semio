@@ -1,0 +1,11 @@
+{
+  "gates": [
+    {"name": "an idle 16 GB worker under the kernel warn level with 5479 MB available starts", "total": 16384, "available": 5479, "learned": 3891, "signals": {"pressure": "warn"}},
+    {"name": "the same worker with 4597 MB available waits", "total": 16384, "available": 4597, "learned": 3891, "signals": {"pressure": "warn"}},
+    {"name": "no signal asks for the unraised floor and the clamped peak", "total": 16384, "available": 4915, "learned": 3891, "signals": {}},
+    {"name": "every soft signal together still asks for 30 percent of the machine", "total": 16384, "available": 5000, "learned": 3891, "signals": {"pressure": "warn", "swapOut": true, "compressorGrowth": true}},
+    {"name": "a critical level raises the floor above the share and needs no peak on top", "total": 16384, "available": 5000, "learned": 3891, "signals": {"pressure": "critical"}},
+    {"name": "an unknown availability never blocks", "total": 16384, "available": null, "learned": 3891, "signals": {"pressure": "warn"}},
+    {"name": "a 32 GB worker under warn", "total": 32768, "available": 9830, "learned": 7000, "signals": {"pressure": "warn"}}
+  ]
+}

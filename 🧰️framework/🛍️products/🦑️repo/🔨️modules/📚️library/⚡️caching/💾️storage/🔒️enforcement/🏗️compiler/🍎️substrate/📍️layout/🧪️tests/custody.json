@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "cases": [
+  {"name": "all-present", "files": ["parent/image.json", "parent/fixed.dmg", "child/image.json", "child/fixed.dmg", "child/substrate-birth.json"], "committed": true},
+  {"name": "no-birth-receipt", "files": ["parent/image.json", "parent/fixed.dmg", "child/image.json", "child/fixed.dmg"], "committed": false},
+  {"name": "no-child-backing", "files": ["parent/image.json", "parent/fixed.dmg", "child/image.json", "child/substrate-birth.json"], "committed": false},
+  {"name": "no-parent", "files": ["child/image.json", "child/fixed.dmg", "child/substrate-birth.json"], "committed": false},
+  {"name": "empty", "files": [], "committed": false}
+ ]
+}

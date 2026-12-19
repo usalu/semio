@@ -1,0 +1,58 @@
+{
+  "request": {
+    "kind": "readText",
+    "windowId": "window-1",
+    "windowKindId": "generation2d",
+    "generation": "10",
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "handle": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "cancellationId": "12345"
+  },
+  "reply": {
+    "kind": "readTextResult",
+    "windowId": "window-1",
+    "windowKindId": "generation2d",
+    "generation": "10",
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "handle": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "cancellationId": "12345",
+    "owner": "9",
+    "epoch": "17",
+    "text": {
+      "content": "Grüße 東京 🐈\nA&B",
+      "family": "Noto Emoji",
+      "x": 10,
+      "y": 20,
+      "size": 14,
+      "transform": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "opacity": 1,
+      "fill": null,
+      "stroke": null
+    }
+  },
+  "cancel": {
+    "kind": "readTextCancel",
+    "windowId": "window-1",
+    "windowKindId": "generation2d",
+    "generation": "10",
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "handle": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "cancellationId": "12345"
+  },
+  "cancelled": {
+    "kind": "readTextCancelled",
+    "windowId": "window-1",
+    "windowKindId": "generation2d",
+    "generation": "10",
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "handle": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "cancellationId": "12345"
+  }
+}

@@ -6,6 +6,7 @@ import {dirname,join} from "node:path";
 import {blobPathV1,listOriginsV1,mergeClockV1,readHeadV1,storePathsV1} from "../../📒️journal/🟦️.ts";
 import {compileIgnoreV1,hashFileV1,linkRefusalV1,refusePathV1,scanSharedV1,sharedV1,type FleetIgnoreV1,type FleetScanEntryV1} from "../../🚧️boundary/🟦️.ts";
 import {diffTreeV1,gitStateV1,indexRealmV1,readTreeV1,requestRebaseV1,resolveGitV1,updateIndexV1,writeTreeV1} from "../../🌿️git/🟦️.ts";
+import {lostEventPathV1,lostKeepV1} from "../🗃️lost-layout/🟦️.ts";
 import {normaliseNamesV1} from "../🥾️bootstrap/🟦️.ts";
 import {tendBlobsV1} from "../🛬️materialise/🟦️.ts";
 import {applyQueue,closeReplicaV1,CompactTableV1,enqueueId,filesKey,queueKey,foldInto,foldStoreV1,storeHeldFoldV1,guarded,localPathsV1,openReplicaV1,persist,publishOnceV1,settle,storeReachableV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaSinkV1,type ReplicaV1} from "../🟦️.ts";
@@ -394,7 +395,8 @@ type Marker={version:1;step:"begin"|AdoptStepV1;stamp:string;startedMs:number;fo
 type Decided=Readonly<{publish:readonly string[];edit:readonly string[];moves:readonly Move[]}>;
 const markerFile=(worktree:string):string=>localPathsV1(worktree).directory+"/adopt.json";
 const decidedFile=(worktree:string):string=>`${markerFile(worktree)}.decided`;
-const lostOf=(stamp:string,move:Pick<Move,"category"|"path">):string=>`lost/adopt-${stamp}/${move.category}/${move.path}`;
+const hlcOf=(stamp:string):string=>{const ms=Date.parse(stamp.replace(/T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z$/u,"T$1:$2:$3.$4Z"));return `${String(Number.isNaN(ms)?0:ms).padStart(13,"0")}-adopt-${stamp}`;};
+const lostOf=(stamp:string,path:string):string=>lostEventPathV1(hlcOf(stamp),path);
 async function readDecided(worktree:string):Promise<Decided>{
  try{return JSON.parse(await readFile(decidedFile(worktree),"utf8")) as Decided;}catch{return {publish:[],edit:[],moves:[]};}
 }
@@ -426,7 +428,7 @@ function report(marker:Marker,originId:string,decided:Decided,journal:string,cha
   else if(event.reason==="renamed-to-nfc")renamed.push(path);
   else issues.push(`${event.event} ${path} ${event.reason??event.message??""}`.trim());
  }
- const stale=decided.moves.filter(move=>move.category==="stale").map(move=>({path:move.path,lost:lostOf(marker.stamp,move),reason:move.reason})),conflicts=decided.moves.filter(move=>move.category==="conflict").map(move=>({path:move.path,lost:lostOf(marker.stamp,move),reason:move.reason,local:move.sha256,fleet:move.fleet}));
+ const stale=decided.moves.filter(move=>move.category==="stale").map(move=>({path:move.path,lost:lostOf(marker.stamp,move.path),reason:move.reason})),conflicts=decided.moves.filter(move=>move.category==="conflict").map(move=>({path:move.path,lost:lostOf(marker.stamp,move.path),reason:move.reason,local:move.sha256,fleet:move.fleet}));
  return {version:1,stamp:marker.stamp,originId,renamed:renamed.sort(ordered),counts:marker.counts,published:[...decided.publish].sort(),edited:[...decided.edit].sort(),stale:stale.sort((left,right)=>left.path<right.path?-1:1),conflicts:conflicts.sort((left,right)=>left.path<right.path?-1:1),linearised,stage:{lost:marker.stageLost,changed:changed.length,paths:changed.slice(0,1000)},pending,nested:marker.nested,issues};
 }
 
@@ -435,7 +437,7 @@ const markdownOf=(value:AdoptReportV1):string=>{
  return `# Adoption report ${value.stamp} of ${value.originId}\n\n${CATEGORIES.map(category=>`- ${category}: ${value.counts[category]}`).join("\n")}\n${list("Names that were not NFC (macOS tar extracts them like that), renamed to NFC before anything was compared",value.renamed)}${list("Conflicts: changed here and in the fleet, the fleet's version stays, the local version is kept in lost/",value.conflicts.map(item=>`${item.path} (${item.reason}) local ${item.local.slice(0,12)}, fleet ${item.fleet===null?"deleted":item.fleet.slice(0,12)} -> ${item.lost}`))}${list("Stale: older versions of fleet files or files the fleet deleted, the fleet wins, local bytes in lost/",value.stale.map(item=>`${item.path} (${item.reason}) -> ${item.lost}`))}${list("Edited here on top of the fleet's version, published as edits",value.edited)}${list("Only here, published as new work",value.published)}${list("Branches linearised",value.linearised.map(item=>`${item.path}: ${item.loser.slice(0,12)} on top of ${item.winner.slice(0,12)} = ${item.result.slice(0,12)}`))}\n## Stage\n\nPrevious local index: ${value.stage.lost??"none"}\nStaged paths whose state changed: ${value.stage.changed}\n${value.stage.paths.slice(0,500).map(path=>`- ${path}`).join("\n")}\n${list("Pending (still queued)",value.pending)}${list("Nested repositories left alone",value.nested)}${list("Issues",value.issues)}`;
 };
 
-/** 🧳️ Adopts the existing repository at the worktree into the fleet, loss-free, content-based and resumable: the store is folded; names that are not NFC are renamed to NFC first, as `bootstrap-settle` does (`normaliseNamesV1`), so that a tree extracted by macOS `tar` is compared under the fleet's names; identical files are adopted (equal bytes whose executable bit differs from the fleet's are a difference like any other and follow the same rule), missing ones are materialised, a file that differs is decided by its content against the fleet's history and the repository's own base and never by a modification time (a version the fleet had before, a file the fleet deleted since, or a file unchanged since the base is `stale`: the fleet wins and the local bytes go to `.cache/f/lost/adopt-<stamp>/stale/`; local work on a fleet version that did not move since the base, and local-only files, are published; a file changed on both sides since the base is a `conflict`: the fleet's version stays and the local one goes to `.cache/f/lost/adopt-<stamp>/conflict/` and into the report); ignored files and nested repositories are never touched; the git objects are united first and a repository without a common commit is refused unless `force`, branch refs follow the linearisation of concurrent commits, the previous local index is copied to `lost/` and replaced by the fleet's stage. A report (`lost/adopt-<stamp>.json` and `.md`) lists every difference. `adopt.dryRun` only plans. After every step the marker `.cache/f/adopt.json` is written, so a crash continues where it stopped. */
+/** 🧳️ Adopts the existing repository at the worktree into the fleet, loss-free, content-based and resumable: the store is folded; names that are not NFC are renamed to NFC first, as `bootstrap-settle` does (`normaliseNamesV1`), so that a tree extracted by macOS `tar` is compared under the fleet's names; identical files are adopted (equal bytes whose executable bit differs from the fleet's are a difference like any other and follow the same rule), missing ones are materialised, a file that differs is decided by its content against the fleet's history and the repository's own base and never by a modification time (a version the fleet had before, a file the fleet deleted since, or a file unchanged since the base is `stale`: the fleet wins and the local bytes are kept in the bounded layout of `🗃️lost-layout` (`.cache/f/lost/<ms>-<digest>/<name>` with `.lost.json` naming the path); local work on a fleet version that did not move since the base, and local-only files, are published; a file changed on both sides since the base is a `conflict`: the fleet's version stays and the local one is kept there too and named in the report); ignored files and nested repositories are never touched; the git objects are united first and a repository without a common commit is refused unless `force`, branch refs follow the linearisation of concurrent commits, the previous local index is copied to `lost/` and replaced by the fleet's stage. A report (`lost/adopt-<stamp>.json` and `.md`) lists every difference. `adopt.dryRun` only plans. After every step the marker `.cache/f/adopt.json` is written, so a crash continues where it stopped. */
 export async function adoptV1(options:ReplicaOptionsV1,adopt:AdoptOptionsV1,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{}):Promise<AdoptResultV1>{
  if(adopt.dryRun)return {plan:await planAdoptV1(options,adopt,signal,sink),report:undefined,files:0,adopted:0,queued:0};
  const settings=settle(options),{worktree,storeRoot}=settings,paths=localPathsV1(worktree);
@@ -483,11 +485,10 @@ export async function adoptV1(options:ReplicaOptionsV1,adopt:AdoptOptionsV1,sign
    }
   }
   if(!reached("saved")){
-   const index=join(worktree,".git","index"),stageLost=join(paths.lost,`adopt-${marker.stamp}`,"index");
+   const index=join(worktree,".git","index");
    let preTree:string|null=null,kept:string|null=null;
    if(await lstat(index).then(()=>true,()=>false)){
-    await mkdir(dirname(stageLost),{recursive:true});
-    await copyFile(index,stageLost);kept=`lost/adopt-${marker.stamp}/index`;
+    await lostKeepV1(paths.lost,hlcOf(marker.stamp),".git/index",settings.originId,{file:index});kept=lostOf(marker.stamp,".git/index");
     preTree=await writeTreeV1(worktree,{signal});
    }
    await liftRefs(replica,marker.stamp,signal);
@@ -542,7 +543,7 @@ export async function adoptV1(options:ReplicaOptionsV1,adopt:AdoptOptionsV1,sign
    await finish("staged");
   }else changed=JSON.parse(await readFile(`${journal}.stage`,"utf8").catch(()=>"[]")) as string[];
   const pending=[...replica.queue.keys()].filter(path=>!indexRealmV1(path)),done=report(marker,settings.originId,await readDecided(worktree),journal,changed,pending),base=join(paths.lost,`adopt-${marker.stamp}`);
-  await mkdir(base,{recursive:true});
+  await mkdir(paths.lost,{recursive:true});
   await writeFile(`${base}.json`,JSON.stringify(done));
   await writeFile(`${base}.md`,markdownOf(done));
   await finish("reported");
@@ -556,9 +557,7 @@ async function setAside(replica:ReplicaV1,stamp:string,moves:readonly Move[],sig
   signal?.throwIfAborted();
   const target=join(worktree,...move.path.split("/")),info=await lstat(target).catch(()=>undefined);
   if(info===undefined||info.isDirectory())continue;
-  const copy=join(localPathsV1(worktree).directory,...lostOf(stamp,move).split("/"));
-  await mkdir(dirname(copy),{recursive:true});
-  if(info.isSymbolicLink())await writeFile(copy,await readlink(target));else await copyFile(target,copy);
+  await lostKeepV1(replica.paths.lost,hlcOf(stamp),move.path,replica.settings.originId,info.isSymbolicLink()?{text:await readlink(target)}:{file:target});
   await unlink(target);
  }
 }
@@ -573,9 +572,7 @@ async function setAsideGit(replica:ReplicaV1,stamp:string,signal?:AbortSignal):P
   signal?.throwIfAborted();
   const target=join(worktree,...path.split("/")),info=await lstat(target).catch(()=>undefined);
   if(info===undefined||!info.isFile()||(await hashFileV1(target)).sha256===manifest.shaAt(id))continue;
-  const copy=join(localPathsV1(worktree).directory,"lost",`adopt-${stamp}`,"git",...path.split("/"));
-  await mkdir(dirname(copy),{recursive:true});
-  await copyFile(target,copy);
+  await lostKeepV1(replica.paths.lost,hlcOf(stamp),path,replica.settings.originId,{file:target});
   await unlink(target);
  }
 }

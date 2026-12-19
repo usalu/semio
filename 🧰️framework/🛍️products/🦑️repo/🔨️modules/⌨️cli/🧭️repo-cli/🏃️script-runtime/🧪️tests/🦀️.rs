@@ -150,7 +150,7 @@ mod filesystem {
                 let mut generation_name = &generation[..20];
                 let invalid_generation_name = "z".repeat(20);
                 match mutation {
-                    "path" | "foreign-store" => store = root.join("foreign"),
+                    "path" | "foreign-store" | "foreign-attached" => store = root.join("foreign"),
                     "other-store-depth" => store.push("deeper"),
                     "wrong-name" => endpoint_name = "elsewhere",
                     "wrong-generation" => generation_name = &invalid_generation_name,
@@ -171,7 +171,7 @@ mod filesystem {
                 } else if mutation == "neutral-wrong" {
                     neutral_source = root.join("foreign/neutral/node_modules");
                 }
-                if index == 0 || mutation == "unready-image" {
+                if index == 0 || matches!(mutation, "unready-image" | "foreign-attached") {
                     fs::create_dir_all(&target).unwrap();
                     let receipt = image.join("bindings.json");
                     if index == 0 {

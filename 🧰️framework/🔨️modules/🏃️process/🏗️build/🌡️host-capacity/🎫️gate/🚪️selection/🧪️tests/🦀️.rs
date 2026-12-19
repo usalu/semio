@@ -49,7 +49,7 @@ fn retained_scheduler_reserve_and_unapplied_idle_loans_stay_effective() {
             now_ms: now, observed_megabytes: None };
         let host = json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":row["total"],
             "availableMegabytes":row["available"],"pressure":"normal","swapUsedMegabytes":0,
-            "swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000});
+            "swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000,"attachedImages":null});
         let mut grant = json!({"revision":1,"id":"running-1234","operation":row["heldOperation"],"jobs":1,"cpu":1,
             "reservedMegabytes":row["held"],"retainReservation":true,"priority":"batch","observedMegabytes":0,
             "admittedAtMs":now-n("heldAge"),"pid":321,"startMs":1000,"bootAtMs":100000});
@@ -88,7 +88,7 @@ fn exact_lane_loan_is_stamped_and_excludes_a_light_waiter() {
     let owner=HolderSample{pid:u64::from(std::process::id()),start_ms:now-50,boot_at_ms:now-900_000,now_ms:now,observed_megabytes:None};
     let prepared=prepare(&policy,&root,5000,"batch",&["tool".into()]);
     let pending=Pending::new(&root,&prepared,owner,None).unwrap();
-    let host=json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":16384,"availableMegabytes":9000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":0,"openFiles":1000,"openFilesMaximum":245760});
+    let host=json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":16384,"availableMegabytes":9000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":0,"openFiles":1000,"openFilesMaximum":245760,"attachedImages":null});
     let roster=Roster{grants:vec![],waiters:vec![pending.waiter.clone()]};
     let policy::Choice::Admit{jobs,memory,reason,admission}=policy::pick(&gate,&pending,&host,&roster,now,&||false).unwrap() else { panic!("the full lane loan must be admitted"); };
     assert_eq!((jobs,memory,reason),(1,5000,"lane-loan"));
@@ -238,7 +238,7 @@ fn parentless_graph_owner_holds_only_a_physically_paid_floor_and_starts_its_owne
     let prepared=Prepared::for_tool(request,&command).unwrap();
     let host=||json!({"version":1,"atMs":clock(),"platform":"darwin","cores":8,"totalMegabytes":8192,
         "availableMegabytes":4600,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,
-        "load":0,"openFiles":0,"openFilesMaximum":250000});
+        "load":0,"openFiles":0,"openFilesMaximum":250000,"attachedImages":null});
     let booked=wait_graph_plan(&root.0,&prepared,&gate,Ports{
         session:None,sample:&mut ||Some(Sample{host:host(),swapped_out_megabytes:None}),holder:&observe_holder,
         now:&clock,warden:&||Ok(None),cancelled:&||false,progress:&mut |why|eprintln!("{why:?}"),
@@ -308,7 +308,7 @@ fn cancelled_native_request_conserves_the_active_shared_upgrade() {
         sample: &mut || Some(Sample {
             host: json!({"version":1,"atMs":clock(),"platform":"darwin","cores":8,"totalMegabytes":16384,
                 "availableMegabytes":12000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,
-                "load":0,"openFiles":0,"openFilesMaximum":250000}),
+                "load":0,"openFiles":0,"openFilesMaximum":250000,"attachedImages":null}),
             swapped_out_megabytes: None,
         }),
         holder: &observe_holder, now: &clock, warden: &|| Ok(None),
@@ -369,7 +369,7 @@ fn small_fixed_requests_the_light_lane_admits_are_never_left_waiting_for_the_exa
     let total=fixture["totalMegabytes"].as_u64().unwrap();
     let owner=HolderSample { pid: u64::from(std::process::id()), start_ms: now - 50, boot_at_ms: now - 900_000, now_ms: now, observed_megabytes: None };
     let host=json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":fixture["availableMegabytes"],"pressure":"normal",
-        "swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000});
+        "swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000,"attachedImages":null});
     for row in fixture["cases"].as_array().unwrap() {
         let request=policy.fixed_tool("pending-1234",row["operation"].as_str().unwrap(),row["kind"].as_str().unwrap(),
             Some(OsStr::new(row["priority"].as_str().unwrap())),total).unwrap();

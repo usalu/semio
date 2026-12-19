@@ -1,31 +1,169 @@
 \newcommand{\HighriseStorey}{.7}
-\newcommand{\HighriseModule}[5]{%
-\pgfmathsetmacro{\HighriseBottom}{#3*\HighriseStorey}%
-\pgfmathsetmacro{\HighriseTop}{\HighriseBottom+\HighriseStorey}%
-\pgfmathsetmacro{\HighriseSill}{\HighriseBottom+.14}%
-\pgfmathsetmacro{\HighriseHead}{\HighriseBottom+.56}%
-\fill[#4!30!semio-white] (#1,#2,\HighriseTop)--(#1+1,#2,\HighriseTop)--(#1+1,#2+1,\HighriseTop)--(#1,#2+1,\HighriseTop)--cycle;
-\fill[#4!62!semio-white] (#1,#2,\HighriseBottom)--(#1+1,#2,\HighriseBottom)--(#1+1,#2,\HighriseTop)--(#1,#2,\HighriseTop)--cycle;
-\fill[#4!46!semio-white] (#1+1,#2,\HighriseBottom)--(#1+1,#2+1,\HighriseBottom)--(#1+1,#2+1,\HighriseTop)--(#1+1,#2,\HighriseTop)--cycle;
-\ifnum#5=0
-\fill[semio-white] (#1+.14,#2,\HighriseSill)--(#1+.86,#2,\HighriseSill)--(#1+.86,#2,\HighriseHead)--(#1+.14,#2,\HighriseHead)--cycle;
-\fill[semio-white] (#1+1,#2+.14,\HighriseSill)--(#1+1,#2+.86,\HighriseSill)--(#1+1,#2+.86,\HighriseHead)--(#1+1,#2+.14,\HighriseHead)--cycle;
-\else
-\fill[semio-white] (#1+.16,#2,\HighriseBottom+.06)--(#1+.44,#2,\HighriseBottom+.06)--(#1+.44,#2,\HighriseHead)--(#1+.16,#2,\HighriseHead)--cycle (#1+.56,#2,\HighriseBottom+.06)--(#1+.84,#2,\HighriseBottom+.06)--(#1+.84,#2,\HighriseHead)--(#1+.56,#2,\HighriseHead)--cycle;
-\fill[semio-white] (#1+1,#2+.16,\HighriseBottom+.06)--(#1+1,#2+.44,\HighriseBottom+.06)--(#1+1,#2+.44,\HighriseHead)--(#1+1,#2+.16,\HighriseHead)--cycle (#1+1,#2+.56,\HighriseBottom+.06)--(#1+1,#2+.84,\HighriseBottom+.06)--(#1+1,#2+.84,\HighriseHead)--(#1+1,#2+.56,\HighriseHead)--cycle;
-\fill[#4!80!semio-dark] (#1,#2-.22,\HighriseBottom)--(#1+1,#2-.22,\HighriseBottom)--(#1+1,#2,\HighriseBottom)--(#1,#2,\HighriseBottom)--cycle;
+\newcommand{\HighriseFacade}[5]{\def\HighriseInset{#1}\def\HighriseSill{#2}\def\HighriseHead{#3}\def\HighriseOverhang{#4}\def\HighriseLamella{#5}}
+\newcommand{\HighriseFace}[2]{%
+\fill[#1!#2!semio-white] (0,0,0)--(1,0,0)--(1,0,1)--(0,0,1)--cycle;
+\fill[semio-white] (\HighriseInset,0,\HighriseSill)--(1-\HighriseInset,0,\HighriseSill)--(1-\HighriseInset,0,\HighriseHead)--(\HighriseInset,0,\HighriseHead)--cycle;
+\draw[semio-dark,line width=.25pt] (0,0,0)--(1,0,0)--(1,0,1)--(0,0,1)--cycle;
+\ifdim\HighriseLamella pt>0pt
+\foreach \u in {.2,.5,.8}{\fill[#1!80!semio-dark] (\u,0,0)--(\u,\HighriseLamella,0)--(\u,\HighriseLamella,1)--(\u,0,1)--cycle;}
 \fi
-\draw[semio-dark,line width=.25pt] (#1,#2,\HighriseBottom)--(#1+1,#2,\HighriseBottom)--(#1+1,#2+1,\HighriseBottom)--(#1+1,#2+1,\HighriseTop)--(#1,#2+1,\HighriseTop)--(#1,#2,\HighriseTop)--cycle (#1,#2,\HighriseTop)--(#1+1,#2,\HighriseTop)--(#1+1,#2+1,\HighriseTop) (#1+1,#2,\HighriseBottom)--(#1+1,#2,\HighriseTop);
+\ifdim\HighriseOverhang pt>0pt
+\fill[#1!30!semio-white] (0,0,1)--(1,0,1)--(1,\HighriseOverhang,1)--(0,\HighriseOverhang,1)--cycle;
+\fill[#1!80!semio-dark] (0,\HighriseOverhang,.88)--(1,\HighriseOverhang,.88)--(1,\HighriseOverhang,1)--(0,\HighriseOverhang,1)--cycle;
+\fi
+}
+\newcommand{\HighriseModule}[7]{%
+\ifnum#3=#5 \fill[#4!30!semio-white,draw=semio-dark,line width=.25pt] (#1,#2,#3+1)--(#1+1,#2,#3+1)--(#1+1,#2+1,#3+1)--(#1,#2+1,#3+1)--cycle;\fi
+\ifnum#2=#6 \begin{scope}[shift={(#1,#2,#3)},y={(-.866cm,-.5cm)}]\HighriseFace{#4}{62}\end{scope}\fi
+\ifnum#1=#7 \begin{scope}[shift={(#1+1,#2,#3)},x={(.866cm,.5cm)},y={(.866cm,-.5cm)}]\HighriseFace{#4}{46}\end{scope}\fi
 }
 \newcommand{\HighriseSegment}[7]{%
-\foreach \z in {#1,...,#2}{\foreach \y in {#6,...,#5}{\foreach \x in {#3,...,#4}{%
-\pgfmathtruncatemacro{\HighriseKind}{mod(\x+\y+\z,2)}%
-\HighriseModule{\x}{\y}{\z}{#7}{\HighriseKind}}}}%
+\foreach \z in {#1,...,#2}{\foreach \y in {#6,...,#5}{\foreach \x in {#3,...,#4}{\HighriseModule{\x}{\y}{\z}{#7}{#2}{#5}{#4}}}}%
 }
-\newcommand{\HighriseTower}{%
-\begin{tikzpicture}[x={(.866cm,-.5cm)},y={(.866cm,.5cm)},z={(0cm,1cm)},line join=round]
-\fill[semio-light-gray] (-.6,-.8,0)--(4.6,-.8,0)--(4.6,3.6,0)--(-.6,3.6,0)--cycle;
+\newcommand{\HighriseTower}[1]{%
+\ifcase#1 \HighriseFacade{.2}{.3}{.85}{0}{0}\or\HighriseFacade{.1}{.12}{.92}{0}{0}\or\HighriseFacade{.2}{.3}{.85}{.25}{0}\or\HighriseFacade{.2}{.3}{.85}{0}{.12}\fi
+\begin{scope}[shift={(5*#1,5*#1,0)}]
 \HighriseSegment{0}{5}{0}{3}{0}{2}{semio-primary}
-\HighriseSegment{6}{12}{0}{3}{1}{2}{semio-gray}
-\HighriseSegment{13}{17}{0}{2}{1}{2}{semio-gray}
+\HighriseSegment{6}{12}{0}{3}{1}{2}{semio-primary}
+\HighriseSegment{13}{17}{0}{2}{1}{2}{semio-primary}
+\end{scope}}
+\tikzset{highrise line/.style={draw=semio-dark,line width=.25pt,line join=round,line cap=round},highrise ink/.style={semio-dark!85!semio-light-gray}}
+\newcommand{\HighriseGlass}{semio-dark!28!semio-white}
+\newcommand{\HighriseGround}{%
+\foreach \j/\a/\b in {0/-.5/9.5,1/-.5/14.5,2/4.5/19.5,3/9.5/19.5}{%
+\fill[semio-light-gray!40!semio-white] (\a,5*\j-1.8,0)--(\b,5*\j-1.8,0)--(\b,5*\j+3.4,0)--(\a,5*\j+3.4,0)--cycle;
+\fill[semio-dark!20!semio-light-gray] (\a,5*\j-1.6,0)--(\b,5*\j-1.6,0)--(\b,5*\j-.4,0)--(\a,5*\j-.4,0)--cycle;
+\draw[semio-dark!45!semio-light-gray,line width=.2pt] (\a,5*\j-1.6,0)--(\b,5*\j-1.6,0) (\a,5*\j-.4,0)--(\b,5*\j-.4,0);
+\ifnum\j>0 \draw[semio-white,line width=.4pt,dash pattern=on .3cm off .3cm] (\a,5*\j-1,0)--(\b,5*\j-1,0);\fi
+\foreach \u in {-0.85,4.15}{\pgfmathparse{(5*\j+\u>\a)&&(5*\j+\u+.7<\b)}\ifnum\pgfmathresult=1 \foreach \v in {-1.5,-1.26,...,-0.5}{\fill[semio-white] (5*\j+\u,5*\j+\v,0)--++(.7,0,0)--++(0,.12,0)--++(-.7,0,0)--cycle;}\fi}}
+\draw[semio-dark!55!semio-light-gray,line width=.2pt] (-.5,-1.14,0)--(9.5,-1.14,0) (-.5,-.86,0)--(9.5,-.86,0);
+\foreach \k in {0,1,2}{%
+\fill[semio-light-gray!72!semio-white] (5*\k+.3,5*\k+5.3,0)--++(3.4,0,0)--++(0,2.4,0)--++(-3.4,0,0)--cycle;
+\draw[semio-light-gray,line width=.3pt] (5*\k+5,5*\k,0)--++(4,0,0)--++(0,3,0)--++(-4,0,0)--cycle \foreach \u in {1,2,3}{(5*\k+5+\u,5*\k,0)--++(0,3,0)} \foreach \v in {1,2}{(5*\k+5,5*\k+\v,0)--++(4,0,0)};}}
+\newcommand{\HighriseFlat}[4]{\begin{scope}[shift={(#1,#2,0)},x={(#3*.2cm,0cm)},y={(0cm,{abs(#3)*.2cm})}]#4\end{scope}}
+\newcommand{\HighriseSolid}[4]{\begin{scope}[shift={(#1,#2,0)},x={(#3*.1732cm,-.1cm)},y={(#3*.1732cm,.1cm)},z={(0cm,.2cm)}]#4\end{scope}}
+\newcommand{\HighriseSide}[1]{\begin{scope}[y={(0cm,.2cm)}]#1\end{scope}}
+\newcommand{\HighrisePane}[4]{(#1,#3)--(#2,#3)--(#2,#4)--(#1,#4)--cycle}
+\newcommand{\HighriseSkull}{.. controls +(-.055,.06) and +(-.11,0) .. ++(.065,.24) .. controls +(.08,0) and +(.015,.06) .. ++(.095,-.14) .. controls +(.005,-.04) and +(.04,.005) .. ++(-.055,-.085) -- ++(-.015,-.045)}
+\newcommand{\HighriseWalker}[3]{\HighriseFlat{#1}{#2}{#3}{\fill[highrise ink] (-.045,1.56) \HighriseSkull
+.. controls (.10,1.50) and (.14,1.44) .. (.145,1.36) .. controls (.20,1.22) and (.27,1.10) .. (.33,1.02) .. controls (.36,.98) and (.33,.93) .. (.29,.95) .. controls (.24,1.02) and (.19,1.10) .. (.165,1.16)
+.. controls (.19,.95) and (.23,.75) .. (.27,.60) -- (.25,.58) .. controls (.26,.45) and (.25,.25) .. (.235,.12) .. controls (.26,.09) and (.37,.08) .. (.43,.06) .. controls (.44,.03) and (.40,.02) .. (.36,.015) -- (.17,0) .. controls (.15,0) and (.145,.05) .. (.15,.08)
+.. controls (.13,.25) and (.14,.42) .. (.13,.55) -- (.11,.53) .. controls (.05,.40) and (-.10,.28) .. (-.19,.20) .. controls (-.20,.14) and (-.17,.06) .. (-.14,0) -- (-.21,0) .. controls (-.27,.06) and (-.33,.14) .. (-.35,.22) .. controls (-.33,.27) and (-.29,.27) .. (-.27,.25)
+.. controls (-.18,.34) and (-.08,.44) .. (-.04,.54) -- (-.16,.58) .. controls (-.14,.80) and (-.12,1.0) .. (-.115,1.12) .. controls (-.17,1.08) and (-.25,1.0) .. (-.30,.95) .. controls (-.34,.92) and (-.36,.98) .. (-.32,1.01)
+.. controls (-.25,1.10) and (-.18,1.25) .. (-.13,1.40) .. controls (-.12,1.47) and (-.08,1.52) .. cycle;}}
+\newcommand{\HighriseCarrier}[3]{\HighriseFlat{#1}{#2}{#3}{\fill[highrise ink] (-.045,1.56) \HighriseSkull
+.. controls (.10,1.50) and (.135,1.44) .. (.135,1.34) .. controls (.14,1.2) and (.13,1.05) .. (.12,.95) -- (.125,.93) .. controls (.17,.80) and (.21,.65) .. (.215,.53) .. controls (.20,.47) and (.14,.40) .. (.075,.34)
+.. controls (.07,.25) and (.055,.15) .. (.05,.10) .. controls (.08,.07) and (.17,.05) .. (.21,.03) .. controls (.23,0) and (.20,0) .. (.18,0) -- (-.06,0) .. controls (-.085,0) and (-.085,.06) .. (-.06,.10) -- (-.075,.16)
+.. controls (-.10,.10) and (-.14,.07) .. (-.165,.09) .. controls (-.20,.13) and (-.23,.20) .. (-.24,.27) .. controls (-.22,.31) and (-.19,.31) .. (-.17,.30) .. controls (-.13,.36) and (-.10,.42) .. (-.075,.47) -- (-.09,.52)
+.. controls (-.16,.50) and (-.26,.50) .. (-.31,.53) .. controls (-.33,.62) and (-.33,.72) .. (-.32,.80) -- (-.22,.82) .. controls (-.20,.86) and (-.17,.88) .. (-.15,.89) .. controls (-.17,1.0) and (-.17,1.2) .. (-.14,1.38) .. controls (-.13,1.46) and (-.09,1.52) .. cycle;}}
+\newcommand{\HighriseStander}[3]{\HighriseFlat{#1}{#2}{#3}{\fill[highrise ink] (-.03,1.56) \HighriseSkull
+.. controls (.13,1.51) and (.19,1.47) .. (.20,1.40) .. controls (.225,1.25) and (.22,1.10) .. (.215,.98) .. controls (.22,.92) and (.20,.86) .. (.175,.87) .. controls (.165,.92) and (.16,.97) .. (.155,1.0)
+.. controls (.165,.85) and (.21,.68) .. (.225,.52) .. controls (.23,.38) and (.23,.22) .. (.225,.10) .. controls (.25,.08) and (.33,.05) .. (.37,.03) .. controls (.39,0) and (.36,0) .. (.34,0) -- (.15,0) .. controls (.125,0) and (.125,.05) .. (.14,.10)
+.. controls (.13,.25) and (.10,.40) .. (.085,.50) .. controls (.06,.62) and (.045,.72) .. (.03,.80) .. controls (.025,.55) and (.02,.30) .. (.015,.10) .. controls (.04,.07) and (.09,.05) .. (.11,.03) .. controls (.125,0) and (.10,0) .. (.09,0) -- (-.13,0)
+.. controls (-.155,0) and (-.155,.06) .. (-.13,.10) .. controls (-.135,.3) and (-.17,.55) .. (-.175,.80) .. controls (-.18,.92) and (-.165,1.0) .. (-.15,1.05) .. controls (-.20,1.08) and (-.25,1.14) .. (-.255,1.20)
+.. controls (-.26,1.26) and (-.22,1.36) .. (-.17,1.44) .. controls (-.13,1.50) and (-.08,1.53) .. cycle;}}
+\newcommand{\HighriseTalker}[3]{\HighriseFlat{#1}{#2}{#3}{\fill[highrise ink] (-.04,1.56) \HighriseSkull
+.. controls (.10,1.51) and (.14,1.46) .. (.15,1.38) .. controls (.19,1.30) and (.27,1.28) .. (.34,1.33) .. controls (.39,1.36) and (.41,1.30) .. (.37,1.27) .. controls (.30,1.22) and (.24,1.16) .. (.185,1.13) .. controls (.16,1.12) and (.15,1.08) .. (.15,1.04)
+.. controls (.20,.85) and (.25,.68) .. (.27,.52) -- (.12,.50) .. controls (.115,.35) and (.105,.2) .. (.10,.10) .. controls (.13,.07) and (.19,.05) .. (.22,.03) .. controls (.24,0) and (.21,0) .. (.20,0) -- (.03,0) .. controls (.01,0) and (.01,.05) .. (.025,.10)
+.. controls (.02,.25) and (.01,.40) .. (.005,.50) -- (-.03,.50) .. controls (-.035,.35) and (-.045,.2) .. (-.05,.10) .. controls (-.03,.07) and (0,.05) .. (.01,.02) -- (0,0) -- (-.14,0) .. controls (-.16,0) and (-.16,.05) .. (-.145,.10)
+.. controls (-.15,.25) and (-.16,.40) .. (-.155,.50) -- (-.24,.52) .. controls (-.21,.70) and (-.17,.88) .. (-.13,1.04) .. controls (-.12,1.12) and (-.13,1.2) .. (-.135,1.28) .. controls (-.14,1.42) and (-.09,1.52) .. cycle;}}
+\newcommand{\HighriseParent}[3]{\HighriseFlat{#1}{#2}{#3}{\fill[highrise ink] (-.045,1.56) \HighriseSkull
+.. controls (.10,1.50) and (.135,1.45) .. (.14,1.38) .. controls (.20,1.25) and (.30,1.05) .. (.385,.90) .. controls (.41,.87) and (.40,.83) .. (.375,.83) .. controls (.30,.93) and (.21,1.05) .. (.15,1.15) .. controls (.155,1.05) and (.15,.98) .. (.145,.93)
+.. controls (.17,.8) and (.20,.65) .. (.215,.52) .. controls (.225,.4) and (.235,.25) .. (.235,.11) .. controls (.26,.08) and (.33,.06) .. (.38,.035) .. controls (.40,0) and (.37,0) .. (.35,0) -- (.17,0) .. controls (.145,0) and (.145,.06) .. (.16,.10)
+.. controls (.15,.25) and (.12,.4) .. (.09,.52) .. controls (.07,.62) and (.05,.70) .. (.03,.76) .. controls (0,.6) and (-.06,.4) .. (-.13,.22) .. controls (-.14,.15) and (-.12,.07) .. (-.10,0) -- (-.17,0) .. controls (-.23,.06) and (-.28,.13) .. (-.30,.21)
+.. controls (-.28,.26) and (-.25,.26) .. (-.23,.24) .. controls (-.17,.4) and (-.14,.65) .. (-.13,.93) .. controls (-.13,1.1) and (-.125,1.25) .. (-.12,1.38) .. controls (-.115,1.47) and (-.08,1.53) .. cycle
+(.575,.90) .. controls (.52,.95) and (.53,1.10) .. (.61,1.10) .. controls (.69,1.10) and (.71,1.01) .. (.70,.96) .. controls (.70,.92) and (.68,.895) .. (.65,.89) -- (.64,.87) .. controls (.68,.85) and (.70,.80) .. (.70,.72) .. controls (.70,.62) and (.69,.55) .. (.69,.50)
+.. controls (.725,.38) and (.745,.22) .. (.74,.07) .. controls (.76,.05) and (.80,.04) .. (.82,.02) -- (.81,0) -- (.70,0) -- (.695,.06) .. controls (.69,.2) and (.67,.33) .. (.655,.42) .. controls (.64,.3) and (.62,.15) .. (.615,.02) -- (.60,0) -- (.52,0) -- (.515,.05)
+.. controls (.54,.2) and (.57,.35) .. (.58,.50) .. controls (.575,.60) and (.57,.68) .. (.575,.74) .. controls (.53,.74) and (.46,.78) .. (.41,.83) -- (.40,.87) .. controls (.47,.85) and (.55,.82) .. (.585,.85) -- cycle;}}
+\newcommand{\HighriseHiker}[3]{\HighriseFlat{#1}{#2}{#3}{\fill[highrise ink] (-.045,1.56) \HighriseSkull
+.. controls (.10,1.50) and (.135,1.44) .. (.135,1.34) .. controls (.17,1.22) and (.22,1.10) .. (.26,1.0) .. controls (.29,.96) and (.27,.91) .. (.235,.93) .. controls (.20,1.0) and (.16,1.08) .. (.14,1.12) .. controls (.14,1.05) and (.135,.98) .. (.13,.93)
+.. controls (.17,.82) and (.235,.70) .. (.265,.57) .. controls (.275,.42) and (.26,.25) .. (.245,.12) .. controls (.27,.09) and (.37,.085) .. (.43,.06) .. controls (.45,.02) and (.41,.01) .. (.37,.005) -- (.17,0) .. controls (.15,0) and (.145,.05) .. (.155,.09)
+.. controls (.15,.25) and (.16,.40) .. (.14,.53) .. controls (.11,.63) and (.07,.72) .. (.04,.78) .. controls (.07,.62) and (.10,.55) .. (.10,.49) .. controls (.05,.40) and (-.10,.28) .. (-.19,.20) .. controls (-.20,.14) and (-.17,.06) .. (-.14,0) -- (-.21,0)
+.. controls (-.27,.06) and (-.33,.14) .. (-.35,.22) .. controls (-.33,.27) and (-.29,.27) .. (-.27,.25) .. controls (-.18,.34) and (-.06,.42) .. (-.03,.52) .. controls (-.08,.65) and (-.12,.80) .. (-.125,.93) -- (-.13,1.0) -- (-.20,1.0)
+.. controls (-.30,1.0) and (-.32,1.1) .. (-.31,1.25) .. controls (-.30,1.40) and (-.25,1.48) .. (-.17,1.47) .. controls (-.12,1.50) and (-.08,1.53) .. cycle;}}
+\newcommand{\HighriseUmbrella}[3]{\HighriseFlat{#1}{#2}{#3}{\fill[highrise ink] (-.045,1.56) \HighriseSkull
+.. controls (.10,1.50) and (.14,1.45) .. (.145,1.38) -- (.17,1.40) .. controls (.20,1.42) and (.23,1.38) .. (.215,1.33) .. controls (.21,1.25) and (.20,1.17) .. (.165,1.12) .. controls (.17,.95) and (.19,.75) .. (.205,.55) -- (.13,.54)
+.. controls (.125,.4) and (.115,.22) .. (.11,.10) .. controls (.14,.07) and (.20,.05) .. (.24,.03) .. controls (.26,0) and (.23,0) .. (.21,0) -- (.04,0) .. controls (.02,0) and (.02,.05) .. (.03,.10) .. controls (.03,.25) and (.02,.4) .. (.02,.53) -- (-.02,.53)
+.. controls (-.025,.4) and (-.03,.2) .. (-.035,.10) -- (-.02,.03) -- (-.03,0) -- (-.15,0) .. controls (-.17,0) and (-.17,.05) .. (-.155,.10) .. controls (-.16,.25) and (-.16,.4) .. (-.15,.54) -- (-.19,.55)
+.. controls (-.17,.8) and (-.14,1.0) .. (-.13,1.2) .. controls (-.125,1.4) and (-.09,1.52) .. cycle;
+\draw[highrise ink,line width=.25pt] (.195,1.38)--(.18,2.13);
+\filldraw[highrise line,fill=semio-white] (-.34,1.85) .. controls (-.29,2.02) and (-.02,2.09) .. (.18,2.09) .. controls (.38,2.09) and (.65,2.02) .. (.70,1.85) .. controls (.63,1.89) and (.55,1.89) .. (.49,1.85) .. controls (.41,1.89) and (.27,1.89) .. (.18,1.85)
+.. controls (.09,1.89) and (-.05,1.89) .. (-.13,1.85) .. controls (-.19,1.89) and (-.27,1.89) .. cycle;}}
+\newcommand{\HighriseSitter}[3]{\HighriseSolid{#1}{#2}{#3}{\begin{scope}[shift={(.15,.9,0)},x={(#3*.2cm,0cm)},y={(0cm,.2cm)}]\fill[highrise ink] (-.05,1.09) \HighriseSkull
+.. controls (.09,1.04) and (.13,.99) .. (.135,.92) .. controls (.15,.82) and (.20,.72) .. (.27,.62) .. controls (.30,.60) and (.31,.56) .. (.29,.545) .. controls (.36,.50) and (.42,.44) .. (.47,.40) .. controls (.50,.37) and (.50,.30) .. (.485,.20)
+.. controls (.47,.05) and (.46,-.08) .. (.455,-.15) .. controls (.48,-.17) and (.55,-.20) .. (.58,-.215) -- (.57,-.235) -- (.40,-.235) -- (.395,-.16) .. controls (.39,0) and (.385,.12) .. (.37,.22) .. controls (.30,.26) and (.18,.36) .. (.10,.42) -- (-.10,.45)
+.. controls (-.16,.46) and (-.17,.55) .. (-.15,.65) .. controls (-.14,.80) and (-.15,.95) .. (-.13,1.02) .. controls (-.12,1.06) and (-.09,1.08) .. cycle;\end{scope}}}
+\newcommand{\HighriseCycle}{\HighriseSide{\draw[highrise line] (-.55,.34) circle[radius=.34] (.55,.34) circle[radius=.34] (-.55,.34)--(-.08,.28)--(.36,.9)--(-.24,.88)--cycle (-.08,.28)--(-.27,.97) (.55,.34)--(.36,.98)--(.33,1.07)--(.42,1.08) (-.36,.98)--(-.18,.98);}}
+\newcommand{\HighriseBike}[3]{\HighriseSolid{#1}{#2}{#3}{\HighriseCycle}}
+\newcommand{\HighriseCyclist}[3]{\HighriseSolid{#1}{#2}{#3}{\HighriseCycle\HighriseSide{\fill[highrise ink] (.11,1.50) \HighriseSkull
+.. controls (.22,1.44) and (.22,1.40) .. (.21,1.37) .. controls (.27,1.28) and (.33,1.17) .. (.38,1.10) .. controls (.41,1.07) and (.40,1.03) .. (.37,1.03) .. controls (.31,1.10) and (.24,1.20) .. (.18,1.26) .. controls (.10,1.18) and (0,1.08) .. (-.08,1.0)
+.. controls (0,.95) and (.10,.88) .. (.17,.82) .. controls (.21,.78) and (.20,.72) .. (.16,.70) .. controls (.10,.62) and (.04,.53) .. (.02,.46) -- (.08,.44) -- (.08,.40) -- (-.10,.40) -- (-.08,.47) .. controls (-.03,.55) and (.03,.64) .. (.06,.70) -- (.03,.62)
+.. controls (0,.45) and (-.01,.30) .. (-.02,.19) -- (.06,.15) -- (.06,.11) -- (-.16,.11) -- (-.13,.20) .. controls (-.12,.35) and (-.13,.5) .. (-.14,.58) .. controls (-.22,.72) and (-.33,.85) .. (-.40,.95) .. controls (-.44,1.0) and (-.42,1.06) .. (-.37,1.08)
+.. controls (-.25,1.22) and (-.12,1.38) .. (-.03,1.47) .. controls (.02,1.52) and (.07,1.52) .. cycle;}}}
+\newcommand{\HighriseFoliage}[2]{\fill[semio-light-gray!70!semio-white] #1;\begin{scope}\clip #1;\fill[semio-white,shift={(#2)}] #1;\end{scope}\draw[highrise line] #1;}
+\newcommand{\HighrisePlant}[8]{\HighriseFlat{#1}{#2}{#3}{%
+\fill[semio-light-gray!80!semio-white] (0,0) ellipse[x radius=1.22*#4,y radius=.71*#4];
+\HighriseFoliage{#5}{#6}\draw[highrise line,line width=.2pt] #7;\fill[highrise ink] #8;}}
+\newcommand{\HighriseLime}[3]{\HighrisePlant{#1}{#2}{#3}{3.4}{(-1.2,3.4) to[bend left=50] (-3.3,4.4) to[bend left=45] (-4.3,6.4) to[bend left=40] (-4.4,8.7) to[bend left=45] (-3.5,10.9) to[bend left=40] (-2.2,12.7) to[bend left=50] (-.4,14.0) to[bend left=60] (1.3,13.7) to[bend left=40] (2.7,12.4) to[bend left=45] (3.8,10.5) to[bend left=40] (4.4,8.2) to[bend left=45] (4.1,6.0) to[bend left=50] (3.0,4.3) to[bend left=45] (1.1,3.4) to[bend left=30] (-1.2,3.4)--cycle}{1,.7}
+{(0,4.4)--(-1.9,7.6) (0,4.4)--(.3,9.4) (.1,5.6)--(2.1,8.2) (-.9,6.1)--(-2.6,6.6) (.2,7.6)--(-.9,10.4) (-2.9,8.4) to[bend left=40] (-1.2,9.3) (.6,11.2) to[bend left=40] (2.3,10.6) (1.4,6.2) to[bend left=40] (3.2,6.7)}{(-.28,0)--(.28,0)--(.15,4.6)--(-.15,4.6)--cycle}}
+\newcommand{\HighrisePlane}[3]{\HighrisePlant{#1}{#2}{#3}{4}{(-1.0,3.6) to[bend left=55] (-3.6,3.9) to[bend left=50] (-5.3,5.6) to[bend left=35] (-5.0,7.9) to[bend left=55] (-4.1,9.6) to[bend left=40] (-2.3,10.9) to[bend left=50] (-.6,11.6) to[bend left=50] (1.4,11.5) to[bend left=45] (3.3,10.5) to[bend left=50] (4.9,8.9) to[bend left=35] (5.5,6.6) to[bend left=55] (4.3,4.6) to[bend left=45] (2.2,3.5) to[bend left=40] (.6,3.9) to[bend left=30] (-1.0,3.6)--cycle}{1.1,.7}
+{(0,3.0)--(-2.6,6.8) (0,3.0)--(2.4,7.2) (-1.2,4.8)--(-.6,8.6) (1.1,4.7)--(3.6,6.2) (-1.9,5.8)--(-3.9,6.6) (1.7,6.1)--(1.2,9.4) (-3.4,8.0) to[bend left=40] (-1.6,8.9) (1.9,9.6) to[bend left=40] (3.7,8.6) (-.9,10.0) to[bend left=40] (.9,10.3)}{(-.3,0)--(.3,0)--(.2,3.2)--(-.2,3.2)--cycle}}
+\newcommand{\HighrisePoplar}[3]{\HighrisePlant{#1}{#2}{#3}{1.6}{(-.5,1.4) to[bend left=30] (-1.25,2.8) to[bend left=25] (-1.6,4.8) to[bend left=25] (-1.7,7.0) to[bend left=25] (-1.55,9.4) to[bend left=25] (-1.2,11.8) to[bend left=25] (-.7,14.0) to[bend left=35] (0,16) to[bend left=35] (.75,13.8) to[bend left=25] (1.25,11.5) to[bend left=25] (1.6,9.0) to[bend left=25] (1.7,6.6) to[bend left=25] (1.5,4.4) to[bend left=25] (1.15,2.6) to[bend left=30] (.5,1.4)--cycle}{.5,.3}
+{(-.6,3.2) to[bend right=15] (-.9,6.0) (.4,4.6) to[bend left=15] (.8,7.8) (-.3,8.4) to[bend right=12] (-.5,11.6) (.3,10.6) to[bend left=12] (.4,13.2)}{(-.18,0)--(.18,0)--(.1,2.2)--(-.1,2.2)--cycle}}
+\newcommand{\HighriseSpruce}[3]{\HighrisePlant{#1}{#2}{#3}{2.2}{(0,14)--(.55,12.3)--(.3,12.5)--(.95,10.7)--(.5,10.95)--(1.35,9.0)--(.75,9.3)--(1.75,7.2)--(.95,7.6)--(2.1,5.4)--(1.15,5.85)--(2.4,3.6)--(1.3,4.05)--(2.55,1.9)--(.3,2.4)--(-.3,2.4)--(-2.5,2.0)--(-1.25,4.1)--(-2.3,3.75)--(-1.1,5.9)--(-2.0,5.6)--(-.9,7.65)--(-1.65,7.35)--(-.7,9.35)--(-1.3,9.1)--(-.45,11.0)--(-.9,10.8)--(-.25,12.55)--(-.5,12.4)--cycle}{.6,.2}
+{(0,13.2)--(0,2.6) (0,11)--(.5,10.95) (0,9.4)--(.75,9.3) (0,7.7)--(.95,7.6) (0,6)--(1.15,5.85) (0,4.2)--(1.3,4.05)}{(-.2,0)--(.2,0)--(.15,2.4)--(-.15,2.4)--cycle}}
+\newcommand{\HighriseBirch}[3]{\HighrisePlant{#1}{#2}{#3}{3}{(-2.9,4.6) to[bend left=50] (-3.9,6.6) to[bend left=45] (-3.4,8.8) to[bend left=50] (-2.0,10.2) to[bend left=45] (-.9,11.6) to[bend left=55] (.9,12.0) to[bend left=45] (1.7,10.6) to[bend left=40] (3.2,9.4) to[bend left=50] (3.9,7.2) to[bend left=45] (3.3,5.2) to[bend left=50] (1.6,4.4) to[bend left=35] (.5,5.6) to[bend left=35] (-.9,4.9) to[bend left=40] (-2.9,4.6)--cycle}{.9,.6}
+{(-.1,0)--(-1.7,7.6) (0,0)--(.3,9.6) (.1,0)--(2.1,7.2) (-1.0,4.5)--(-2.6,6.2) (.2,6.4)--(-.6,9.0) (1.3,4.6)--(2.9,6.0) (-2.6,7.8) to[bend left=40] (-1.2,8.6) (.8,10.4) to[bend left=40] (2.2,9.2)}{(-.22,0)--(.22,0)--(.1,.5)--(-.1,.5)--cycle}}
+\newcommand{\HighriseLoft}[5]{%
+\foreach \p/\q/\t [remember=\p as \a (initially #3),remember=\q as \b (initially #4)] in {#5}{\filldraw[highrise line,fill=\t] (\a,0,\b)--(\p,0,\q)--(\p,#1,\q)--(\a,#1,\b)--cycle;}
+\filldraw[highrise line,fill=#2] (#3,0,#4) \foreach \p/\q/\t in {#5}{--(\p,0,\q)}--cycle;}
+\newcommand{\HighriseWheel}[1]{\fill[semio-dark] (#1,.31) circle[radius=.31];\fill[semio-white] (#1,.31) circle[radius=.13];}
+\newcommand{\HighriseHatch}[3]{\HighriseSolid{#1}{#2}{1}{\HighriseLoft{1.7}{#3!90!semio-dark}{.05}{.3}{0/.78/#3,.3/1.4/#3,.7/1.5/#3,2.15/1.48/#3,2.95/.98/\HighriseGlass,3.75/.86/#3,3.93/.62/#3,3.9/.3/#3}
+\HighriseSide{\filldraw[highrise line,fill=\HighriseGlass] (.55,1.02)--(.8,1.4)--(2.1,1.39)--(2.75,1.02)--cycle;\draw[highrise line] (1.55,1.4)--(1.55,.45);\HighriseWheel{.75}\HighriseWheel{3.1}}}}
+\newcommand{\HighriseSedan}[3]{\HighriseSolid{#1}{#2}{1}{\HighriseLoft{1.75}{#3!90!semio-dark}{.05}{.32}{0/.95/#3,.85/1.0/#3,1.4/1.42/\HighriseGlass,2.75/1.42/#3,3.5/.98/\HighriseGlass,4.45/.86/#3,4.6/.62/#3,4.56/.32/#3}
+\HighriseSide{\filldraw[highrise line,fill=\HighriseGlass] (1.05,1.02)--(1.45,1.36)--(2.7,1.36)--(3.3,1.02)--cycle;\draw[highrise line] (2.15,1.36)--(2.15,.45);\HighriseWheel{.9}\HighriseWheel{3.7}}}}
+\newcommand{\HighriseVan}[3]{\HighriseSolid{#1}{#2}{1}{\HighriseLoft{2}{#3!90!semio-dark}{0}{.35}{0/1.95/#3,.08/2/#3,3.95/2/#3,4.75/1.15/\HighriseGlass,5.25/1.02/#3,5.35/.62/#3,5.3/.35/#3}
+\HighriseSide{\filldraw[highrise line,fill=\HighriseGlass] (3.55,1.2)--(3.55,1.85)--(3.95,1.85)--(4.55,1.2)--cycle;\draw[highrise line] (1.9,.5)--(1.9,1.88)--(3.3,1.88)--(3.3,.5);\HighriseWheel{1}\HighriseWheel{4.35}}}}
+\newcommand{\HighriseTram}[2]{\HighriseSolid{#1}{#2}{1}{%
+\HighriseLoft{2.4}{semio-white!90!semio-dark}{.5}{.35}{0/1/semio-white,.45/1.7/semio-white,1.3/3.35/\HighriseGlass,1.5/3.4/semio-white,8.4/3.4/semio-white,8.4/.35/semio-white}
+\HighriseLoft{2.4}{semio-dark!55!semio-light-gray}{8.4}{.5}{8.4/3.2/semio-dark!40!semio-light-gray,9/3.2/semio-dark!40!semio-light-gray,9/.5/semio-light-gray}
+\HighriseLoft{2.4}{semio-white!90!semio-dark}{9}{.35}{9/3.4/semio-white,15/3.4/semio-white,15/.35/semio-white}
+\HighriseLoft{2.4}{semio-dark!55!semio-light-gray}{15}{.5}{15/3.2/semio-dark!40!semio-light-gray,15.6/3.2/semio-dark!40!semio-light-gray,15.6/.5/semio-light-gray}
+\HighriseLoft{2.4}{semio-white!90!semio-dark}{15.6}{.35}{15.6/3.4/semio-white,22.5/3.4/semio-white,22.7/3.35/semio-white,23.55/1.7/\HighriseGlass,24/1/semio-white,23.5/.35/semio-white}
+\foreach \u/\w in {2.6/3.2,10.4/3.2,17.4/3.2}{\begin{scope}[shift={(\u,.5,3.4)}]\HighriseLoft{1.4}{semio-light-gray}{0}{0}{0/.3/semio-light-gray!50!semio-white,\w/.3/semio-light-gray!50!semio-white,\w/0/semio-light-gray!50!semio-white}\end{scope}}
+\draw[highrise line] (11.2,1.2,3.7)--(12.6,1.2,4.4)--(11.6,1.2,5) (11,1.2,5)--(12.2,1.2,5);
+\HighriseSide{\foreach \u/\w in {1.7/8.1,9.3/14.7,15.9/22.4}{\fill[semio-primary!62!semio-white] \HighrisePane{\u}{\w}{.75}{1.25};\filldraw[highrise line,fill=\HighriseGlass] \HighrisePane{\u}{\w}{1.75}{2.9};}
+\foreach \u in {3.2,4.6,6,10.4,11.6,12.4,13.6,17.3,18.7,20.1,21.5}{\draw[highrise line] (\u,1.75)--(\u,2.9);}
+\foreach \u in {4.6,11.6,18.7}{\filldraw[highrise line,fill=\HighriseGlass] \HighrisePane{\u}{\u+1.4}{.45}{2.9};\draw[highrise line] (\u+.7,.45)--(\u+.7,2.9);}
+\foreach \u in {1.8,6.4,11,16.2,20.8}{\fill[semio-dark] \HighrisePane{\u}{\u+1.6}{.12}{.42};}}}}
+\newcommand{\HighriseBench}[3]{\HighriseSolid{#1}{#2}{#3}{%
+\filldraw[highrise line,fill=semio-white] (0,0,.52)--(0,1.8,.52)--(-.06,1.8,.86)--(-.06,0,.86)--cycle (0,0,.45)--(.45,0,.45)--(.45,1.8,.45)--(0,1.8,.45)--cycle (.45,0,.45)--(.45,1.8,.45)--(.45,1.8,.4)--(.45,0,.4)--cycle;
+\draw[highrise line] (0,0,0)--(0,0,.52) (.42,0,0)--(.42,0,.45) (-.03,0,.68)--(.42,0,.66)--(.42,0,.45) (.42,1.8,0)--(.42,1.8,.4);}}
+\newcommand{\HighriseLamp}[3]{\HighriseSolid{#1}{#2}{#3}{%
+\filldraw[highrise line,fill=semio-white] (-.09,0,0)--(.09,0,0)--(.05,0,5.8)--(-.05,0,5.8)--cycle (.8,-.14,6)--(1.5,-.14,6)--(1.5,.14,6)--(.8,.14,6)--cycle;
+\draw[highrise line,line width=.35pt] (0,0,5.8) .. controls (0,0,6.15) and (.4,0,6.1) .. (.85,0,6);
+\fill[semio-dark] (.8,-.14,6)--(1.5,-.14,6)--(1.5,-.14,5.9)--(.8,-.14,5.9)--cycle;}}
+\newcommand{\HighriseBollards}[4]{\HighriseSolid{#1}{#2}{#3}{\foreach \i in {1,...,#4}{\begin{scope}[shift={(1.5*\i,0,0)},x={(.2cm,0cm)},y={(0cm,.2cm)}]
+\filldraw[highrise line,fill=semio-white] (-.11,.03)--(-.11,.88) arc[start angle=180,end angle=0,x radius=.11,y radius=.07]--(.11,.03) arc[start angle=0,end angle=-180,x radius=.11,y radius=.06]--cycle;\end{scope}}}}
+\newcommand{\HighrisePlanter}[3]{\HighriseSolid{#1}{#2}{#3}{\HighriseLoft{.9}{semio-light-gray}{0}{0}{0/.55/semio-white,2.4/.55/semio-white,2.4/0/semio-white}
+\begin{scope}[shift={(1.2,.45,.5)},x={(.2cm,0cm)},y={(0cm,.2cm)}]\HighriseFoliage{(-1.15,0) to[bend left=50] (-.95,.75) to[bend left=50] (-.1,1.05) to[bend left=50] (.85,.8) to[bend left=50] (1.15,0)--cycle}{.25,.15}\end{scope}}}
+\newcommand{\HighriseVariants}{%
+\begin{tikzpicture}[x={(.866cm,-.5cm)},y={(.866cm,.5cm)},z={(0cm,\HighriseStorey cm)},line join=round]
+\HighriseGround
+\HighriseLime{2.2}{6.7}{.95}\HighrisePoplar{7.1}{11.6}{.9}\HighriseSpruce{12.3}{16.6}{1}\HighriseSpruce{8.3}{10.5}{1.1}\HighrisePoplar{3.4}{5.5}{1}\HighriseLime{13.4}{15.4}{1}
+\HighriseTower{0}\HighriseTower{1}\HighriseTower{2}\HighriseTower{3}
+\HighriseWalker{16}{14.8}{-1}\HighriseLamp{9.6}{8.3}{1}\HighriseLamp{14.6}{13.3}{1}\HighriseLamp{4.6}{3.3}{1}\HighriseWalker{11.2}{9.8}{1}\HighriseHiker{6.2}{4.8}{1}\HighriseStander{1.5}{-.22}{1}
+\HighriseHatch{15.5}{14.1}{semio-light-gray}\HighriseTalker{1.72}{-.2}{-1}\HighriseHatch{5.9}{4}{semio-primary!45!semio-white}\HighriseLime{5.6}{3.25}{.45}\HighrisePlane{10.6}{8.25}{.5}\HighriseLime{15.6}{13.25}{.45}
+\HighriseCyclist{1.6}{-.75}{1}\HighriseCarrier{17.2}{14.78}{1}\HighriseVan{10.4}{8.5}{semio-white}\HighriseBike{15.3}{12.75}{-1}\HighriseParent{12.4}{9.78}{-1}\HighriseBike{15.5}{12.75}{-1}\HighriseCarrier{7.6}{4.78}{-1}
+\HighriseBollards{.2}{-1.72}{1}{6}\HighriseCyclist{17}{14.15}{1}\HighriseBike{15.7}{12.75}{-1}\HighriseWalker{5.45}{2.3}{-1}\HighriseWalker{10.4}{7.2}{1}\HighriseWalker{3.1}{-.2}{1}\HighriseStander{18.2}{14.8}{1}
+\HighriseCarrier{15.5}{12.1}{1}\HighriseStander{8.3}{4.8}{-1}\HighriseTalker{18.42}{14.78}{-1}\HighriseTalker{13.5}{9.8}{1}\HighriseLime{7}{3.25}{.5}\HighrisePlane{12}{8.25}{.55}\HighriseLime{17}{13.25}{.5}
+\HighriseStander{13.72}{9.78}{-1}\HighriseCyclist{13.2}{9.2}{1}\HighriseBike{4.35}{-.25}{-1}\HighriseParent{6.1}{1.5}{1}\HighriseUmbrella{11}{6.4}{1}\HighriseBirch{16.9}{12.2}{.75}\HighriseBike{4.5}{-.25}{-1}
+\HighrisePlane{6.9}{2.1}{.75}\HighriseLime{11.8}{7}{.7}\HighriseBench{17.5}{12.7}{-1}\HighriseSitter{17.5}{12.7}{-1}\HighriseSedan{17.9}{13.55}{semio-primary!45!semio-white}\HighriseBench{7.6}{2.75}{-1}
+\HighriseCarrier{10.3}{5.4}{-1}\HighriseBench{12.6}{7.6}{1}\HighrisePlanter{5.15}{.1}{1}\HighriseBirch{5.8}{.7}{.55}\HighriseSpruce{10.7}{5.6}{.5}\HighrisePlanter{10.2}{5.1}{1}\HighrisePlanter{15.2}{10.1}{1}
+\HighriseBollards{2.5}{-1.72}{1}{6}\HighriseLime{18.4}{13.25}{.45}\HighriseUmbrella{7.9}{2.75}{-1}\HighriseLime{8.4}{3.25}{.45}\HighrisePlane{13.4}{8.25}{.5}\HighriseCyclist{8.9}{3.65}{1}\HighrisePlane{15.9}{10.6}{.5}
+\HighriseStander{16.6}{11.3}{1}\HighriseTalker{16.82}{11.25}{-1}\HighriseHiker{17.2}{11.4}{1}\HighriseTalker{12.1}{6.25}{1}\HighriseBench{16.2}{10.3}{1}\HighriseSitter{16.2}{10.3}{1}\HighriseLamp{19.2}{13.3}{1}
+\HighriseBench{11.3}{5.3}{-1}\HighriseSitter{11.3}{5.3}{-1}\HighriseBench{6.3}{.25}{1}\HighriseSitter{6.3}{.25}{1}\HighriseLamp{14.4}{8.3}{1}\HighriseLamp{9.4}{3.3}{1}\HighriseSpruce{18.6}{12.5}{.55}
+\HighriseStander{12.33}{6.2}{-1}\HighrisePoplar{13.6}{7.4}{.6}\HighriseLamp{4.6}{-1.72}{1}\HighriseStander{8.5}{2.05}{1}\HighriseWalker{18.5}{11.8}{-1}\HighriseWalker{6.5}{-.2}{1}\HighriseTalker{8.72}{2}{-1}
+\HighriseCarrier{7.3}{.5}{1}\HighriseHiker{13.5}{6.6}{-1}\HighrisePlane{12.8}{5.8}{.9}\HighriseLime{18}{10.9}{.95}\HighriseLime{8}{.8}{.9}\HighrisePlanter{12.3}{5.1}{1}\HighrisePlanter{17.3}{10.1}{1}
+\HighriseSedan{15.4}{8.55}{semio-light-gray}\HighrisePlanter{7.5}{.1}{1}\HighriseSedan{11}{3.5}{semio-white}\HighriseTram{4.4}{-1.24}\HighriseHiker{8.2}{-.22}{-1}\HighriseHatch{17.6}{9.15}{semio-white}\HighriseLamp{9.2}{-1.72}{1}
 \end{tikzpicture}}

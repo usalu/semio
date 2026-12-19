@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "graceSeconds": 60,
+  "scenarios": [
+    {"id": "the-worker-never-returns", "returns": "never", "afterSeconds": 0, "freshTakenBy": "other", "restored": "pending", "restoredAfterGrace": "queued"},
+    {"id": "the-worker-returns-with-the-task", "returns": "with-task", "afterSeconds": 0, "freshTakenBy": "other", "restored": "resumed", "restoredAfterGrace": "resumed"},
+    {"id": "the-worker-returns-without-the-task", "returns": "without-task", "afterSeconds": 0, "freshTakenBy": "other", "restored": "queued", "restoredAfterGrace": "queued"}
+  ]
+}

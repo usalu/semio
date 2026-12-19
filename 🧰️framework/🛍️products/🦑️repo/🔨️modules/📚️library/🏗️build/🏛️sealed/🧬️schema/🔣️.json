@@ -219,6 +219,7 @@
         "settleMilliseconds",
         "noticeMilliseconds",
         "current",
+        "stage",
         "adoption",
         "group",
         "verify"
@@ -255,6 +256,18 @@
               "type": "string",
               "minLength": 1
             }
+          }
+        },
+        "stage": {
+          "description": "🌱️ EN: The commands a readiness stage of a worker runs (the ready role sets `environment` to `value` for every stage of kind `repo`) run the newest settled tree instead of a snapshot up to `agedMilliseconds` behind it: such a command promotes a drifted tree before it runs, synchronously, once the tree was quiet for `settleMilliseconds` (the quiet window of the source-in-flux gate of the ready role, which `ready/source-in-flux` repeats and a test pins equal); a tree still moving, a tree known to be blocked and a promotion that fails to import or compile (the half-landed edit of a peer: source in flux) run the previous snapshot with a notice, never a refusal, and the failure is classified source-in-flux by the ready role. Unlike `current` it neither waits for a promotion in flight nor refuses. A snapshot younger than `reuseMilliseconds` is reused without a look at the tree: a promotion costs minutes and several gigabytes on a worker (the tooling publication waits for memory up to 300 s and is deferred on a busy host), so the stages of one readiness round share one promotion instead of each starting a starved one; a restart of the command and a snapshot older than the window promote as before. DE: Die Befehle einer Bereitschaftsstufe eines Workers (die Bereitschaftsrolle setzt `environment` auf `value` für jede Stufe der Art `repo`) laufen auf dem neuesten ruhigen Baum statt auf einem Schnappschuss, der bis zu `agedMilliseconds` zurückliegt: ein solcher Befehl befördert einen veränderten Baum vor dem Lauf synchron, sobald der Baum `settleMilliseconds` ruhig war (das Ruhefenster des Quelle-im-Fluss-Tors der Bereitschaftsrolle, das `ready/source-in-flux` wiederholt und ein Test gleich festlegt); ein noch bewegter Baum, ein bekanntermaßen blockierter Baum und eine Beförderung, die sich nicht importieren oder übersetzen lässt (halb gelandete Änderung eines Peers: Quelle im Fluss), führen den vorherigen Schnappschuss mit Hinweis aus, nie eine Verweigerung, und die Bereitschaftsrolle stuft den Fehler als Quelle im Fluss ein. Anders als `current` wartet er nicht auf eine laufende Beförderung und verweigert nie. Ein Schnappschuss, der jünger als `reuseMilliseconds` ist, wird ohne Blick auf den Baum wiederverwendet: eine Beförderung kostet auf einem Worker Minuten und mehrere Gigabyte (die Veröffentlichung der Werkzeuge wartet bis zu 300 s auf Speicher und wird auf einem ausgelasteten Rechner zurückgestellt), daher teilen sich die Stufen einer Bereitschaftsrunde eine Beförderung, statt dass jede eine ausgehungerte startet; ein Neustart des Befehls und ein Schnappschuss, der älter als das Fenster ist, befördern wie bisher.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["environment", "value", "settleMilliseconds", "reuseMilliseconds"],
+          "properties": {
+            "environment": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
+            "value": {"type": "string", "minLength": 1},
+            "settleMilliseconds": {"type": "integer", "minimum": 1},
+            "reuseMilliseconds": {"type": "integer", "minimum": 1}
           }
         },
         "adoption": {
@@ -316,20 +329,25 @@
             },
             "stageMegabytes": {"type": "integer", "minimum": 1},
             "checkMegabytes": {"description": "🔎️ The reservation a standalone tooling freshness check starts from before its machine has measured one: a check that finds nothing to promote holds under 100 MB, the reservation is taught larger by the stored peaks of the checks that promoted nothing and is upgraded to `publicationMegabytes` only when a promotion is due.", "type": "integer", "minimum": 1},
-            "publicationMegabytes": {"description": "🎟️ The reservation a standalone tooling publication starts from before its machine has measured one: the peak footprint of the promoting process walking a tree of about 550000 paths (3979 MB measured) plus the class margin, rounded; the reservation is taught larger by the stored peaks of the machine and never smaller than this.", "type": "integer", "minimum": 1},
+            "publicationMegabytes": {"description": "🎟️ The reservation a standalone tooling publication starts from before its machine has measured one: the peak footprint of the streaming promotion of the door and the kernels (about 940 MB measured, 624 MB without reading unchanged snapshot texts) plus a margin, rounded; the reservation is taught larger by the stored peaks of the machine and never smaller than this.", "type": "integer", "minimum": 1},
             "publication": {
-              "description": "📐️ How a standalone tooling publication is sized and how it degrades instead of waiting for ever. Size: the learned peak of the newest `windowSamples` completed publications of the machine plus a bounded margin (`marginBasisPoints` of the peak, at most `marginMaximumMegabytes`; a run the memory guard had to stop teaches its footprint as a lower bound without any margin, so a stop never compounds), never above `capBasisPoints` of the physical memory of the machine (28 % is 4587 MB on a 16 GB mini, which fits beside its 3276 MB floor) and never below `segmentMegabytes`; `publicationMegabytes` stays the first size before the machine learned one, capped the same way. Degrade: an explicit publication that did not get its size within `degradeAfterMilliseconds` asks for `segmentMegabytes` instead and publishes segmented (one entry at a time, the read generation released after each entry); a phased one (a check that finds a promotion due) grows in the fair queue and a machine that otherwise idles grows it partially to what is free, which is segmented too when it stays under the size; one that got nothing within `deferAfterMilliseconds` ends with the typed refusal `SEMIO_PUBLICATION_DEFERRED`, so the start runs on the snapshot it has (a command that needs the new code stops with the refusal) and the background promoter asks again.",
+              "description": "📐️ How a standalone tooling publication is sized and how it degrades instead of waiting for ever. Size: the learned peak of the newest `windowSamples` completed publications of the machine plus a bounded margin (`marginBasisPoints` of the peak, at most `marginMaximumMegabytes`; a run the memory guard had to stop teaches its footprint as a lower bound without any margin, so a stop never compounds), never above `capBasisPoints` of the physical memory of the machine (28 % is 4587 MB on a 16 GB mini, which fits beside its 3276 MB floor; `boundMegabytes` caps it further) and never below `segmentMegabytes`; `publicationMegabytes` stays the first size before the machine learned one, capped the same way. Degrade: an explicit publication that did not get its size within `degradeAfterMilliseconds` asks for `segmentMegabytes` instead and publishes segmented (one entry at a time, the read generation released after each entry); a phased one (a check that finds a promotion due) grows in the fair queue and a machine that otherwise idles grows it partially to what is free, which is segmented too when it stays under the size; one that got nothing within `deferAfterMilliseconds` ends with the typed refusal `SEMIO_PUBLICATION_DEFERRED`, so the start runs on the snapshot it has (a command that needs the new code stops with the refusal) and the background promoter asks again.",
               "type": "object",
               "additionalProperties": false,
-              "required": ["capBasisPoints", "marginBasisPoints", "marginMaximumMegabytes", "windowSamples", "segmentMegabytes", "degradeAfterMilliseconds", "deferAfterMilliseconds"],
+              "required": ["capBasisPoints", "marginBasisPoints", "marginMaximumMegabytes", "windowSamples", "boundMegabytes", "segmentMegabytes", "segmentFloorMegabytes", "degradeAfterMilliseconds", "deferAfterMilliseconds", "progressWindowMilliseconds", "progressSpareMegabytes", "deferMaximumMilliseconds"],
               "properties": {
                 "capBasisPoints": {"type": "integer", "minimum": 500, "maximum": 5000},
                 "marginBasisPoints": {"type": "integer", "minimum": 0, "maximum": 5000},
                 "marginMaximumMegabytes": {"type": "integer", "minimum": 0},
                 "windowSamples": {"type": "integer", "minimum": 1, "maximum": 256},
-                "segmentMegabytes": {"type": "integer", "minimum": 256},
+                "boundMegabytes": {"type": "integer", "minimum": 256, "description": "🪶️ The declared footprint bound of a streaming publication: it promotes the door and the kernels one entry at a time, reads a stored snapshot by identity without loading its text and releases the read generation of each entry, so its peak footprint stays near one entry (measured about 0.9 GB for the door and nine kernels of a 4400 file tree on g1-server) and never follows the size of the tree. The reservation is capped at this bound whatever peaks the machine learned from the whole-tree design, so a publication fits beside the floor of a 16 GB worker."},
+                "segmentMegabytes": {"type": "integer", "minimum": 256, "description": "🪚️ The segmented size before the machine measured one, and its ceiling."},
+                "segmentFloorMegabytes": {"type": "integer", "minimum": 256, "description": "🪚️ The least a segmented publication reserves, however small its measured peaks: the segmented size is the largest of the newest `windowSamples` segmented peaks plus the margin, between this floor and `segmentMegabytes`, so a machine that measured 1.1 GB per entry asks for 1.3 GB and not for 2 GB."},
                 "degradeAfterMilliseconds": {"type": "integer", "minimum": 1000},
-                "deferAfterMilliseconds": {"type": "integer", "minimum": 1000}
+                "deferAfterMilliseconds": {"type": "integer", "minimum": 1000, "description": "⏳️ How long a publication waits for its memory before the deferral is considered; a wait whose queue progressed within `progressWindowMilliseconds` is not deferred then but goes on, so the attempt (and its place in the queue) is not discarded while the queue moves."},
+                "progressWindowMilliseconds": {"type": "integer", "minimum": 1000, "description": "📈️ The queue progressed when, within this window, a request ahead of the publication left the queue, a grant ended or the spare memory grew by `progressSpareMegabytes`; an expired wait whose queue progressed is extended by this window."},
+                "progressSpareMegabytes": {"type": "integer", "minimum": 1, "description": "📈️ The growth of the spare memory (in the sample the waiting request sees) that counts as progress."},
+                "deferMaximumMilliseconds": {"type": "integer", "minimum": 1000, "description": "🛑️ The absolute bound of a wait, progress or not: from here on the publication is deferred."}
               }
             },
             "stageCoreShare": {"type": "integer", "minimum": 1},
@@ -424,7 +442,8 @@
         "loadRetryGrowthBasisPoints",
         "maximumOutputBytes",
         "commands",
-        "commandMilliseconds"
+        "commandMilliseconds",
+        "selfCheckVariable"
       ],
       "properties": {
         "argument": {
@@ -477,6 +496,11 @@
         "commandMilliseconds": {
           "type": "integer",
           "minimum": 1000
+        },
+        "selfCheckVariable": {
+          "description": "EN: The variable the promotion sets for the self-check commands of a candidate door. A door that only enters the kernel of its command (the launcher) proves itself by starting the stored kernel under the check argument, never by running a command, so that a candidate door is proven against the kernels the store holds and not against the role of kernels that are promoted with it. DE: Die Variable, die die Beförderung für die Selbstprüfbefehle einer Kandidatentür setzt. Eine Tür, die nur den Kern ihres Befehls betritt (der Starter), beweist sich, indem sie den gespeicherten Kern unter dem Prüfargument startet, nie durch einen Befehl, damit eine Kandidatentür gegen die Kerne geprüft wird, die der Speicher hält, und nicht gegen die Rolle von Kernen, die mit ihr befördert werden.",
+          "type": "string",
+          "pattern": "^SEMIO_[A-Z_]+$"
         }
       }
     },
@@ -528,6 +552,8 @@
         "blocked",
         "blockedRow",
         "heldBack",
+        "settling",
+        "holes",
         "blockedMore",
         "none",
         "promoting",
@@ -539,6 +565,8 @@
         "current",
         "currentRefused",
         "currentAdopting",
+        "stageFallback",
+        "groupUnserved",
         "currentCancelled",
         "background",
         "promoted",
@@ -662,6 +690,12 @@
         "heldBack": {
           "$ref": "#/definitions/Text"
         },
+        "settling": {
+          "$ref": "#/definitions/Text"
+        },
+        "holes": {
+          "$ref": "#/definitions/Text"
+        },
         "blockedMore": {
           "$ref": "#/definitions/Text"
         },
@@ -708,6 +742,12 @@
           "$ref": "#/definitions/Text"
         },
         "currentAdopting": {
+          "$ref": "#/definitions/Text"
+        },
+        "stageFallback": {
+          "$ref": "#/definitions/Text"
+        },
+        "groupUnserved": {
           "$ref": "#/definitions/Text"
         },
         "currentCancelled": {
@@ -1002,7 +1042,7 @@
       ],
       "properties": {
         "version": {
-          "const": 1
+          "const": 2
         },
         "entry": {
           "$ref": "#/definitions/Path"

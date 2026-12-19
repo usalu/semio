@@ -673,7 +673,39 @@
 \newcommand{\semio@frame@release}{\global\semio@frame@pendingfalse}
 \AddToHook{para/begin}{\semio@frame@release}
 \AddToHook{cmd/vspace/before}{\semio@frame@release}
-% 🔓️ Argument: separation from a preceding non-frame.
+% 📏️ One text padding for every context: the first baseline of text lies one
+% padding plus the strut height below the edge above it, and the edge below
+% text lies one padding plus the strut depth below its last baseline, whatever
+% the ascenders and descenders of those lines. Cells of a list, paragraphs
+% between frames, the first line of a page, window bodies and table cells all
+% follow it, so text has the same air above and below in every context.
+% The strut is the body text's, pinned when the document begins, so a heading
+% or table font in effect where a frame opens does not change it.
+\newcommand{\semio@text@pad}{\dimexpr\semio@window@bodypad+\semio@block@sep@skip\relax}
+\newdimen\semio@text@ht
+\newdimen\semio@text@dp
+\newdimen\semio@text@size
+\newcommand{\semio@text@pin}{{\normalsize\global\semio@text@ht\ht\strutbox\global\semio@text@dp\dp\strutbox\global\semio@text@size\f@size\p@}}
+% 📐️ The leading of size #1 in the body text's proportion.
+\newcommand{\semio@text@leading}[1]{\dimexpr#1*\number\dimexpr\semio@text@ht+\semio@text@dp\relax/\number\semio@text@size\relax}
+\semio@text@pin
+\AtBeginDocument{\semio@text@pin}
+% 📄️ The page foot is an edge below the deepest line: strut depth plus padding.
+\newcommand{\semio@text@foot}{\dimexpr\semio@text@dp+\semio@text@pad\relax}
+\newcommand{\semio@text@settle}{%
+  \ifdim\prevdepth>-\@m\p@\ifdim\prevdepth<\semio@text@dp
+    \nobreak\vskip\dimexpr\semio@text@dp-\prevdepth\relax
+  \fi\fi
+}
+% 📝️ Whether a paragraph was the last thing set: anchors, labels and writes
+% after it do not count, a frame edge or authored space does.
+\newif\ifsemio@text@last
+\gdef\semio@text@depth{0pt}
+\AddToHook{para/after}{\ifinner\else\global\semio@text@lasttrue\xdef\semio@text@depth{\the\prevdepth}\fi}
+\AddToHook{cmd/vspace/before}{\global\semio@text@lastfalse}
+\newcommand{\semio@text@column}{\ifinner\z@\else\ifdim\@totalleftmargin=\z@\ifsemio@column@framed\z@\else\@ne\fi\else\z@\fi\fi}
+% 🔓️ Argument: separation from a preceding non-frame. Text of the column right
+% above keeps one text padding below its last strut instead.
 \newcommand{\semio@frame@open}[1]{%
   \ifhmode\@@par\fi
   \global\semio@frame@interlockedfalse
@@ -683,10 +715,30 @@
     \vskip\glueexpr-\skip@-\semio@stroke@hairline\relax
     \nointerlineskip
   \else
-    \ifnum\lastnodetype=-1 \else\addvspace{#1}\fi
+    \ifnum\ifsemio@text@last\semio@text@column\else\z@\fi=\@ne
+      \vskip\dimexpr\semio@text@pad\ifdim\semio@text@depth<\semio@text@dp+\semio@text@dp-\semio@text@depth\fi\relax
+      \nointerlineskip
+    \else
+      \ifnum\lastnodetype=-1 \else\addvspace{#1}\fi
+    \fi
   \fi
+  \global\semio@text@lastfalse
   \semio@frame@release
 }
+% 📏️ Text of the column that follows a frame starts one text padding plus the
+% strut height below the frame's bottom edge, whatever glue the frame left and
+% however tall its first line is: that paragraph never falls back to \lineskip.
+\newif\ifsemio@text@gridded
+\newcommand{\semio@text@after@frame}{%
+  \ifsemio@frame@pending\ifnum\semio@text@column=\@ne
+    \prevdepth\dimexpr\parskip+\baselineskip+\glueexpr\semio@frame@pending@gap\relax-\semio@text@pad-\semio@text@ht\relax
+    \edef\semio@text@lineskiplimit{\the\lineskiplimit}%
+    \lineskiplimit-\maxdimen
+    \global\semio@text@griddedtrue
+  \fi\fi
+}
+\AddToHook{para/after}{\ifsemio@text@gridded\global\semio@text@griddedfalse\lineskiplimit\semio@text@lineskiplimit\relax\fi}
+\AddToHook{para/before}{\semio@text@after@frame}
 % 🔒️ Argument: separation to a following non-frame.
 \newcommand{\semio@frame@close}[1]{%
   \ifhmode\par\fi
@@ -755,6 +807,7 @@
 \newcommand{\semio@frame@tight}{\ifsemio@frame@interlocked\parskip\z@\fi}
 % 📝️ Argument: glue between the frame's bottom edge and whatever follows.
 \newcommand{\semio@frame@record}[1]{%
+  \global\semio@text@lastfalse
   \xdef\semio@frame@pending@gap{\the\glueexpr#1\relax}%
   \global\semio@frame@pendingtrue
 }
@@ -779,19 +832,12 @@
 % opens on the navbar rule.
 \newif\ifsemio@list@closing
 \newif\ifsemio@list@shared
-% 📏️ A cell of the column pads its point like a paragraph between two frames:
-% each line lies one cell padding below the strut of the last line above it and
-% one cell padding above the strut of the first line below it, whatever the
-% ascenders and descenders of those lines, so every cell of one line has the
-% same height. The list's own glue (topsep, itemsep, parsep) is zeroed and a
-% point never breaks across a page: the only breaks of the list are its lines.
-\newcommand{\semio@list@pad}{\dimexpr\semio@window@bodypad+\semio@block@sep@skip\relax}
-\newcommand{\semio@list@gap}{\ifsemio@column@framed\dimexpr\itemsep+\parsep\relax\else\semio@list@pad\fi}
-\newcommand{\semio@list@settle}{%
-  \ifsemio@column@framed\else\ifdim\prevdepth>-\@m\p@\ifdim\prevdepth<\dp\strutbox
-    \nobreak\vskip\dimexpr\dp\strutbox-\prevdepth\relax
-  \fi\fi\fi
-}
+% 📏️ A cell of the column pads its point with the text padding on both sides
+% of every line, so every cell of one line has the same height. The list's own
+% glue (topsep, itemsep, parsep) is zeroed and a point never breaks across a
+% page: the only breaks of the list are its lines.
+\newcommand{\semio@list@gap}{\ifsemio@column@framed\dimexpr\itemsep+\parsep\relax\else\dimexpr\semio@text@pad+\semio@stroke@hairline\relax\fi}
+\newcommand{\semio@list@settle}{\ifsemio@column@framed\else\semio@text@settle\fi}
 \newcommand{\semio@list@cells}{%
   \ifsemio@column@framed\else
     \topsep\z@ \partopsep\z@ \@topsep\z@ \@topsepadd\z@ \itemsep\z@ \parsep\z@ \parskip\z@
@@ -811,15 +857,21 @@
     \nointerlineskip
     \moveleft\dimen@ii\vbox to\z@{\vss\hbox{\textcolor{semio-chrome-border-normal}{\vrule width\dimexpr\hsize+2\dimen@ii\relax height\semio@stroke@hairline}}}%
     \nointerlineskip
-    \nobreak\vskip\semio@list@gap
+    \nobreak\vskip\ifsemio@column@framed\semio@list@gap\else\semio@text@pad\fi
     \dimen@\z@
   \else
-    \semio@list@settle
-    \nobreak\vskip\semio@list@gap
-    \semio@frame@edge{\penalty-\@lowpenalty}{\dimen@ii}{\hsize+2\dimen@ii}%
-    \ifsemio@column@framed\else\nobreak\vskip\semio@list@pad\fi
+    \ifsemio@column@framed
+      \nobreak\vskip\semio@list@gap
+      \semio@frame@edge{\penalty-\@lowpenalty}{\dimen@ii}{\hsize+2\dimen@ii}%
+    \else
+      \penalty-\@lowpenalty
+      \semio@text@settle
+      \nobreak\vskip\semio@list@gap
+      \semio@frame@edge{\nobreak}{\z@}{\hsize}%
+      \nobreak\vskip\semio@text@pad
+    \fi
   \fi
-  \ifsemio@column@framed\prevdepth\dimen@\else\prevdepth\dp\strutbox\fi
+  \ifsemio@column@framed\prevdepth\dimen@\else\prevdepth\semio@text@dp\fi
   \endgroup
 }
 \newcommand{\semio@list@install}{%
@@ -835,16 +887,17 @@
 }
 % 🪟️ Inside a window the closing line is owed to whatever follows the list: a
 % paragraph draws it, the window's own bottom border replaces it. In the column
-% it is a discardable edge, so a list that ends a page closes on the footer rule.
+% it breaks before its gap, so a list that ends a page closes on the footer rule.
 \newcommand{\semio@list@close}{%
   \ifsemio@column@framed
     \par\global\semio@list@closingtrue
     \xdef\semio@list@closing@width{\the\dimexpr\hsize+2\dimexpr\semio@window@bodypad\relax\relax}%
   \else
     \par
-    \semio@list@settle
-    \nobreak\vskip\semio@list@pad
-    \semio@frame@edge{\penalty\@endparpenalty}{\z@}{\hsize}%
+    \penalty\@endparpenalty
+    \semio@text@settle
+    \nobreak\vskip\semio@list@gap
+    \semio@frame@edge{\nobreak}{\z@}{\hsize}%
     \@endparpenalty\@M
   \fi
   \let\item\semio@list@item
@@ -887,12 +940,9 @@
 % never open a double gap after a full stop.
 \AtBeginDocument{\frenchspacing}
 % 🤝️ The closing line of a list is a frame edge: a frame that follows directly
-% shares it, and a paragraph that follows sits one cell padding below it.
+% shares it, and a paragraph that follows sits below it like below any frame.
 \newcommand{\semio@list@after}{%
-  \ifsemio@column@framed\else
-    \semio@frame@record{\semio@list@tail}%
-    \prevdepth\dimexpr\parskip+\dp\strutbox-\semio@list@pad\relax
-  \fi
+  \ifsemio@column@framed\else\semio@frame@record{\semio@list@tail}\fi
 }
 \AddToHook{env/itemize/after}{\semio@list@after}
 \AddToHook{env/enumerate/after}{\semio@list@after}

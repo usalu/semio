@@ -812,7 +812,12 @@
         },
         {
           "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🧭️selection/🟦️.ts",
-          "count": 2,
+          "count": 1,
+          "covers": "table"
+        },
+        {
+          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🧭️selection/🔑️key/🟦️.ts",
+          "count": 1,
           "covers": "table"
         },
         {
@@ -837,6 +842,11 @@
         },
         {
           "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts",
+          "count": 1,
+          "covers": "table"
+        },
+        {
+          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🎭️kernel/🟦️.ts",
           "count": 1,
           "covers": "table"
         },

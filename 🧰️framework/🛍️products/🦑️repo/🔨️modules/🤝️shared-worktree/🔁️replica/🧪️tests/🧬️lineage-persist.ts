@@ -1,6 +1,7 @@
 /** 🔗️ Contract: the chain of versions a replica recorded for a path survives a restart, so a put written on a base that the applied version already superseded is recognised as a stale writer (reason `stale-base`, the unedited local bytes kept under `lost/`) after the restart exactly as before it.
  * @see ../../🎣️tiers/🧬️schema/🔣️.json `LineageRelationCase`
  * @see ../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/CLEAR-WORKFLEET-BLOCKERS/design-lineage-atm.md */
+import {lostCopyV1} from "../🗃️lost-layout/🟦️.ts";
 import {afterAll,expect,test} from "bun:test";
 import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
@@ -33,6 +34,6 @@ for(const restart of [false,true])test(`a put on a superseded base is a stale wr
   await put("m08","four from a stale copy\n",-500,sha("one\n"));await followOnceV1(b);
   const finding=events.find(event=>event.event==="held-back"&&event.reason==="stale-base");
   expect(finding?.path).toBe(path);
-  expect(readFileSync(join(b.paths.lost,finding!.hlc!,...path.split("/")),"utf8")).toBe("three\n");
+  expect(readFileSync(lostCopyV1(b.paths.lost,finding!.hlc!,path),"utf8")).toBe("three\n");
  }finally{await closeReplicaV1(b);}
 },120_000);

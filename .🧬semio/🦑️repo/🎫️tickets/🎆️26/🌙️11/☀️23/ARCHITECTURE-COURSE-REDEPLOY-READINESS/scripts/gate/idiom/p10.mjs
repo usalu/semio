@@ -1,0 +1,10 @@
+import { launch, geometry } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/🏃️run.mjs";
+const b = await launch();
+const ctx = await b.newContext({ viewport:{width:1440,height:900}, locale:"de-DE" });
+await ctx.addInitScript(([k])=>localStorage.setItem(k,"true"),[geometry.introducedKey]);
+const p = await ctx.newPage();
+await p.goto("http://127.0.0.1:6061/",{waitUntil:"domcontentloaded"});
+await p.waitForTimeout(5000);
+console.log(await p.evaluate(()=>{const out=[];const R=(e)=>e.getBoundingClientRect();
+for(const t of document.querySelectorAll(".course-tile")){const sm=t.querySelector(".course-tile-summary"); if(!sm)continue; const d=R(t).bottom-R(sm).bottom; if(d>0.3&&d<2){out.push(d.toFixed(2)+" tile "+R(t).y.toFixed(1)+"+"+R(t).height.toFixed(1)); let a=sm; for(let i=0;i<6&&a;i++,a=a.parentElement)out.push("   "+a.tagName+"."+[...a.classList].slice(0,2)+" bottom "+R(a).bottom.toFixed(2)+" disp "+getComputedStyle(a).display)}}return out.join("\n")}));
+await b.close();

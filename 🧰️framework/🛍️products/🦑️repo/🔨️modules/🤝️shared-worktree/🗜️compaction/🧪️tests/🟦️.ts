@@ -169,8 +169,12 @@ test("the retirement plan removes only segments that the snapshot covers, that a
  expect((await plan(ref.cursors)).origins.x!.segments).toEqual([]);
  await writeRetirementV1(store,{version:1,originId:"y",by:"x",hlc:hlc(now,0,"x"),wallMs:now,reason:"t",retired:true});
  held=await plan(ref.cursors);
+ expect(held.ignored.y).toBeUndefined();expect(held.origins.x).toMatchObject({segments:[],holder:"y"});
+ await verify("y retired but attesting");
+ rmSync(join(storePathsV1(store).origins,"y","attest.json"));
+ held=await plan(ref.cursors);
  expect(held.ignored.y).toBe("retired");expect(held.origins.x!.segments).toEqual([0,1]);
- await verify("y retired");
+ await verify("y retired and silent");
  await writeAttestationV1(store,attestationOf("y",now,{y:{segment:0,bytes:0}}));
  await writeRetirementV1(store,{version:1,originId:"y",by:"x",hlc:hlc(now+1,0,"x"),wallMs:now,reason:"t",retired:false,probation:{untilMs:now+3_600_000}});
  expect((await plan(ref.cursors)).origins.x).toMatchObject({segments:[],holder:"y"});
@@ -190,6 +194,8 @@ test("a live holder that declares `snapshot-resume` and is `behindEvents` or mor
  expect((await plan()).origins.x).toMatchObject({segments:[],holder:"y"});
  expect((await plan(1000)).origins.x).toMatchObject({segments:[],holder:"y"});
  await writeAttestationV1(store,{...attestationOf("y",now,{x:{segment:0,bytes:0}}),capabilities:["snapshot-resume"]});
+ expect((await plan(1000)).origins.x).toMatchObject({segments:[],holder:"y"});
+ await writeAttestationV1(store,{...attestationOf("y",now,{x:{segment:0,bytes:0}}),capabilities:["snapshot-resume","journal-gap-jump"]});
  const behind=await plan(1000);
  expect(behind.ignored.y).toBe("behind");expect(behind.origins.x).toMatchObject({segments:[0,1],holder:null});
  expect((await plan(1_000_000)).origins.x).toMatchObject({segments:[],holder:"y"});

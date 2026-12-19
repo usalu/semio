@@ -31,6 +31,9 @@ fn every_case_of_the_fixture_gets_its_verdict() {
             let heartbeat = input["heartbeat"].as_object().map(|row| (row["file"].as_str().unwrap().to_owned(), row["ageMs"].as_u64().unwrap()));
             let note = stale_note(&StaleInput { pid: input["pid"].as_u64().unwrap(), started_ms: input["startedMs"].as_u64().unwrap(), now_ms: input["nowMs"].as_u64().unwrap(), stale_ms: input["staleMs"].as_u64().unwrap(), record_silent_ms: input["recordSilentMs"].as_u64(), beat: beat.as_ref(), heartbeat: heartbeat.as_ref().map(|(file, age)| (file.as_str(), *age)) });
             assert_eq!(json!(note), *expected, "{input}");
+        } else if input["kind"] == "expired" {
+            let record = input["record"].as_object().map(|row| (row["file"].as_str().unwrap(), row["ageMs"].as_u64().unwrap()));
+            assert_eq!(json!(expired_note(input["startedMs"].as_u64().unwrap(), input["nowMs"].as_u64().unwrap(), input["expireMs"].as_u64().unwrap(), record)), *expected, "{input}");
         } else if input["kind"] == "stalled" {
             assert_eq!(json!(stalled_note(input["startedMs"].as_u64().unwrap(), input["nowMs"].as_u64().unwrap(), input["deadlineMs"].as_u64().unwrap(), input["beatMs"].as_u64())), *expected, "{input}");
         } else if input["kind"] == "tail" {

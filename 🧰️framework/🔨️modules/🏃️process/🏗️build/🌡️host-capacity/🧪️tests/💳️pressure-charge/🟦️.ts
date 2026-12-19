@@ -65,7 +65,7 @@ test("the progress guarantee: an idle host admits the oldest memory waiter that 
   expect(run.status,run.stderr).toBe(0);
   const modelled=JSON.parse(run.stdout) as [string,string,number][],rules=readHostCapacityPolicyV1(uncapped as never),now=1_800_000_000_000;
   vectors.guarantee.cases.forEach((row,at)=>{
-   const sample={version:1,atMs:now,platform:"darwin",openFiles:100,openFilesMaximum:245760,swapOutMegabytesPerSecond:0,...row.host} as unknown as HostSampleV1;
+   const sample={version:1,atMs:now,platform:"darwin",openFiles:100,openFilesMaximum:245760,attachedImages:null,swapOutMegabytesPerSecond:0,...row.host} as unknown as HostSampleV1;
    const ledger=((row as {grants?:{observedMegabytes:number}[]}).grants??[]).map((grant,index)=>({id:`grant${index}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:grant.observedMegabytes,observedMegabytes:grant.observedMegabytes,admittedAtMs:now-3_600_000,priority:"batch",pid:1,bootAtMs:0}) as never);
    const waiter={request:{id:"guarantee-waiter",operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,perJobMegabytes:row.needMegabytes,cpuPerJob:1},arrivedAtMs:now-1_200_000,pid:2} as never;
    const decision=decideHostCapacityV1(rules,withUnmanagedHostV1(sample,ledger),ledger,[waiter],now).decisions[0]!;

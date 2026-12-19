@@ -1,7 +1,7 @@
 /** 🧪️ Tests for the checkout root guard of the cache partitions. */
 import {spawnSync} from "node:child_process";
 import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
-import {tmpdir} from "node:os";
+import {homedir,tmpdir} from "node:os";
 import {join} from "node:path";
 import {expect,test} from "bun:test";
 import {repositoryCheckoutRootV1,requireRepositoryWorkspaceRootV1} from "../🟦️.ts";
@@ -10,7 +10,7 @@ const base=realpathSync(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir());
 const git=(cwd:string,...args:string[])=>spawnSync("git",["-c","core.quotepath=off",...args],{cwd,encoding:"utf8"});
 
 test("the guard finds the same checkout root as git and refuses exactly the nested directories",()=>{
- const checkout=realpathSync(mkdtempSync(join(base,"rg-"))),outside=realpathSync(mkdtempSync(join(base,"rg-")));
+ const checkout=realpathSync(mkdtempSync(join(base,"rg-"))),home=[homedir(),"/tmp",process.env.SystemRoot?join(process.env.SystemRoot,"Temp"):undefined].find(path=>path!==undefined&&repositoryCheckoutRootV1(path)===null);if(home===undefined)throw Error("A directory outside every checkout is required");const outside=realpathSync(mkdtempSync(join(home,"rg-")));
  try{
   expect(git(checkout,"init","-q").status).toBe(0);
   writeFileSync(join(checkout,"📋️project.json"),"{}");writeFileSync(join(checkout,"package.json"),JSON.stringify({workspaces:["x/*"]}));

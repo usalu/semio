@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {buildSourceClosureStreamLoaderV1} from "../../../📥️source/🔏️closure/🟦️.ts";
+import {buildSourceClosureStreamLoaderV1} from "../../../📥️source/🔏️closure/🍞️bun/🚰️stream/🟦️.ts";
 import type {CapturedBuildCommandProofV1} from "../../../📥️source/🔏️closure/🚪️command/🟦️.ts";
 import policy from "../../../🏛️sealed/🔣️.json" with {type:"json"};
 

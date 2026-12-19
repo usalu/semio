@@ -446,11 +446,6 @@
     \group_begin:
     \ExplSyntaxOff
     \makeatletter
-    % Inhaltsverzeichnis exception: half the standard cell padding (dense index).
-    % Local to this group, so no other table — including the appendix list at
-    % \semio_window_appendix_register_render: — is affected.
-    \renewcommand{\semio@table@vtop}{\semio@table@vtop@toc}%
-    \renewcommand{\semio@table@vbot}{\semio@table@vbot@toc}%
     \semio@register@window@open{\SemioTocTitle}%
     \SemioTableRegister{\semio@register@table@body}%
     \semio@register@window@close
@@ -530,6 +525,52 @@
   }
 }
 %endregion WindowHeaderKeep
+
+%region HeadingKeepWithWindow
+% 🧷 A heading keeps the unbreakable window that follows it directly: the window
+% records the height of its body between two saved positions in the aux file,
+% and on the next pass the heading reserves its bar plus that whole window, so
+% both move to the next page together instead of leaving the heading stranded.
+\int_new:N \g_semio_heading_seq_int
+\bool_new:N \g_semio_heading_fresh_bool
+\bool_new:N \l_semio_window_after_heading_bool
+\AddToHook { para / begin } { \bool_gset_false:N \g_semio_heading_fresh_bool }
+\cs_new_protected:Npn \semio_heading_keep:n #1 {
+  \int_gincr:N \g_semio_heading_seq_int
+  \dim_set:Nn \l_tmpa_dim {#1}
+  \cs_if_exist:cT { semio@heading@keep@ \int_use:N \g_semio_heading_seq_int } {
+    \dim_set:Nn \l_tmpa_dim { \dim_max:nn { \l_tmpa_dim } { \semio@heading@frame@h + \use:c { semio@heading@keep@ \int_use:N \g_semio_heading_seq_int } } }
+  }
+  \Needspace* { \dim_use:N \l_tmpa_dim }
+}
+\cs_new_protected:Npn \semio_heading_fresh: { \bool_gset_true:N \g_semio_heading_fresh_bool }
+\cs_new_protected:Npn \semio_heading_keep_mark:nn #1 #2 {
+  \pdfsavepos
+  \iow_shipout_x:cn { @auxout } { \token_to_str:N \semio@heading@keep@pos {#1} {#2} { \the \pdflastypos } { \the \c@page } }
+}
+\cs_generate_variant:Nn \semio_heading_keep_mark:nn { e }
+\cs_new_protected:cpn { semio@heading@keep@pos } #1 #2 #3 #4 {
+  \str_if_eq:nnTF {#2} { b }
+    {
+      \cs_gset:cpn { semio@heading@keep@b@ #1 } {#3}
+      \cs_gset:cpn { semio@heading@keep@page@ #1 } {#4}
+    }
+    {
+      \cs_if_exist:cT { semio@heading@keep@b@ #1 } {
+        \cs_gset:cpx { semio@heading@keep@ #1 } {
+          \dim_eval:n {
+            \int_compare:nNnTF { \use:c { semio@heading@keep@page@ #1 } } = {#4}
+              { \int_eval:n { \use:c { semio@heading@keep@b@ #1 } - #3 } sp }
+              { \int_eval:n { \use:c { semio@frame@page@bottom } - #3 } sp + \textheight }
+            + \semio@text@pad
+          }
+        }
+      }
+    }
+}
+\cs_set_eq:NN \semio@heading@keep \semio_heading_keep:n
+\cs_set_eq:NN \semio@heading@fresh \semio_heading_fresh:
+%endregion HeadingKeepWithWindow
 
 \cs_new_protected:Npn \semio_register_list_header_open:n #1 {
   \tl_set:Nn \l_semio_window_kind_title_tl {#1}
@@ -828,7 +869,7 @@
     ignore~nobreak=true,
     arc=0mm,
     height~fixed~for=first~and~middle,
-    enlarge~bottom~at~break~by=-\semio@window@bodypad,
+    enlarge~bottom~at~break~by=-\dimexpr\semio@text@foot+\semio@stroke@hairline\relax,
     nobeforeafter,
     boxrule=\semio@stroke@hairline,
     boxsep=0pt,
@@ -849,7 +890,7 @@
     top=\semio@window@top@clearance,
     left=\semio@window@bodypad,
     right=\semio@window@bodypad,
-    bottom=\semio@window@bodypad,
+    bottom=\semio@text@pad,
     before={\par\semio@column@bleed\vskip-\parskip\nointerlineskip\lineskip\z@skip\noindent},
     before~nobreak={\par\semio@column@bleed\nobreak\vskip-\parskip\nointerlineskip\lineskip\z@skip\noindent},
     before~upper={\semio@column@bleed},
@@ -1046,6 +1087,7 @@
   \exp_args:Nc \semio_window_frame_seq_ensure:N { g_semio_window_items_weight_seq_ \int_use:N \g_semio_window_depth_int }
   \exp_args:Nc \semio_window_frame_seq_ensure:N { g_semio_window_items_body_seq_ \int_use:N \g_semio_window_depth_int }
   \exp_args:Nc \semio_window_frame_seq_ensure:N { g_semio_window_items_dims_seq_ \int_use:N \g_semio_window_depth_int }
+  \exp_args:Nc \semio_window_frame_seq_ensure:N { g_semio_window_items_fixed_seq_ \int_use:N \g_semio_window_depth_int }
 }
 
 \cs_new_protected:Npn \semio_window_frame_pop: {
@@ -1058,6 +1100,7 @@
 \cs_new:Npn \semio_window_frame_weight_seq_name: { g_semio_window_items_weight_seq_ \int_use:N \g_semio_window_depth_int }
 \cs_new:Npn \semio_window_frame_body_seq_name: { g_semio_window_items_body_seq_ \int_use:N \g_semio_window_depth_int }
 \cs_new:Npn \semio_window_frame_dims_seq_name: { g_semio_window_items_dims_seq_ \int_use:N \g_semio_window_depth_int }
+\cs_new:Npn \semio_window_frame_fixed_seq_name: { g_semio_window_items_fixed_seq_ \int_use:N \g_semio_window_depth_int }
 
 \fp_new:N \l_semio_window_weight_item_fp
 \fp_new:N \l_semio_window_weight_sum_fp
@@ -1073,13 +1116,25 @@
 % chips sit inside the frame); the returned dims do NOT include that overhead.
 \cs_new:Npn \semio_window_frame_weight_count: { \exp_args:Nc \seq_count:N { \semio_window_frame_weight_seq_name: } }
 
+\dim_new:N \l_semio_window_fixed_total_dim
+\cs_new:Npn \semio_window_frame_fixed_item:n #1 { \exp_args:Nc \seq_item:Nn { \semio_window_frame_fixed_seq_name: } {#1} }
 \cs_new_protected:Npn \semio_window_weights_to_dims:nn #1 #2 {
   \exp_args:Nc \seq_clear:N { \semio_window_frame_dims_seq_name: }
   \int_compare:nNnT { \semio_window_frame_weight_count: } > { 0 } {
+    \group_begin:
+    \ExplSyntaxOff
+    \makeatletter
+    \xdef\semio@window@overhead@pt{\the\dimexpr #2 \relax}
+    \xdef\semio@window@gap@pt{\the\semio@window@gap}
+    \makeatother
+    \group_end:
     \fp_set:Nn \l_semio_window_weight_sum_fp { 0 }
-    \exp_args:Nc \seq_map_inline:Nn { \semio_window_frame_weight_seq_name: } {
-      \fp_set:Nn \l_semio_window_weight_sum_fp {
-        \fp_eval:n { \fp_use:N \l_semio_window_weight_sum_fp + { ##1 } }
+    \dim_zero:N \l_semio_window_fixed_total_dim
+    \exp_args:Nc \seq_map_indexed_inline:Nn { \semio_window_frame_weight_seq_name: } {
+      \exp_args:Nx \tl_if_empty:nTF { \semio_window_frame_fixed_item:n {##1} } {
+        \fp_set:Nn \l_semio_window_weight_sum_fp { \l_semio_window_weight_sum_fp + ( ##2 ) }
+      } {
+        \dim_add:Nn \l_semio_window_fixed_total_dim { \semio_window_frame_fixed_item:n {##1} - \semio@window@overhead@pt }
       }
     }
     % NB: a plain-TeX \dimexpr/l3 \dim_eval:n juxtaposition like "<int><dim>"
@@ -1090,48 +1145,66 @@
     % not "4 * 4.0pt"). Route the multiplication through \fp_eval:n on a
     % decimal extracted from a real dim register instead, which has no such
     % token-adjacency hazard.
-    \int_compare:nNnTF { \semio_window_frame_weight_count: } > { 1 } {
-      \group_begin:
-      \ExplSyntaxOff
-      \makeatletter
-      \xdef\semio@window@gap@pt{\the\semio@window@gap}
-      \makeatother
-      \group_end:
-      \dim_set:Nn \l_semio_window_unit_dim { \semio@window@gap@pt }
-      \dim_set:Nn \l_semio_window_gap_total_dim {
-        \dim_eval:n {
-          \fp_eval:n { \dim_to_decimal:n { \l_semio_window_unit_dim } * ( \semio_window_frame_weight_count: - 1 ) } pt
-        }
-      }
-    } {
-      \dim_zero:N \l_semio_window_gap_total_dim
+    \dim_set:Nn \l_semio_window_unit_dim { \semio@window@gap@pt }
+    \dim_set:Nn \l_semio_window_gap_total_dim {
+      \fp_eval:n { \dim_to_decimal:n { \l_semio_window_unit_dim } * ( \semio_window_frame_weight_count: - 1 ) } pt
     }
-    \group_begin:
-    \ExplSyntaxOff
-    \makeatletter
-    \xdef\semio@window@overhead@pt{\the\dimexpr #2 \relax}
-    \makeatother
-    \group_end:
     \dim_set:Nn \l_semio_window_unit_dim { \semio@window@overhead@pt }
     \dim_set:Nn \l_semio_window_overhead_total_dim {
-      \dim_eval:n {
-        \fp_eval:n { \dim_to_decimal:n { \l_semio_window_unit_dim } * \semio_window_frame_weight_count: } pt
-      }
+      \fp_eval:n { \dim_to_decimal:n { \l_semio_window_unit_dim } * \semio_window_frame_weight_count: } pt
     }
     \dim_set:Nn \l_semio_window_available_dim {
-      \dim_eval:n { (#1) - \l_semio_window_gap_total_dim - \l_semio_window_overhead_total_dim }
+      (#1) - \l_semio_window_gap_total_dim - \l_semio_window_overhead_total_dim - \l_semio_window_fixed_total_dim
     }
-    \exp_args:Nc \seq_map_inline:Nn { \semio_window_frame_weight_seq_name: } {
-      \fp_set:Nn \l_semio_window_weight_item_fp { { ##1 } }
-      \exp_args:Nc \seq_put_right:Nx { \semio_window_frame_dims_seq_name: } {
-        \dim_eval:n {
-          \fp_eval:n {
-            \dim_to_decimal:n { \l_semio_window_available_dim }
-            * \fp_use:N \l_semio_window_weight_item_fp / \fp_use:N \l_semio_window_weight_sum_fp
-          } pt
+    \exp_args:Nc \seq_map_indexed_inline:Nn { \semio_window_frame_weight_seq_name: } {
+      \exp_args:Nx \tl_if_empty:nTF { \semio_window_frame_fixed_item:n {##1} } {
+        \exp_args:Nc \seq_put_right:Nx { \semio_window_frame_dims_seq_name: } {
+          \fp_eval:n { \dim_to_decimal:n { \l_semio_window_available_dim } * ( ##2 ) / \l_semio_window_weight_sum_fp } pt
+        }
+      } {
+        \exp_args:Nc \seq_put_right:Nx { \semio_window_frame_dims_seq_name: } {
+          \dim_eval:n { \semio_window_frame_fixed_item:n {##1} - \semio@window@overhead@pt }
         }
       }
     }
+  }
+}
+
+% 📏 An item with the weight auto hugs its content: it is typeset once at its
+% natural height (a zero height leaves every window of it unbounded), and a
+% row of windows at its natural height takes the height of its tallest window,
+% so all windows of a row share one height and keep their content at the top.
+\box_new:N \l_semio_window_natural_box
+\dim_new:N \l_semio_window_natural_dim
+\cs_new_protected:Npn \semio_window_item_natural:nn #1 #2 {
+  \vbox_set:Nn \l_semio_window_natural_box {
+    \semio_window_item_provide:n { 0pt }
+    \noindent
+    \semio@window@row@col {#1} {#2}
+  }
+  \dim_set:Nn \l_semio_window_natural_dim { \box_ht:N \l_semio_window_natural_box + \box_dp:N \l_semio_window_natural_box }
+}
+
+\cs_new_protected:Npn \semio_window_column_fixed_measure:nn #1 #2 {
+  \int_compare:nNnF {#1} > {#2} {
+    \exp_args:Nx \str_if_eq:nnTF { \exp_args:Nc \seq_item:Nn { \semio_window_frame_weight_seq_name: } {#1} } { auto } {
+      \semio_window_item_natural:nn { \linewidth } { \exp_args:Nc \seq_item:Nn { \semio_window_frame_body_seq_name: } {#1} }
+      \exp_args:Nc \seq_gput_right:Nx { \semio_window_frame_fixed_seq_name: } { \dim_use:N \l_semio_window_natural_dim }
+    } {
+      \exp_args:Nc \seq_gput_right:Nn { \semio_window_frame_fixed_seq_name: } { }
+    }
+    \semio_window_column_fixed_measure:nn { \int_eval:n { #1 + 1 } } {#2}
+  }
+}
+
+\dim_new:N \l_semio_window_row_natural_dim
+\cs_new_protected:Npn \semio_window_row_natural_measure:nn #1 #2 {
+  \int_compare:nNnF {#1} > {#2} {
+    \semio_window_item_natural:nn
+      { \exp_args:Nc \seq_item:Nn { \semio_window_frame_dims_seq_name: } {#1} }
+      { \exp_args:Nc \seq_item:Nn { \semio_window_frame_body_seq_name: } {#1} }
+    \dim_set:Nn \l_semio_window_row_natural_dim { \dim_max:nn { \l_semio_window_row_natural_dim } { \l_semio_window_natural_dim } }
+    \semio_window_row_natural_measure:nn { \int_eval:n { #1 + 1 } } {#2}
   }
 }
 %endregion WindowArrangement primitives
@@ -1285,7 +1358,20 @@
   }
 }
 
+% 🧷 An unbreakable window right after a heading saves its top and bottom positions.
+\bool_new:N \l_semio_window_heading_keep_bool
+\cs_new_protected:Npn \semio_window_heading_keep_keys: {
+  \bool_if:NT \l_semio_window_after_heading_bool {
+    \bool_set_true:N \l_semio_window_heading_keep_bool
+    \par
+    \semio_heading_keep_mark:en { \int_use:N \g_semio_heading_seq_int } { b }
+  }
+}
+
 \cs_new_protected:Npn \semio_window_kind_begin:nnn #1 #2 #3 {
+  \bool_set_eq:NN \l_semio_window_after_heading_bool \g_semio_heading_fresh_bool
+  \bool_gset_false:N \g_semio_heading_fresh_bool
+  \bool_set_false:N \l_semio_window_heading_keep_bool
   \semio_window_content_state_reset:
   \bool_set_true:N \l_semio_window_hierarchy_bool
   \tl_clear:N \l_semio_window_kind_title_tl
@@ -1346,7 +1432,7 @@
       % window explicitly opted out of breaking via `break=false`.
       \bool_lazy_or:nnTF
         { \l_semio_window_in_item_bool } { ! \l_semio_window_break_bool }
-        { \tl_put_right:Nn \l_tmpa_tl { , breakable=false } }
+        { \tl_put_right:Nn \l_tmpa_tl { , breakable=false } \semio_window_heading_keep_keys: }
         { \tl_put_right:Nn \l_tmpa_tl { , semio~window~whole } }
       \exp_args:NV \semio_window_tcb_open:n \l_tmpa_tl
     }
@@ -1357,7 +1443,7 @@
       }
       \bool_lazy_or:nnTF
         { \l_semio_window_in_item_bool } { ! \l_semio_window_break_bool }
-        { \tl_put_right:Nn \l_tmpa_tl { , breakable=false } }
+        { \tl_put_right:Nn \l_tmpa_tl { , breakable=false } \semio_window_heading_keep_keys: }
         { \tl_put_right:Nn \l_tmpa_tl { , semio~window~whole } }
       \exp_args:NV \semio_window_tcb_open:n \l_tmpa_tl
     }
@@ -1375,6 +1461,7 @@
   } {
     \par
     \end{tcolorbox}
+    \bool_if:NT \l_semio_window_heading_keep_bool { \semio_heading_keep_mark:en { \int_use:N \g_semio_heading_seq_int } { e } }
     \semio_block_sep_after:
     \use:c { semio@window@leave }
   }
@@ -2351,7 +2438,7 @@
   }%
   \setlength{\semio@chip@row@h}{\dimexpr\semio@chip@h+\semio@stroke@hairline\relax}%
 }
-\newcommand{\semio@window@top@clearance}{\dimexpr\semio@window@bodypad+\semio@chip@h\relax}
+\newcommand{\semio@window@top@clearance}{\dimexpr\semio@text@pad+\semio@chip@h\relax}
 \newcommand{\semio@heading@frame@h}{\semio@chip@row@h}
 
 \newcommand{\semio@window@stroke@h}[2]{%
@@ -2480,12 +2567,6 @@
   \fi
 }
 
-% LR-topspace: tunable extra breathing room above every display heading
-% (section / subsection / subsubsection / paragraph / appendix). Applied in the
-% shared dispatch below via \addvspace, which merges with the block-before glue
-% (no double gap) and is dropped at the top of a page (leading headings aren't
-% pushed down). Adjust this one length to taste.
-\providecommand{\semio@heading@topskip}{1.28em}
 % LR-bottomskip: dedicated space BELOW every heading bar, before the body text
 % (KOMA's afterskip is pinned to 1sp, so without this there is no knob). Used by
 % \semio@koma@heading@lines and the nested-paragraph renderer below; may be
@@ -2508,8 +2589,6 @@
       % and the chapter frame starts on the navbar rule.
       \vskip\dimexpr\parskip+\semio@heading@chapter@baselineskip-\topskip\relax
       \nointerlineskip
-    \else
-      \addvspace{\semio@heading@topskip}% LR-topspace: a bit more air above headings
     \fi
   \fi
   % 🧲 Keep the heading bar with its first lines of content so it never sits
@@ -2519,7 +2598,7 @@
   % introduces a table (heading -> optional "N Fälle." count -> table title bar)
   % keeps that title bar with it instead of stranding the heading at the page
   % foot above a table that migrated to the next page.
-  \Needspace*{\dimexpr\semio@heading@frame@h+3\baselineskip+\semio@heading@frame@h\relax}%
+  \semio@heading@keep{\dimexpr\semio@heading@frame@h+3\baselineskip+\semio@heading@frame@h\relax}%
   \ifnum\numexpr\semio@toc@level{#1}\relax>\value{tocdepth}\else
     \if\relax\detokenize{#3}\relax
       \semio@toc@track@num{#1}{}{#2}%
@@ -2540,6 +2619,7 @@
   \vspace{\semio@heading@bottomskip}% LR-bottomskip: space below the heading bar
   \par
   \semio@frame@record{\semio@heading@bottomskip+1sp}%
+  \semio@heading@fresh
 }
 
 \newcommand{\semio@heading@lines@dispatch}[4]{%
@@ -2663,13 +2743,12 @@
 \newcommand{\semio@nest@paragraph}[1]{%
   \semio@frame@open{\semio@block@sep@skip}%
   \ifsemio@frame@interlocked\else
-    \addvspace{\semio@heading@topskip}% LR-topspace: same extra air above nested-paragraph headings (SemioNest redefines \paragraph to this, bypassing the main dispatch)
   \fi
   % LR-orphanfix: nested-paragraph headings bypass \semio@koma@heading@lines and
   % so never got its keep-with-next reservation, leaving them stranded at the
   % page foot (e.g. "Gestaltung", "Tragwerksplanung"). Reserve the bar + ~3 body
   % lines so the heading moves to the next page with its content as one unit.
-  \Needspace*{\dimexpr\semio@heading@frame@h+3\baselineskip\relax}%
+  \semio@heading@keep{\dimexpr\semio@heading@frame@h+3\baselineskip\relax}%
   \semio@nest@counter@step
   \edef\semio@nest@num{\semio@nest@build@number}%
   % 🎯 The number is composed by hand, so no \refstepcounter ever announces it:
@@ -2686,6 +2765,7 @@
   \semio@block@after
   \endgroup
   \semio@frame@close{\semio@heading@bottomskip}% LR-bottomskip: space below nested-paragraph headings
+  \semio@heading@fresh
 }
 
 \newenvironment{SemioNest}{%
@@ -2869,6 +2949,11 @@
   \semio_window_frame_push:
 } {
   \semio_window_weights_to_dims:nn { \linewidth } { 0pt }
+  \dim_compare:nNnT { \l_semio_window_height_dim } = { 0pt } {
+    \dim_zero:N \l_semio_window_row_natural_dim
+    \semio_window_row_natural_measure:nn { 1 } { \semio_window_frame_weight_count: }
+    \dim_set_eq:NN \l_semio_window_height_dim \l_semio_window_row_natural_dim
+  }
   \noindent\hbox to \linewidth{
     \semio_window_row_items_render:nn { 1 } { \semio_window_frame_weight_count: }
   }\par
@@ -2926,6 +3011,7 @@
   \semio_window_frame_push:
 } {
   \semio_window_column_chrome_measure:
+  \semio_window_column_fixed_measure:nn { 1 } { \semio_window_frame_weight_count: }
   \semio_window_weights_to_dims:nn
     { \l_semio_window_height_dim - \l_semio_window_column_lead_dim }
     { \l_semio_window_column_chrome_dim }
@@ -2959,9 +3045,9 @@
     #1
   \group_end:
 }
-% 📄 An arrangement as tall as the text area fills its page: it is drawn one body
-% padding taller than the box it occupies, so its bottom edge and the dividers
-% of its tiles run onto the footer rule.
+% 📄 An arrangement as tall as the text area fills its page: it is drawn the text
+% foot and a hairline taller than the box it occupies, so its bottom edge and the
+% dividers of its tiles run onto the footer rule.
 \NewDocumentEnvironment { WindowArrangement } { O{} +b } {
   \dim_set:Nn \l_semio_window_arrangement_height_dim { \textheight }
   \keys_set:nn { semio / window / arrangement } {#1}
@@ -2972,7 +3058,7 @@
     \use:c { semio@frame@open } { 0pt }
   }
   \bool_if:NTF \l_semio_window_arrangement_page_bool {
-    \dim_set:Nn \l_semio_window_arrangement_height_dim { \textheight + \use:c { semio@window@bodypad } }
+    \dim_set:Nn \l_semio_window_arrangement_height_dim { \textheight + \use:c { semio@text@foot } + \use:c { semio@stroke@hairline } }
     \vbox to \textheight { \semio_window_arrangement_body:n {#2} \vss }
     \use:c { semio@frame@close } { 0pt }
   } {
@@ -3183,11 +3269,11 @@
 % 📰️ One side border of the text column, hanging from the navbar rule down to the footer rule.
 \newcommand{\semio@chrome@column@side}{%
   \smash{\textcolor{semio-chrome-border-normal}{%
-    \vrule width\semio@stroke@hairline height\z@ depth\dimexpr\textheight+\semio@window@bodypad-\semio@stroke@hairline\relax}}%
+    \vrule width\semio@stroke@hairline height\z@ depth\dimexpr\textheight+\semio@text@foot\relax}}%
 }
 
 % 📐️ The bar is smashed onto the foot baseline, which \footskip puts one bar
-% height minus a hairline below the text area: the footer rule is its bottom edge.
+% height below the page foot edge: its top rule sits the text foot below the text area.
 \newcommand{\semio@chrome@footer@bar}[1]{%
   \leavevmode\smash{\vbox to \dimexpr\semio@chrome@footer@reserve+\semio@stroke@hairline\relax{%
     \semio@chrome@footertrue
@@ -3366,10 +3452,15 @@
 
 % 📄️ The page is one frame column: the navbar rule is the top edge of the text
 % area and the footer rule its bottom edge, each overlapping it by one hairline.
-% A frame that starts or ends a page shares that rule; prose keeps its air
-% through \topskip above and, below, through a zero \maxdepth and the body
-% padding the footer rule keeps from the text area; a window part that breaks
-% at the page end is drawn across that padding onto the rule.
+% A frame that starts or ends a page shares that rule; text that starts a page
+% has its first baseline the text padding plus the strut height below the
+% navbar rule, exactly as below any frame edge; the footer rule keeps the text
+% foot (strut depth plus text padding) below the text area, so the deepest last
+% line ends a page as above any frame edge, and a window part that breaks at the
+% page end is drawn across that foot onto the rule.
+\newcommand{\semio@page@topskip@set}{%
+  \setlength{\topskip}{\dimexpr\semio@stroke@hairline+\semio@text@pad+\semio@text@ht\relax}%
+}
 \setlength{\headheight}{38.14006pt}
 \setlength{\headsep}{-\semio@stroke@hairline}
 \newlength{\semio@chrome@footer@reserve}
@@ -3382,18 +3473,18 @@
   headheight=\headheight,
   headsep=-\semio@stroke@hairline,
   bottom=\semio@chrome@page@gap,
-  footskip=\dimexpr\semio@chrome@footer@reserve+\semio@window@bodypad\relax,
+  footskip=\dimexpr\semio@chrome@footer@reserve+\semio@stroke@hairline+\semio@text@foot\relax,
 }
 \newif\ifsemio@page@bands
 \AddToHook{shipout/background}{%
   \ifsemio@page@bands
-    \semio@page@surface{\semio@chrome@zone@height}{\dimexpr\semio@window@bodypad+\semio@chrome@zone@height@footer\relax}%
+    \semio@page@surface{\semio@chrome@zone@height}{\dimexpr\semio@stroke@hairline+\semio@text@foot+\semio@chrome@zone@height@footer\relax}%
     \global\semio@page@bandsfalse
   \fi
 }
 \AtBeginDocument{%
   \semio@column@inset
-  \setlength{\topskip}{\dimexpr\topskip+\semio@spacing@double+\semio@stroke@hairline\relax}%
+  \semio@page@topskip@set
   \maxdepth\z@
   \@maxdepth\z@
 }

@@ -9,12 +9,12 @@ rules = json.load(open(os.path.join(here, "..", "🔣️.json"), encoding="utf-8
 
 def verdict(case):
     grant = case["grant"]
-    low, child, observed, reserved = case["lowAgeMilliseconds"], case["childlessAgeMilliseconds"], grant["observedMegabytes"], grant["reservedMegabytes"]
+    low, child, observed = case["lowAgeMilliseconds"], case["childlessAgeMilliseconds"], grant["observedMegabytes"]
     if low is None or child is None or observed is None:
         return "keep"
     if grant["operation"] == "graph-plan" or "holder" in grant or grant.get("label") == "graph-farm" or grant.get("quiet"):
         return "keep"
-    if observed * 10000 >= reserved * rules.get("releaseBasisPoints", rules["observedBasisPoints"]):
+    if observed > rules["keepMegabytes"]:
         return "keep"
     window = rules["childlessAfterMilliseconds"]
     if child < window or low < window:

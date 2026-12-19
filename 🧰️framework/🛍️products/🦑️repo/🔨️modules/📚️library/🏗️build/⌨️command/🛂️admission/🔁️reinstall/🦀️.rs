@@ -76,7 +76,7 @@ pub(super) fn step(baseline: &Option<String>, maximum: u64, look: &Observation) 
 enum Route { Off, Handoff(PathBuf), Running, Debounced, Settled { ok: bool }, Start }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum HealMode { Follow, Background }
+enum HealMode { #[cfg(test)] Follow, Background }
 
 fn initial_route(mode: HealMode, enabled: bool, moved: impl FnOnce() -> Option<PathBuf>) -> Route {
     if !enabled { return Route::Off; }
@@ -211,7 +211,7 @@ fn run_teeing(binary: &Path, args: &[String], nonce: &str) -> std::io::Result<(s
         })
     };
     let (out, err) = (pump(Box::new(child.stdout.take().expect("piped stdout")), false), pump(Box::new(child.stderr.take().expect("piped stderr")), true));
-    let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let watcher = installation_root().map(|directory| flight::watch_progress(directory, child.id(), done.clone()));
     let status = child.wait();
     done.store(true, std::sync::atomic::Ordering::Release);
@@ -306,11 +306,6 @@ pub(crate) fn guard(words: &[String], args: &[String], cancelled: &dyn Fn() -> b
 /// 🩹 The door of a stale call: hands off (never returning on Unix) to an installation that already moved on, else starts the one background flight when it may and returns `None` at once, so the plain refusal that names the contract or schema mismatch follows; it never waits for an install.
 pub(crate) fn heal(args: &[String]) -> Option<i32> {
     recover(args, HealMode::Background)
-}
-
-/// 🔍️ Allows a light probe to follow an already active generation without scheduling an install.
-pub(crate) fn follow_installation(args: &[String]) -> Option<i32> {
-    recover(args, HealMode::Follow)
 }
 
 fn recover(args: &[String], mode: HealMode) -> Option<i32> {

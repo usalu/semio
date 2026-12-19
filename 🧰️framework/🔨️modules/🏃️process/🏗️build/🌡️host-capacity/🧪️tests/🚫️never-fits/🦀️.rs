@@ -18,8 +18,8 @@ fn a_request_that_can_never_fit_is_refused_at_once() {
     let rows: Vec<Value> = serde_json::from_slice(&done.stdout).unwrap();
     assert_eq!(rows.len(), vectors["hosts"].as_array().unwrap().len() * 2);
     for row in rows {
-        let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": row["total"], "availableMegabytes": row["total"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760}), &[]);
-        let request = json!({"id": "neverfitsxxxxxx", "operation": vectors["operation"], "priority": "batch", "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": row["megabytes"], "perJobMegabytes": 0, "cpuPerJob": 1});
+        let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": row["total"], "availableMegabytes": row["total"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760,"attachedImages": null}), &[]);
+        let request = json!({"id": "neverfitsxxxxxx", "operation": vectors["operation"], "priority": "batch", "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": row["megabytes"], "minimumMegabytes": row["megabytes"], "perJobMegabytes": 0, "cpuPerJob": 1});
         let waiters = vec![json!({"request": request, "arrivedAtMs": NOW - 1., "pid": 2, "startMs": 1})];
         let evaluation = evaluate(&policy, &host, &[], &waiters, NOW, &|| false).expect("evaluation");
         assert_eq!(evaluation["decisions"][0]["verdict"], row["verdict"], "{row}");

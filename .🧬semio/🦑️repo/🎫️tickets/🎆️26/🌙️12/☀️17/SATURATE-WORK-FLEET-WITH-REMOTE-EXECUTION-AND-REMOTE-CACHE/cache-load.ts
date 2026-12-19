@@ -1,0 +1,11 @@
+import {remoteCacheFetchV1,resolveRemoteCacheV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
+const workspace="/Users/ueli/Documents/semio",environment={...process.env,SEMIO_WORKSPACE_ROOT:workspace} as Record<string,string|undefined>;
+const cache=resolveRemoteCacheV1(environment as never,{root:workspace});
+const fetcher=remoteCacheFetchV1({...environment,...cache!.environment} as never,{retryRefused:false,root:workspace});
+const endpoint=cache!.contract.endpoint,instance=cache!.contract.instance,concurrency=Number(process.argv[2]??100),seconds=Number(process.argv[3]??60),stats:Record<string,number>={};
+const end=Date.now()+seconds*1000;let n=0;
+const bump=(k:string)=>{stats[k]=(stats[k]??0)+1;};
+const worker=async()=>{while(Date.now()<end){const key=("0".repeat(63)+(n++).toString(16)).slice(-64);try{const r=await fetcher(endpoint+"/"+instance+"/cas/"+key,{method:"HEAD"});bump("load "+r.status+" ra="+r.headers.get("retry-after")+(r.status===503?" "+(await r.text()).slice(0,100).replace(/\n/g," ")+" sealed="+JSON.stringify([...r.headers.entries()]).slice(0,160):""));}catch(e){bump("load throw");}}};
+const probe=async()=>{while(Date.now()<end){const t=performance.now();try{const r=await fetcher(endpoint+"/healthz");const b=(await r.text()).slice(0,60).replace(/\n/g," ");bump("health "+r.status+" ra="+r.headers.get("retry-after")+" "+(r.status===200?"":b)+(performance.now()-t>1000?" slow":""));}catch(e){bump("health throw");}await Bun.sleep(250);}};
+await Promise.all([...Array.from({length:concurrency},worker),probe()]);
+console.log(JSON.stringify(stats,null,1));

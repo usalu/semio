@@ -53,7 +53,7 @@ def decide(total, available, grants, queue):
         if name in held and need > drained - held[name] - taken:
             out[index] = "queue-order"
         elif megabytes > limit:
-            out[index] = "never"
+            out[index] = "memory"
         elif need <= room_observed and need <= room_budget:
             room_observed -= need
             room_budget -= need

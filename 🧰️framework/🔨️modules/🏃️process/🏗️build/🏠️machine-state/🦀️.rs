@@ -31,6 +31,7 @@ pub fn declared(env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
 }
 
 /// 🪪️ The machine state of a service identity: the declared directory, `None` when none is declared or when it names the checkout's own `.cache`, so one state is never spelled two ways into two graph services.
+#[allow(dead_code)]
 pub fn identity(root: &Path, env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
     let declared = declared(env)?;
     (physical(&declared) != physical(&root.join(".cache"))).then_some(declared)
@@ -76,13 +77,16 @@ pub fn path<'a>(root: &Path, parts: impl IntoIterator<Item = &'a str>, env: &dyn
 }
 
 /// 🧮️ The facts the choice of the state directory rests on; the strings are the vocabulary of `Protection.choices` in the schema.
+#[cfg(test)]
 pub struct Facts<'a> { pub declared: bool, pub protected: bool, pub provisioned: bool, pub marker: &'a str, pub probe: &'a str }
 
 /// 🧮️ The outcome: where the state lives, whether the exec probe must still run, what happens to the marker, and whether to notify or fail.
 #[derive(Debug, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Choice { pub directory: &'static str, pub probe: bool, pub marker: &'static str, pub notice: bool, pub fail: bool }
 
 /// 🧮️ The same pure decision as `machineStateChooseV1`: a declaration wins, an unprotected checkout stays, a protected one without provisioned state takes the default directory, a protected provisioned one takes it while a fresh marker says so, else it probes (`probe: true` until the result is given): `ok` stays and drops a stale marker, `hung` takes the default and writes the marker, `failed` stays and fails.
+#[cfg(test)]
 pub fn choose(facts: &Facts<'_>) -> Choice {
     let make = |directory, marker, probe, notice, fail| Choice { directory, probe, marker, notice, fail };
     if facts.declared { return make("declared", "none", false, false, false); }
@@ -98,6 +102,7 @@ pub fn choose(facts: &Facts<'_>) -> Choice {
 }
 
 /// 📌️ Classifies marker content (`None` when the file is absent) as `none`, `fresh` (the default choice, at most a day old, never from the future) or `stale`, like `machineStateMarkerClassifyV1`.
+#[cfg(test)]
 pub fn marker_state(text: Option<&str>, now: u64) -> &'static str {
     let Some(text) = text else { return "none" };
     let marker = &SCHEMA["definitions"]["Protection"]["const"]["marker"];
@@ -108,6 +113,7 @@ pub fn marker_state(text: Option<&str>, now: u64) -> &'static str {
 }
 
 /// 🎚️ Which placement is selected: the environment value when it is a listed value, else the policy value when it is, else the default; like `machineStatePlacementV1`.
+#[cfg(test)]
 pub fn placement(environment: Option<&str>, policy: Option<&str>) -> String {
     let place = &SCHEMA["definitions"]["Placement"]["const"];
     let values: Vec<&str> = place["values"].as_array().expect("placement values").iter().filter_map(Value::as_str).collect();
@@ -115,6 +121,7 @@ pub fn placement(environment: Option<&str>, policy: Option<&str>) -> String {
 }
 
 /// 📚️ The directory below which the `library` placement keeps one state directory per checkout (`<hash>` is appended by the TypeScript door, which owns the hash), like `machineStateLibraryDirectoryV1` without its last segment; `cache_home` is the value of the platform's cache environment variable.
+#[cfg(test)]
 pub fn library_base(platform: &str, home: &Path, cache_home: Option<&str>) -> PathBuf {
     let library = &SCHEMA["definitions"]["Placement"]["const"]["library"];
     let row = if library[platform].is_object() { &library[platform] } else { &library["linux"] };

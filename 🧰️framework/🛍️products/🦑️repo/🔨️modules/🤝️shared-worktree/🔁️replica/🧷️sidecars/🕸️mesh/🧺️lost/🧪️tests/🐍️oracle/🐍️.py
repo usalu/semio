@@ -24,6 +24,16 @@ for row in F["stamps"]:
     checks+=1
     if (re.fullmatch(P["stampPattern"],row["stamp"]) is not None)!=row["expected"]: bad.append("stamp "+repr(row["stamp"]))
 
+def place(stamp,path):
+    L=P["layout"];first=stamp.split("-")[0];ms=first if re.fullmatch(r"[0-9]{13}",first) else L["zeroMilliseconds"]
+    base=path.split("/")[-1]
+    if base==L["manifestName"]: base=L["reservedPrefix"]+base
+    return ms+"-"+hashlib.sha256((stamp+"\n"+path).encode()).hexdigest()[:L["digestCharacters"]],base[-L["maximumNameCharacters"]:]
+
+for row in F["places"]:
+    checks+=1
+    if place(row["stamp"],row["path"])!=(row["folder"],row["name"]): bad.append("place "+row["path"])
+
 def read(root,paths,pol):
     rows=[];rest=[];total=0;full=False;ignored=[unicodedata.normalize("NFC",n).lower() for n in pol["readIgnored"]]
     for i,path in enumerate(paths):
@@ -77,11 +87,11 @@ try:
             continue
         if not os.path.lexists(source): missing+=1;continue
         total+=os.path.getsize(source)
-        target=os.path.join(root,*P["directory"].split("/"),s["stamp"],*parts);os.makedirs(os.path.dirname(target),exist_ok=True);shutil.move(source,target);moved+=1
+        folder,name=place(s["stamp"],path);target=os.path.join(root,*P["directory"].split("/"),folder,name);os.makedirs(os.path.dirname(target),exist_ok=True);shutil.move(source,target);moved+=1
     got={"moved":moved,"bytes":total,"missing":missing,"refused":refused,"failed":0,"changed":0}
     checks+=1
     if got!=s["expected"]: bad.append("sweep "+json.dumps(got))
-    lost=sorted(os.path.relpath(os.path.join(d,n),os.path.join(root,*P["directory"].split("/"),s["stamp"])).replace(os.sep,"/") for d,_,ns in os.walk(os.path.join(root,*P["directory"].split("/"),s["stamp"])) for n in ns)
+    lost=sorted(p for p in s["lost"] if os.path.exists(os.path.join(root,*P["directory"].split("/"),*place(s["stamp"],p))))
     checks+=1
     if lost!=sorted(s["lost"]): bad.append("lost "+json.dumps(lost))
     s=F["liveSweep"];moved=live=total=0
@@ -91,9 +101,9 @@ try:
     for path in s["paths"]:
         if path in s["tracked"]: live+=1;continue
         source=os.path.join(root,*path.split("/"));total+=os.path.getsize(source)
-        target=os.path.join(root,*P["directory"].split("/"),s["stamp"],*path.split("/"));os.makedirs(os.path.dirname(target),exist_ok=True);shutil.move(source,target);moved+=1
+        folder,name=place(s["stamp"],path);target=os.path.join(root,*P["directory"].split("/"),folder,name);os.makedirs(os.path.dirname(target),exist_ok=True);shutil.move(source,target);moved+=1
     checks+=1
-    if {"moved":moved,"live":live,"bytes":total}!=s["expected"] or not all(os.path.exists(os.path.join(root,*p.split("/"))) for p in s["live"]) or not all(os.path.exists(os.path.join(root,*P["directory"].split("/"),s["stamp"],*p.split("/"))) for p in s["lost"]): bad.append("live sweep")
+    if {"moved":moved,"live":live,"bytes":total}!=s["expected"] or not all(os.path.exists(os.path.join(root,*p.split("/"))) for p in s["live"]) or not all(os.path.exists(os.path.join(root,*P["directory"].split("/"),*place(s["stamp"],p))) for p in s["lost"]): bad.append("live sweep")
 finally: shutil.rmtree(root,ignore_errors=True)
 print(f"{checks} checks, {len(bad)} mismatches")
 for line in bad: print(line,file=sys.stderr)

@@ -2,7 +2,7 @@
 
 use semio_framework_repo_cli_command_framework::{CliError, Invocation};
 use semio_framework_repo_cli_event_stream::{go_json, go_sprint, Format};
-use serde_json::{json, Value as Json};
+use serde_json::json;
 
 pub fn entity_emojis(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
     let emojis = semio_framework_repo_identity::all_entity_emojis();

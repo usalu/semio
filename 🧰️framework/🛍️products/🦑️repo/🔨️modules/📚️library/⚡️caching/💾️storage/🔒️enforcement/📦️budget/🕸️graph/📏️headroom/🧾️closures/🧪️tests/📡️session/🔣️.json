@@ -219,7 +219,7 @@
       "id": "input-fit",
       "state": {
         "frames": 0,
-        "inputBytes": 16711631,
+        "inputBytes": 67043279,
         "outputBytes": 0,
         "outputLines": 0,
         "diagnosticBytes": 0
@@ -230,7 +230,7 @@
       "id": "input-plus-one",
       "state": {
         "frames": 0,
-        "inputBytes": 16711632,
+        "inputBytes": 67043280,
         "outputBytes": 0,
         "outputLines": 0,
         "diagnosticBytes": 0
@@ -274,7 +274,7 @@
       "id": "source-bootstrap-last-byte",
       "state": {
         "frames": 1,
-        "inputBytes": 16711631,
+        "inputBytes": 67043279,
         "outputBytes": 128,
         "outputLines": 1,
         "diagnosticBytes": 0
@@ -285,7 +285,7 @@
       "id": "source-bootstrap-plus-one",
       "state": {
         "frames": 1,
-        "inputBytes": 16711632,
+        "inputBytes": 67043280,
         "outputBytes": 128,
         "outputLines": 1,
         "diagnosticBytes": 0

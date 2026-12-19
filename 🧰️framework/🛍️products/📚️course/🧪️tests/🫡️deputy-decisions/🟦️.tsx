@@ -22,6 +22,7 @@ import {
   emptyLearnerState,
   evolveLearner,
   learnerView,
+  materialRevision,
   runView,
   type Course,
   type Command,
@@ -33,7 +34,7 @@ import {
   type Quiz,
   type RunView,
 } from "@semio-tech/course";
-import { Deputy, REVISED, materialRevision, type HeldLearner } from "@semio-tech/course-react";
+import { Deputy, REVISED, type HeldLearner } from "@semio-tech/course-react";
 import vectors from "../🧫️fixtures/🧾️learner-lifecycle/🔣️.json";
 
 interface Step {
@@ -80,7 +81,7 @@ describe("🫡️ deputy decisions", () => {
 
   for (const sequence of FOLLOWED) {
     it(`decides ${sequence.id} from the held views as the core decides it from the stream`, () => {
-      const deputy = new Deputy({ course: COURSE, quizzes: QUIZZES });
+      const deputy = Deputy.whole(COURSE, QUIZZES);
       let exact = sequence.given.reduce(evolveLearner, emptyLearnerState(sequence.learner));
       let held = heldOf(exact);
       for (const [index, step] of sequence.steps.entries()) {
@@ -102,13 +103,13 @@ describe("🫡️ deputy decisions", () => {
   }
 
   it("shows the material's course without solutions, paths or badge rules", () => {
-    const deputy = new Deputy({ course: COURSE, quizzes: QUIZZES });
+    const deputy = Deputy.whole(COURSE, QUIZZES);
     expect(deputy.course).toEqual(courseView(COURSE, QUIZZES));
     for (const withheld of ['"rule"', '"value"', '"values"', '"category"', '"items"']) expect(JSON.stringify(deputy.course)).not.toContain(withheld);
   });
 
   it("sees a revised quiz in a held sheet, whatever the order of its keys, and voids the run instead of scoring it", () => {
-    const deputy = new Deputy({ course: COURSE, quizzes: QUIZZES });
+    const deputy = Deputy.whole(COURSE, QUIZZES);
     const learner = "a".repeat(32);
     const run = "b".repeat(32);
     const quiz = QUIZZES[0]!;
@@ -128,7 +129,7 @@ describe("🫡️ deputy decisions", () => {
   });
 
   it("counts a run it holds no view of with the score of its listing, and a closed listing over an open view", () => {
-    const deputy = new Deputy({ course: COURSE, quizzes: QUIZZES });
+    const deputy = Deputy.whole(COURSE, QUIZZES);
     const sequence = SEQUENCES.find((candidate) => candidate.id === "happy-path")!;
     let exact = sequence.given.reduce(evolveLearner, emptyLearnerState(sequence.learner));
     for (const step of sequence.steps) {
@@ -146,7 +147,7 @@ describe("🫡️ deputy decisions", () => {
   });
 
   it("takes a run's challenge and the openings of its tasks from its run view and sees a sheet dealt at another challenge as revised", () => {
-    const deputy = new Deputy({ course: COURSE, quizzes: QUIZZES });
+    const deputy = Deputy.whole(COURSE, QUIZZES);
     const learner = "a".repeat(32);
     const run = "b".repeat(32);
     const quiz = QUIZZES[0]!;
@@ -178,7 +179,7 @@ describe("🫡️ deputy decisions", () => {
   });
 
   it("counts a run it holds no view of at the challenge and with the points of its listing", () => {
-    const deputy = new Deputy({ course: COURSE, quizzes: QUIZZES });
+    const deputy = Deputy.whole(COURSE, QUIZZES);
     const sequence = SEQUENCES.find((candidate) => candidate.id === "points-by-challenge")!;
     let exact = sequence.given.reduce(evolveLearner, emptyLearnerState(sequence.learner));
     for (const step of sequence.steps) {
@@ -198,7 +199,7 @@ describe("🫡️ deputy decisions", () => {
   });
 
   it("tells the hints of an easy run as the proctor's view tells them, none for a run of another challenge, nothing for a revised one", () => {
-    const deputy = new Deputy({ course: COURSE, quizzes: QUIZZES });
+    const deputy = Deputy.whole(COURSE, QUIZZES);
     const sequence = SEQUENCES.find((candidate) => candidate.id === "hints-on-easy")!;
     let exact = sequence.given.reduce(evolveLearner, emptyLearnerState(sequence.learner));
     let seen = 0;
@@ -224,7 +225,7 @@ describe("🫡️ deputy decisions", () => {
   });
 
   it("registers a pseudonym against a handle nobody holds and refuses one outside the policy", () => {
-    const deputy = new Deputy({ course: COURSE, quizzes: QUIZZES });
+    const deputy = Deputy.whole(COURSE, QUIZZES);
     const learner = "a".repeat(32);
     const claim = (handle: string): Command => ({ type: "identify-learner", id: "c".repeat(32), learner, identity: { kind: "pseudonym", handle } });
     expect(deputy.decide(emptyLearnerState(learner), claim("  Ada   L. "), 7)).toEqual({ events: [{ type: "learner-registered", learner, identity: { kind: "pseudonym", handle: "Ada L." }, at: 7 }] });
@@ -234,7 +235,7 @@ describe("🫡️ deputy decisions", () => {
   });
 
   it("ranks the device's own standing alone and nobody before a run is submitted", () => {
-    const deputy = new Deputy({ course: COURSE, quizzes: QUIZZES });
+    const deputy = Deputy.whole(COURSE, QUIZZES);
     const sequence = SEQUENCES.find((candidate) => candidate.id === "every-badge")!;
     const registered = sequence.given.reduce(evolveLearner, emptyLearnerState(sequence.learner));
     expect(deputy.leaderboard(registered, { period: "all-time" }, 1)).toMatchObject({ rows: [], learners: 0, submissions: 0 });

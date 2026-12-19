@@ -46,6 +46,6 @@ test("the documentation states the declared numbers in English and German",()=>{
  expect(readme).toMatch(/partition `g`, at least [0-9.]+ GiB/u);expect(readme).toMatch(/Partition `g`, mindestens [0-9,]+ GiB/u);
  expect(readme).toMatch(/the rust partition, at least [0-9.]+ GiB/u);expect(readme).toMatch(/die Rust-Partition, mindestens [0-9,]+ GiB/u);
  expect(readme).toContain("`repository` capped at "+english(ledger.roots.repository.maximumBytes)+", `native` at "+english(ledger.roots.native.maximumBytes));
- expect(readme).toContain("`repository` gedeckelt bei "+english(ledger.roots.repository.maximumBytes)+", `native` bei "+english(ledger.roots.native.maximumBytes));
+ expect(readme).toContain("`repository` gedeckelt bei "+german(ledger.roots.repository.maximumBytes)+", `native` bei "+german(ledger.roots.native.maximumBytes));
  expect(readme).toContain("at most "+english(budgetPolicy.maximumControlBytes)+"; it holds");expect(readme).toContain("höchstens "+english(budgetPolicy.maximumControlBytes)+"; es hält");
 });

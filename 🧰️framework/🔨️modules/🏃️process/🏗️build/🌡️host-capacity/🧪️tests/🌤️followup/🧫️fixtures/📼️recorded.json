@@ -319,6 +319,9 @@
    "perCoreCeiling": 2,
    "overrideAfterMilliseconds": 120000
   },
+  "attaches": {
+   "maximum": 32
+  },
   "files": {
    "ceilingBasisPoints": 8000
   },

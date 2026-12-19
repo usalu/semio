@@ -158,7 +158,8 @@ pub struct Best {
 }
 
 /// 📺️ One run as its learner sees it: the sheet, the recorded answers and, once submitted, the result;
-/// on a timed run also when each opened task was opened, and while it is open at a challenge that
+/// on a timed run also when each opened task was opened, the instant of the answer held per task (the one
+/// answers are ordered by) and while it is open at a challenge that
 /// hints the hints per task (only tasks with hints, absent without any).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -176,6 +177,8 @@ pub struct RunView {
     pub submitted_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opened: Option<BTreeMap<Slug, Timestamp>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answered_at: Option<BTreeMap<Slug, Timestamp>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hints: Option<BTreeMap<Slug, Vec<Hint>>>,
 }

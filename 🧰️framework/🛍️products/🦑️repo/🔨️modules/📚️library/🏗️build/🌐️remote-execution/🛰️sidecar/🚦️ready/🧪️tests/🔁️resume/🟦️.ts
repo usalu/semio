@@ -45,6 +45,7 @@ test("a raw database open error on a full disk is named as full with the path, o
  expect(readyTailWithDiskCauseV1(["other failure"],short)).toEqual(["other failure"]);
 });
 
+const before=(stage:string):Partial<ReadyRunResultV1>[]=>STAGES.slice(0,STAGES.findIndex(row=>row.name===stage)).map(()=>({}));
 type World={ports:ReadyPortsV1;controller:AbortController;sleeps:number[];updates:Partial<ReadyStatusV1>[];said:string[];calls:string[];shared:{state:ReadyLocalStateV1;marker:boolean;now:number}};
 function world(options:Readonly<{outcomes?:Partial<ReadyRunResultV1>[];digestFailures?:number;stateWriteFailures?:number;disk?:(stage:string)=>ReturnType<typeof readyDiskShortV1>;stopAfterSleeps?:number}>={}):World{
  const shared={state:emptyReadyStateV1(),marker:false,now:1_000_000},controller=new AbortController(),sleeps:number[]=[],said:string[]=[],updates:Partial<ReadyStatusV1>[]=[],calls:string[]=[],queue=[...options.outcomes??[]];
@@ -103,7 +104,7 @@ test("readiness recovers inodes on the short volume and remeasures before launch
 test("a stage that dies with a raw database error on a full disk is recorded as store-full and names the path",async()=>{
  const short={path:"/home/deck/.cache",resource:"inodes" as const,needed:150000,available:0};
  let stagesRun=0;
- const w=world({outcomes:[{},{},{},{exit:1,tail:["Internal error: unable to open database file"]}],stopAfterSleeps:5,disk:stage=>stage==="tools"&&stagesRun>0?short:null});
+ const w=world({outcomes:[...before("tools"),{exit:1,tail:["Internal error: unable to open database file"]}],stopAfterSleeps:5,disk:stage=>stage==="tools"&&stagesRun>0?short:null});
  const run=w.ports.run;
  (w.ports as {run:ReadyPortsV1["run"]}).run=async(stage,options)=>{const result=await run(stage,options);if(stage.name==="tools")stagesRun++;return result;};
  await runReadyV1(w.ports,w.controller.signal);
@@ -133,7 +134,7 @@ test("the loop never gives up: forty failures in a row still back off at most to
 });
 
 test("after the retry exit (75, graph too heavy for now) the stage is tried again every first back-off until it succeeds, the machine does not go silent",async()=>{
- const w=world({outcomes:[{},{},{},{},{exit:75},{exit:75},{exit:75},{exit:75},{exit:75},{exit:75},{exit:75},{exit:75}],stopAfterSleeps:16});
+ const w=world({outcomes:[...before("workspace"),...Array.from({length:8},()=>({exit:75}))],stopAfterSleeps:16});
  await runReadyV1(w.ports,w.controller.signal);
  const retried=w.sleeps.filter(value=>value===readyRefusalDelay());
  expect(retried.length).toBeGreaterThanOrEqual(8);

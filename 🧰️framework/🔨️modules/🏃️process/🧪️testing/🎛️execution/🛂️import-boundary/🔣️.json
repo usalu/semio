@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "allowed": [
+    { "prefix": "🧰️framework/🔨️modules/🏃️process/", "reason": "The execution module is owned by the process domain." },
+    { "prefix": "🧰️framework/🔨️modules/⚙️runtime/", "reason": "Runtime detection and process primitives every process module builds on." },
+    { "prefix": "🧰️framework/🔨️modules/🧬️schema/✅️validator/", "reason": "Budget and contention policies are validated against their owned schemas; the Source closure compiler lives in a separate entry and is not reachable." },
+    { "prefix": "🧰️framework/📦️packages/🟦️typescript/⚙️runtime/", "reason": "The TypeScript runtime package that adapts the runtime module." },
+    { "prefix": "🧰️framework/🔨️modules/⏳️async/🔔️event-wait/", "reason": "Cancellable sleeps, deadlines and abort following are domain-neutral primitives the lease, host-capacity and run-record waits need." },
+    { "prefix": "🧰️framework/🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/", "reason": "The TypeScript package entry of the event-wait primitive." },
+    { "prefix": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/", "reason": "Host-capacity ledgers must retry concurrent edits and busy files; this is the shared filesystem churn protocol, not a process concern." },
+    { "prefix": "🧰️framework/🔨️modules/📁️filesystem/🔐️private-directory/", "reason": "Run records are written into owner-private directories, whose Windows ACL handling is a filesystem primitive." }
+  ]
+}

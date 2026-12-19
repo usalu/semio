@@ -1,4 +1,20 @@
 {
+ "rule": {
+  "needBytes": 3221225472,
+  "floorBytes": 3221225472,
+  "headroomPercent": 300,
+  "hostFreeReservePercent": 92,
+  "growHostFreeFloorBytes": 25769803776,
+  "growHostFreeFloorPercent": 5,
+  "alignBytes": 1073741824,
+  "automatic": true,
+  "pressureFreeBytes": 1073741824,
+  "reclaimFloorBytes": 2147483648,
+  "reclaimRatioPercent": 300,
+  "reclaimTightHostFreeBytes": 51539607552,
+  "minimumBytes": 6442450944,
+  "maximumBytes": 34359738368
+ },
  "growth": [
   {
    "name": "growth 0",

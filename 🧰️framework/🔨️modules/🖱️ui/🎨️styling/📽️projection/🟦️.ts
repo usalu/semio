@@ -103,15 +103,15 @@ function resolvePaint(colors: Record<string, string>, ref: PaintRef): Rgba8 {
 
 export const LEVELS_DEFAULT: StylingLevels = {
   names: ["base", "window", "pane", "panel", "dialog", "menu"],
-  shadeStepPercent: 5,
+  shadeStepPercent: 3.5,
   elementStepPercent: 6,
-  hoverStepPercent: 12,
-  glassAlphaStep: 0.12,
-  glassBlurStepPx: 8,
+  hoverStepPercent: 10,
+  glassAlphaStep: 0.03,
+  glassBlurStepPx: 10,
   glassSaturate: 1.45,
   veilAlphaExtraSteps: 1,
-  veilAlpha: 0.4,
-  veilBlurPx: 8,
+  veilAlpha: 0.86,
+  veilBlurPx: 24,
   chipTintPercent: 10,
   zStep: 10,
 };

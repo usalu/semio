@@ -1,0 +1,13 @@
+{
+  "description": "EN: A joiner applies a synthetic journal of one origin: event i puts path i % uniquePaths (supersededPercent of the events are overwritten by a later event of the same path), the newest event of a path is the only one whose blob exists in the store. floorEventsPerSecond is the least rate the apply of the journal may reach on any machine of the fleet (events, superseded ones included, per second). DE: Ein Beitretender wendet ein synthetisches Journal eines Ursprungs an; floorEventsPerSecond ist die kleinste Rate (Ereignisse je Sekunde, überholte eingeschlossen), die jede Maschine der Flotte erreichen muss.",
+  "events": 100000,
+  "supersededPercent": 30,
+  "directories": 300,
+  "origin": "g1-m02",
+  "floorEventsPerSecond": 400,
+  "sliceMilliseconds": 1000,
+  "expected": {
+    "uniquePaths": 70000,
+    "treeDigest": "221fb6d9bca92cd37b894b02d6201fbc27b96220837803ddb04bb7844a468dc9"
+  }
+}

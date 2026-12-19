@@ -15,7 +15,7 @@ const oracle=(()=>{const done=Bun.spawnSync([python,"-I",fileURLToPath(new URL("
 const policy=readHostCapacityPolicyV1({...base.policy,wait:{...base.policy.wait,headOfLineMilliseconds:60000,interactiveAhead:true}} as never);
 const request=(id:string,megabytes:number,priority:"batch"|"interactive")=>({id,operation:"command",priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
 const grant=(id:string,megabytes:number,admittedAtMs:number):HostGrantV1=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs,observedMegabytes:megabytes,priority:"batch",pid:1,bootAtMs:0}) as never;
-const sample=(now:number,foreign:number,used:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-foreign-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760}) as never;
+const sample=(now:number,foreign:number,used:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-foreign-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null}) as never;
 
 const play=(foreign:number,priority:"batch"|"interactive")=>{
  const{stream}=fixture;let ledger:HostGrantV1[]=[],queue:HostWaiterV1[]=[{request:request("head",fixture.head.megabytes,"batch"),arrivedAtMs:origin,pid:1,startMs:1}],arrivals=0,admitted=0,headAt:number|null=null,line="";

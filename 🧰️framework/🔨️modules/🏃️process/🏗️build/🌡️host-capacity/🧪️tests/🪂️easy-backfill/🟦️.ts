@@ -19,7 +19,7 @@ const policy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:u
 const without={...policy,wait:{...policy.wait,backfillMarginBasisPoints:undefined}} as typeof policy;
 
 const grantOf=(row:{megabytes:number;expectedSeconds?:number},at:number):HostGrantV1=>({id:`grant${at}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:row.megabytes,admittedAtMs:now-fixture.ageSeconds*1000,observedMegabytes:row.megabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0,...row.expectedSeconds===undefined?{}:{expectedMilliseconds:row.expectedSeconds*1000}});
-const hostOf=(ledger:readonly HostGrantV1[],availableMegabytes:number,atMs=now):HostSampleV1=>withUnmanagedHostV1({version:1,atMs,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760},ledger);
+const hostOf=(ledger:readonly HostGrantV1[],availableMegabytes:number,atMs=now):HostSampleV1=>withUnmanagedHostV1({version:1,atMs,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null},ledger);
 const headOf=(row:Case,at=now):HostWaiterV1=>({request:{operation:"command",minimumJobs:1,cpuPerJob:1,id:"head",priority:(row.headPriority??fixture.headPriority) as "batch",preferredJobs:1,fixedMegabytes:row.headMegabytes??fixture.headMegabytes,perJobMegabytes:0},arrivedAtMs:at-row.headWaitedSeconds*1000,pid:1,startMs:1});
 const scene=(row:Case)=>{
  const ledger=(row.grants??fixture.grants).map(grantOf),arrived=now-row.headWaitedSeconds*1000;

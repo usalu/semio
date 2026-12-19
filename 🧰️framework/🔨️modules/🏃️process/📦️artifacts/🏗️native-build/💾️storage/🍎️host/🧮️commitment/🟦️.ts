@@ -9,6 +9,8 @@ import { requireIssuedResourceControlRefinementV1, requireIssuedResourceControlV
 import { appendHostCommitmentJournalV1, hostCommitmentLedgerResourceV1, readHostCommitmentJournalV1 } from "../../🍎️image/🧮️commitment/🌍️host-ledger/📤️publication.ts";
 import {hostCommitmentChargeBytesV1,requireHostCommitmentRoomV1,type HostCommitmentStateV1} from "../../🍎️image/🧮️commitment/🌍️host-ledger/🟦️.ts";
 import { nativeImageCommitmentReserveBytesV1 } from "../../🍎️image/🧮️commitment/🟦️.ts";
+import { reapAbandonedHostCommitmentsV1 } from "./♻️abandoned.ts";
+import { HostCommitmentTargetRefusedV1, type HostCommitmentLeftoverV1 } from "./🚧️refusal.ts";
 import { syncNativeDirectoryMetadataV1 } from "../../🧾️metadata/🟦️.ts";
 import { readDarwinHostContainerIdentityV1 } from "../🪪️identity/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
@@ -52,8 +54,9 @@ export function retryDarwinHostCommitmentV1(state:HostCommitmentStateV1,targetDi
  if(previous.bytes!==bytes||previous.backing!==null)throw Error("Original unbound host commitment required for retry");
  return previous.id;
 }
-/** 🏦️ Reserves an exact direct-child target in the account's durable per-container journal. */
-export async function withDarwinHostCommitmentV1<T>(input: Readonly<{ targetAncestor: string; target: string; bytes: number; minimumFreeBytes: number; control: ResourceLeaseControl }>, body: (proof: DarwinHostCommitmentV1, control: ResourceLeaseControl) => Promise<T>): Promise<T> {
+/** 🏦️ Reserves an exact direct-child target in the account's durable per-container journal, after releasing the unbound reservations whose holder is gone (`reapAbandonedHostCommitmentsV1`); a target that already exists is a leftover of a dead birth (the birth holds the target resource for its whole body, and this call holds it now), which `leftover` retires before the fresh-target requirement is judged; a leftover that stays is refused as `HostCommitmentTargetRefusedV1`, naming the path and why, and the reservation row a retired bound leftover left behind is released with it.
+ * @see ./🚧️refusal.ts */
+export async function withDarwinHostCommitmentV1<T>(input: Readonly<{ targetAncestor: string; target: string; bytes: number; minimumFreeBytes: number; control: ResourceLeaseControl; leftover: (target: string) => Promise<HostCommitmentLeftoverV1> }>, body: (proof: DarwinHostCommitmentV1, control: ResourceLeaseControl) => Promise<T>): Promise<T> {
  const { targetAncestor, target, bytes, minimumFreeBytes, control } = input;
  if (process.platform !== "darwin" || !isAbsolute(targetAncestor) || resolve(targetAncestor) !== targetAncestor || !isAbsolute(target) || resolve(target) !== target || dirname(target) !== targetAncestor || !basename(target) || target.length > protocol.maximumPathUnits || !Number.isSafeInteger(bytes) || bytes <= 0 || !Number.isSafeInteger(minimumFreeBytes) || minimumFreeBytes < 0 || typeof body !== "function") throw Error("Exact bounded Darwin host commitment request required");
  requireIssuedResourceControlV1(control);checkResourceLeaseControl(control);
@@ -73,7 +76,9 @@ export async function withDarwinHostCommitmentV1<T>(input: Readonly<{ targetAnce
   try{
    const targetWriter=captureResourceLeaseWriterProofV1(targetLease,directory,targetResource,control);
    const checkTarget=()=>{check();requireResourceLeaseWriterProofV1(targetWriter,targetBinding,control);};
-   const requireAbsent=()=>{checkTarget();if(lstatSync(target,{throwIfNoEntry:false})!==undefined)throw Error("Fresh host commitment target required");};
+   let verdict:HostCommitmentLeftoverV1="kept";
+   const requireAbsent=()=>{checkTarget();if(lstatSync(target,{throwIfNoEntry:false})!==undefined)throw new HostCommitmentTargetRefusedV1(target,verdict==="retired"?"kept":verdict);};
+   if(lstatSync(target,{throwIfNoEntry:false})!==undefined){checkTarget();verdict=await input.leftover(target);}
    requireAbsent();
    const lease=await acquireQueuedResourceLease({directory,resource,mode:"exclusive",owner:randomBytes(16).toString("hex"),signal:control.signal,control});
    let id:string;
@@ -81,7 +86,7 @@ export async function withDarwinHostCommitmentV1<T>(input: Readonly<{ targetAnce
     if((await readDarwinHostContainerIdentityV1(targetAncestor,control)).toLowerCase()!==containerUuid)throw Error("Original APFS host container changed before reservation");
     requireAbsent();
     const writer=captureResourceLeaseWriterProofV1(lease,directory,resource,control);
-    const current=readHostCommitmentJournalV1({directory,containerUuid,writer,control});
+    const current=await reapAbandonedHostCommitmentsV1({directory,containerUuid,writer,control,state:readHostCommitmentJournalV1({directory,containerUuid,writer,control}),own:{target:digest,bytes,absent:true}});
     const previous=retryDarwinHostCommitmentV1(current,digest,bytes);
     const measure=()=>{requireAbsent();return sampleCapacity(targetAncestor,containerUuid,minimumFreeBytes);};
     if(previous){

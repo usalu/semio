@@ -17,6 +17,7 @@
      "overlays",
      "leaked-images",
      "leaked-processes",
+     "worktree-cache",
      "cache-images",
      "build-outputs"
     ],
@@ -462,7 +463,15 @@
       "en": "its ticket has no readable manifest",
       "de": "das Ticket hat kein lesbares Manifest"
      },
-     "reason.build-output": {
+     "reason.cache-runaway-file": {"en": "a file of a declared cache area that alone exceeds the budget of its area by its apparent size, such as a file journal that a recorder keeps appending to, emptied in place", "de": "eine Datei eines deklarierten Cache-Bereichs, die allein das Budget ihres Bereichs nach ihrer scheinbaren Größe überschreitet, etwa ein Dateijournal, an das ein Aufzeichner weiter anhängt, an Ort und Stelle geleert"},
+    "reason.cache-undeclared": {"en": "a folder of the cache root that no ledger area declares, idle for the age limit, held by no process and no mount point", "de": "ein Ordner der Cache-Wurzel, den kein Ledger-Bereich deklariert, seit der Altersgrenze ruhend, von keinem Prozess gehalten und kein Einhängepunkt"},
+    "reason.cache-aged": {"en": "an entry of a declared cache area that nothing wrote to for the declared age and that no live process holds", "de": "ein Eintrag eines deklarierten Cache-Bereichs, in den seit dem deklarierten Alter nichts geschrieben wurde und den kein lebender Prozess hält"},
+    "reason.cache-idle": {"en": "something inside was written more recently than the age limit allows", "de": "darin wurde jünger geschrieben, als die Altersgrenze erlaubt"},
+    "reason.cache-held": {"en": "a live process holds files inside", "de": "ein lebender Prozess hält Dateien darin"},
+    "reason.cache-mount": {"en": "it is a mount point", "de": "es ist ein Einhängepunkt"},
+    "reason.cache-holders-unknown": {"en": "the open files of the machine cannot be read, so a holder cannot be ruled out", "de": "die offenen Dateien der Maschine lassen sich nicht lesen, ein Halter ist nicht auszuschließen"},
+    "reason.cache-above-trigger": {"en": "the free space is not below the reclaim trigger of the disk policy, so nothing of the cache root is taken", "de": "der freie Platz liegt nicht unter der Rückgewinnungsschwelle der Plattenrichtlinie, daher wird nichts aus der Cache-Wurzel genommen"},
+    "reason.build-output": {
       "en": "a build output the replica does not share, unchanged for the age limit and held by nothing",
       "de": "eine Build-Ausgabe, die das Replikat nicht teilt, seit der Altersgrenze unverändert und von nichts gehalten"
      },

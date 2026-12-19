@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "description": "EN: The fault of a stage that failed because its cache image does not fit the host volume carries the need of the image; the readiness loop treats it as the disk need of the stage, collects until it fits and says disk-unfit with the exact numbers when it cannot. DE: Der Fehler einer Stufe, deren Cache-Image nicht auf das Wirtsvolumen passt, trägt den Bedarf des Images; die Bereitschaftsschleife behandelt ihn als Plattenbedarf der Stufe.",
+ "faults": [
+  {"name": "m12 rust image, English and German in one fault", "fault": "Internal error: The \"rust\" cache image needs 24640 MiB but the host volume has only 12425 MiB free. Free disk space (for example with \"repo cache gc\") and run the command again; nothing was created. | Das Cache-Abbild \"rust\" braucht 24640 MiB, das Wirtsvolumen hat aber nur 12425 MiB frei. (reference 7b2f1254)", "need": 24640},
+  {"name": "another image", "fault": "The \"dependencies\" cache image needs 8192 MiB but the host volume has only 100 MiB free.", "need": 8192},
+  {"name": "no image fault", "fault": "[semio] The native toolchain install through pacman failed", "need": null},
+  {"name": "no fault", "fault": null, "need": null}
+ ],
+ "volumes": [
+  {"name": "m12: 12.4 GB free, image needs 24.6 GB", "totalMegabytes": 233000, "freeMegabytes": 12425, "stage": "dependencies", "imageNeed": 24640, "short": {"needed": 24640, "available": 12425}},
+  {"name": "m12 after the collection found 14 GB more", "totalMegabytes": 233000, "freeMegabytes": 26500, "stage": "dependencies", "imageNeed": 24640, "short": null},
+  {"name": "no image need keeps the declared need", "totalMegabytes": 233000, "freeMegabytes": 12425, "stage": "dependencies", "imageNeed": null, "short": null},
+  {"name": "the declared need still wins when it is bigger", "totalMegabytes": 233000, "freeMegabytes": 5000, "stage": "dependencies", "imageNeed": 1000, "short": {"needed": 6144, "available": 5000}}
+ ]
+}

@@ -8,7 +8,7 @@ import {hostFloorMegabytesV1} from "../../../../../../../🔨️modules/🏃️p
 import {decideRemoteExecutionNeedV1,REMOTE_EXECUTION_NEED_POLICY_V1,remoteExecutionNeedInputV1,remoteExecutionNeedMomentaryV1,remoteExecutionNeedRefusalV1,remoteExecutionNeedReportV1,remoteExecutionNeedSmallestV1,remoteExecutionNeedTextV1,type RemoteExecutionNeedClassV1,type RemoteExecutionNeedVerdictV1} from "../🌡️load/🧮️need/🟦️.ts";
 import {remoteExecutionReservedSlotsV1,remoteExecutionPressureGateV1,admitRemoteExecutionActionV1,evaluateRemoteExecutionAdmissionV1,buildRemoteExecutionLoadReportV1,REMOTE_EXECUTION_ADMISSION_POLICY_V1,remoteExecutionActionMegabytesV1,remoteExecutionLoadSaturatedV1,readRemoteExecutionCountersV1,readRemoteExecutionHostViewV1,readRemoteExecutionToolchainV1,remoteExecutionOriginV1,remoteExecutionPlatformIdentityV1,runRemoteExecutionReporterV1,type RemoteExecutionAdmissionV1,type RemoteExecutionHostViewV1,type RemoteExecutionLoadReportV1,type RemoteExecutionReporterEventV1,type RemoteExecutionWorkerStateV1} from "../🌡️load/🟦️.ts";
 import {createRemoteExecutionLeaseV1,remoteExecutionLeaseFitsV1,remoteExecutionLeaseLearnedV1} from "./🎟️lease/🟦️.ts";
-import {remoteExecutionWorkerWhyOfMessageV1,remoteExecutionWorkerWhyV1,type RemoteExecutionWorkerWhyV1} from "../🌡️load/🔎️why/🟦️.ts";
+import {remoteExecutionWorkerWhyOfErrorV1,remoteExecutionWorkerWhyOfMessageV1,remoteExecutionWorkerWhyV1,type RemoteExecutionWorkerWhyV1} from "../🌡️load/🔎️why/🟦️.ts";
 import {createRemoteExecutionHeadroomSettlerV1} from "../🌡️load/🫧️hysteresis/🟦️.ts";
 import {retireRemoteExecutionWorkV1,runRemoteExecutionWorkerV1,type RemoteExecutionReserveV1,type RemoteExecutionThreadsAskV1,type RemoteExecutionUnitAskV1,type RemoteExecutionWorkerEventV1,type RemoteExecutionWorkerOptionsV1} from "../👷️worker/🟦️.ts";
 import {readRemoteExecutionPolicyV1,remoteExecutionHostPropertiesV1,type RemoteExecutionPropertyV1} from "../🟦️.ts";
@@ -103,7 +103,7 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
  const stopDraining=drainWhenIdleV1(options.drain,()=>{draining=true;return state.running;},()=>{controller.abort();});
  const capacity=await view().then(first=>({cores:Math.max(1,first.host.cores),memoryMegabytes:Math.max(1,first.host.totalMegabytes)}),()=>undefined);
  const properties=[...remoteExecutionHostPropertiesV1(osPlatform(),process.arch,toolchain),{name:OFFLOAD_POLICY_V1.property.pin,value:origin},...options.extraProperties??[]];
- const reporter=runRemoteExecutionReporterV1({scheduler:options.scheduler,token:options.token,fetch:options.fetch,intervalSeconds:options.loadIntervalSeconds,signal:controller.signal,report,...options.onReport?{onEvent:options.onReport}:{}});
+ const reporter=runRemoteExecutionReporterV1({scheduler:options.scheduler,token:options.token,fetch:options.fetch,intervalSeconds:options.loadIntervalSeconds,signal:controller.signal,report,onEvent:event=>{if(event.stage==="failed"&&workerEnabled&&state.state==="absent"){const found=remoteExecutionWorkerWhyOfErrorV1(event.error);if(found.code==="identity-unregistered")why=found;}options.onReport?.(event);}});
  const remember=(next:RemoteExecutionWorkerStateV1):void=>{state=next;options.onRunning?.(next.running);if(next.state!=="absent")why=undefined;};
  const onEvent=(event:RemoteExecutionWorkerEventV1):void=>{
   if(event.stage==="registered")why=undefined;
@@ -115,7 +115,7 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
    try{await runRemoteExecutionWorkerV1({threads,...options,origin,properties,signal:controller.signal,admit,reserve,observe:remember,onEvent,...capacity?{capacity}:{}});return;}
    catch(error){
     if(options.retryWorkerSeconds===undefined||controller.signal.aborted){controller.abort();throw error;}
-    why=remoteExecutionWorkerWhyOfMessageV1((error as Error).message);state={...state,state:"absent",running:0};
+    why=remoteExecutionWorkerWhyOfErrorV1(error);state={...state,state:"absent",running:0};
     await sleepUnlessAborted(options.retryWorkerSeconds!*1000,controller.signal);
     if(controller.signal.aborted)return;
    }

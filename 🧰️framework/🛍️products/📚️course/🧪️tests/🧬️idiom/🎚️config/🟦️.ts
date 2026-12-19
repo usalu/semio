@@ -14,7 +14,7 @@ export default {
     mode: "test",
     environment: "node",
     testTimeout: 60_000,
-    include: ["../../🧪️tests/🧬️idiom/🟦️.test.ts", ...(process.env.IDIOM_BROWSER ? ["../../🧪️tests/🧬️idiom/🌐️browser.test.ts"] : [])],
+    include: ["../../🧪️tests/🧬️idiom/🟦️.test.ts", ...(process.env.IDIOM_BROWSER ? ["../../🧪️tests/🧬️idiom/🧪️probes.test.ts", "../../🧪️tests/🧬️idiom/🌐️browser.test.ts"] : [])],
     passWithNoTests: false,
   },
 };

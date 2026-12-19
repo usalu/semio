@@ -6,6 +6,7 @@ import {privateRepositoryShortParentV1} from "../../../../../../../🔨️module
 import {repositoryCacheBudgetV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
 import {repositoryLeaseDirectoryV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import {frozenOriginOfV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
+import {repositoryShortRootV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🏠️short-root.ts";
 import {repositoryCheckoutRootV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧭️root/🟦️.ts";
 import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 /** 🧭️ The directory this test process started in (its runtime configuration and preloads live there): a toolchain directory for spawned children, never a store root. */
@@ -31,12 +32,14 @@ export function privateRepositoryParentsV1(checkout:string|null,profile:PrivateR
 }
 /** 📏️ The length of the deepest path a profile writes below a repository root, which must fit 256 units: the deepest graph inference directory, or for `graph` its observation staging file (pid of up to 7 and a millisecond clock of 13 digits). */
 export const privateRepositoryDeepestV1=(root:string,profile:PrivateRepositoryProfileV1)=>(root+"/.cache/b/g/m/inference/contexts/"+"0".repeat(64)+"/inference/ob/"+"0".repeat(64)+(profile!=="store"?".br."+"9".repeat(7)+"."+"9".repeat(13)+".tmp":"")).length;
-/** 🚫️ Refuses every workspace that is not a private repository: outside the scratch parents, the checkout itself or one of its ancestors, or a store, control or lease directory that leaves it. */
+/** 🚫️ Refuses every workspace that is not a private repository: outside the scratch parents, the checkout itself or one of its ancestors, or a store, control or lease directory that leaves it (the short-root compiler lane of the repository excepted, which lives below the short root of the private repository and never of the checkout). */
 export function requirePrivateRepositoryWorkspaceV1(root:string):string{
  const actual=realpathSync(resolve(root)),checkout=repositoryCheckoutRootV1(privateRepositoryStartDirectoryV1)??testCheckoutRootV1(),parents=privateRepositoryParentsV1(checkout,"graph");
  if(!parents.some(parent=>strictlyInsideV1(parent,actual))||actual===checkout||strictlyInsideV1(actual,checkout))throw Error("private-repository-workspace-required:"+actual+" parents="+parents.join(",")+" checkout="+checkout);
  const budget=repositoryCacheBudgetV1(actual);
- for(const path of[...Object.values(budget.partitions).map(partition=>partition.directory),budget.controlDirectory,repositoryLeaseDirectoryV1(actual)])if(!strictlyInsideV1(actual,path))throw Error("private-repository-workspace-required:"+path+" leaves="+actual);
+ const shortRoot=repositoryShortRootV1(actual,process.env);
+ if(shortRoot===repositoryShortRootV1(checkout,process.env))throw Error("private-repository-workspace-required:"+shortRoot+" shares-short-root="+checkout);
+ for(const path of[...Object.values(budget.partitions).map(partition=>partition.directory),budget.controlDirectory,repositoryLeaseDirectoryV1(actual)])if(!strictlyInsideV1(actual,path)&&!strictlyInsideV1(shortRoot,path))throw Error("private-repository-workspace-required:"+path+" leaves="+actual);
  return actual;
 }
 /** 🎟️ Issues invocations for one private repository: a native build caller envelope that names it as the workspace and carries the build command of the test (`arguments`, `show projects` unless a law needs another, e.g. `tools setup all`), the working directory pinned to it. */

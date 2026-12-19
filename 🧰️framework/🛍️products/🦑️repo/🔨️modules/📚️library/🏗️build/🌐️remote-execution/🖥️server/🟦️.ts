@@ -92,7 +92,8 @@ export function remoteExecutionHandlersV1(content:RemoteExecutionContentV1,sched
    for await(const snapshot of scheduler.execute({instance,action,skipCacheLookup:request.skip_cache_lookup===true,...(call.principal===undefined?{}:{submittedBy:call.principal})},call.signal))yield remoteExecutionOperationV1(snapshot);
   },
   [`${EXEC}/WaitExecution`]:async function*(request:ProtobufMessageV1,call:{signal:AbortSignal}){
-   const stream=scheduler.wait(request.name,call.signal);
+   let stream=scheduler.wait(request.name,call.signal);
+   if(!stream){const pending=scheduler.handoffPending();if(pending!==undefined){await Promise.race([pending,new Promise<void>(done=>{setTimeout(done,3000).unref();})]);stream=scheduler.wait(request.name,call.signal);}}
    if(!stream)throw new GrpcErrorV1(GRPC_CODES_V1.NOT_FOUND,`Unknown operation: ${request.name}`);
    for await(const snapshot of stream)yield remoteExecutionOperationV1(snapshot);
   },

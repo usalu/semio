@@ -96,31 +96,31 @@ test("the leaderboard orders learners by total and updates on a watching device 
   expect(await play(partial, "perfect")).toBe(PAR.medium);
   await expect.poll(async () => (await rows(watcher)).find((entry) => entry.name.startsWith(partialName))?.total, { timeout: 40_000 }).toBe(PAR.medium);
 
-  const choice = (group: string, name: string | RegExp): ReturnType<typeof board.locator> => board.getByRole("group", { name: group }).getByRole("button", { name });
+  const choice = (group: string, name: string | RegExp): ReturnType<typeof board.locator> => board.getByRole("radiogroup", { name: group }).getByRole("radio", { name, exact: typeof name === "string" });
   const category = (quiz: string): RegExp => new RegExp(`${quizOf(quiz).title.en.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}$`, "u");
   const mine = async (): Promise<readonly number[]> => (await rows(watcher)).filter((entry) => entry.name.startsWith(strongName) || entry.name.startsWith(partialName)).map((entry) => entry.total);
-  await expect(choice("Period", "All time")).toHaveAttribute("aria-pressed", "true");
-  await expect(choice("Category", "All")).toHaveAttribute("aria-pressed", "true");
+  await expect(choice("Period", "All time")).toBeChecked();
+  await expect(choice("Topic", "All")).toBeChecked();
   await expect(board.locator("[data-board-window]")).toHaveCount(0);
   for (const period of ["Today", "This week", "This month"]) {
     await choice("Period", period).click();
-    await expect(choice("Period", period)).toHaveAttribute("aria-pressed", "true");
+    await expect(choice("Period", period)).toBeChecked();
     await expect(board.locator("[data-board-window]")).toBeVisible();
     await expect(row(strongName)).toBeVisible();
     await expect(row(partialName)).toBeVisible();
     expect(await mine(), `${period}: both played heating to a perfect score a moment ago`).toEqual([PAR.medium, PAR.medium]);
   }
-  await choice("Category", category("heating")).click();
-  await expect(choice("Category", category("heating"))).toHaveAttribute("aria-pressed", "true");
+  await choice("Topic", category("heating")).click();
+  await expect(choice("Topic", category("heating"))).toBeChecked();
   await expect(board.getByRole("columnheader", { name: "Points" })).toBeVisible();
   await expect(row(strongName)).toBeVisible();
   expect(await mine()).toEqual([PAR.medium, PAR.medium]);
-  await choice("Category", category("cooling")).click();
-  await expect(choice("Category", category("cooling"))).toHaveAttribute("aria-pressed", "true");
+  await choice("Topic", category("cooling")).click();
+  await expect(choice("Topic", category("cooling"))).toBeChecked();
   await expect(board.locator("[data-board-count], [data-board-empty]")).toBeVisible();
   await expect(row(strongName), "nobody of this spec played cooling").toHaveCount(0);
   await expect(row(partialName)).toHaveCount(0);
-  await choice("Category", "All").click();
+  await choice("Topic", "All").click();
   await choice("Period", "All time").click();
   await expect(row(strongName)).toBeVisible();
 

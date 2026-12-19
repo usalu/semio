@@ -1,0 +1,10 @@
+import { launch, geometry, played } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/🏃️run.mjs";
+const [w,h,hash]=process.argv.slice(2);
+const b = await launch();
+const ctx = await b.newContext({ viewport:{width:+w,height:+h}, locale:"de-DE", storageState: await played(b), hasTouch:+w<1024, isMobile:+w<500 });
+await ctx.addInitScript(([k])=>localStorage.setItem(k,"true"),[geometry.introducedKey]);
+const p = await ctx.newPage();
+await p.goto("http://127.0.0.1:6061/#"+hash,{waitUntil:"domcontentloaded"});
+await p.waitForTimeout(5000);
+console.log(await p.evaluate(()=>[...document.querySelectorAll("button,a[href],[role=button]")].filter(e=>e.getBoundingClientRect().width>0).map(e=>(e.getAttribute("aria-label")||e.innerText||"").trim().slice(0,30)+" | "+e.tagName+"."+[...e.classList].slice(0,3).join(".")+" "+(e.dataset.slot||"")+" "+(e.getAttribute("aria-haspopup")||"")).join("\n")));
+await b.close();

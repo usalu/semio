@@ -4,7 +4,7 @@ import {afterAll,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {settleModuleCutV1,unresolvedImportsOfCutV1} from "../🟦️.ts";
+import {relativeSpecifiersOfSourceV1,settleModuleCutV1,unresolvedImportsOfCutV1,unresolvedImportsOfSourceV1} from "../🟦️.ts";
 import {cargoMissingMembersV1} from "../../../../⚡️caching/🦀️cargo/🎯️need/🟦️.ts";
 import {moduleNewestChangeV1} from "../../../🏛️sealed/📤️promotion/🟦️.ts";
 
@@ -115,4 +115,14 @@ test("a Cargo command whose closure the peer completes while it waits proceeds",
  const r=brokenTree("cargo-heals","[dependencies]\nlost={path='../../libs/lost'}\n");let now=10000,calls=0;
  const sealed=await settleModuleCutV1({receipt:r,cargo:{kind:"crates",roots:["crates/a"]},quietMilliseconds:0,now:()=>now,sleep:async()=>{now+=2000;},newestChange:()=>({atMs:0,path:""}),reacquire:async()=>{calls++;put(r.snapshotRoot,"libs/lost/Cargo.toml","[package]\nname='lost'\nversion='0.1.0'\n");return r;}});
  expect(sealed).toBe(r);expect(calls).toBe(1);
+});
+
+test("only real module specifiers count: import-looking text in comments, template strings and string literals is ignored, with or without a shebang",()=>{
+ const fake=['/** 🔗️ Reads `from "./doc-jsdoc"` and import("./doc-dynamic"). */','// import x from "./doc-line";','/* export * from "./doc-block"; */','const a=`import b from "./in-template"; ${1} import("./in-template-dynamic")`;','const c=\'import d from "./in-single"\',e="export {f} from \\"./in-double\\"";'].join("\n");
+ const real=['import g from "./real-static";','import "./real-bare";','export {h} from "./real-reexport";','export * from "./real-star";','const i=await import("./real-dynamic");','import j from "pkg";'].join("\n");
+ const expected=["./real-static","./real-bare","./real-reexport","./real-star","./real-dynamic"];
+ expect(relativeSpecifiersOfSourceV1(fake+"\n"+real)).toEqual(expected);
+ expect(relativeSpecifiersOfSourceV1("#!/usr/bin/env bun\n"+fake+"\n"+real)).toEqual(expected);
+ expect(relativeSpecifiersOfSourceV1("#!/usr/bin/env bun\n"+fake)).toEqual([]);
+ expect(unresolvedImportsOfSourceV1("m/x.mjs","#!/usr/bin/env bun\n"+fake+"\nimport k from \"./real-static\";",target=>target==="m/real-static")).toEqual([]);
 });

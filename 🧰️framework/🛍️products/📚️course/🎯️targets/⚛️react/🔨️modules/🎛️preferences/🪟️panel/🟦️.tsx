@@ -5,15 +5,19 @@
 
 import { useId, type ReactElement, type ReactNode } from "react";
 import { Icon, OverviewCard, Radio, RadioGroup, SharedBorderRow, SharedBorderRowCell, Toggle, ToggleGroup, UI_MOBILE_MEDIA_QUERY, elementsSurfaceDeviceForLayout, useMediaQuery, type IconName } from "@semio-tech/ui-react/chrome";
-import { roomScope } from "@semio-tech/course";
-import { type CourseLabelKey, type CourseLocale, type CourseText } from "../../🌐️i18n/🟦️.ts";
+import { COURSE_LOCALES, type CourseLabelKey, type CourseLocale, type CourseText } from "../../🌐️i18n/🟦️.ts";
 import { CELL, CardIcon, CourseCard, Notice, PageFrame, useMeasuredDevice, type PaneView } from "../../🪟️chrome/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../../👥️presence/👁️view/🟦️.ts";
-import { PanePeers } from "../../👥️presence/🟦️.tsx";
 import { OTHERS_CHOICES, type OthersChoice } from "../../🗳️crowd/🎛️preferences/🟦️.ts";
 import { PET_CHOICES, PetsPlay, effectivePetMode, usePetCast, usePetsForced, type PetChoice } from "../../🐾️pets/🟦️.tsx";
 import { HOME_PAGES } from "../../🧭️session/🧮️state/🟦️.ts";
-import { CourseDevice, THEME_CHOICES, TEXT_SIZES, CoursePreferences, effectiveIconMotion, withIcons, withPets, LanguageSwitch } from "../🟦️.tsx";
+import { CourseDevice, THEME_CHOICES, TEXT_SIZES, CoursePreferences, effectiveIconMotion, withIcons, withPets, LOCALE_NAMES, LOCALE_ICONS } from "../🟦️.tsx";
+
+/** 🔀️ The language switch: one pressed cell per language on one hairline, each a globe and its name in its own language, marked with its language. */
+export function LanguageSwitch(props: { readonly locale: CourseLocale; readonly text: CourseText; readonly onChange: (locale: CourseLocale) => void }): ReactElement {
+  const { locale, text, onChange } = props;
+  return <ToggleGroup kind="single" semantics="radio" wrap className="course-setting-choice" aria-label={text("course.preferences.language")} items={COURSE_LOCALES.map((option) => ({ value: option, text: text(LOCALE_NAMES[option]), icon: LOCALE_ICONS[option], lang: option }))} value={locale} onValueChange={(chosen) => onChange(chosen as CourseLocale)} />;
+}
 
 /** 🖥️ Every {@link CourseDevice} with its label and icon. */
 export const COURSE_DEVICES: readonly { readonly value: CourseDevice; readonly label: CourseLabelKey; readonly icon: IconName }[] = [
@@ -131,7 +135,6 @@ export function PreferencesPanel(props: { readonly preferences: CoursePreference
         {forced ? <Notice cell tone="info">{text("course.preferences.petsForced")}</Notice> : null}
         {cast.length === 0 ? null : <SharedBorderRowCell className="px-double py-single"><p className="course-caption m-0">{text("course.preferences.petsCast", { names: cast.join(" · ") })}</p></SharedBorderRowCell>}
         <SettingToggle icon="smile" label={text("course.preferences.petsPlay")} description={resting ? text("course.preferences.petsResting") : undefined} text={text} data={{ "data-pets-allow": "play" }} checked={!resting && preferences.petsPlay} disabled={resting} onChange={(petsPlay) => onChange({ ...preferences, petsPlay })} />
-        <SettingToggle icon="sparkles" label={text("course.preferences.petsMischief")} description={resting ? text("course.preferences.petsResting") : undefined} text={text} data={{ "data-pets-allow": "mischief" }} checked={!resting && preferences.petsMischief} disabled={resting} onChange={(petsMischief) => onChange({ ...preferences, petsMischief })} />
         <PetsPlay text={text} row="course-pets-play" name="course-setting-label" />
       </SettingsGroup>
       <SettingsGroup icon="users" title={text("course.preferences.groupCollaboration")}>
@@ -176,9 +179,8 @@ export function PreferencesCard(props: { readonly text: CourseText; readonly rev
       revealed={revealed}
       icon={<CardIcon icon="settings" />}
       title={text("course.preferences.title")}
-    >
-      <p className="m-0 text-xs leading-normal text-muted-foreground">{text("course.preferences.summary")}</p>
-    </CourseCard>
+      summary={text("course.preferences.summary")}
+    />
   );
 }
 
@@ -186,7 +188,7 @@ export function PreferencesCard(props: { readonly text: CourseText; readonly rev
 export function PreferencesPage(props: { readonly course?: string; readonly preferences: CoursePreferences; readonly locale: CourseLocale; readonly text: CourseText; readonly onChange: (preferences: CoursePreferences) => void; readonly view: PaneView }): ReactElement {
   const { view, course, ...panel } = props;
   return (
-    <PageFrame page={HOME_PAGES.preferences} overlay={<PanePeers scope={course === undefined ? undefined : roomScope(course, { screen: "preferences" })} opened={view.opened} />}>
+    <PageFrame page={HOME_PAGES.preferences}>
       <PreferencesPanelCard {...panel} />
     </PageFrame>
   );

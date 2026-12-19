@@ -28,11 +28,12 @@ test("the directory-only status uses sampled values in both languages and keeps 
  expect(formatHostCapacityV1("de","status",values)).toContain("offene Dateien 8000; 0 laufen");
  const reason=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/Reason"});
  expect(reason("files")).toBe(true);
- expect(reason("attaches")).toBe(false);
+ expect(reason("attaches")).toBe(true);
+ expect(reason("never-heard-of")).toBe(false);
 });
 
 test("the shipped policy admits a normal host without an image-count policy",()=>{
- const host={version:1 as const,atMs:1,platform:"darwin" as const,cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:10,openFilesMaximum:1000};
+ const host={version:1 as const,atMs:1,platform:"darwin" as const,cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:10,openFilesMaximum:1000,attachedImages:null};
  const validate=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/Host"});
  expect(validate(host)).toBe(true);
  expect(softHostReasonV1(readHostCapacityPolicyV1(buildPolicy.hostCapacity),host)).toBeUndefined();

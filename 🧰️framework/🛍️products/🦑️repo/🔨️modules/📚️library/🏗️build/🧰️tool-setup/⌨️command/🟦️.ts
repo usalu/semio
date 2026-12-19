@@ -272,8 +272,10 @@ export async function runToolchainsSetupV1(root: string, invocation: ScriptInvoc
     if (setup.kind === "native") await inStore(signal, (store, actual) => provisionNativeToolsV1([setup.tool], store.root, meteredNativeToolPortV1(ownedNativeToolPortV1(store.environment, actual), report), actual.signal));
     else if (setup.kind === "bootstrap-node") {
       const node = bootstrapPins.definitions.WindowsNodeInstallation.const;
-      const shell = pinNativeStorageProgramV1(nativeStorageWindowsProgramPathV1("powershell",context.environment));
-      await execute(shell,["-NoProfile","-ExecutionPolicy","Bypass","-File",join(root,...node.script.split("/")),node.command],pinned(),signal);
+      if (process.platform === "win32") {
+        const shell = pinNativeStorageProgramV1(nativeStorageWindowsProgramPathV1("powershell",context.environment));
+        await execute(shell,["-NoProfile","-ExecutionPolicy","Bypass","-File",join(root,...node.script.split("/")),node.command],pinned(),signal);
+      } else await execute("bash",[join(root,...bootstrapPins.definitions.RustupInstallation.const.unix.split("/")),node.command],pinned(),signal);
     } else if (setup.kind === "bun") await inStore(signal, (store, actual) => prepareBun(root, pin, store, actual, "published"));
     else if (setup.kind === "binaryen") await inStore(signal, store => prepareBinaryen(root, store));
     else if (setup.kind === "script") await execute(process.execPath, [join(root, ...setup.script.split("/")), ...setup.prepare], pinned(), signal);

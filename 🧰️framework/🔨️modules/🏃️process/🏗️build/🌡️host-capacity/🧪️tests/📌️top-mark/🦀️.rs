@@ -35,7 +35,7 @@ fn queue(row: &Value) -> Vec<Value> {
 
 fn started(fixture: &Value, row: &Value) -> Vec<String> {
     let ledger: Vec<Value> = fixture["grants"].as_array().unwrap().iter().map(|grant| json!({"id": grant["id"], "operation": "command", "jobs": 1, "cpu": 1, "reservedMegabytes": grant["reservedMegabytes"], "admittedAtMs": NOW - fixture["grantAgeSeconds"].as_f64().unwrap() * 1000., "observedMegabytes": null, "pid": 1, "startMs": 1, "bootAtMs": 0})).collect();
-    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": row["availableMegabytes"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760}), &ledger);
+    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": row["availableMegabytes"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760,"attachedImages": null}), &ledger);
     let evaluation = evaluate(&policy(), &host, &ledger, &queue(row), NOW, &|| false).expect("evaluation");
     let mut ids: Vec<String> = evaluation["decisions"].as_array().unwrap().iter().filter(|decision| decision["verdict"] == "admit").map(|decision| decision["id"].as_str().unwrap().to_owned()).collect();
     ids.sort();

@@ -89,19 +89,25 @@ function remaining(options: LeaseOptions, started: number,cleanup?:CleanupLeaseS
   if(cleanup){const available=checkAcceptedPhysicalCleanupV1(cleanup.enrollment);if(options.control||options.signal!==readAcceptedPhysicalCleanupV1(cleanup.enrollment).cleanupSignal||options.directory!==cleanup.directory||options.resource!==cleanup.resource&&options.resource!==admissionResource)throw Error("Exact accepted cleanup lease request required");return Math.min(available,options.timeoutMs===undefined?Infinity:options.timeoutMs-(Date.now()-started));}
   options.signal.throwIfAborted();
   if (options.control && options.control.signal !== options.signal) throw Error("Original lease signal identity required");
-  const original = options.control ? checkResourceLeaseControl(options.control) : null;
-  const requested = options.timeoutMs === undefined ? Infinity : options.timeoutMs - (Date.now() - started);
-  if (options.timeoutMs !== undefined && options.timeoutMs > 0 && requested <= 0) throw leaseTimeoutErrorV1(options,started);
-  return Math.min(original ?? Infinity, requested);
+  if (options.control) checkResourceLeaseControl(options.control);
+  const requested = (options.timeoutMs ?? waitPolicy.waitBudgetMilliseconds) - (Date.now() - started);
+  if ((options.timeoutMs === undefined || options.timeoutMs > 0) && requested <= 0) throw leaseTimeoutErrorV1(options,started);
+  return requested;
+}
+
+/** ⏱️ How long a continuation may run now: the wait's own budget, further bounded by the original command deadline for as long as that deadline lives (an expired one refuses at once). */
+function observerBudget(options: LeaseOptions, started: number): number {
+  const own = remaining(options, started), original = options.control ? checkResourceLeaseControl(options.control) : null;
+  return Math.min(own, original ?? Infinity);
 }
 
 /** 🛎️ Awaits one observer under its unchanged signal, timeout and original deadline. */
 async function waitForLeaseContinuation(options:LeaseOptions,started:number,continuation:()=>void|Promise<void>):Promise<void>{
- const budget=remaining(options,started);let timer:ReturnType<typeof setTimeout>|undefined,cancel!:()=>void;
+ const budget=observerBudget(options,started);let timer:ReturnType<typeof setTimeout>|undefined,cancel!:()=>void;
  const interrupted=new Promise<never>((_,reject)=>{
   cancel=()=>reject(options.signal.reason);options.signal.addEventListener("abort",cancel,{once:true});
   const arm=(milliseconds:number):void=>{if(Number.isFinite(milliseconds))timer=setTimeout(()=>{
-   try{const left=remaining(options,started);if(left<=0)throw leaseTimeoutErrorV1(options,started);arm(left);}catch(error){reject(error);}
+   try{const left=observerBudget(options,started);if(left<=0)throw leaseTimeoutErrorV1(options,started);arm(left);}catch(error){reject(error);}
   },Math.max(1,Math.min(milliseconds,2147483647)));};
   arm(budget);if(options.signal.aborted)cancel();
  });
@@ -586,7 +592,7 @@ export async function readResourceQueueClaimIdentityV1(directory:string,name:str
 /** 📊️ Reports immediate physical databases examined and safely retired in one bounded turn. */
 export type ResourceLeaseRetirementV1=Readonly<{examined:number;retired:number;allocatedBytes:number}>;
 /** ⏱️ Bounds one idle retirement slice: the idle clock, the probes per slice and the patience for the directory gate. */
-export type ResourceLeaseRetirementLimitsV1=Readonly<{idleMilliseconds?:number;nowMilliseconds?:number;maximumCandidates?:number;admissionPatienceMs?:number;files?:Partial<LeaseFilePortsV1>}>;
+export type ResourceLeaseRetirementLimitsV1=Readonly<{retainedResourcePrefixes?:readonly string[];idleMilliseconds?:number;nowMilliseconds?:number;maximumCandidates?:number;admissionPatienceMs?:number;files?:Partial<LeaseFilePortsV1>}>;
 /** 💤️ A slice also reports the queue directories it removed, the entries it kept and whether the cursor wrapped (a full pass). */
 export type ResourceLeaseIdleRetirementV1=ResourceLeaseRetirementV1&Readonly<{queues:number;kept:number;complete:boolean}>;
 function databaseRejection(error:unknown):boolean{const value=error!==null&&typeof error==="object"?error as{code?:string;errcode?:number;errno?:number}:undefined;return ["SQLITE_ERROR","SQLITE_CORRUPT","SQLITE_NOTADB","SQLITE_SCHEMA"].includes(value?.code??"")||[1,11,17,26].includes((value?.errcode??value?.errno??-1)&255);}
@@ -600,7 +606,7 @@ async function retireResources(directory:string,control:ResourceLeaseControl,tim
   if(!candidate){if(waiting&&lstatSync(path,{throwIfNoEntry:false})===undefined){if(idle>0&&now-waiting.mtimeMs<idle)kept++;else{examined++;try{requireAdmission(gate,directory,true);rmdirSync(queue);queues++;}catch(error){if(!tolerated(error))throw error;}}}continue;}
   if(idle>0&&now-Math.max(candidate.file.mtimeMs,waiting?.mtimeMs??0)<idle){kept++;continue;}
   examined++;let database:LeaseDatabase|undefined,probeFailed=false,probeFailure:unknown;
-  try{requireAdmission(gate,directory,true);database=await openDatabase(path,false,false);remaining(options,started);database.exec("PRAGMA busy_timeout=0;PRAGMA trusted_schema=OFF");if(database.read("PRAGMA application_id")?.application_id!==APPLICATION_ID){kept++;continue;}database.exec("BEGIN EXCLUSIVE");const logical=readOwnedResourceLeaseV1(database,directory,path);if(logical===undefined||logical.startsWith(custodySchema.properties.resourcePrefix.const)||resource!==undefined&&logical!==resource){kept++;continue;}remaining(options,started);requireResourceLeaseCandidateV1(candidate);closeDatabase(database,gate);database=undefined;const remove=()=>{requireAdmission(gate!,directory,true);requireResourceLeaseCandidateV1(candidate);ports.unlink(path);};const removal=await settleLeaseFileV1(()=>{try{remove();}catch(error){recoverRetirementHeadroom(error,directory,headroom);remove();}},ports,control.signal);if(!removal.settled){kept++;continue;}retired++;allocatedBytes+=candidate.allocatedBytes;if(waiting)try{rmdirSync(queue);queues++;}catch(error){if(!tolerated(error))throw error;}
+  try{requireAdmission(gate,directory,true);database=await openDatabase(path,false,false);remaining(options,started);database.exec("PRAGMA busy_timeout=0;PRAGMA trusted_schema=OFF");if(database.read("PRAGMA application_id")?.application_id!==APPLICATION_ID){kept++;continue;}database.exec("BEGIN EXCLUSIVE");const logical=readOwnedResourceLeaseV1(database,directory,path);if(logical===undefined||logical.startsWith(custodySchema.properties.resourcePrefix.const)||resource===undefined&&limits.retainedResourcePrefixes?.some(prefix=>logical.startsWith(prefix))===true||resource!==undefined&&logical!==resource){kept++;continue;}remaining(options,started);requireResourceLeaseCandidateV1(candidate);closeDatabase(database,gate);database=undefined;const remove=()=>{requireAdmission(gate!,directory,true);requireResourceLeaseCandidateV1(candidate);ports.unlink(path);};const removal=await settleLeaseFileV1(()=>{try{remove();}catch(error){recoverRetirementHeadroom(error,directory,headroom);remove();}},ports,control.signal);if(!removal.settled){kept++;continue;}retired++;allocatedBytes+=candidate.allocatedBytes;if(waiting)try{rmdirSync(queue);queues++;}catch(error){if(!tolerated(error))throw error;}
   }catch(error){probeFailed=true;probeFailure=error;if(!resourceLeaseBusyV1(error)&&!databaseRejection(error)&&!leaseDatabaseReplacedV1(error))throw error;probeFailed=false;kept++;}finally{if(database)finishResourceLeaseCleanupV1(probeFailed,probeFailure,[()=>closeDatabase(database!,gate)]);}
   await control.yieldContinuation();checkResourceLeaseControl(control);
  }complete=resource!==undefined||at>=selected.length;if(resource===undefined){const after=at===selected.length?"":last;if(after!==prior){headroom?.recover();persistRetirementContinuation(catalog,directory,control,"resources",after,gate);}}return Object.freeze({examined,retired,allocatedBytes,queues,kept,complete});

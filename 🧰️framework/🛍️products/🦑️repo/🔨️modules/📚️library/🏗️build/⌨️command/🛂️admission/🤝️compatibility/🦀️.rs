@@ -10,6 +10,7 @@ const POLICY_TEXT: &str = include_str!("../🧬️schema/🤝️compatibility.js
 static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(POLICY_TEXT).expect("compatibility policy"));
 
 /// 📜 The shipped compatibility policy.
+#[allow(dead_code)]
 pub(super) fn policy() -> &'static Value { &POLICY }
 
 struct Facts { facts: BTreeSet<String>, optional: BTreeSet<String>, required: BTreeSet<String> }
@@ -106,6 +107,7 @@ fn repeats_a_key(text: &str) -> bool {
 pub(super) fn parse(text: &str) -> Option<Value> { if repeats_a_key(text) { None } else { serde_json::from_str(text).ok() } }
 
 /// 🔭 The pinned parts of a document: the subtrees at `paths` (each a list of object keys) nested at their keys, `None` when one is missing.
+#[allow(dead_code)]
 pub(super) fn project(document: &Value, paths: &[Vec<String>]) -> Option<Value> {
     let mut out = Value::Object(Default::default());
     for path in paths {

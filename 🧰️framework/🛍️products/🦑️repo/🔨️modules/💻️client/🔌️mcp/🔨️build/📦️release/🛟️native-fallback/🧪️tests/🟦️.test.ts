@@ -1,11 +1,12 @@
 import {expect,test} from "bun:test";
+import {ImageDegradedErrorV1} from "../../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts";
 import {Database} from "bun:sqlite";
 import {readFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {nativeFallbackArgumentsV1,nativeFallbackCacheRootV1,nativeFallbackChainRefusalV1,nativeFallbackChainV1,nativeFallbackDecisionV1,nativeFallbackDirectoryV1,nativeFallbackEnvironmentV1,nativeFallbackJobserverV1,nativeFallbackNoticeV1,nativeFallbackReasonV1,NativeFallbackFactsV1,nativeFallbackVerdictV1} from "../🟦️.ts";
+import {nativeFallbackArgumentsV1,nativeFallbackCacheRootV1,nativeFallbackChainRefusalV1,nativeFallbackChainV1,nativeFallbackDecisionV1,nativeFallbackDirectoryV1,nativeFallbackEnvironmentV1,nativeFallbackJobserverV1,nativeFallbackJobsV1,nativeFallbackNoticeV1,nativeFallbackReasonV1,NativeFallbackFactsV1,nativeFallbackVerdictV1} from "../🟦️.ts";
 import {closeCargoInvocationV1} from "../../../../../../📚️library/🏗️build/🦀️cargo-closure/🔌️invocation/🟦️.ts";
 import {privatePoolV1} from "../../../../../../📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🎰️jobserver/🟦️.ts";
 import {readLookupsV1} from "../../../../../../📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🟦️.ts";
@@ -28,6 +29,14 @@ test("the refusal text of the directory protocol and the declared custody-absent
  expect(nativeFallbackDecisionV1("darwin",Error("Case-sensitive host filesystem required for a directory partition"),{})).toBe(true);
  expect(nativeFallbackDecisionV1("darwin",Error("another"),{})).toBe(false);
  for(const refusal of schema.definitions.Protocol.const.custodyAbsent)expect(nativeFallbackDecisionV1("darwin",Error(`Internal error: ${refusal}`),{})).toBe(true);
+});
+
+test("the typed degraded cache image notice of the budget routes into the native fallback lane",()=>{
+ const degraded=new ImageDegradedErrorV1("rust",8*1073741824,5e9);
+ expect(degraded.code).toBe("image-degraded");
+ expect(nativeFallbackDecisionV1("darwin",degraded,{})).toBe(true);
+ expect(nativeFallbackDecisionV1("darwin",degraded,{SEMIO_REPO_NATIVE_FALLBACK:"off"})).toBe(false);
+ expect(nativeFallbackDecisionV1("linux",degraded,{})).toBe(false);
 });
 
 test("arguments, directory and environment are declared",()=>{
@@ -93,6 +102,13 @@ test("the chain names the machine-local cache, the lane below the build director
  expect(block).toMatchObject({RUSTC_WRAPPER:"/w/shim",SEMIO_UNIT_CACHE_SNAPSHOT_ROOT:"/s",CARGO_BUILD_JOBS:String(schema.definitions.Protocol.const.chain.jobs)});
  expect(nativeFallbackChainRefusalV1(block)).toBeUndefined();
  expect(nativeFallbackChainRefusalV1({})).toBeUndefined();
+});
+
+test("Cargo's parallelism follows the idle worker slots of the fleet, bounded, and the chain carries it",()=>{
+ expect(rows.jobs.floor).toBe(schema.definitions.Protocol.const.chain.jobs);
+ expect(rows.jobs.maximum).toBe(schema.definitions.Protocol.const.chain.jobsMaximum);
+ for(const row of rows.jobs.cases)expect(nativeFallbackJobsV1(row.idle,row.cores),row.name).toBe(row.jobs);
+ expect(nativeFallbackChainV1({directory:"/d",home:"/h",environment:{},jobs:50,wrap:wrapped as never}).CARGO_BUILD_JOBS).toBe("50");
 });
 
 test("the jobserver is a named fifo that every process reaches by path",()=>{

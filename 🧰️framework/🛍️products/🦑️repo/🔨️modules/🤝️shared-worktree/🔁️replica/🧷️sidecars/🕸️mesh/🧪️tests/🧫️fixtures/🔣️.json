@@ -80,6 +80,22 @@
    }
   },
   {
+   "command": "restart-ready",
+   "expected": {
+    "ok": true,
+    "verb": "restart-ready",
+    "args": []
+   }
+  },
+  {
+   "command": "restart-ready now",
+   "expected": {
+    "ok": false,
+    "verb": "restart-ready",
+    "reason": "argument-invalid"
+   }
+  },
+  {
    "command": "restart-replica now",
    "expected": {
     "ok": false,

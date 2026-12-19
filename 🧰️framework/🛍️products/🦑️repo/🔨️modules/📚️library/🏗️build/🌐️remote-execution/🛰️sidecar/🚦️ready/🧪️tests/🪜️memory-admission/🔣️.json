@@ -1,0 +1,8 @@
+{"waitMaximumMilliseconds":600000,"rows":[
+ {"name":"gate-open","ok":true,"held":false,"available":5000,"floor":4096,"need":1024,"lowMilliseconds":0,"verdict":"admit"},
+ {"name":"short-pressure-waits","ok":false,"held":false,"available":1500,"floor":2048,"need":1024,"lowMilliseconds":1000,"verdict":"wait"},
+ {"name":"small-worker-after-the-wait-starts-degraded","ok":false,"held":false,"available":2100,"floor":3072,"need":1024,"lowMilliseconds":600000,"verdict":"degraded"},
+ {"name":"warden-hold-never-degrades","ok":false,"held":true,"available":9000,"floor":3072,"need":1024,"lowMilliseconds":7200000,"verdict":"wait"},
+ {"name":"below-the-bare-floor-waits-on","ok":false,"held":false,"available":1000,"floor":3072,"need":1024,"lowMilliseconds":7200000,"verdict":"wait"},
+ {"name":"unread-memory-degrades-after-the-wait","ok":false,"held":false,"available":null,"floor":3072,"need":1024,"lowMilliseconds":600001,"verdict":"degraded"}
+]}

@@ -16,16 +16,16 @@
 
 import { useEffect, useId, useState, type ReactElement } from "react";
 import { Icon, Scrollable, SharedBorderRow, SharedBorderRowCell, ToggleGroup, type IconName } from "@semio-tech/ui-react/chrome";
-import { LEADERBOARD_PERIODS, learnerTag, roomScope, type CourseView, type Leaderboard, type LeaderboardPeriod, type LeaderboardRow, type Slug } from "@semio-tech/course";
+import { LEADERBOARD_PERIODS, learnerTag, type CourseView, type Leaderboard, type LeaderboardPeriod, type LeaderboardRow, type Slug } from "@semio-tech/course";
 import { localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { formatClock, formatInstant, formatPoints } from "../📏️quantity/🟦️.ts";
 import { CHALLENGE_LABELS } from "../⛰️challenge/🏷️labels/🟦️.ts";
 import { learnerName } from "../🪪️identity/🟦️.tsx";
-import { Block, BodyButton, CourseCard, EmptyState, Missing, PageFrame, PageHeader, Records, TABLE, Tag, cn, textPresentation, useMeasuredDevice, type PaneView } from "../🪟️chrome/🟦️.tsx";
+import { Block, BodyButton, CELL, CourseCard, EmptyState, Missing, PageFrame, PageHeader, Records, TABLE, Tag, cn, textPresentation, useMeasuredDevice, type PaneView } from "../🪟️chrome/🟦️.tsx";
 import { HOME_PAGES, shownLeaderboard, type HeldLeaderboard, type CourseState } from "../🧭️session/🧮️state/🟦️.ts";
 import { type CourseSession } from "../🧭️session/🟦️.ts";
 import { type RefreshOutcome } from "../🧭️session/📋️session-model/🟦️.ts";
-import { OnlineMark, PanePeers, usePresenceView } from "../👥️presence/🟦️.tsx";
+import { OnlineMark, usePresenceView } from "../👥️presence/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { usePresenceFollow } from "../👀️follow/🟦️.tsx";
 
@@ -308,9 +308,9 @@ export function LeaderboardCard(props: { readonly session: CourseSession; readon
       span="wide"
     >
       {board === undefined ? (
-        <p className="course-block-caption">{text("course.app.fetching")}</p>
+        <p {...CELL} className="course-block-caption course-pad-cell m-0">{text("course.app.fetching")}</p>
       ) : top.length === 0 ? (
-        <p className="course-block-caption">{text(state.board.period === "all-time" && state.board.quiz === undefined ? "course.leaderboard.empty" : "course.leaderboard.emptyScope")}</p>
+        <p {...CELL} className="course-block-caption course-pad-cell m-0">{text(state.board.period === "all-time" && state.board.quiz === undefined ? "course.leaderboard.empty" : "course.leaderboard.emptyScope")}</p>
       ) : (
         <TopRows top={top} own={own ?? (named !== undefined && !top.some((row) => row.tag === named.tag) ? named : undefined)} mine={mine} total={board.board.learners} name={name} text={text} locale={locale} />
       )}
@@ -428,7 +428,7 @@ export function LeaderboardPage(props: { readonly session: CourseSession; readon
   };
 
   return (
-    <PageFrame page={HOME_PAGES.leaderboard} overlay={<PanePeers scope={state.course === undefined ? undefined : roomScope(state.course.id, { screen: "leaderboard" })} opened={view.opened} />}>
+    <PageFrame page={HOME_PAGES.leaderboard}>
       <div data-card="leaderboard" data-presence-anchor={PRESENCE_ANCHORS.leaderboard}>
         <PageHeader id={`${scope}-title`} icon="list-ordered" title={text("course.leaderboard.title")} caption={text("course.leaderboard.caption")} />
       </div>

@@ -134,7 +134,7 @@ def evaluate(policy,host,ledger,waiters,now):
             units=max(1,min(r["preferredJobs"],(fitted-r["fixedMegabytes"])//r["perJobMegabytes"])) if r["perJobMegabytes"]>0 else r["preferredJobs"]
             if units<r["preferredJobs"]:count("upgradeFewerJobs")
             admit(units,"override",max(replaced["reservedMegabytes"],min(fitted,need(units))))
-        elif (reason!="memory" or (pause is None and not quiet and need(r["minimumJobs"])<=min(host["availableMegabytes"],drained_room,drained_budget))) and not elastic and not any(g["id"]!=r["id"] and g["operation"]!="interactive-service" for g in active) and state["admitted"]==0 and waited>=policy["load"]["overrideAfterMilliseconds"]:
+        elif (reason!="memory" or (pause is None and not quiet and r["fixedMegabytes"]+r["minimumJobs"]*r["perJobMegabytes"]<=min(host["availableMegabytes"],drained_room+floor//2,drained_budget))) and not elastic and not any(g["id"]!=r["id"] and g["operation"]!="interactive-service" for g in active) and state["admitted"]==0 and waited>=policy["load"]["overrideAfterMilliseconds"]:
             admit(r["minimumJobs"],"override")
         else:
             refuse(reason)
@@ -176,7 +176,7 @@ def quiet_request(full,fc):
 def ident(rng):return "".join(rng.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(12))
 
 def random_host(rng):
-    total=rng.choice([16384,32768]);return {"version":1,"atMs":1_800_000_000_000,"platform":"darwin","cores":rng.choice([4,10]),"totalMegabytes":total,"availableMegabytes":rng.randrange(1500,total-1500),"pressure":rng.choice(["normal"]*8+["warn","critical"]),"swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":rng.choice([None,1,3,8,20]),"openFiles":8000,"openFilesMaximum":245760}
+    total=rng.choice([16384,32768]);return {"version":1,"atMs":1_800_000_000_000,"platform":"darwin","cores":rng.choice([4,10]),"totalMegabytes":total,"availableMegabytes":rng.randrange(1500,total-1500),"pressure":rng.choice(["normal"]*8+["warn","critical"]),"swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":rng.choice([None,1,3,8,20]),"openFiles":8000,"openFilesMaximum":245760,"attachedImages":None}
 
 def random_grant(rng,now,quiet=False):
     jobs=1 if quiet else rng.choice([1,2,4]);reserved=rng.choice([300,600,1200]) if quiet else rng.choice([1500,3000,6000,9000])
@@ -244,7 +244,7 @@ def barrier_worlds(rng,policy):
     worlds=[]
     for index in range(60):
         now=1_800_000_000_000+rng.randrange(0,1_000_000);total=rng.choice([16384,32768]);cap=total-floor_mb(policy,total)
-        host={"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":cap//2+rng.randrange(0,cap//4),"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":8000,"openFilesMaximum":245760}
+        host={"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":cap//2+rng.randrange(0,cap//4),"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":8000,"openFilesMaximum":245760,"attachedImages":None}
         running={"id":ident(rng),"operation":"run","jobs":2,"cpu":2,"reservedMegabytes":int(cap*0.45),"admittedAtMs":now-1_000_000,"observedMegabytes":int(cap*0.45),"priority":"interactive","pid":4242,"bootAtMs":1_700_000_000_000}
         queue=[{"request":{"id":ident(rng),"operation":"run","priority":"batch","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":int(cap*0.6),"perJobMegabytes":0,"cpuPerJob":1},"arrivedAtMs":now-rng.choice([40000,100000,900000]),"pid":4243}]
         for _ in range(rng.choice([1,2,3,5,6])):queue.append({"request":random_request(rng,quiet=True),"arrivedAtMs":now-rng.choice([0,500,3000]),"pid":rng.randrange(100,90000)})
@@ -257,7 +257,7 @@ def agents_worlds(policy):
     rng=random.Random(20261027);worlds=[];sessions=["a00000000001.claude","a00000000002.codex","a00000000003.claude","a00000000004.droid"]
     for index in range(120):
         now=1_800_000_000_000+rng.randrange(0,1_000_000);total=16384;cap=total-floor_mb(policy,total)
-        host={"version":1,"atMs":now,"platform":"darwin","cores":8,"totalMegabytes":total,"availableMegabytes":rng.randrange(3000,cap) if index%4 else cap,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":rng.choice([None,2,9,24]) if index%4 else rng.choice([None,2]),"openFiles":8000,"openFilesMaximum":245760}
+        host={"version":1,"atMs":now,"platform":"darwin","cores":8,"totalMegabytes":total,"availableMegabytes":rng.randrange(3000,cap) if index%4 else cap,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":rng.choice([None,2,9,24]) if index%4 else rng.choice([None,2]),"openFiles":8000,"openFilesMaximum":245760,"attachedImages":None}
         ledger=[];queue=[];owners=rng.sample(sessions,1 if index%8==0 else rng.choice([1,2,3]))
         for owner in owners:
             if index%8==0 or rng.random()<0.75:ledger.append({"id":ident(rng),"operation":"run","jobs":8,"cpu":8,"reservedMegabytes":rng.choice([2861,3649,5119]),"admittedAtMs":now-rng.choice([5000,90000,900000]),"observedMegabytes":rng.choice([None,500,1800,3400]),"priority":"interactive","pid":rng.randrange(100,90000),"bootAtMs":1_700_000_000_000,"session":owner,"rampMilliseconds":rng.choice([60000,168836,600000])})
@@ -280,7 +280,7 @@ def ramp_worlds(policy):
     """🎢️ Worlds on an 8 GiB machine, where the host-scaled ramp slots stay at `memory.maximumRamping`: two grants still ramp in a slot, so the requests that ask for a slot wait for one (the random worlds sit on hosts large enough for more slots)."""
     worlds=[];now=1_800_000_000_000
     for index,(waiters,available) in enumerate([(1,6000),(2,7000)]):
-        host={"version":1,"atMs":now,"platform":"darwin","cores":4,"totalMegabytes":8192,"availableMegabytes":available,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":8000,"openFilesMaximum":245760}
+        host={"version":1,"atMs":now,"platform":"darwin","cores":4,"totalMegabytes":8192,"availableMegabytes":available,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":8000,"openFilesMaximum":245760,"attachedImages":None}
         ledger=[{"id":f"{'ab'[slot]}{index}ramp-holder","operation":"run","jobs":1,"cpu":1,"reservedMegabytes":300,"admittedAtMs":now-20000,"observedMegabytes":100,"priority":"interactive","pid":2000+slot,"bootAtMs":1_700_000_000_000,"rampSlot":True} for slot in range(2)]
         queue=[{"request":{"id":f"{'cd'[slot]}{index}ramp-waiter","operation":"run","priority":"interactive","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":256,"perJobMegabytes":0,"cpuPerJob":1,"rampSlot":True,"rampMilliseconds":60000},"arrivedAtMs":now-5000*(slot+1),"pid":3000+slot} for slot in range(waiters)]
         worlds.append({"name":f"ramp-slots-{index}","host":host,"ledger":ledger,"queue":queue,"nowMs":now,"policy":{"maximumQuiet":4},"expect":evaluate({**policy,"memory":{**policy["memory"],"maximumQuiet":4}},host,ledger,queue,now)})
@@ -305,7 +305,7 @@ def generate():
     equivalence=[]
     for index in range(200):
         now=1_800_000_000_000+rng.randrange(0,10_000_000);total=rng.choice([16384,32768])
-        host={"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":rng.randrange(3000,total-2000),"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":rng.choice([None,1,3,8]),"openFiles":8000,"openFilesMaximum":245760}
+        host={"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":rng.randrange(3000,total-2000),"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":rng.choice([None,1,3,8]),"openFiles":8000,"openFilesMaximum":245760,"attachedImages":None}
         grant=random_grant(rng,now,quiet=True);grant.pop("lentSinceMs",None)
         obs=grant["observedMegabytes"] or 0
         request=random_request(rng,identifier=grant["id"],larger_than=max(grant["reservedMegabytes"],obs)+1);request.pop("rampSlot",None)

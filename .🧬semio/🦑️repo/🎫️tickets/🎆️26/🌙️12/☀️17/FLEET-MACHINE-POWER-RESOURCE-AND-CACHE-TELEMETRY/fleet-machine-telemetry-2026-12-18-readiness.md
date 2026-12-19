@@ -79,3 +79,35 @@ The status service runs and identity records with RustDesk IDs are published for
 
   The Rust parts need a Rust-capable host and a sealed native build.
 - **Birth trace re-added (06:10).** Another session re-added a debug trace to `🌱️birth/🟦️.ts`, this time with a literal `appendFileSync` import and new trace points. It is in active use, so it was left alone. `repo dependencies sync --all` on g1-server fails at the closed-compiler import coverage until that session removes it, so verification of the case-sensitive lane on g1-server is deferred.
+
+## State 11:50 CET
+- **.git exclusion reverted.** The replica agent's `.git` exclusion was reverted completely: sharing HEAD, refs and objects is the documented Git state design that the archivist relies on. Kept: the parallel blob stat, `put` skipping its own stat, the attester `faults` entry and the sidecar catch-up launcher. Boundary suite 87/87, oracle 0 mismatches. **Open question for the user:** CLAUDE.md says "`.git` is never shared", which contradicts that design.
+- **`bun.lock`.** The root `package.json` gained `axe-core`/`stylelint` at 06:15 without a lock. `dependencies lock --scope .` waited 5 h on an exclusive dependency-store holder (pid 86343) and was killed; meanwhile another session regenerated `bun.lock` at 07:35.
+- **Load.** g1-server load average was 107–125. Two runaway searches were ended: `bfs` over `$HOME` (4 h 38 min) and `git log --all -S DrawingPackRead` (56 min). The rest is other sessions' rustc and bun work.
+- **No worker ready.** g1-m16 lost readiness again. Fixes made in source this night (`@iarna/toml`, the case-sensitive lane, the install settle, the certificate subject) have not reached the workers after hours. They run old sealed snapshots because their replicas apply only 0.4–0.9 paths/s, so their live trees, and with them their promotions, lag.
+- **New faults:**
+  - "Canonical account-owned Darwin compiler" (g1-m11, g1-m18);
+  - "rust cache image needs 24640 MiB" (g1-m12);
+  - "Installed package changed since capture: typescript" (g1-m17, g1-m21);
+  - "Directory partition capacity exceeded" (g1-m07).
+- **New worker g1-m21** appeared (backoff).
+- **Status service and identity:** published by 9 machines.
+
+| Origin | RustDesk ID |
+|---|---|
+| g1-server | 56602207 |
+| g1-m10 | 347185988 |
+| g1-m12 | 451307641 |
+| g1-m13 | 214789299 |
+| g1-m14 | 1033190395 |
+| g1-m15 | 58573338 |
+| g1-m16 | 103106613 |
+| g1-m18 | 409845153 |
+| g1-m20 | 161759434 |
+
+## State 17:28 CET
+
+- Ready: 0 of 20 workers. Stages: native (m01, m04, m05, m06, m08, m12, m21), repo-mcp (m07, m10, m19, m20), dependencies (m02, m13, m16, m17, m18), tools (m15), worker-status (m03, "new service did not answer"), workspace (m11), none (m14). g1-m09 has no ready record.
+- Status service publishing (identity under 10 min old): g1-server, m10, m11, m13, m14, m15, m16, m18, m20 (9). Stale: m12 (13 h). None: m01–m09, m17, m19, m21.
+- g1-server's own agent had exited with code 0 and was not restarted by launchd (identity 8 h stale); kickstarted at 17:27, publishing again.
+- All `retired.json` records hold `"retired": false`; no worker is retired.

@@ -21,25 +21,40 @@
     "drawing": "tower.tex",
     "segments": [
       { "storeys": [0, 5], "x": [0, 3], "y": [0, 2], "evaluated": true },
-      { "storeys": [6, 12], "x": [0, 3], "y": [1, 2], "evaluated": false },
-      { "storeys": [13, 17], "x": [0, 2], "y": [1, 2], "evaluated": false }
+      { "storeys": [6, 12], "x": [0, 3], "y": [1, 2], "evaluated": true },
+      { "storeys": [13, 17], "x": [0, 2], "y": [1, 2], "evaluated": true }
     ],
     "modules": 158,
-    "lowerSegmentModules": 72
+    "evaluatedModules": 158,
+    "coverModules": 632,
+    "storey": 0.7,
+    "facades": [
+      { "inset": 0.2, "sill": 0.3, "head": 0.85, "overhang": 0, "lamella": 0 },
+      { "inset": 0.1, "sill": 0.12, "head": 0.92, "overhang": 0, "lamella": 0 },
+      { "inset": 0.2, "sill": 0.3, "head": 0.85, "overhang": 0.25, "lamella": 0 },
+      { "inset": 0.2, "sill": 0.3, "head": 0.85, "overhang": 0, "lamella": 0.12 }
+    ],
+    "glazing": [0.33, 0.64, 0.33, 0.33],
+    "texts": 0,
+    "staffage": { "Poplar": 3, "Lime": 11, "Spruce": 4, "Plane": 6, "Birch": 2, "Walker": 7, "Carrier": 5, "Stander": 7, "Talker": 6, "Parent": 2, "Hiker": 4, "Umbrella": 2, "Sitter": 4, "Cyclist": 4, "Bike": 5, "Hatch": 3, "Sedan": 3, "Van": 1, "Tram": 1, "Bench": 6, "Lamp": 8, "Bollards": 2, "Planter": 6 },
+    "staffageCount": 102
   },
   "submission": {
     "date": "2027-02-12",
-    "archive": "Nachname_Zwischenkolloquium.zip",
-    "files": 16,
-    "images": 10,
+    "archive": "Nachname_Endkolloquium.zip",
+    "files": 22,
+    "images": 11,
     "rows": [
-      { "format": "PDF", "count": 1, "files": ["Nachname_Hochhaus.pdf"] },
-      { "format": "PNG", "count": 1, "files": ["Nachname_Hochhaus_SchnittAxo.png"] },
-      { "format": "PNG", "count": 1, "files": ["Nachname_Hochhaus_AxoAggregation.png"] },
-      { "format": "PNG", "count": 4, "files": ["Nachname_Hochhaus_Variante0.png", "Nachname_Hochhaus_Variante3.png"] },
-      { "format": "PNG", "count": 4, "files": ["Nachname_AnsichtNord.png", "Nachname_AnsichtOst.png", "Nachname_AnsichtSüd.png", "Nachname_AnsichtWest.png"] },
-      { "format": "XLSX", "count": 4, "files": ["Nachname_Hochhaus_Variante0.xlsx", "Nachname_Hochhaus_Variante3.xlsx"] },
-      { "format": "GH", "count": 1, "files": ["Nachname_ParamModell.gh"] }
+      { "group": "A", "format": "PDF", "count": 1, "files": ["Nachname_Hochhaus.pdf"] },
+      { "group": "B", "format": "PNG", "count": 1, "files": ["Nachname_Hochhaus_SchnittAxo.png"] },
+      { "group": "B", "format": "PNG", "count": 1, "files": ["Nachname_Hochhaus_AxoAggregation.png"] },
+      { "group": "B", "format": "PNG", "count": 4, "files": ["Nachname_Hochhaus_Variante0.png", "Nachname_Hochhaus_Variante3.png"] },
+      { "group": "B", "format": "PNG", "count": 4, "files": ["Nachname_AnsichtNord.png", "Nachname_AnsichtOst.png", "Nachname_AnsichtSüd.png", "Nachname_AnsichtWest.png"] },
+      { "group": "B", "format": "PNG", "count": 1, "files": ["Nachname_Hochhaus_EnergieAxo.png"] },
+      { "group": "C", "format": "GLB", "count": 4, "files": ["Nachname_Hochhaus_Variante0.glb", "Nachname_Hochhaus_Variante3.glb"] },
+      { "group": "C", "format": "GLB", "count": 1, "files": ["Nachname_Hochhaus_EnergieAxo.glb"] },
+      { "group": "C", "format": "CSV", "count": 4, "files": ["Nachname_Hochhaus_Variante0.csv", "Nachname_Hochhaus_Variante3.csv"] },
+      { "group": "C", "format": "GH", "count": 1, "files": ["Nachname_ParamModell.gh"] }
     ]
   },
   "content": {
@@ -56,9 +71,10 @@
       "tables": ["Arbeitsablauf", "Begriffe", "Aufbau der Tabelle zur Energiebilanz", "Inhalt der Einzelabgabe"]
     }
   },
-  "tableRows": [3, 6, 6, 8],
+  "tableRows": [3, 7, 7, 14],
+  "units": { "heating": "kWh/(m²·a)", "cooling": "W/m²", "factorRow": 2 },
   "footerLogos": ["logo-luh.png"],
-  "cover": { "content": "\\resizebox{!}{10cm}{\\HighriseTower}", "logo": "logo-luh.png", "facts": 4, "partners": ["dMA", "NGS"] },
+  "cover": { "content": "\\resizebox{\\linewidth}{!}{\\HighriseVariants}", "logo": "logo-luh.png", "facts": 4, "partners": ["dMA", "NGS"] },
   "ownership": {
     "sourceRoot": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment",
     "files": ["en.tex", "en.content.tex", "de.tex", "de.content.tex", "tower.tex", "logo-luh.png", "logo-luh-dark.png"],

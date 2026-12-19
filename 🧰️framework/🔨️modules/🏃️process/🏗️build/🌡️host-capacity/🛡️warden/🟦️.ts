@@ -2,6 +2,7 @@ import {createHash} from "node:crypto";
 import {validateJsonSchemaSubset} from "../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {UNIT_CEILING_POLICY_V1,runtimeCeilingOfCommandV1,type CompileBudgetKindV1,type CompileBudgetPolicyV1} from "../../../📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import type {RelaunchableRecentV1} from "../🧹️relaunchable-services/🟦️.ts";
 import hostSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {queuedRunV1} from "./🌊️pressure/🟦️.ts";
 import {hostBackingPressureMegabytesV1} from "../📏️decision/🟦️.ts";
@@ -50,7 +51,7 @@ export type HostWardenCancelV1=Readonly<{version:1;pid:number;start:string;kind:
 /** 🧾️ Bounded grant facts at an intervention decision. */
 export type HostWardenIncidentGrantsV1=Readonly<{count:number;megabytes:number;omitted:number;relevant:readonly Readonly<{id:string;pid:number;reservedMegabytes:number;startMs?:number}>[]}>;
 /** 📋️ The state file of the running warden (schema `State`), written each tick: host numbers, level, subjects by kind, the suspended set, counters, the last alarms and the overhead of the loop. */
-export type HostWardenStateV1=Readonly<{version:1;atMs:number;pid:number;mode:"observe"|"enforce";code:string;host:HostWardenHostV1;level:"calm"|"guard"|"danger";hold:boolean;trigger?:HostWardenTriggerV1|null;others?:readonly HostWardenOtherV1[];foreign?:Readonly<{megabytes:number;processes:number;heavy:number}>;grants?:Readonly<{count:number;megabytes:number}>;guardMegabytes:number;dangerMegabytes:number;resumeMegabytes:number;swapRoomMegabytes:number|null;headroomMegabytes:number|null;headroomGuardMegabytes:number;headroomDangerMegabytes:number;subjects:Readonly<{count:number;megabytes:number;cpuSeconds?:number;byKind:Readonly<Record<string,Readonly<{count:number;megabytes:number}>>>;top?:readonly HostWardenSubjectRowV1[]}>;suspended:readonly Readonly<{id:string;pid:number;start:string;kind:string;sinceMs:number}>[];flapped?:number;counters:Readonly<{suspended:number;resumed:number;cancelled:number;ticks:number}>;lastAlarms:readonly HostWardenAlarmV1[];daemons?:readonly Readonly<{pid:number;megabytes:number;name:string;restart?:"refused"}>[];tree?:readonly HostWardenTreeRowV1[];overhead:Readonly<{tickMillisecondsP50:number;tickMillisecondsP95:number;cpuBasisPoints:number;residentMegabytes:number}>}>;
+export type HostWardenStateV1=Readonly<{version:1;atMs:number;pid:number;mode:"observe"|"enforce";code:string;host:HostWardenHostV1;level:"calm"|"guard"|"danger";hold:boolean;trigger?:HostWardenTriggerV1|null;others?:readonly HostWardenOtherV1[];foreign?:Readonly<{megabytes:number;processes:number;heavy:number}>;grants?:Readonly<{count:number;megabytes:number}>;guardMegabytes:number;dangerMegabytes:number;resumeMegabytes:number;swapRoomMegabytes:number|null;headroomMegabytes:number|null;headroomGuardMegabytes:number;headroomDangerMegabytes:number;subjects:Readonly<{count:number;megabytes:number;cpuSeconds?:number;byKind:Readonly<Record<string,Readonly<{count:number;megabytes:number}>>>;top?:readonly HostWardenSubjectRowV1[]}>;suspended:readonly Readonly<{id:string;pid:number;start:string;kind:string;sinceMs:number}>[];flapped?:number;counters:Readonly<{suspended:number;resumed:number;cancelled:number;ticks:number}>;lastAlarms:readonly HostWardenAlarmV1[];daemons?:readonly Readonly<{pid:number;megabytes:number;name:string;restart?:"refused"}>[];relaunched?:readonly RelaunchableRecentV1[];tree?:readonly HostWardenTreeRowV1[];overhead:Readonly<{tickMillisecondsP50:number;tickMillisecondsP95:number;cpuBasisPoints:number;residentMegabytes:number}>}>;
 /** 🪞️ The memory record a worker mirrors to the group store (schema `Mirror`): the state of its warden as written, or the absent record. */
 export type HostWardenMirrorV1=HostWardenStateV1|Readonly<{version:1;atMs:number;absent:true}>;
 /** 🏷️ Names of the closed definitions a value can be required to match. */
@@ -635,7 +636,7 @@ export function idleOrphanWardenRootsV1(history:Map<string,Readonly<{atMs:number
   const row=byPid.get(subject.pid),cpu=treeCpu(subject.pid),entry=history.get(subject.id);
   if(row===undefined||cpu===undefined){history.delete(subject.id);continue;}
   if(entry===undefined||nowMs<entry.atMs||cpu-entry.cpuSeconds>=policy.unadmittedIdleCpuSeconds){history.set(subject.id,{atMs:nowMs,cpuSeconds:cpu});continue;}
-  if(row.parent===1&&nowMs-entry.atMs>=policy.unadmittedIdleSeconds*1000)found.push({subject,kill:kill.test(row.command),idleSeconds:Math.floor((nowMs-entry.atMs)/1000)});
+  if(row.parent===1&&!row.stopped&&subject.service!==true&&(subject.start===undefined||row.start===subject.start)&&(children.get(row.pid)?.length??0)===0&&nowMs-entry.atMs>=policy.unadmittedIdleSeconds*1000)found.push({subject,kill:kill.test(row.command),idleSeconds:Math.floor((nowMs-entry.atMs)/1000)});
  }
  return found.sort((left,right)=>left.subject.pid-right.subject.pid);
 }
@@ -781,9 +782,9 @@ export function wardenTreeV1(rows:readonly HostWardenRowV1[],workspaces:readonly
   .map(row=>({pid:row.pid,parent:row.parent,elapsedSeconds:row.elapsedSeconds,...row.cpuSeconds===undefined?{}:{cpuSeconds:row.cpuSeconds},megabytes:Math.floor(row.memoryKilobytes/1024),command:short(row.command).slice(0,240)}));
 }
 
-/** ⏲️ How long the loop of the warden waits before its next tick: the authored interval of the tick (`baseMilliseconds`: quiet, calm, tight or the observe-only beat), stretched so the tick never takes more than its duty share of one core (`dutyCalmBasisPoints` while calm, `dutyTightBasisPoints` while guarded; the wait is `cost x (10000 - duty) / duty`) and never beyond `paceMaximumMilliseconds`, so a slow tick makes the warden slower and never silent. `costMilliseconds` is the median duration of the latest ticks.
+/** ⏲️ How long the loop of the warden waits before its next tick: the authored interval of the tick (`baseMilliseconds`: quiet, calm, tight or the observe-only beat), stretched so the tick never takes more than its duty share of one core (`dutyCalmBasisPoints` while calm, `dutyTightBasisPoints` while guarded; the wait is `cost x (10000 - duty) / duty`) and never beyond `paceMaximumMilliseconds` (`urgentPaceMaximumMilliseconds` while the host is `urgent`: critical pressure with the swap-out rate at `memoryChurnMegabytesPerSecond`), so a slow tick makes the warden slower and never silent. `costMilliseconds` is the median duration of the latest ticks.
  * @see ./🧬️schema/🔣️.json */
-export function paceHostWardenV1(policy:HostWardenPolicyV1,input:Readonly<{baseMilliseconds:number;costMilliseconds:number;tight:boolean}>):number{
+export function paceHostWardenV1(policy:HostWardenPolicyV1,input:Readonly<{baseMilliseconds:number;costMilliseconds:number;tight:boolean;urgent?:boolean}>):number{
  const duty=input.tight?policy.dutyTightBasisPoints:policy.dutyCalmBasisPoints,needed=Math.ceil(Math.max(0,input.costMilliseconds)*(10000-duty)/duty);
- return Math.min(Math.max(input.baseMilliseconds,needed),Math.max(input.baseMilliseconds,policy.paceMaximumMilliseconds));
+ return Math.min(Math.max(input.baseMilliseconds,needed),Math.max(input.baseMilliseconds,input.urgent===true?Math.min(policy.paceMaximumMilliseconds,policy.urgentPaceMaximumMilliseconds):policy.paceMaximumMilliseconds));
 }

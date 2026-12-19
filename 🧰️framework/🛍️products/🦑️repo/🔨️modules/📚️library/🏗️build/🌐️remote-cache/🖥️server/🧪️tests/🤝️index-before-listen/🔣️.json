@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "description": "The order of the events of a successor of a hand-over, by scan mode: with `await` the index is read (`ready`) before the first listener takes a connection (`listening`), with `background` the listener comes first.",
+  "orders": {
+    "await": {"before": "ready", "after": "listening"},
+    "background": {"before": "listening", "after": "ready", "relaxed": true}
+  },
+  "entries": 5
+}

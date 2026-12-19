@@ -1,6 +1,33 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$defs": {
-    "Protocol": {"const": {"accountDirectory": ".semio-host-commitments", "maximumPathUnits": 256, "accountPathReserveUnits": 128, "hashDomain": "semio-native-host-target-v1"}}
+    "Protocol": {
+      "const": {
+        "accountDirectory": ".semio-host-commitments",
+        "maximumPathUnits": 256,
+        "accountPathReserveUnits": 128,
+        "hashDomain": "semio-native-host-target-v1"
+      }
+    },
+    "Refusal": {
+      "const": {
+        "mounted": {
+          "en": "The host commitment target {path} is the leftover of an earlier birth whose image is still mounted. Detach the image (hdiutil detach) and retry.",
+          "de": "Das Host-Zusagenziel {path} ist der Überrest einer früheren Geburt, deren Abbild noch eingehängt ist. Das Abbild aushängen (hdiutil detach) und erneut versuchen."
+        },
+        "held": {
+          "en": "The host commitment target {path} is the leftover of an earlier birth that a live process still holds (image lease, lane lock or open file). It is retired once the holder ends.",
+          "de": "Das Host-Zusagenziel {path} ist der Überrest einer früheren Geburt, den noch ein lebender Prozess hält (Abbild-Lease, Bahnsperre oder offene Datei). Er wird ausgemustert, sobald der Halter endet."
+        },
+        "published": {
+          "en": "The host commitment target {path} holds an image with published custody; only its owner retires it, so it is kept.",
+          "de": "Das Host-Zusagenziel {path} enthält ein Abbild mit veröffentlichter Obhut; nur sein Eigentümer mustert es aus, darum bleibt es erhalten."
+        },
+        "kept": {
+          "en": "The host commitment target {path} exists and is no retirable directory. Remove it by hand and retry.",
+          "de": "Das Host-Zusagenziel {path} existiert und ist kein ausmusterbares Verzeichnis. Von Hand entfernen und erneut versuchen."
+        }
+      }
+    }
   }
 }

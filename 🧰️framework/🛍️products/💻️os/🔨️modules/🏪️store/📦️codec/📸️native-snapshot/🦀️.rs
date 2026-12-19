@@ -45,3 +45,6 @@ pub use original_receiving::{OriginalArtifactHistoryReadLimits,OriginalArtifactP
 #[path="writing.rs"]
 mod original_writing;
 pub use original_writing::OriginalPackWriting;
+#[path="⏳️resumable-pack/🦀️.rs"]
+mod resumable_pack;
+pub use resumable_pack::ResumableSnapshotPack;

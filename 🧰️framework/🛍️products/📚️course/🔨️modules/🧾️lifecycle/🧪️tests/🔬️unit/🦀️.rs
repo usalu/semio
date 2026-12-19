@@ -516,7 +516,7 @@ fn a_run_state_always_carries_its_challenge_and_its_opened_tasks() {
     let mut state = registered(ALICE, 4);
     step(&mut state, &command_start_at(ALICE, RUN, Challenge::Hard, context.now), &context);
     let stored = serde_json::to_value(&state.runs[0]).unwrap_or_default();
-    assert_eq!(stored, serde_json::json!({"run": RUN, "quiz": "energy", "challenge": "hard", "revision": REVISION, "seed": run_seed(RUN), "status": "open", "answers": {}, "recorded": 0, "opened": {}, "startedAt": 50}));
+    assert_eq!(stored, serde_json::json!({"run": RUN, "quiz": "energy", "challenge": "hard", "revision": REVISION, "seed": run_seed(RUN), "status": "open", "answers": {}, "recorded": 0, "answered": {}, "opened": {}, "startedAt": 50}));
     assert_eq!(serde_json::from_value::<RunState>(stored.clone()).ok().as_ref(), Some(&state.runs[0]));
     for member in ["challenge", "opened"] {
         let mut without = stored.clone();
@@ -531,4 +531,60 @@ fn a_run_state_always_carries_its_challenge_and_its_opened_tasks() {
     assert_eq!(stored["runs"][0]["opened"], serde_json::json!({"buildings": 60, "power": 60, "standards": 60}));
     assert_eq!((stored["runs"][0]["challenge"].as_str(), stored["runs"][0]["result"]["points"].as_f64()), (Some("expert"), Some(400.0)));
     assert_eq!(serde_json::from_value::<LearnerState>(stored).ok(), Some(expert));
+}
+
+/// 🎲️ A xorshift64 generator, so a failing arrival order replays from its seed.
+fn xorshift(state: &mut u64) -> u64 {
+    *state ^= *state << 13;
+    *state ^= *state >> 7;
+    *state ^= *state << 17;
+    *state
+}
+
+#[test]
+fn the_answer_of_the_latest_instant_is_held_whatever_the_arrival_order() {
+    let (course, quizzes) = (course(), quizzes(REVISION));
+    let context = LearnerContext { now: 100_000, course: &course, quizzes: &quizzes, limits: &DEFAULT_LIMITS };
+    let sheet = sheet_of(&quiz(), run_seed(RUN), Challenge::Medium);
+    let Some(SheetTask::Sorting(power)) = sheet.tasks.iter().find(|task| task.id() == "power") else { unreachable!() };
+    let presented: Vec<String> = power.items.iter().map(|item| item.id.clone()).collect();
+    for seed in 1..=400u64 {
+        let mut random = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+        let count = 2 + xorshift(&mut random) % 7;
+        let mut instants: Vec<Timestamp> = Vec::new();
+        while (instants.len() as u64) < count {
+            let instant = 2_000 + xorshift(&mut random) % 90_000;
+            if !instants.contains(&instant) {
+                instants.push(instant);
+            }
+        }
+        let made: Vec<(Timestamp, Answer)> = instants
+            .iter()
+            .map(|instant| {
+                let mut order = presented.clone();
+                let shift = (xorshift(&mut random) % order.len() as u64) as usize;
+                order.rotate_left(shift);
+                if xorshift(&mut random) % 2 == 0 {
+                    order.reverse();
+                }
+                (*instant, Answer::Sorting(SortingAnswer { order, guesses: None }))
+            })
+            .collect();
+        let latest = made.iter().max_by_key(|(instant, _)| *instant).map(|(instant, answer)| (*instant, answer.clone())).unwrap_or_else(|| unreachable!());
+        let mut arrivals: Vec<usize> = (0..made.len()).flat_map(|index| std::iter::repeat(index).take(1 + (xorshift(&mut random) % 3) as usize)).collect();
+        for position in (1..arrivals.len()).rev() {
+            arrivals.swap(position, (xorshift(&mut random) % (position as u64 + 1)) as usize);
+        }
+        let mut state = registered(ALICE, 1);
+        step(&mut state, &command_start_at(ALICE, RUN, Challenge::Medium, 1_000), &context);
+        let mut held = 0;
+        for index in arrivals {
+            let (instant, answer) = &made[index];
+            let events = step(&mut state, &record(RUN, "power", answer.clone(), *instant), &context);
+            assert_eq!(events.is_empty(), *instant <= held, "seed {seed}: an answer at {instant} arriving after {held} is superseded exactly when it is not newer");
+            held = held.max(*instant);
+        }
+        let run = &state.runs[0];
+        assert_eq!((run.answered.get("power"), run.answers.get("power")), (Some(&latest.0), Some(&latest.1)), "seed {seed}: the answer of the latest instant is held");
+    }
 }

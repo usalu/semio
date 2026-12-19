@@ -225,3 +225,21 @@ test("a busy or full cache server never fails a build: reads are misses and uplo
  const write=await put(flight,key("busy-put"),"x");expect(write.status).toBe(200);await write.text();
  expect(flight.counters().dropped).toBeGreaterThanOrEqual(2);
 });
+
+test("uploads that keep arriving while the breaker is open never re-arm it, so the health check still reopens the cache",async()=>{
+ let mode:"hang"|"ok"="hang",health=0,reached=0;
+ const upstream=Bun.serve({port:0,fetch:request=>{
+  const path=new URL(request.url).pathname;
+  if(path==="/healthz"){health++;return mode==="ok"?new Response('{"status":"ok"}'):new Promise<Response>(()=>{});}
+  if(mode==="ok")reached++;
+  return mode==="ok"?new Response(request.method==="PUT"?"Stored":"Not found",{status:request.method==="PUT"?200:404}):new Promise<Response>(()=>{});
+ }});
+ stops.push(async()=>{await upstream.stop(true);});
+ const flight=await front(`http://127.0.0.1:${upstream.port}`,{timing:{requestTimeoutMilliseconds:300,probeTimeoutMilliseconds:200,breakerMilliseconds:600,claimTimeoutMilliseconds:100}});
+ expect((await get(flight,key("trip"))).status).toBe(404);
+ mode="ok";
+ const until=performance.now()+1800;
+ for(let task=0;performance.now()<until;task++){expect((await put(flight,key("steady-"+task),"x")).status).toBe(200);await sleep(150);}
+ expect(health,"the breaker probed the server although uploads never stopped").toBeGreaterThanOrEqual(1);
+ expect(reached,"uploads reach the recovered server inside the stream").toBeGreaterThan(0);
+});

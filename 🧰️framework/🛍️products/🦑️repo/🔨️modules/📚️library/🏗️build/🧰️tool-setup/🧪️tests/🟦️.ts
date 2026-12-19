@@ -253,10 +253,10 @@ describe("setup", () => {
   test("skips what matches, reports the bootstrap tools, provisions the rest once and verifies it again", async () => {
     const present = new Set<string>(), lines: string[] = [], provisioned: string[] = [];
     const context = machine({exists: (path: string) => present.has(path), capture: async (command: string) => { if (command === uv) return "uv 8.8.8\n"; throw new Error("no such program: " + command); }});
-    const reports = await setupToolsV1(toolRowsV1(["uv", "node"]), context, async row => { provisioned.push(row.id); present.add(uv); }, signal, line => lines.push(line));
+    const reports = await setupToolsV1(toolRowsV1(["uv", "rustup"]), context, async row => { provisioned.push(row.id); present.add(uv); }, signal, line => lines.push(line));
     expect(provisioned).toEqual(["uv"]);
-    expect(reports.map(report => [report.id, report.status])).toEqual([["uv", "ok"], ["node", "missing"]]);
-    expect(lines).toEqual(["Verifying uv against its pin.", "Provisioning uv 8.8.8.", "uv 8.8.8 is ready.", "Verifying node against its pin.", "node 11.1.1 is installed by the bootstrap script, not by this command; run the bootstrap again.", '[tools:setup-refusal] {"id":"node","phase":"verify","status":"missing","pin":"11.1.1","found":null,"location":null,"primary":null}']);
+    expect(reports.map(report => [report.id, report.status])).toEqual([["uv", "ok"], ["rustup", "missing"]]);
+    expect(lines).toEqual(["Verifying uv against its pin.", "Provisioning uv 8.8.8.", "uv 8.8.8 is ready.", "Verifying rustup against its pin.", "rustup 2.2.2 is installed by the bootstrap script, not by this command; run the bootstrap again.", '[tools:setup-refusal] {"id":"rustup","phase":"verify","status":"missing","pin":"2.2.2","found":null,"location":null,"primary":null}']);
     lines.length = 0;
     await setupToolsV1(toolRowsV1(["uv"]), context, async () => { throw new Error("must not run"); }, signal, line => lines.push(line));
     expect(lines).toEqual(["Verifying uv against its pin.", "uv 8.8.8 already matches its pin."]);

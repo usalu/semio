@@ -41,7 +41,7 @@ export async function verifyToolsAfterGcV1(ports:ToolReadinessPortsV1):Promise<b
  const absent=async()=>{ports.signal?.throwIfAborted();const missing=[...ports.missing()];if(!await ports.verifyRegistry())missing.push("tool registry");ports.signal?.throwIfAborted();return missing;};
  ports.write(cacheGcPinTextV1("skipped",{kinds:CACHE_GC_TOOL_PINS_V1.setupExcluded.join(", ")}));
  ports.signal?.throwIfAborted();const before=[...ports.missing()];
- if(before.length===0){const result=await absent();if(result.length===0){ports.write(cacheGcPinTextV1("ready"));return true;}ports.write(cacheGcPinTextV1("probeFailed"));return false;}
+ if(before.length===0){const result=await absent();if(result.length===0){ports.write(cacheGcPinTextV1("ready"));return true;}before.push(...result);}
  ports.write(cacheGcPinTextV1("repairing",{missing:before.join(", ")}));
  let reason="";
  try{await ports.repair();ports.signal?.throwIfAborted();}catch(error){ports.signal?.throwIfAborted();reason=String((error as Error).message);}

@@ -8,7 +8,7 @@ import{spawnSync}from"node:child_process";
 import vectors from"./relay.json" with {type:"json"};
 import{isolatedFleetCollectorV1,runIsolatedFleetCollectChildV1}from"../🟦️.ts";
 import{FleetCollectCasBusyV1}from"../../🟦️.ts";
-import{liveFleetCollectEntryV1}from"../../🔌️real/🟦️.ts";
+import{cacheHostFleetCollectorsV1,isolatedFleetCollectorsV1,liveFleetCollectEntryV1}from"../../🔌️real/🟦️.ts";
 
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -68,4 +68,10 @@ test("an outcome counts only when the child exits successfully",async()=>{
 test("a failed spawn is reported after the child closes",async()=>{
  const collector=isolatedFleetCollectorV1({spec:{class:"x",root:"/w"},entry:"unused",program:join(dir(),"missing-executable"),environment:{}});
  await expect(collector({dryRun:false,signal:new AbortController().signal,report:()=>{},advance:()=>{}})).rejects.toThrow();
+});
+
+test("the collectors of the cache host run in child processes too, one per class of its own CAS root",()=>{
+ const root=dir(),isolated=isolatedFleetCollectorsV1({root,environment:{},cacheHostCasRoot:join(root,"cas"),home:root});
+ expect(Object.keys(isolated).sort()).toEqual(Object.keys(cacheHostFleetCollectorsV1(join(root,"cas"),root)).sort());
+ for(const name of Object.keys(isolated))expect(isolated[name]).not.toBe(cacheHostFleetCollectorsV1(join(root,"cas"),root)[name]);
 });

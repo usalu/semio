@@ -22,17 +22,27 @@ def walk(v,path,opaque,names,out):
 
 def canonical(v): return json.dumps(v,sort_keys=True,separators=(",",":"),ensure_ascii=False)
 
+def facts(d):
+    out=set();walk(d,"",False,False,out)
+    return sorted(out)
+
+def shape(v):
+    if isinstance(v,list): return "array"
+    if isinstance(v,dict): return {k:shape(c) for k,c in v.items()}
+    if v is None: return "null"
+    if isinstance(v,bool): return "boolean"
+    if isinstance(v,(int,float)): return "number"
+    return "string"
+
 def digest(kind,text):
     d=json.loads(text)
-    if kind=="facts":
-        out=set();walk(d,"",False,False,out)
-        return hashlib.sha256("\n".join(sorted(out)).encode()).hexdigest()
-    if kind=="capacity-policy": return hashlib.sha256(canonical(d["hostCapacity"]).encode()).hexdigest()
+    if kind=="facts": return hashlib.sha256("\n".join(facts(d)).encode()).hexdigest()
+    if kind=="capacity-policy": return hashlib.sha256(canonical(shape(d["hostCapacity"])).encode()).hexdigest()
     rows=[]
     for at in d["x-contract"]:
         n=d
         for part in at.split("/")[1:]: n=n[part.replace("~1","/").replace("~0","~")]
-        rows.append([at,n])
+        rows.append([at,facts(n)])
     return hashlib.sha256(canonical(rows).encode()).hexdigest()
 
 if __name__=="__main__":

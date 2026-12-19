@@ -77,6 +77,29 @@ fn scenarios_match_the_oracle() {
 }
 
 #[test]
+fn tables_speak_one_language_and_match_the_oracle() {
+    let scenarios = fixture("📥️scenarios.json");
+    let expected = fixture("🔬️expected.json");
+    let scenario = scenarios["scenarios"].as_array().expect("scenarios").iter().find(|item| item["id"] == "ranking").expect("ranking");
+    let dir = TempDir::new();
+    for step in scenario["steps"].as_array().expect("steps") {
+        run_step(&dir.0, step);
+    }
+    let now = scenario["now"].as_u64().expect("now");
+    let reader = Blockers::open(&dir.0, "g1-reader").expect("open");
+    for (index, item) in scenarios["tables"].as_array().expect("tables").iter().enumerate() {
+        let rows = reader.list(&list_query(&item["query"]), now, &Uninterrupted).expect("list").blockers;
+        let got = blockers::table(&rows, item["language"].as_str().unwrap_or_default()).map_or_else(|| json!({"refused": true}), |lines| json!({"lines": lines}));
+        assert_eq!(got, expected["tables"][index], "table {index}");
+        if let Some(lines) = got["lines"].as_array() {
+            let text = lines.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n");
+            let other = if item["language"] == "en" { ["SCHWERE", "KATEGORIE", "keine Blocker"] } else { ["SEVERITY", "CATEGORY", "no blockers"] };
+            assert!(other.iter().all(|word| !text.contains(word)), "table {index} mixes languages: {text}");
+        }
+    }
+}
+
+#[test]
 fn fingerprints_and_similarity_match_the_oracle() {
     let scenarios = fixture("📥️scenarios.json");
     let expected = fixture("🔬️expected.json");

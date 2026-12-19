@@ -69,6 +69,22 @@ export function offloadUnitLongDeadlineV1(types:readonly string[],target:string|
  return primary&&emit.includes("link")&&!target?.startsWith("wasm")&&(types.length===0||types.some(type=>type==="bin"||OFFLOAD_POLICY_V1.link.crateTypes.includes(type)));
 }
 
+/** ⏱️ How long a submission waits for the scheduler's first row: the connect limit stretched by the load per core of this host when that is above one (a host that compiles at load 100 on 10 cores answers late: the wait is no fault of the fleet and a unit declined for it compiled on the starved host instead), at most `connectMaximumMilliseconds`.
+ * @see ../🧪️tests/🚪️gate/🔣️.json */
+export const offloadConnectMillisecondsV1=(loadPerCore:number):number=>Math.min(OFFLOAD_POLICY_V1.timeouts.connectMaximumMilliseconds,Math.ceil(OFFLOAD_POLICY_V1.timeouts.connectMilliseconds*Math.max(1,Number.isFinite(loadPerCore)?loadPerCore:1)));
+
+/** ⏱️ How long the cache health probe may take: the authored probe limit stretched by the load per core of this host when that is above one, at most `probeMaximumMilliseconds`.
+ * @see ../🧪️tests/🚪️gate/🔣️.json */
+export const offloadProbeMillisecondsV1=(loadPerCore:number):number=>Math.min(OFFLOAD_POLICY_V1.timeouts.probeMaximumMilliseconds,Math.ceil(OFFLOAD_POLICY_V1.timeouts.probeMilliseconds*Math.max(1,Number.isFinite(loadPerCore)?loadPerCore:1)));
+
+/** ⏱️ How long an offered unit waits in the scheduler's queue before it compiles here instead: the authored queue limit stretched by the load per core of this host when that is above one, at most `queueMaximumMilliseconds`.
+ * @see ../🧪️tests/🚪️gate/🔣️.json */
+export const offloadQueueMillisecondsV1=(loadPerCore:number):number=>Math.min(OFFLOAD_POLICY_V1.timeouts.queueMaximumMilliseconds,Math.ceil(OFFLOAD_POLICY_V1.timeouts.queueMilliseconds*Math.max(1,Number.isFinite(loadPerCore)?loadPerCore:1)));
+
+/** ⏱️ How long one question to the scheduler (`/v1/fleet/idle`, `/status`) may take: the authored limit stretched by the load per core of the asking host when that is above one, at most `fleetStatusMaximumMilliseconds`.
+ * @see ../🧪️tests/🚪️gate/🔣️.json */
+export const offloadStatusMillisecondsV1=(loadPerCore:number):number=>Math.min(OFFLOAD_POLICY_V1.limits.fleetStatusMaximumMilliseconds,Math.ceil(OFFLOAD_POLICY_V1.limits.fleetStatusMilliseconds*Math.max(1,Number.isFinite(loadPerCore)?loadPerCore:1)));
+
 /** ⏳️ How long the action of a unit may run on a worker: the long limit of a wasm linked unit (a component final runs 10 to 31 minutes), the ordinary one for every other. */
 export const offloadActionSecondsV1=(types:readonly string[],target:string|undefined):number=>offloadPeakMegabytesV1(types,target)>0?OFFLOAD_POLICY_V1.wasm.actionSeconds:OFFLOAD_POLICY_V1.timeouts.actionSeconds;
 

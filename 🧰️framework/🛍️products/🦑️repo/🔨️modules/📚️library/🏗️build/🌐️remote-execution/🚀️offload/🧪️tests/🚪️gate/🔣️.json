@@ -1,5 +1,5 @@
 {
- "version": 8,
+ "version": 9,
  "description": "Language-neutral vectors of the offload gate: whether a unit is offered to the fleet and whether it queues there (`queue`) or is declined at once when no machine has headroom. Local first, except for an expensive unit: signals are asked in order (mode, `expensive` unit (a linked component final or any unit whose predicted local cost reaches the declared thresholds), `fits` = a worker has room for it within `finalsWaitMilliseconds`, a free local slot taken at once `slot-now`, the round trip test `worth`, a local slot that frees within `unmeasuredWaitMilliseconds` for an unmeasured unit `slot-wait`, door, slot queue, host, broker); `asked` lists the ones a correct gate reads. `worth` is `worth` (recorded local cost not below the expected round trip overhead), `cheap` (below it) or `unmeasured` (no record).",
  "queueThresholdMilliseconds": 1500,
  "unmeasuredWaitMilliseconds": 15000,
@@ -752,22 +752,18 @@
    "slotQueueMilliseconds": 0,
    "host": "admit",
    "broker": "admit",
-   "name": "a unit without a recorded cost stays local even when the fleet is idle: it compiles here first and teaches the cost",
+   "name": "a unit without a recorded cost goes to an idle worker of the fleet while a local slot is free: the worker's run teaches the cost, no local compile is needed",
    "slotNow": true,
    "worth": "unmeasured",
    "fleetIdle": true,
-   "offload": false,
+   "offload": true,
    "queue": false,
-   "reason": "local-slot",
+   "reason": "fleet-idle",
    "asked": [
     "expensive",
     "worth",
-    "slot-now",
-    "host",
-    "broker",
     "fleet-idle"
-   ],
-   "fleet": "idle"
+   ]
   },
   {
    "mode": "distribute",
@@ -935,17 +931,16 @@
    "host": "admit",
    "broker": "admit",
    "slotNow": true,
-   "name": "a saturated machine hands an unmeasured unit to an idle worker of the fleet, it does not compile it here first",
+   "name": "an unmeasured unit is rated by the idle fleet before the saturation of this machine is asked",
    "worth": "unmeasured",
    "saturated": true,
    "fleetIdle": true,
    "offload": true,
    "queue": false,
-   "reason": "saturated",
+   "reason": "fleet-idle",
    "asked": [
     "expensive",
     "worth",
-    "saturated",
     "fleet-idle"
    ]
   },
@@ -1025,6 +1020,99 @@
    "asked": [
     "expensive",
     "worth",
+    "fleet-idle"
+   ]
+  },
+  {
+   "mode": "distribute",
+   "slotWait": false,
+   "expensive": false,
+   "fits": false,
+   "door": false,
+   "slotQueueMilliseconds": 0,
+   "host": "admit",
+   "broker": "admit",
+   "name": "no local slot free and an idle worker in the fleet: a unit cheaper than the round trip goes there at once, it never waits here for its slot",
+   "slotNow": false,
+   "worth": "cheap",
+   "fleetIdle": true,
+   "offload": true,
+   "queue": false,
+   "reason": "fleet-idle",
+   "asked": [
+    "expensive",
+    "worth",
+    "slot-now",
+    "fleet-idle"
+   ]
+  },
+  {
+   "mode": "distribute",
+   "slotWait": false,
+   "expensive": false,
+   "fits": false,
+   "door": false,
+   "slotQueueMilliseconds": 0,
+   "host": "admit",
+   "broker": "admit",
+   "name": "no local slot free and no idle worker: a cheap unit still waits for its slot here",
+   "slotNow": false,
+   "worth": "cheap",
+   "fleetIdle": false,
+   "offload": false,
+   "queue": false,
+   "reason": "cheap",
+   "asked": [
+    "expensive",
+    "worth",
+    "slot-now",
+    "fleet-idle",
+    "worth",
+    "host"
+   ]
+  },
+  {
+   "mode": "distribute",
+   "slotWait": true,
+   "expensive": false,
+   "fits": false,
+   "door": false,
+   "slotQueueMilliseconds": 0,
+   "host": "admit",
+   "broker": "admit",
+   "name": "no local slot free and an idle worker in the fleet: an unmeasured unit goes there and does not wait for a slot to be measured",
+   "slotNow": false,
+   "worth": "unmeasured",
+   "fleetIdle": true,
+   "offload": true,
+   "queue": false,
+   "reason": "fleet-idle",
+   "asked": [
+    "expensive",
+    "worth",
+    "fleet-idle"
+   ]
+  },
+  {
+   "mode": "distribute",
+   "slotWait": false,
+   "expensive": false,
+   "fits": false,
+   "door": false,
+   "slotQueueMilliseconds": 0,
+   "host": "held",
+   "broker": "admit",
+   "name": "no local slot free, an idle worker and a held host: the idle worker still takes the unit without queueing",
+   "slotNow": false,
+   "worth": "cheap",
+   "fleetIdle": true,
+   "offload": true,
+   "queue": false,
+   "reason": "fleet-idle",
+   "asked": [
+    "expensive",
+    "worth",
+    "slot-now",
     "fleet-idle"
    ]
   }
@@ -1161,5 +1249,112 @@
   }
  ],
  "fleetIdleOverheadPercent": 40,
- "saturationLoadPerCore": 1
+ "saturationLoadPerCore": 1,
+ "connectCases": [
+  {
+   "name": "a calm host keeps the authored connect wait",
+   "loadPerCore": 0.4,
+   "connect": 3000
+  },
+  {
+   "name": "a host at one load per core keeps it",
+   "loadPerCore": 1,
+   "connect": 3000
+  },
+  {
+   "name": "a host at ten loads per core waits ten times as long",
+   "loadPerCore": 10,
+   "connect": 30000
+  },
+  {
+   "name": "a host at thirteen loads per core is bounded by the maximum",
+   "loadPerCore": 13,
+   "connect": 30000
+  },
+  {
+   "name": "a fraction rounds up to whole milliseconds",
+   "loadPerCore": 1.2345,
+   "connect": 3704
+  },
+  {
+   "name": "a missing measurement counts as calm",
+   "loadPerCore": null,
+   "connect": 3000
+  }
+ ],
+ "connectMilliseconds": 3000,
+ "connectMaximumMilliseconds": 30000,
+ "statusMilliseconds": 3000,
+ "statusMaximumMilliseconds": 10000,
+ "idleStaleMilliseconds": 30000,
+ "statusCases": [
+  {
+   "name": "a calm host keeps the authored limit",
+   "loadPerCore": 0.2,
+   "status": 3000
+  },
+  {
+   "name": "a host at three loads per core waits three times as long",
+   "loadPerCore": 3,
+   "status": 9000
+  },
+  {
+   "name": "a starved host is bounded by the maximum",
+   "loadPerCore": 14.6,
+   "status": 10000
+  },
+  {
+   "name": "a missing measurement counts as calm",
+   "loadPerCore": null,
+   "status": 3000
+  }
+ ],
+ "probeMilliseconds": 15000,
+ "probeMaximumMilliseconds": 60000,
+ "probeCases": [
+  {
+   "name": "a calm host keeps the authored limit",
+   "loadPerCore": 0.5,
+   "probe": 15000
+  },
+  {
+   "name": "two loads per core wait twice as long",
+   "loadPerCore": 2,
+   "probe": 30000
+  },
+  {
+   "name": "a starved host is bounded by the maximum",
+   "loadPerCore": 12.6,
+   "probe": 60000
+  },
+  {
+   "name": "a missing measurement counts as calm",
+   "loadPerCore": null,
+   "probe": 15000
+  }
+ ],
+ "queueMilliseconds": 8000,
+ "queueMaximumMilliseconds": 30000,
+ "queueCases": [
+  {
+   "name": "a calm host keeps the authored queue wait",
+   "loadPerCore": 0.9,
+   "queue": 8000
+  },
+  {
+   "name": "two loads per core wait twice as long",
+   "loadPerCore": 2,
+   "queue": 16000
+  },
+  {
+   "name": "a starved host is bounded by the maximum",
+   "loadPerCore": 15,
+   "queue": 30000
+  },
+  {
+   "name": "a missing measurement counts as calm",
+   "loadPerCore": null,
+   "queue": 8000
+  }
+ ]
 }

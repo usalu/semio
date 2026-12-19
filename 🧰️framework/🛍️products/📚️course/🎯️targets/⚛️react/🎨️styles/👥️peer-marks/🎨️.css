@@ -32,6 +32,12 @@
   position: absolute;
   top: 1.5rem;
   left: 1rem;
+  right: auto;
+  inline-size: max-content;
+  max-inline-size: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
   padding: 0 var(--spacing-single);
   background: var(--course-peer);
   color: var(--course-peer-ink-light);
@@ -52,4 +58,32 @@
 /* 🫣️ A name label that would cover the control with keyboard focus steps aside; the pointer or frame stays. */
 [data-shy] > .course-peer-label {
   visibility: hidden;
+}
+
+/* 🧭️ A peer pointing beyond the screen (a tile scrolled away, a card this device does not lay out) shows its name pinned to the edge it lies beyond, an arrow of the direction before it; no pointer, since there is nothing to point at here. */
+.course-peer[data-edge] > .course-peer-arrow {
+  display: none;
+}
+
+.course-peer[data-edge] > .course-peer-label {
+  top: 0;
+  left: 0;
+  max-inline-size: 8rem;
+}
+
+.course-peer[data-edge="top"] > .course-peer-label::before {
+  content: "↑ ";
+}
+
+.course-peer[data-edge="bottom"] > .course-peer-label::before,
+.course-peer[data-edge="away"] > .course-peer-label::before {
+  content: "↓ ";
+}
+
+.course-peer[data-edge="left"] > .course-peer-label::before {
+  content: "← ";
+}
+
+.course-peer[data-edge="right"] > .course-peer-label::before {
+  content: "→ ";
 }

@@ -21,7 +21,7 @@ export async function sweepResourceLeaseStoreV1(directory:string,control:Resourc
   for(let turn=0;turn<policy.claimTurnsPerSweep&&Date.now()-started<budget;turn++){const row=await retireResourceQueueClaimsV1(root,control,0,patience);claims+=row.retired;freed+=row.allocatedBytes;if(!row.retired)break;await control.yieldContinuation();}
   await stage("resources");
   while(slices<policy.slicesPerSweep&&Date.now()-started<budget){
-   checkResourceLeaseControl(control);const row=await retireIdleResourceLeasesV1(root,control,0,{idleMilliseconds:mode.idleMilliseconds,nowMilliseconds:now,maximumCandidates:mode.candidates,...patience});
+   checkResourceLeaseControl(control);const row=await retireIdleResourceLeasesV1(root,control,0,{idleMilliseconds:mode.idleMilliseconds,nowMilliseconds:now,maximumCandidates:mode.candidates,retainedResourcePrefixes:policy.retainedResourcePrefixes,...patience});
    slices++;databases+=row.retired;queues+=row.queues;kept+=row.kept;freed+=row.allocatedBytes;
    if(row.complete){complete=true;break;}
    await control.yieldContinuation();await pause(policy.slicePauseMilliseconds,undefined,{signal:control.signal}).catch(()=>checkResourceLeaseControl(control));

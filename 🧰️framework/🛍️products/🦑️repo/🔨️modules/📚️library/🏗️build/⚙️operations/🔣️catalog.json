@@ -366,6 +366,12 @@
       "description": { "en": "Task ID paired with the action key; cache status --tasks --json is required.", "de": "Zum Aktionsschlüssel gehörende Task-ID; cache status --tasks --json ist erforderlich." }
     },
     {
+      "name": "--pressure-history",
+      "value": "none",
+      "operations": ["capacity"],
+      "description": { "en": "capacity status: print the pressure history of the host sample; answers the state native-unavailable (exit 2) where the native sampler is not installed.", "de": "capacity status: gibt den Druckverlauf der Rechnermessung aus; antwortet mit dem Zustand native-unavailable (Exit 2), wo der native Messer nicht installiert ist." }
+    },
+    {
       "name": "--tasks",
       "value": "none",
       "operations": ["cache"],
@@ -799,11 +805,11 @@
     {
       "name": "--what",
       "value": "required",
-      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|leaked-processes|cache-images|build-outputs|implementation|stale-daemon|repository-partitions|content-store-unreferenced",
+      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|leaked-processes|worktree-cache|cache-images|build-outputs|implementation|stale-daemon|repository-partitions|content-store-unreferenced",
       "operations": ["fleet"],
       "description": {
-        "en": "fleet collect: the classes of collection the worker runs with its own collectors, a comma-separated list or repeated (default: the routine classes). content-store-unreferenced requires one cache host and --dry-run. Leaked images are disk image files below the ticket folders and the scratch root that are no declared cache image, not attached, held by no process and whose creator is gone or that were unchanged for 6 h. Leaked processes are trees of repository work (the processes the memory warden manages, never a foreign process) whose owner is gone (reparented to init or a reaper), that no live capacity grant covers and that are at least 15 min old and 64 MB big; they get SIGTERM, then SIGKILL after 5 s. Repository partitions (explicit, only while the free space is below the hard disk floor) are the rebuildable cache partitions (products, nx, diagnostics) and the unit cache that no live process holds and no live lease covers; each is set aside under its retained sibling name and removed, and a volume that is still mounted stays set aside until the next restart.",
-        "de": "fleet collect: die Klassen der Bereinigung, die der Worker mit seinen eigenen Sammlern ausführt, kommagetrennt oder wiederholt (Standard: die regulären Klassen). content-store-unreferenced erfordert einen Cache-Host und --dry-run. Verwaiste Images sind Disk-Image-Dateien unter den Ticket-Ordnern und dem Scratch-Wurzelverzeichnis, die kein deklariertes Cache-Image sind, nicht angehängt, von keinem Prozess gehalten und deren Ersteller beendet ist oder die 6 Std. unverändert blieben. Verwaiste Prozesse sind Bäume von Repository-Arbeit (die Prozesse, die der Speicherwächter verwaltet, nie ein fremder Prozess), deren Eigner beendet ist (an init oder einen Reaper umgehängt), die keine lebende Kapazitätszusage abdeckt und die mindestens 15 Min. alt und 64 MB groß sind; sie erhalten SIGTERM, nach 5 s SIGKILL. Repository-Partitionen (ausdrücklich, nur solange der freie Platz unter der harten Plattengrenze liegt) sind die neu erzeugbaren Cache-Partitionen (Produkte, nx, Diagnose) und der Unit-Cache, die kein lebender Prozess hält und keine lebende Sperre abdeckt; jede wird unter ihrem Rückstellnamen beiseitegelegt und entfernt, ein noch eingehängtes Volume bleibt bis zum nächsten Neustart beiseitegelegt."
+        "en": "fleet collect: the classes of collection the worker runs with its own collectors, a comma-separated list or repeated (default: the routine classes). content-store-unreferenced requires one cache host and --dry-run. Leaked images are disk image files below the ticket folders and the scratch root that are no declared cache image, not attached, held by no process and whose creator is gone or that were unchanged for 6 h. Leaked processes are trees of repository work (the processes the memory warden manages, never a foreign process) whose owner is gone (reparented to init or a reaper), that no live capacity grant covers and that are at least 15 min old and 64 MB big; they get SIGTERM, then SIGKILL after 5 s. The worktree cache (routine, only while the free space is below the reclaim trigger of the disk policy) is the cache root of the checkout, swept without repo cache gc: a runaway file of a declared cache area is emptied by its apparent size, and every folder that no ledger area declares goes once it is idle, held by no process and no mount point, the biggest first below the hard disk floor and the oldest first above it. Repository partitions (explicit, only while the free space is below the hard disk floor) are the rebuildable cache partitions (products, nx, diagnostics) and the unit cache that no live process holds and no live lease covers; each is set aside under its retained sibling name and removed, and a volume that is still mounted stays set aside until the next restart.",
+        "de": "fleet collect: die Klassen der Bereinigung, die der Worker mit seinen eigenen Sammlern ausführt, kommagetrennt oder wiederholt (Standard: die regulären Klassen). content-store-unreferenced erfordert einen Cache-Host und --dry-run. Verwaiste Images sind Disk-Image-Dateien unter den Ticket-Ordnern und dem Scratch-Wurzelverzeichnis, die kein deklariertes Cache-Image sind, nicht angehängt, von keinem Prozess gehalten und deren Ersteller beendet ist oder die 6 Std. unverändert blieben. Verwaiste Prozesse sind Bäume von Repository-Arbeit (die Prozesse, die der Speicherwächter verwaltet, nie ein fremder Prozess), deren Eigner beendet ist (an init oder einen Reaper umgehängt), die keine lebende Kapazitätszusage abdeckt und die mindestens 15 Min. alt und 64 MB groß sind; sie erhalten SIGTERM, nach 5 s SIGKILL. Der Worktree-Cache (regulär, nur solange der freie Platz unter der Rückgewinnungsschwelle der Plattenrichtlinie liegt) ist die Cache-Wurzel des Checkouts, aufgeräumt ohne repo cache gc: eine ausufernde Datei eines deklarierten Cache-Bereichs wird nach ihrer scheinbaren Größe geleert, und jeder Ordner, den kein Ledger-Bereich deklariert, geht, sobald er ruht, von keinem Prozess gehalten wird und kein Einhängepunkt ist, die größten zuerst unter der harten Plattengrenze und die ältesten zuerst darüber. Repository-Partitionen (ausdrücklich, nur solange der freie Platz unter der harten Plattengrenze liegt) sind die neu erzeugbaren Cache-Partitionen (Produkte, nx, Diagnose) und der Unit-Cache, die kein lebender Prozess hält und keine lebende Sperre abdeckt; jede wird unter ihrem Rückstellnamen beiseitegelegt und entfernt, ein noch eingehängtes Volume bleibt bis zum nächsten Neustart beiseitegelegt."
       }
     },
     {
@@ -1623,6 +1629,7 @@
         {
           "name": "verify",
           "effect": "query",
+          "flags": [],
           "remote": {"mode": "allowed", "execution": "command", "capability": "tools", "memoryMegabytes": 1024, "seconds": 1800, "arguments": [{"name": "targets", "kind": "words", "min": 0, "max": 16}]},
           "synopsis": "tools verify [tool...]",
           "summary": { "en": "Compare every pinned tool, or the ones named, with its pin and exit 1 when one is missing or differs.", "de": "Vergleicht jedes gepinnte Werkzeug oder die genannten mit seinem Pin und endet mit 1, wenn eines fehlt oder abweicht." }
@@ -2053,6 +2060,7 @@
         { "command": "repo cache gc --dry-run", "description": { "en": "List what the collector would remove.", "de": "Listet auf, was der Sammler entfernen würde." } },
         { "command": "repo cache gc --dry-run --budget=40GiB", "description": { "en": "Plan the collection against a 40 GiB machine budget.", "de": "Plant das Einsammeln gegen ein Rechner-Budget von 40 GiB." } },
         { "command": "repo cache dedupe --dry-run", "description": { "en": "Report how many bytes identical files waste in the declared places.", "de": "Meldet, wie viele Bytes identische Dateien in den deklarierten Orten verschwenden." } },
+        { "command": "repo cache cas status --json", "description": { "en": "Show the fill of the host-wide content-addressed store against its cap.", "de": "Zeigt die Füllung des rechnerweiten inhaltsadressierten Speichers gegen seine Obergrenze." } },
         { "command": "repo cache verify --deep", "description": { "en": "Re-read and re-hash every indexed optional graph leaf and closure inventory.", "de": "Liest und hasht jedes indexierte optionale Graph-Blatt und Abschluss-Inventar erneut." } },
         { "command": "repo cache status --tasks --tool=bazel", "description": { "en": "Show the Bazel disk cache and build activity.", "de": "Zeigt den Bazel-Disk-Cache und die Build-Aktivität." } },
         { "command": "repo cache status --tool=semio --tasks --json --action-key=0000000000000000000000000000000000000000000000000000000000000000 --task=@semio-tech/repo-launcher-go:test", "description": { "en": "Inspect a local Semio action receipt.", "de": "Prüft einen lokalen Semio-Aktionsbeleg." } },
@@ -2189,7 +2197,7 @@
         {
           "name": "status",
           "effect": "query",
-          "synopsis": "capacity status [--json]", "flags": ["--json"],
+          "synopsis": "capacity status [--json] [--pressure-history]", "flags": ["--json", "--pressure-history"],
           "summary": {
             "en": "Print the host sample, the free-memory floor, every running grant with what it reserved and what it holds, and every waiting request.",
             "de": "Gibt die Messung des Rechners, die Untergrenze des freien Speichers, jede laufende Zusage mit Reservierung und Verbrauch und jede wartende Anfrage aus."
@@ -2206,6 +2214,7 @@
       ],
       "flags": [
         "--json",
+        "--pressure-history",
         "--operation",
         "--memory",
         "--cpu",
@@ -2313,6 +2322,7 @@
         },
         {
           "name": "hostname",
+          "flags": [],
           "synopsis": "fleet hostname apply",
           "summary": {
             "en": "Give this Mac or Linux machine its semantic host name semio-<origin>, derived from the origin id in .cache/f/machine.json: prints the plan and the exact sudo command, asks on the terminal and runs it only after a yes (no --yes; refused without a terminal; nothing to do when the name is already right).",
@@ -2353,10 +2363,11 @@
         },
         {
           "name": "mesh",
+          "flags": ["--json"],
           "synopsis": "fleet mesh reach [--json] | fleet mesh call <origin> <verb> [args...] [--json] | fleet mesh probe [--json]",
           "summary": {
-            "en": "Reach, ask and probe the machines of the fleet over the fleet SSH mesh with the mesh installed for this account, without knowing where it lives: reach prints the reach matrix of this machine (one row per origin with its cause and fix); call runs one verb of the closed gate verb set (ping, status, stopped, resume <pids>, restart-replica, rebaseline <cancel-word>, sync-on, sync-off, adopt <digest>, collect, reap, end-orphans, log, listing, sweep-lost, read) on one peer, prints its answer and exits with its status (a verb outside that set, a wrong argument or a shell is refused before anything starts); probe calls ping (else status) on every roster peer at once with progress and prints one verdict per peer. A machine without a provisioned mesh refuses in English and German (exit 2).",
-            "de": "Erreicht, befragt und prüft die Maschinen der Flotte über das SSH-Netz der Flotte mit dem für dieses Konto installierten Netz, ohne dessen Ort zu kennen: reach gibt die Erreichbarkeitsmatrix dieser Maschine aus (eine Zeile je Origin mit Ursache und Abhilfe); call führt ein Verb der geschlossenen Gate-Verbmenge (ping, status, stopped, resume <pids>, restart-replica, rebaseline <Abbruchwort>, sync-on, sync-off, adopt <Digest>, collect, reap, end-orphans, log, listing, sweep-lost, read) auf einem Peer aus, gibt dessen Antwort aus und endet mit dessen Status (ein Verb außerhalb der Menge, ein falsches Argument oder eine Shell wird abgelehnt, bevor etwas startet); probe ruft ping (sonst status) bei jedem Peer des Verzeichnisses gleichzeitig mit Fortschritt auf und gibt ein Urteil je Peer aus. Eine Maschine ohne eingerichtetes Netz lehnt auf Englisch und Deutsch ab (Exit 2)."
+            "en": "Reach, ask and probe the machines of the fleet over the fleet SSH mesh with the mesh installed for this account, without knowing where it lives: reach prints the reach matrix of this machine (one row per origin with its cause and fix); call runs one verb of the closed gate verb set (ping, status, stopped, resume <pids>, restart-replica, restart-ready, rebaseline <cancel-word>, sync-on, sync-off, adopt <digest>, collect, reap, end-orphans, log, listing, sweep-lost, read) on one peer, prints its answer and exits with its status (a verb outside that set, a wrong argument or a shell is refused before anything starts); probe calls ping (else status) on every roster peer at once with progress and prints one verdict per peer. A machine without a provisioned mesh refuses in English and German (exit 2).",
+            "de": "Erreicht, befragt und prüft die Maschinen der Flotte über das SSH-Netz der Flotte mit dem für dieses Konto installierten Netz, ohne dessen Ort zu kennen: reach gibt die Erreichbarkeitsmatrix dieser Maschine aus (eine Zeile je Origin mit Ursache und Abhilfe); call führt ein Verb der geschlossenen Gate-Verbmenge (ping, status, stopped, resume <pids>, restart-replica, restart-ready, rebaseline <Abbruchwort>, sync-on, sync-off, adopt <Digest>, collect, reap, end-orphans, log, listing, sweep-lost, read) auf einem Peer aus, gibt dessen Antwort aus und endet mit dessen Status (ein Verb außerhalb der Menge, ein falsches Argument oder eine Shell wird abgelehnt, bevor etwas startet); probe ruft ping (sonst status) bei jedem Peer des Verzeichnisses gleichzeitig mit Fortschritt auf und gibt ein Urteil je Peer aus. Eine Maschine ohne eingerichtetes Netz lehnt auf Englisch und Deutsch ab (Exit 2)."
           }
         },
         {

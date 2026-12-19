@@ -29,7 +29,6 @@ import { RadarChart, type RadarAxis } from "../🕸️radar/🟦️.tsx";
 import { CELL, GROUP, IconLabel, LiveRegion, Rows, useAnnouncement } from "../🪟️chrome/🟦️.tsx";
 import { DragGrip, Zone, HintNote, LockedNote, SELECT_ANNOUNCEMENT_DELAY_MS, SELECT_CLASS, describedBy, elementId, hintName, hintTerm, useFocusAfterRender, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
-import { petProp, usePetTopic } from "../🐾️pets/🟦️.tsx";
 import { useGradualCount } from "../🧱️gradual-items/🟦️.ts";
 import { formatNumber, withMinusSign, withUnit } from "../📏️quantity/🟦️.ts";
 
@@ -72,11 +71,10 @@ export function classificationHintText(task: SheetClassificationTask, hint: Hint
   }
 }
 
-/** 🧺️ The classification interaction; inside a pets' topic every item is marked with its own. */
+/** 🧺️ The classification interaction. */
 export function ClassificationTaskView(props: TaskViewProps<SheetClassificationTask, ClassificationAnswer>): ReactElement {
   const { task, answer, onAnswer, text, locale, hints = [], locked = false } = props;
   const scope = useId();
-  const topic = usePetTopic();
   const shownCount = useGradualCount(task.items.length, task.id);
   const { announcement, announce } = useAnnouncement(SELECT_ANNOUNCEMENT_DELAY_MS);
   const focusAfterRender = useFocusAfterRender();
@@ -111,7 +109,7 @@ export function ClassificationTaskView(props: TaskViewProps<SheetClassificationT
     const hint = asked.get(item.id);
     const hintId = hint === undefined ? undefined : elementId(scope, item.id, "hint");
     return (
-      <li key={item.id} {...GROUP} data-orientation="horizontal" data-icon-host="" data-course-drag="" data-course-item={item.id} data-presence-anchor={PRESENCE_ANCHORS.item(item.id)} data-pet-prop={petProp(topic, item.id)} className="course-chip">
+      <li key={item.id} {...GROUP} data-orientation="horizontal" data-icon-host="" data-course-drag="" data-course-item={item.id} data-presence-anchor={PRESENCE_ANCHORS.item(item.id)} className="course-chip">
         <DragGrip title={text("course.classification.drag", { item: itemLabel(item) })} locked={locked} onDrop={drop(item)} />
         <span {...CELL} className="course-row-label">
           <IconLabel icon={item.icon}>

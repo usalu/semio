@@ -14,7 +14,7 @@ test("scheduler cancellation reaches the admitted cargo invocation",async()=>{
  const generated=tmpdir();const directory=mkdtempSync(join(generated,"cargo-cancel-"));
  const store=createFileSchedulerStoreV1(join(directory,"schedule"),{...SCHEDULER_POLICY_V1,pollMs:5},{host:()=>({budgetMegabytes:30000})});
  const policy=readHostCapacityPolicyV1({...policyFile.hostCapacity,load:{...policyFile.hostCapacity.load,overrideAfterMilliseconds:100},wait:{...policyFile.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
- const host=()=>({version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:32768,availableMegabytes:28000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
+ const host=()=>({version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:32768,availableMegabytes:28000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null});
  const environment={LANG:"en_US.UTF-8",SEMIO_OFFLOAD:"never"},args=["cargo","--store=shared","--configuration=prototype","--parallelism=1","--","check","--workspace"];
  let ready!:()=>void;const started=new Promise<void>(resolve=>{ready=resolve}),fallback=new AbortController();let reached=false,childExited=false;
  try{

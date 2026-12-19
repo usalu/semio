@@ -24,7 +24,7 @@ type Bilingual=Readonly<Record<CacheLanguageV1,string>>;
 /** 💰️ One declared budget: explicit bytes, a share of the partition, or whatever its siblings leave. */
 export type CacheBudgetV1=Readonly<{bytes:number}>|Readonly<{basisPoints:number}>|Readonly<{remainder:true}>;
 /** 🧹️ How an area is collected: how long it may stay unused, how long a unit must be quiet, what proves a unit is in use (`pid`: the unit name carries the process id, `(?<pid>…)` in `units`, and a live process holds it), whether a unit is a child (default) or a grandchild of the area directory, and which children of the directory are units at all (`units`, a nested area may then share its directory with the homes of other areas). */
-export type CacheCollectV1=Readonly<{unusedAgeMs:number|null;quietMs:number;custody:"quiet"|"sqlite"|"lease"|"pid";guard?:"snapshot"|"mounts";lease?:string;depth?:1|2;units?:string;pressure?:"reclaimable"|"pinned"}>;
+export type CacheCollectV1=Readonly<{unusedAgeMs:number|null;quietMs:number;custody:"quiet"|"sqlite"|"lease"|"pid";guard?:"snapshot"|"mounts";lease?:string;depth?:1|2;units?:string;pressure?:"reclaimable"|"pinned";admission?:"evict"}>;
 /** 🚰️ The free space below which an owner is asked to reclaim in the background, and the free space it reclaims up to. */
 export type CacheReclaimV1=Readonly<{softAvailableBytes:number;targetAvailableBytes:number}>;
 /** 📐️ The same thresholds relative to the volume of an image, for images whose size differs per machine: a share of the volume in basis points, raised to a floor that never exceeds one and a half times the share, so a small image can always satisfy it and soft stays below target. */
@@ -41,7 +41,7 @@ export type CacheAreaV1=Readonly<{id:string;root:CacheRootIdV1;kind:"partition"|
 /** 🪦️ One root that no writer feeds any more and the collector removes once it has been quiet. */
 export type CacheRetirementV1=Readonly<{root:CacheRootIdV1;directory:string;quietMs:number;reason:Bilingual;within?:string}>;
 /** 🥀️ The rule for cache roots that tools left below member directories: how long they stay quiet, which segments are never entered, which top-level directories are not looked at, and why they go. */
-export type CacheStrayV1=Readonly<{quietMs:number;ignoredSegments:readonly string[];excludedDirectories:readonly string[];reason:Bilingual}>;
+export type CacheStrayV1=Readonly<{quietMs:number;scanMs:number;ignoredSegments:readonly string[];excludedDirectories:readonly string[];reason:Bilingual}>;
 /** 🗃️ One loose root with the budget of all its areas and the rule for entries nobody declared. */
 export type CacheRootV1=Readonly<{directory:string;maximumBytes:number;undeclaredUnusedAgeMs:number;undeclaredQuietMs:number;ignored:readonly string[]}>;
 /** 🧾️ The whole closed ledger of cache homes. */

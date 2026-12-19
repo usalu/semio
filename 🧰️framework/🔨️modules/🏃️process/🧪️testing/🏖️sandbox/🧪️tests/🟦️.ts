@@ -316,8 +316,8 @@ describe("per-run sandbox", () => {
   });
 
   test("sandbox reclamation follows the neutral owner and heartbeat vectors", () => {
-    for (const {pid, alive, heartbeatAgeMilliseconds, directoryAgeMilliseconds, abandoned} of reclaim) {
-      expect(abandonedTestSandboxV1({...(pid === null ? {} : {pid}), heartbeatAgeMilliseconds, directoryAgeMilliseconds}, () => alive)).toBe(abandoned);
+    for (const {pid, runner, alive, runnerAlive, heartbeatAgeMilliseconds, directoryAgeMilliseconds, abandoned} of reclaim as readonly {pid: number | null; runner?: number; alive: boolean; runnerAlive?: boolean; heartbeatAgeMilliseconds: number; directoryAgeMilliseconds: number; abandoned: boolean}[]) {
+      expect(abandonedTestSandboxV1({...(pid === null ? {} : {pid}), ...(runner === undefined ? {} : {runner}), heartbeatAgeMilliseconds, directoryAgeMilliseconds}, candidate => candidate === runner ? runnerAlive === true : alive)).toBe(abandoned);
     }
   });
 });

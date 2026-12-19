@@ -121,7 +121,7 @@ export async function startClusterV1(options:Readonly<{workers?:number;bind?:str
 
 /** 🌡️ Writes the simulated host a worker process reads (`SEMIO_REMOTE_EXECUTION_HOST_VIEW`): a roomy idle machine unless overridden, so a loaded test machine never changes what a test proves. */
 export function writeHostViewV1(file:string,host:Partial<Record<string,unknown>>={},extra:Readonly<{grants?:readonly unknown[];waiters?:readonly unknown[]}>={}):string{
- const sample={version:1,atMs:Date.now(),platform:process.platform==="win32"?"win32":process.platform==="linux"?"linux":"darwin",cores:8,totalMegabytes:65536,availableMegabytes:60000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:1000,openFilesMaximum:200000,...host};
+ const sample={version:1,atMs:Date.now(),platform:process.platform==="win32"?"win32":process.platform==="linux"?"linux":"darwin",cores:8,totalMegabytes:65536,availableMegabytes:60000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:1000,openFilesMaximum:200000,attachedImages:null,...host};
  mkdirSync(join(file,".."),{recursive:true});writeFileSync(file,JSON.stringify({host:sample,grants:extra.grants??[],waiters:extra.waiters??[]}));
  return file;
 }

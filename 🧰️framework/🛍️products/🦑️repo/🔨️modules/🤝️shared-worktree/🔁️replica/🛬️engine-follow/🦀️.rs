@@ -8,7 +8,7 @@ use partial::ApplyState;
 use semio_framework_replica_tiers::{base_guard_verdict, incoming_fate, lineage_relation, BaseGuard, EchoRecord, Relation};
 use semio_framework_replica_boundary::{case::{case_rename_plan, fold_path, rename_case}, hash::hash_file, policy::local_only_path};
 use semio_framework_replica_apply::merge::{merge_text, Outcome as Merged};
-use semio_framework_replica_journal::{blob::{blob_path, copy_verified, CopyOptions, Sync}, event::{Entry, Operation}};
+use semio_framework_replica_journal::{blob::{self, blob_path, copy_verified, CopyOptions, Sync}, event::{Entry, Operation}};
 use serde_json::{json, Value};
 use semio_framework_replica_packgate::loose::loose_object_id;
 use semio_framework_replica_packgate::{pack_parts, PACK_DIRECTORY};
@@ -109,18 +109,51 @@ fn differs_within(target: &Path, known: Option<&Known>, cap: u64) -> bool {
     }
 }
 
+static LOST_POLICY: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../🗃️lost-layout/🧬️schema/🔣️.json")).expect("lost layout schema")["definitions"]["Policy"]["const"].clone());
+
+/// 🗃️ Where the replica keeps the bytes it set aside for `path` and the loss caused by `hlc`, relative to `.cache/f/lost`: the folder `<ms>-<digest>` and the file name cut to its last characters, so the depth of the source never reaches the location (twin of `lostLocationV1`).
+/// @see ../🗃️lost-layout/🧬️schema/🔣️.json
+pub fn lost_location(hlc: &str, path: &str) -> (String, String) {
+    let policy = &*LOST_POLICY;
+    let first = hlc.split('-').next().unwrap_or_default();
+    let ms = if first.len() == 13 && first.bytes().all(|byte| byte.is_ascii_digit()) { first } else { policy["zeroMilliseconds"].as_str().unwrap_or("0000000000000") };
+    let digest = semio_framework_hash::sha256_hex(format!("{hlc}\n{path}").as_bytes());
+    let base = path.rsplit('/').next().unwrap_or(path);
+    let manifest = policy["manifestName"].as_str().unwrap_or(".lost.json");
+    let named = if base == manifest { format!("{}{base}", policy["reservedPrefix"].as_str().unwrap_or("_")) } else { base.to_owned() };
+    let chars: Vec<char> = named.chars().collect();
+    let keep = policy["maximumNameCharacters"].as_u64().unwrap_or(80) as usize;
+    let name: String = chars[chars.len().saturating_sub(keep)..].iter().collect();
+    (format!("{ms}-{}", &digest[..policy["digestCharacters"].as_u64().unwrap_or(12) as usize]), name)
+}
+
+/// 🗃️ The file under `.cache/f/lost` that keeps the bytes of `path` for the loss caused by `hlc`.
+pub fn lost_copy(worktree: &Path, hlc: &str, path: &str) -> PathBuf {
+    let (folder, name) = lost_location(hlc, path);
+    worktree.join(".cache").join("f").join("lost").join(folder).join(name)
+}
+
+/// 🧾️ Writes the manifest of the folder of a kept file: the original path, the hlc, its origin, the name and the size and digest of the kept bytes; a failing write never fails the keep.
+fn write_lost_manifest(copy: &Path, hlc: &str, path: &str) {
+    let Some(folder) = copy.parent() else { return };
+    let kept = hash_file(copy).ok();
+    let manifest = json!({"version": 1, "path": path, "hlc": hlc, "origin": hlc.splitn(3, '-').nth(2).unwrap_or_default(), "name": copy.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(), "bytes": kept.as_ref().map_or(0, |hashed| hashed.bytes), "sha256": kept.map(|hashed| hashed.sha256).unwrap_or_default()});
+    let _ = fs::write(folder.join(LOST_POLICY["manifestName"].as_str().unwrap_or(".lost.json")), format!("{manifest}\n"));
+}
+
 pub fn keep_lost(replica: &impl Follower, path: &str, target: &Path, hlc: &str) -> Result<(), Error> {
     replica.settings().mutate("lost", || Ok(keep_copy(replica, path, target, hlc)?))
 }
 
 fn keep_copy(replica: &impl Follower, path: &str, target: &Path, hlc: &str) -> io::Result<()> {
-    let copy = absolute(&replica.settings().worktree.join(".cache").join("f").join("lost").join(hlc), path);
+    let copy = lost_copy(&replica.settings().worktree, hlc, path);
     if let Some(parent) = copy.parent() { fs::create_dir_all(parent)?; }
     let meta = fs::symlink_metadata(target)?;
-    if meta.file_type().is_symlink() { return fs::write(&copy, fs::read_link(target)?.to_string_lossy().as_bytes()); }
+    if meta.file_type().is_symlink() { fs::write(&copy, fs::read_link(target)?.to_string_lossy().as_bytes())?; write_lost_manifest(&copy, hlc, path); return Ok(()); }
     let _ = fs::remove_file(&copy);
     fs::copy(target, &copy)?;
     if fs::metadata(&copy)?.len() != meta.len() { let _ = fs::remove_file(&copy); return Err(io::Error::other("the copy under lost is not as long as the file")); }
+    write_lost_manifest(&copy, hlc, path);
     Ok(())
 }
 
@@ -202,7 +235,7 @@ pub fn tend_resolutions(replica: &mut impl Follower) -> Result<usize, Error> {
         let held = open["held"] == json!(true);
         let target = absolute(&worktree, &path);
         let head = replica.manifest().get(&path).cloned();
-        let copy = absolute(&worktree.join(".cache").join("f").join("lost").join(&hlc), &path);
+        let copy = lost_copy(&worktree, &hlc, &path);
         let done = if !held {
             match choice.as_str() {
                 "keep-local" if copy.exists() => { if let Some(parent) = target.parent() { fs::create_dir_all(parent)?; } fs::copy(&copy, &target).is_ok() }
@@ -230,12 +263,13 @@ pub fn tend_resolutions(replica: &mut impl Follower) -> Result<usize, Error> {
     Ok(closed)
 }
 
-/// 🧱️ Records the inbound content that cannot be merged with the local edit: its bytes under `lost/<hlc>/<path>` and a record with base, local and inbound hash in the local conflict ledger `conflicts.json`, which the script daemon publishes to the store.
+/// 🧱️ Records the inbound content that cannot be merged with the local edit: its bytes under `lost/<ms>-<digest>/<name>` and a record with base, local and inbound hash in the local conflict ledger `conflicts.json`, which the script daemon publishes to the store.
 fn hold_back(replica: &impl Follower, path: &str, target: &Path, hlc: &str, sha256: &str, bytes: u64, known: Option<&Known>) -> Result<(), Error> {
-    let copy = absolute(&replica.settings().worktree.join(".cache").join("f").join("lost").join(hlc), path);
+    let copy = lost_copy(&replica.settings().worktree, hlc, path);
     if let Some(parent) = copy.parent() { fs::create_dir_all(parent)?; }
     let _ = fs::remove_file(&copy);
     fs::copy(blob_path(&replica.settings().store, sha256)?, &copy)?;
+    write_lost_manifest(&copy, hlc, path);
     #[cfg(unix)]
     { use std::os::unix::fs::PermissionsExt; fs::set_permissions(&copy, fs::Permissions::from_mode(0o644))?; }
     let base = base_of(replica, path, known);
@@ -295,15 +329,55 @@ fn stale_writer(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str
     let _ = holds::append_conflict_event(&replica.settings().worktree, "conflict-detected", path, hlc, sha256, Some(&base), Some(applied), "stale-base", false, None, None, now);
 }
 
+/// ⏱️ How long the directory listings of the spelling check stay valid: one burst of applies reads each directory once instead of once per file (a loose-object directory of 2600 entries was listed again for each of them).
+const LISTED_MILLISECONDS: u128 = 1000;
+
+type Listed = (HashSet<String>, HashSet<String>);
+
+thread_local! { static LISTED: std::cell::RefCell<(Option<std::time::Instant>, HashMap<PathBuf, Listed>)> = std::cell::RefCell::new((None, HashMap::new())); }
+
+/// 🔠️ Whether the disk has no other spelling of any component of `path` than the one asked for, decided from the cached listing of each directory on the way (a component listed exactly goes on, a component whose fold nothing lists ends the walk, both exactly like `case_rename_plan`); only a component listed under another spelling needs the full plan.
+fn spelling_settled(root: &Path, path: &str) -> bool {
+    LISTED.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if cache.0.is_none_or(|since| since.elapsed().as_millis() >= LISTED_MILLISECONDS) || cache.1.len() > 4096 { cache.1.clear(); cache.0 = Some(std::time::Instant::now()); }
+        let mut directory = root.to_path_buf();
+        for component in path.split('/') {
+            let listed = cache.1.entry(directory.clone()).or_insert_with(|| {
+                let names: HashSet<String> = fs::read_dir(&directory).map(|entries| entries.filter_map(|entry| entry.ok()?.file_name().into_string().ok()).collect()).unwrap_or_default();
+                let folds = names.iter().map(|name| fold_path(name)).collect();
+                (names, folds)
+            });
+            if listed.0.contains(component) { directory.push(component); continue; }
+            return !listed.1.contains(&fold_path(component));
+        }
+        true
+    })
+}
+
+/// 🔠️ Notes that the apply created the file `path`, so the cached listings of its directories know it.
+fn spelling_added(root: &Path, path: &str) {
+    LISTED.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let mut directory = root.to_path_buf();
+        for component in path.split('/') {
+            if let Some(listed) = cache.1.get_mut(&directory) { listed.1.insert(fold_path(component)); listed.0.insert(component.to_owned()); }
+            directory.push(component);
+        }
+    });
+}
+
 /// 🔠️ Makes the disk spell the directories and the file of a put the way the head does (twin of `alignSpellingV1`): a component held under another spelling of its fold is renamed, a directory in one step with its subtree, unless a live path of the store still has the old spelling.
 fn align_spelling(replica: &impl Follower, path: &str) {
     let root = &replica.settings().worktree;
+    if spelling_settled(root, path) { return; }
     let listing = |directory: &str| fs::read_dir(directory.split('/').filter(|part| !part.is_empty()).fold(root.to_path_buf(), |at, part| at.join(part))).map(|entries| entries.filter_map(|entry| entry.ok()?.file_name().into_string().ok()).collect()).unwrap_or_default();
     let plan = case_rename_plan(path, &listing);
     if plan.is_empty() || plan.iter().any(|step| semio_framework_replica_boundary::normalize::nfc(&step.from) != step.from) { return; }
     let held = |old: &str| replica.manifest().iter().any(|(name, entry)| !matches!(entry.operation, Operation::Delete) && (name == old || name.starts_with(&format!("{old}/"))));
     if plan.iter().any(|step| held(&if step.directory.is_empty() { step.from.clone() } else { format!("{}/{}", step.directory, step.from) })) { return; }
     let _ = rename_case(root, path);
+    LISTED.with(|cache| cache.borrow_mut().1.clear());
 }
 
 pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, bytes: u64, executable: bool, budget: &Budget) -> Result<Step, Error> {
@@ -387,6 +461,7 @@ pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, byt
     let renamed = replica.settings().mutate("install", || Ok(fs::rename(&staged, &target)))?;
     if let Err(error) = renamed { let _ = fs::remove_file(&staged); return if error.kind() == io::ErrorKind::PermissionDenied { Ok(Step::Skipped) } else { Err(error.into()) }; }
     if let Some(parent) = target.parent() { replica.durability_mut().note(parent); }
+    spelling_added(&replica.settings().worktree, path);
     let meta = fs::symlink_metadata(&target)?;
     { let seen = Some(wall(replica.settings()) as f64); learn(replica, path, mtime_of(&meta), seen, false); }
     if let Some(bytes) = merged { install_merged(replica, path, &target, &bytes, executable)?; }
@@ -394,10 +469,10 @@ pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, byt
     Ok(Step::Applied)
 }
 
-/// 🧺️ The files of one batch are staged ahead: the content of the next puts of the plan (small files, at most `stageBytes` in all) is copied into temporaries and flushed by a bounded pool of `stageWorkers` threads, so the flushes overlap; the rows themselves are still applied one by one in plan order (directory before file, delete before replace, a path twice), each renaming its own flushed temporary and being marked as settled only after the rename, so the register never claims more than the disk holds. A temporary that is never used is a leftover that the next start sweeps. The batch is sized from the measured cost: it doubles while a stage takes under a quarter of the slice and halves when it exceeds half of it.
-pub fn stage_ahead(replica: &mut impl Follower, queue: &std::collections::VecDeque<String>, budget: &Budget, turn: std::time::Instant) {
+/// 🧺️ The files of one batch are staged ahead (the count of staged rows is returned, so the apply loop stages the next batch when these are used up): the content of the next puts of the plan (small files, at most `stageBytes` in all) is copied into temporaries and flushed by a bounded pool of `stageWorkers` threads, so the flushes overlap; the rows themselves are still applied one by one in plan order (directory before file, delete before replace, a path twice), each renaming its own flushed temporary and being marked as settled only after the rename, so the register never claims more than the disk holds. A temporary that is never used is a leftover that the next start sweeps. The batch is sized from the measured cost: it doubles while a stage takes under a quarter of the slice and halves when it exceeds half of it.
+pub fn stage_ahead(replica: &mut impl Follower, queue: &std::collections::VecDeque<String>, budget: &Budget, turn: std::time::Instant) -> usize {
     let workers = replica.apply_state().limits.stage_workers;
-    if workers == 0 { return; }
+    if workers == 0 { return 0; }
     release_stale(replica, !(budget.room)(1));
     let (limit, held): (u64, u64) = (replica.apply_state().limits.stage_bytes, replica.prestaged().values().map(|row| row.2).sum());
     let want = if replica.apply_state_mut().batch == 0 { 32 } else { replica.apply_state_mut().batch };
@@ -416,7 +491,7 @@ pub fn stage_ahead(replica: &mut impl Follower, queue: &std::collections::VecDeq
         items.push((path.clone(), blob, directory.join(format!("{}-s{:x}", std::process::id(), replica.apply_state_mut().staged_serial)), sha256, bytes));
         total += bytes;
     }
-    if items.is_empty() { return; }
+    if items.is_empty() { return 0; }
     let started = std::time::Instant::now();
     let (next, done, model) = (std::sync::atomic::AtomicUsize::new(0), std::sync::Mutex::new(Vec::new()), replica.apply_state().flush_model());
     std::thread::scope(|scope| {
@@ -424,19 +499,22 @@ pub fn stage_ahead(replica: &mut impl Follower, queue: &std::collections::VecDeq
             scope.spawn(|| loop {
                 let index = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 let Some((_, blob, staged, sha256, _)) = items.get(index) else { break };
-                if matches!(copy_verified(blob, staged, sha256, &mut CopyOptions { sync: if model > 0 { Sync::No } else { Sync::Yes }, ..CopyOptions::plain(&|| false) }), Ok(true)) {
+                if matches!(copy_verified(blob, staged, sha256, &mut CopyOptions { sync: if model > 0 { Sync::No } else { Sync::Data }, ..CopyOptions::plain(&|| false) }), Ok(true)) {
                     done.lock().unwrap().push(index);
                 } else { let _ = fs::remove_file(staged); }
             });
         }
     });
-    let done = done.into_inner().unwrap();
+    let mut done = done.into_inner().unwrap();
+    if model == 0 && !done.is_empty() && blob::barrier(&directory).is_err() { for index in done.drain(..) { let _ = fs::remove_file(&items[index].2); } }
     if model > 0 { replica.apply_state_mut().charge_flush(done.len().div_ceil(workers.min(items.len())) as u64); }
+    let staged_rows = done.len();
     for index in done { let (path, _, staged, sha256, bytes) = items[index].clone(); replica.prestaged_mut().insert(path, (sha256, staged, bytes)); }
     let target = budget.slice.map_or(std::time::Duration::from_millis(250), |slice| slice / 2).max(std::time::Duration::from_millis(1));
     let cost = started.elapsed();
     replica.apply_state_mut().batch = if cost < target / 4 { (want * 2).min(2048) } else if cost > target / 2 { (want / 2).max(8) } else { want };
     let _ = turn;
+    staged_rows
 }
 
 /// 🧹️ Removes at once the staged temporaries whose row changed, vanished or was settled before its turn, and all of them (`all`) when the room guard trips: their bytes are given back to the disk immediately and are staged again once there is room.

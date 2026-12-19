@@ -1,6 +1,7 @@
 //! 🎬️ Executor: applying a plan to a workspace or a disk.
 
 use super::{clean_relative, fail, Change, Entry, MoveError, Plan, Workspace};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -68,12 +69,30 @@ impl Executor for Workspace {
 #[derive(Debug, Clone)]
 pub struct FileSystemExecutor {
     pub(super) root: PathBuf,
+    pub(super) read: Option<BTreeMap<String, String>>,
 }
 
 impl FileSystemExecutor {
     /// 🆕️ An executor writing under `root`.
     pub fn new(root: impl Into<PathBuf>) -> Self {
-        Self { root: root.into() }
+        Self { root: root.into(), read: None }
+    }
+
+    /// 🛡️ An executor that writes, moves and deletes only files that still hold what the plan read (`Workspace::digests`, the expected SHA-256 by path): a changed file, or an existing file the plan never read, is refused with a bilingual `stale-read` message and nothing is written, so a whole-file write derived from a stale read can never replace newer content.
+    pub fn expecting(root: impl Into<PathBuf>, read: BTreeMap<String, String>) -> Self {
+        Self { root: root.into(), read: Some(read) }
+    }
+
+    fn check(&self, path: &str, target: &Path) -> Result<(), MoveError> {
+        let Some(read) = &self.read else { return Ok(()) };
+        let key = clean_relative(path);
+        let on_disk = fs::read(target).ok().map(|bytes| semio_framework_hash::sha256_hex(&bytes));
+        match (read.get(&key), on_disk) {
+            (Some(expected), Some(found)) if *expected != found => fail(format!("stale-read: {key} changed since the plan read it (expected {}, found {}); read it again and plan again / {key} hat sich seit dem Lesen durch den Plan geändert (erwartet {}, gefunden {}); neu lesen und neu planen", &expected[..12], &found[..12], &expected[..12], &found[..12])),
+            (Some(expected), None) => fail(format!("stale-read: {key} vanished since the plan read it (expected {}) / {key} ist seit dem Lesen durch den Plan verschwunden (erwartet {})", &expected[..12], &expected[..12])),
+            (None, Some(found)) if target.is_file() => fail(format!("stale-read: {key} exists but the plan never read it (found {}) / {key} existiert, wurde vom Plan aber nie gelesen (gefunden {})", &found[..12], &found[..12])),
+            _ => Ok(()),
+        }
     }
 
     fn absolute(&self, path: &str) -> PathBuf {
@@ -97,17 +116,20 @@ impl Executor for FileSystemExecutor {
         match change {
             Change::Write { path, content } => {
                 let target = self.absolute(path);
+                self.check(path, &target)?;
                 Self::ensure_parent(&target)?;
                 fs::write(&target, content).map_err(|error| MoveError(error.to_string()))
             }
             Change::CreateDirectory { path } => fs::create_dir_all(self.absolute(path)).map_err(|error| MoveError(error.to_string())),
             Change::Delete { path } => {
                 let target = self.absolute(path);
+                self.check(path, &target)?;
                 let result = if target.is_dir() { fs::remove_dir_all(&target) } else { fs::remove_file(&target) };
                 result.map_err(|error| MoveError(error.to_string()))
             }
             Change::Move { from, to } => {
                 let target = self.absolute(to);
+                self.check(from, &self.absolute(from))?;
                 Self::ensure_parent(&target)?;
                 fs::rename(self.absolute(from), &target).map_err(|error| MoveError(error.to_string()))
             }

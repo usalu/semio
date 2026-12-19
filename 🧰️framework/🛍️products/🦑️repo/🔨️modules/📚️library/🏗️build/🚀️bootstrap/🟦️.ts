@@ -123,8 +123,12 @@ export function buildBootstrapRootV1(requested:string,invocation:ScriptInvocatio
   return machineRootOfV1({workspaceRoot:issued.workspaceRoot,...issued.originalRoot===undefined?{}:{originalRoot:issued.originalRoot}});
 }
 
+/** 🔁️ The refusal of a bootstrap whose defining Source (manifest or lock file) changed while its walk ran, as a replicated worktree does when a peer's edit arrives; the bootstrap restarts from the new Source as many times as `SourceOwnerBootstrapProtocol.sourceChangeRestarts` declares and refuses only after.
+ * @see ../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🧬️schema/📥️install.json */
+export class BuildBootstrapSourceChangedErrorV1 extends Error{constructor(){super("Build bootstrap defining Source changed");this.name="BuildBootstrapSourceChangedErrorV1";}}
+
 /** 🥾️ Acquires locked parser dependencies and returns whether material preparation completed, after producer custody closes and its exact receipt is verified. */
-export async function ensureBuildEnvironmentV1(requested:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,install:BuildEnvironmentInstallerV1=completeBuildEnvironmentInstallerV1,publish:(root:string)=>void=publishBuildBootstrapSourcesV1,requestedScope?:string):Promise<boolean> {
+export async function ensureBuildEnvironmentV1(requested:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,install:BuildEnvironmentInstallerV1=completeBuildEnvironmentInstallerV1,publish:(root:string)=>void=publishBuildBootstrapSourcesV1,requestedScope?:string,restarts?:number):Promise<boolean> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);const check=()=>{checkScriptInvocation(invocation);checkResourceLeaseControl(phaseControl);};check();
   const root=buildBootstrapRootV1(requested,invocation);publish(root);check();
   const bootstrap=dependencyInstallSchema.$defs.SourceOwnerBootstrapProtocol.const,scope=requestedScope??bootstrap.scope,base=scope==="."?root:join(root,...scope.split("/")),workspace=root;
@@ -153,7 +157,7 @@ export async function ensureBuildEnvironmentV1(requested:string,invocation:Scrip
       });return {version:1,key,generation:binding.generation,bindingDigest:createHash("sha256").update(bindingBytes).digest("hex"),parsers};
     };
     let current:BuildParserReceiptV1;try{current=profilePhaseV1("dependencies.witness",witness);}catch(error){if(publishReceipt)throw error;return "material-required";}
-    if(!bounded(join(base,"package.json"),8388608).equals(manifestBytes)||!bounded(join(root,packageManager.primaryLockName()),8388608).equals(lock))throw new Error("Build bootstrap defining Source changed");
+    if(!bounded(join(base,"package.json"),8388608).equals(manifestBytes)||!bounded(join(root,packageManager.primaryLockName()),8388608).equals(lock))throw new BuildBootstrapSourceChangedErrorV1();
     if(publishReceipt&&cached&&walk){const sealed=await generation.publishJavascriptDependencyGenerationReceiptV1(workspace,store,actualControl,check,walk,cached.startedAt);if(!adoptedCandidateV1(sealed)){cached=undefined;const again=await confirmWalk();if(again.via==="walk"){walk=again.walk;owner=walk;current=witness();}}}
     if(!publishReceipt&&walk)candidate={walk,startedAt:walkStartedAt};await store.recheck();check();const confirmed=walk&&!cached?await confirmWalk():await profilePhaseV1("dependencies.recheck",()=>generation.verifyJavascriptDependencyGenerationReceiptV1(workspace,context,actualControl,scope,undefined,{recheck:true,...(journal?{vouch:journal.open}:{})}));if(("sha256" in confirmed?confirmed.sha256:undefined)!==owner.sha256)throw new Error("Current parser Source-owner custody changed");if(journal&&fast.status==="match")await journal.seal();const path=requireNativeStoragePathV1(store.root,join(store.root,bootstrap.directory,createHash("sha256").update(JSON.stringify([key,current.generation,current.bindingDigest])).digest("hex")+".json"));
     if(!publishReceipt&&walk&&lstatSync(path,{throwIfNoEntry:false})&&buildParserReceiptMatchesV1(JSON.parse(bounded(path,bootstrap.maximumReceiptBytes).toString()),current))await generation.publishGenerationBestEffortV1({attempt:()=>generation.publishJavascriptDependencyGenerationReceiptSharedV1(workspace,store,actualControl,check,walk!,walkStartedAt),aborted:()=>actualControl.signal.aborted,report:generation.reportJavascriptDependencyGenerationPublishV1(walk.evidence.scope)});
@@ -161,9 +165,15 @@ export async function ensureBuildEnvironmentV1(requested:string,invocation:Scrip
     if(!buildParserReceiptMatchesV1(current,current))throw new Error("Closed parser material receipt required");const text=JSON.stringify(current),name=path.slice(path.lastIndexOf(sep)+1);await withArtifactRelativeDirectoryV1(store.root,check,async base=>{if(await base.entry(bootstrap.directory)===null){await base.withNewDirectory(bootstrap.directory,async child=>{await child.sync();});await base.sync();}await base.withDirectory(bootstrap.directory,async directory=>{const existing=await directory.entry(name);if(existing){if(existing.kind!=="file"||!buildParserReceiptMatchesV1(JSON.parse(bounded(path,bootstrap.maximumReceiptBytes).toString()),current))throw new Error("Existing immutable parser receipt changed");return;}const bytes=Buffer.from(text);await directory.withNewFile(name,async file=>{let offset=0;while(offset<bytes.length){check();offset+=file.write(bytes,offset,Math.min(65536,bytes.length-offset),offset);await actualControl.yieldContinuation();check();}file.sync();});await directory.sync();if(bounded(path,bootstrap.maximumReceiptBytes).toString()!==text)throw new Error("Exact durable parser receipt changed");});});check();const settled=walk&&!cached?await confirmWalk():await generation.verifyJavascriptDependencyGenerationReceiptV1(workspace,context,actualControl,scope);if(("sha256" in settled?settled.sha256:undefined)!==owner.sha256)throw new Error("Parser Source-owner changed after receipt");if(walk&&!cached)await generation.publishJavascriptDependencyGenerationReceiptV1(workspace,store,actualControl,check,walk,walkOriginAt);return "ready";
   };
   const inspect=async(publishReceipt:boolean)=>storage(publishReceipt,inspectIn(publishReceipt,false)),recheck:BuildEnvironmentRecheckV1=async(store,control)=>await inspectIn(false,true)(store,control)!=="material-required";
+  try{
   const inspection=readBuildParserInspectionV1(await inspect(false));if(inspection==="ready"){check();return false;}check();
   if(inspection==="material-required"){await invocation.control.publish({owner:invocation.policy.owner,command:"build:dependencies","stage":"running"});check();await install(root,invocation,phaseControl,recheck);check();}
   if(readBuildParserInspectionV1(await inspect(true))!=="ready")throw new Error("Exact published parser bootstrap receipt required");check();return inspection==="material-required";
+  }catch(error){
+    const left=restarts??bootstrap.sourceChangeRestarts;
+    if(!(error instanceof BuildBootstrapSourceChangedErrorV1)||left<1)throw error;
+    check();return ensureBuildEnvironmentV1(requested,invocation,phaseControl,install,publish,requestedScope,left-1);
+  }
 }
 
 import{withArtifactReadFileSyncV1,withArtifactRelativeDirectoryV1}from"../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";

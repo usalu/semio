@@ -117,6 +117,18 @@
         }
       }
     },
+    "Hydration": {
+      "description": "EN: What the boot stage answers after it put the files an incomplete worktree lacks in place from an intact sealed code: how many files it created, how many were there already, how many it refused (an unsafe path or a hash that differs) and whether it stopped at its deadline. DE: Was die Boot-Stufe nach dem Einsetzen der Dateien meldet, die einem unvollständigen Arbeitsverzeichnis fehlten.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["created", "present", "refused", "partial"],
+      "properties": {
+        "created": {"$ref": "#/definitions/Count"},
+        "present": {"$ref": "#/definitions/Count"},
+        "refused": {"$ref": "#/definitions/Count"},
+        "partial": {"type": "boolean"}
+      }
+    },
     "EntryAttempt": {
       "type": "object",
       "additionalProperties": false,
@@ -146,6 +158,14 @@
         },
         "atMs": {
           "$ref": "#/definitions/Count"
+        },
+        "tail": {
+          "description": "EN: The last output lines of the child that ended this attempt (at most 20, the `bootFaultTailLinesV1` of the boot program), the evidence of the boot fault. DE: Die letzten Ausgabezeilen des Kindprozesses, der diesen Versuch beendet hat (höchstens 20, `bootFaultTailLinesV1` des Boot-Programms), der Beleg des Boot-Fehlers.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          }
         }
       }
     },

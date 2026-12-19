@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Cache maintenance child: facts in, verdict out; beats in, stalled out (language-agnostic)",
+  "verdicts": [
+    {"name": "exit 0 with a result is success", "exit": 0, "answered": true, "aborted": false, "stalled": false, "expected": "success"},
+    {"name": "exit 0 without a result is a failure", "exit": 0, "answered": false, "aborted": false, "stalled": false, "expected": "failure"},
+    {"name": "a result with a failing exit is a failure", "exit": 1, "answered": true, "aborted": false, "stalled": false, "expected": "failure"},
+    {"name": "a child killed by a signal has no exit and fails", "exit": null, "answered": false, "aborted": false, "stalled": false, "expected": "failure"},
+    {"name": "the signal of the host answers cancelled even after a result", "exit": 0, "answered": true, "aborted": true, "stalled": false, "expected": "cancelled"},
+    {"name": "silence answers stalled before cancelled", "exit": null, "answered": false, "aborted": true, "stalled": true, "expected": "stalled"}
+  ],
+  "stalls": [
+    {"name": "a fresh beat is alive", "nowMs": 1000, "lastBeatMs": 900, "stallMilliseconds": 300000, "expected": false},
+    {"name": "just below the bound is alive", "nowMs": 300999, "lastBeatMs": 1000, "stallMilliseconds": 300000, "expected": false},
+    {"name": "exactly the bound is stalled", "nowMs": 301000, "lastBeatMs": 1000, "stallMilliseconds": 300000, "expected": true},
+    {"name": "a clock that went back is alive", "nowMs": 500, "lastBeatMs": 1000, "stallMilliseconds": 300000, "expected": false}
+  ]
+}

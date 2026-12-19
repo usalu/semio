@@ -12,7 +12,7 @@ import { settleOwnedChildV1 } from "../../🎛️owned-execution/🏁️settleme
 import { hostCapacityDirectoryV1, hostFloorMegabytesV1, hostLearnCeilingV1, measuredHostPeakV1, learnableHostRunV1, newHostCapacityIdV1, readHostEstimateStoreV1, recordHostOutcomeV1, sizeGateRequestV1, sizeHostRequestV1, updateHostEstimateStoreV1, withHostCapacityV1, type HostActionKindV1, type HostCapacityPolicyV1, type HostCapacityPortsV1, type HostRunV1 } from "../../🏗️build/🌡️host-capacity/🟦️.ts";
 import { hostProfileV1 } from "../../🏗️build/🌡️host-capacity/🪞️profile/🟦️.ts";
 import { lockedCargoArgumentsV1 } from "../../🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🟦️.ts";
-import { cargoSelectionPeakHintV1, cargoPeakHintOfLineageV1, CARGO_GRANT_POLICY_V1, boundCargoRequestV1, capCargoGrantJobsV1, cargoFrozenLockCommandV1, cargoGrantEnvironmentV1, cargoGrantJobsV1, cargoGrantLineageV1 } from "../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
+import { cargoSelectionPeakHintV1, cargoPeakHintOfLineageV1, CARGO_GRANT_POLICY_V1, boundCargoRequestV1, cargoOffloadBookingV1, cargoOffloadGrantV1, cargoOffloadJobsV1, capCargoGrantJobsV1, cargoFrozenLockCommandV1, cargoGrantEnvironmentV1, cargoGrantJobsV1, cargoGrantLineageV1 } from "../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import { findToolV1, toolCommandNameV1, toolForCommandV1, toolCallerAllowedV1, toolLanguageV1, toolMessageV1, TOOL_REGISTRY_V1, type ToolEntryV1, type ToolRegistryV1 } from "../📖️registry/🟦️.ts";
 import { resolveToolV1, systemToolHostV1, toolRootV1, type ToolHostV1, type ToolResolutionV1 } from "../🔎️resolve/🟦️.ts";
 import { toolEnvironmentV1 } from "../🌿️environment/🟦️.ts";
@@ -68,12 +68,16 @@ export function createToolAdmissionV1(policy: HostCapacityPolicyV1, ports: Reado
     const directory = ports.directory ?? hostCapacityDirectoryV1(environment), lineage = cargo ? cargoGrantLineageV1(ask.arguments!) : [], now = Date.now();
     const capacity = Math.max(0, host.totalMegabytes - hostFloorMegabytesV1(policy, host));
     let request = sized;
-    if (cargo) {
+    const offload = cargo ? cargoOffloadGrantV1(ask.arguments!, environment, availableParallelism(), Math.min(sized.fixedMegabytes, CARGO_GRANT_POLICY_V1.orchestration.floorMegabytes)) : undefined;
+    if (offload !== undefined) {
+      const booking = cargoOffloadBookingV1(offload);
+      request = { ...sized, minimumJobs: 1, preferredJobs: 1, fixedMegabytes: booking.wholeMegabytes, perJobMegabytes: 0, ...booking.leastMegabytes < booking.wholeMegabytes ? { minimumMegabytes: booking.leastMegabytes } : {} };
+    } else if (cargo) {
       const store = readHostEstimateStoreV1(directory);
       request = boundCargoRequestV1(sizeGateRequestV1(policy, store, "cargo", sized, capacity, now, { declared: sized, lineage }), Math.floor(capacity * policy.estimates.maximumShareBasisPoints / 10000), cargoSelectionPeakHintV1(cargoPeakHintOfLineageV1(directory, lineage), measuredHostPeakV1(policy, store, lineage, now)), lineage[1]?.split(":")[1]);
     }
     let failed = false;
-    const learn = cargo ? async (run: HostRunV1): Promise<void> => {
+    const learn = cargo && offload === undefined ? async (run: HostRunV1): Promise<void> => {
       if (failed || !learnableHostRunV1(run.status, { limited: run.limited === true, pressured: run.pressured === true, overran: run.peakMegabytes > Math.max(1, sized.fixedMegabytes + run.jobs * sized.perJobMegabytes) })) return;
       await updateHostEstimateStoreV1(directory, policy, store => recordHostOutcomeV1(policy, store, lineage, { operation: ask.operation, jobs: run.jobs, peakMegabytes: Math.min(run.peakMegabytes, hostLearnCeilingV1(policy, capacity)), defaultMegabytes: Math.max(1, sized.fixedMegabytes + run.jobs * sized.perJobMegabytes), activeMilliseconds: run.activeMilliseconds, peakAtMilliseconds: run.peakAtMilliseconds, endedAtMs: run.endedAtMs, keepPeak: true }), { now: Date.now });
     } : undefined;
@@ -82,7 +86,8 @@ export function createToolAdmissionV1(policy: HostCapacityPolicyV1, ports: Reado
     const control = Object.freeze({ signal: controller.signal, remainingMilliseconds: () => null, publish: () => undefined, yieldContinuation: () => new Promise<void>(done => setImmediate(done)) });
     try {
       return await withHostCapacityV1({ ...ports.gate, directory, policy, request, control, environment, ...learn === undefined ? {} : { learn }, ...ports.write === undefined ? {} : { write: ports.write } }, async handle => {
-        const result = await body({ environment: cargo ? { ...handle.environment, ...cargoGrantEnvironmentV1(handle.jobs, environment, ask.cwd ?? process.cwd()) } : handle.environment, jobs: handle.jobs });
+        const jobs = offload === undefined ? handle.jobs : cargoOffloadJobsV1(offload.jobs, offload.fixedMegabytes, offload.perJobMegabytes, handle.reservedMegabytes);
+        const result = await body({ environment: cargo ? { ...handle.environment, ...cargoGrantEnvironmentV1(jobs, environment, ask.cwd ?? process.cwd()), ...offload === undefined ? {} : { [CARGO_GRANT_POLICY_V1.offload.localSlotsEnvironment]: String(Math.min(offload.localSlots, jobs)) } } : handle.environment, jobs });
         const outcome = result as { status?: number | null; signal?: string | null } | undefined;
         failed = typeof outcome === "object" && outcome !== null && (outcome.status !== undefined && outcome.status !== 0 || typeof outcome.signal === "string");
         return result;

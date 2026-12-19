@@ -1,9 +1,16 @@
 [
  {"args": ["dependencies", "sync", "--all"], "demand": true},
  {"args": ["dependencies", "ensure"], "demand": true},
+ {"args": ["cache", "gc"], "demand": true},
+ {"args": ["cache", "gc", "--dry-run"], "demand": true},
+ {"args": ["run-many", "--projects=repo-mcp", "--targets=build"], "demand": true},
+ {"args": ["run", "repo-mcp:build"], "demand": true},
+ {"args": ["test", "some/file.test.ts"], "demand": true},
+ {"args": ["cargo", "--store=shared", "--", "check"], "demand": true},
+ {"args": ["graph"], "demand": false},
+ {"args": ["cache", "status"], "demand": false},
  {"args": ["dependencies", "lock", "--all"], "demand": false},
  {"args": ["dependencies"], "demand": false},
  {"args": ["tools", "setup", "all"], "demand": false},
- {"args": ["run", "repo-mcp:install"], "demand": false},
  {"args": [], "demand": false}
 ]

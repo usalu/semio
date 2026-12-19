@@ -15,7 +15,7 @@ import{createProcessWorkerV1}from"../../🟨️.mjs";
 import schema from"../🧬️schema/🔣️.json" with{type:"json"};
 import fixture from"./🔣️.json" with{type:"json"};
 import buildPolicy from"../../../../../../../🔣️policy.json" with{type:"json"};
-const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,sampleMaximumAgeMilliseconds:0}}),sample=async()=>({host:{version:1 as const,atMs:Date.now(),platform:process.platform==="darwin"?"darwin" as const:process.platform==="win32"?"win32" as const:"linux" as const,cores:10,totalMegabytes:32768,availableMegabytes:30000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:800,openFilesMaximum:245760},swappedOutMegabytes:0});
+const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,sampleMaximumAgeMilliseconds:0}}),sample=async()=>({host:{version:1 as const,atMs:Date.now(),platform:process.platform==="darwin"?"darwin" as const:process.platform==="win32"?"win32" as const:"linux" as const,cores:10,totalMegabytes:32768,availableMegabytes:30000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:800,openFilesMaximum:245760,attachedImages:null},swappedOutMegabytes:0});
 const generated=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir();mkdirSync(generated,{recursive:true});
 
 test("issued worker transport preserves Original and rejects nonselected or mismatched bindings",async()=>{

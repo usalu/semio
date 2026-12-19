@@ -1,7 +1,7 @@
 import{expect,test}from"bun:test";
 import{elasticCapacityV1,elasticGrowthCeilingV1,imageCapBytesV1,imageOversizeV1,pinHostFreeBytesForSizingV1,pinVolumeBytesForSizingV1,volumeForSizingV1}from"../../📐️elastic/🟦️.ts";
 import{elasticHeadroomPlanV1}from"../../📐️elastic/🚦️headroom/🟦️.ts";
-import{imageBudgetRetireV1,repositoryCacheBudgetV1,repositoryImageBudgetV1}from"../../🟦️.ts";
+import{repositoryCacheBudgetV1}from"../../🟦️.ts";
 import{mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
@@ -32,23 +32,4 @@ test("an image born at the old 32 GiB cap is oversize on a 228 GiB worker, so th
 test("a pinned host free size leaves the volume unscaled, a pinned volume scales it, and a private repository reads one volume for all of its partitions",()=>{
  pinHostFreeBytesForSizingV1(100*GiB);try{expect(volumeForSizingV1("/tmp/x/y")).toBeUndefined();pinVolumeBytesForSizingV1(m03);expect(volumeForSizingV1("/tmp/x/y")).toBe(m03);}finally{pinVolumeBytesForSizingV1(undefined);pinHostFreeBytesForSizingV1(undefined);}
  expect(typeof repositoryCacheBudgetV1).toBe("function");
-});
-test("under the image budget of the volume the largest candidate images are named first until the rest fits, and an unknown volume names none",()=>{
- const root=realpathSync(mkdtempSync(join(tmpdir(),"image-budget-")));
- try{
-  for(const[directory,mebibytes]of[[".cache/b/r",9],[".cache/b/p",5],[".cache/b/g",2]]as const){mkdirSync(join(root,directory),{recursive:true});writeFileSync(join(root,directory,"fixed.dmg"),Buffer.alloc(mebibytes*2**20,1));}
-  pinHostFreeBytesForSizingV1(100*GiB);
-  try{expect(repositoryImageBudgetV1(root,["rust","products","graph"]).retire).toEqual([]);}finally{pinHostFreeBytesForSizingV1(undefined);}
-  pinVolumeBytesForSizingV1(1);
-  try{expect(()=>repositoryImageBudgetV1(root,["rust"])).not.toThrow();}finally{pinVolumeBytesForSizingV1(undefined);}
- }finally{rmSync(root,{recursive:true,force:true});}
-});
-test("the budget retires the largest candidate images first until the rest fits the budget of a 228 GiB worker, and keeps what is not a candidate",()=>{
- const rows=[{partition:"rust",bytes:64*GiB},{partition:"products",bytes:30*GiB},{partition:"graph",bytes:20*GiB},{partition:"tools",bytes:25*GiB}],budget=102*GiB;
- expect(imageBudgetRetireV1(rows,["rust","products","graph"],budget)).toEqual(["rust"]);
- expect(imageBudgetRetireV1(rows,["rust","products","graph"],60*GiB)).toEqual(["rust","products"]);
- expect(imageBudgetRetireV1(rows,["rust","products","graph"],200*GiB)).toEqual([]);
- expect(imageBudgetRetireV1(rows,["graph"],10*GiB)).toEqual(["graph"]);
- const python=Bun.spawnSync(["python3","-I","-c","import json\nrows=[(\"rust\",64),(\"products\",30),(\"graph\",20),(\"tools\",25)]\nleft=sum(b for _,b in rows)\nout=[]\nfor n,b in sorted([r for r in rows if r[0] in(\"rust\",\"products\",\"graph\")],key=lambda r:(-r[1],r[0])):\n    if left<=60:break\n    out.append(n);left-=b\nprint(json.dumps(out))"]);
- expect(JSON.parse(new TextDecoder().decode(python.stdout))).toEqual(["rust","products"]);
 });

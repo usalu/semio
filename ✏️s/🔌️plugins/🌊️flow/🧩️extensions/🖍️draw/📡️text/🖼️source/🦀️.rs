@@ -45,7 +45,7 @@ impl TextSceneSourceRead {
     pub fn step(&mut self, body: usize, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<RetainedCloneProgress, OriginalRetirementFailure> {
         let before = effect.performed_boundary();
         self.progress = Default::default();
-        let result = (|| {
+        let result: Result<RetainedCloneProgress, OriginalRetirementFailure> = (|| {
             if self.closing { return Err(invalid().into()); }
             let Some((demand, work)) = self.demand(body, effect.remaining_work_units()?)? else { return Ok(Default::default()); };
             if !retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < work { return Ok(Default::default()); }

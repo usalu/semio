@@ -42,17 +42,13 @@ export function hoverOf(id: string): number {
   return kind?.locomotion.gait === "float" ? (kind.locomotion.hover ?? 0) : 0;
 }
 
-/** 🃏️ The border lines of the cards of the screen in front: the frame of every card, whose top edge is the line it shares with the card above, and the chips at its foot. */
-export const CARD_PARTS = '#course-main [data-card] [data-window-frame], #course-main [data-card] [data-window-frame-chip][data-dock="bottom"], #course-main [data-card="course-tasks"] li';
-
-/** 🧱️ What pets stand on in the quiz, as the client names it for its pet layer: the border lines of every card, and the
- * footer line. */
-export const EDGES = `${CARD_PARTS}, .course-app > footer`;
+/** 🧱️ What pets stand on in the quiz, as the client names it for its pet layer: the footer line, the only perch. */
+export const EDGES = ".course-app > footer";
 
 /** 🕹️ What a press on a pet never takes from the learner in the quiz: the controls of the layer (links, buttons, form
- * fields, labels, ARIA widgets, focusable elements) and what the quiz adds (the grip of an item, the zones an item is
- * dropped on, the cards of the overview, not the empty space of their cells). A pointer over one of them is over a control, where circling is not followed. */
-export const CONTROLS = 'a[href], button, input, select, textarea, summary, label, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"], [role="slider"], [role="switch"], [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"]), [data-course-grip], [data-course-drop], #course-main [data-window-frame-chip][data-dock="bottom"], [data-layered-overview][data-mode="swipe"] [data-layered-card] [data-card]';
+ * fields, labels, ARIA widgets, focusable elements) and what the quiz adds (the grip of an item and the zones an item is
+ * dropped on). A pointer over one of them is over a control, where circling is not followed. */
+export const CONTROLS = 'a[href], button, input, select, textarea, summary, label, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"], [role="slider"], [role="switch"], [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"]), [data-course-grip], [data-course-drop]';
 
 /** 🏡️ The scene of every screen that belongs to no quiz. */
 export const HOME = "home";
@@ -95,12 +91,6 @@ export const TEMPO = "data-pets-tempo";
 
 /** 🐎️ How many times faster than the wall clock the pets' time passes where a spec waits for minutes of it. */
 export const HASTE = 8;
-
-/** 🐌️ Keeps the lifted copy out long enough for the hand to reach it; the cooldown and physical approach run at wall-clock speed. */
-export const MISCHIEF_HASTE = 1;
-
-/** 🔥️ The quiz whose page the mischief spec idles on: in its cast two climbers (radiatory of its core, insuly of its rotation) have a task of its page among their grounds and reach a wall beside its rows — the pets of physics that cover its tasks float or only own a parachute. */
-export const MISCHIEF_QUIZ = "heating";
 
 /** 🖐️ The attribute of the document element on which the hand shows its cursor: `grab` over a pet it can pick up, `grabbing` while it holds one. */
 export const CURSOR = "data-pet-cursor";
@@ -159,15 +149,6 @@ export const CIRCLE_LAP_MS = 1000;
 
 /** 🌀️ How many laps the spec draws round a pet: five quarter turns make a circle, and the first lap begins anew while the pointer comes in. */
 export const CIRCLE_LAPS = 3;
-
-/** 🔁️ How long the gear spec waits for a rope while the hand holds whoever sat on the perch in a rope's reach, before it
- * lets go and clears the way again, in milliseconds of the wall clock: two minutes of the pets' time at eight times the
- * pace, in which a grappler on the footer line feels like going up a time or two — and in which a newcomer of the
- * cast's rotation or a pet with a ladder may take the perch first. */
-export const ROPE_ROUND_MS = 15_000;
-
-/** ⌛️ How long the gear spec tries for a rope in all, round after round. */
-export const ROPE_MS = 360_000;
 
 /** 🧩️ What the page's instruments say of one pet: what its depiction says it does, what carries it, the state it shows,
  * how visible it is, and the box of its body on the screen. */
@@ -329,14 +310,13 @@ export function circleRound(body: Body, cue: "circle" | "countercircle", laps: n
   return Array.from({ length: laps * CIRCLE_POINTS + 1 }, (_, step) => ({ x: middle.x + radius * Math.cos((way * step * 2 * Math.PI) / CIRCLE_POINTS), y: middle.y + radius * Math.sin((way * step * 2 * Math.PI) / CIRCLE_POINTS) }));
 }
 
-/** 🏝️ In the page: a place on the footer line with room for a pet and a circle round it — no solid part of a card (`parts`: the chips at its foot; a card itself is open room) and no pet
- * within `reach` pixels to either side and `room` pixels above the line (the parts of cards of pages behind the screen, which are inert or hidden, are no part), no control on the line below it — the one
+/** 🏝️ In the page: a place on the footer line with room for a pet and a circle round it — no pet within `reach` pixels to either side and `room` pixels above the line, no control on the line below it — the one
  * nearest `near` (the middle of the window when absent), or `null`. */
-export function floorSpot(question: { readonly parts: string; readonly controls: string; readonly reach: number; readonly room: number; readonly near?: number }): { readonly x: number; readonly top: number } | null {
+export function floorSpot(question: { readonly controls: string; readonly reach: number; readonly room: number; readonly near?: number }): { readonly x: number; readonly top: number } | null {
   const footer = document.querySelector(".course-app > footer");
   if (footer === null) return null;
   const top = footer.getBoundingClientRect().top;
-  const blocks = [...[...document.querySelectorAll(question.parts)].filter((part) => part.closest("[inert], [hidden]") === null).map((part) => part.getBoundingClientRect()), ...(window as unknown as { petWalk: Instruments }).petWalk.bodies()];
+  const blocks = (window as unknown as { petWalk: Instruments }).petWalk.bodies();
   const spots: number[] = [];
   for (let x = question.reach + 10; x <= window.innerWidth - question.reach - 10; x += 10) {
     if (blocks.some((block) => block.right > x - question.reach && block.left < x + question.reach && block.bottom > top - question.room && block.top < top)) continue;
@@ -617,9 +597,6 @@ export function seenBoxes(selector: string): { left: number; top: number; right:
   });
 }
 
-/** 🔤️ The chips at the foot of the cards, solid bodies a pet stands on: a pet on the line below would stand in front of them. */
-export const CHIPS = '#course-main [data-card] [data-window-frame-chip][data-dock="bottom"]';
-
 /** 📄️ The blocks whose words a pet must not cover. */
 export const WORDS = "p, li, h1, h2, h3, h4, h5, h6, legend, figcaption, dt, dd, td, th, label, [role=\"status\"]";
 
@@ -650,13 +627,12 @@ export function seenWords(selector: string): { left: number; top: number; right:
 }
 
 /** 👣️ What is wrong with where the pets of a page stand that stand on a perch, one line each; none when every such pet
- * that is whole stands with its feet on a border line the screen shows (the top of a card's frame, of a chip at its foot or of the footer; a
- * floater its hover above it), no two of them on one line overlap, and none covers a control, a line of text or a
- * chip at a card's foot (a card is a frame around open room: its empty face lies behind the pets that live in it). Pets in the hand, in the air, on a wall, a ladder, a rope or another pet's head stand on no edge by design. */
+ * that is whole stands with its feet on the footer line (a floater its hover above it), no two of them on one line
+ * overlap, and none covers a control or a line of text. Pets in the hand, in the air or on another pet's head stand on no edge by design. */
 export async function misplaced(page: Page): Promise<readonly string[]> {
   const shown = (await standing(page)).filter((pet) => pet.opacity > 0.99 && pet.footing === "perch");
   const edges = (await page.evaluate(seenBoxes, EDGES)).filter((edge) => edge.topped);
-  const kept = [...(await page.evaluate(seenBoxes, `a[href], button, input, select, textarea, summary, ${CHIPS}`)), ...(await page.evaluate(seenWords, WORDS))];
+  const kept = [...(await page.evaluate(seenBoxes, "a[href], button, input, select, textarea, summary")), ...(await page.evaluate(seenWords, WORDS))];
   const wrong: string[] = [];
   for (const pet of shown) {
     const kind = KINDS[pet.id];
@@ -693,9 +669,9 @@ export function hasten({ attribute, tempo }: { readonly attribute: string; reado
 
 /** 🎛️ Chooses a liveliness on the preferences page, which must be open: the choice is pressed and the client carries it. */
 export async function choosePets(device: Device, choice: (typeof CHOICES)[number]): Promise<void> {
-  const choices = pane(device.page, "prefs").getByRole("group", { name: PETS_LABEL[device.locale], exact: true }).getByRole("button");
+  const choices = pane(device.page, "prefs").getByRole("radiogroup", { name: PETS_LABEL[device.locale], exact: true }).getByRole("radio");
   await choices.nth(CHOICES.indexOf(choice)).click();
-  await expect(choices.nth(CHOICES.indexOf(choice))).toHaveAttribute("aria-pressed", "true");
+  await expect(choices.nth(CHOICES.indexOf(choice))).toBeChecked();
   await expect(device.page.locator(".course-app")).toHaveAttribute("data-pets", choice);
 }
 

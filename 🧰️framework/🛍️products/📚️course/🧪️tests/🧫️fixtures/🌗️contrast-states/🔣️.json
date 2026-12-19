@@ -1,6 +1,6 @@
 {
   "schema": "semio.course.contrast-states/v1",
-  "description": "Colour never carries a state or a name alone. (1) The name label of another learner is text on that learner's palette colour: for every palette slot of the presence palette (the 12 base hues and the lighter/darker and desaturated cycles after them) and both appearances, the label's ink must reach the minimum contrast of WCAG 2.2 SC 1.4.3 against the slot colour. (2) With forced colours (Windows high contrast) backgrounds, shadows and custom colours are replaced by system colours, so every state the stylesheet shows through one of them needs its own rule inside `@media (forced-colors: active)`: each entry names the state, the selector of that rule and the properties it must declare. (3) The text of every state the challenges add — hints, miss marks, the clock's last 30 and 10 seconds and its end — is the design system's ink (`ink`, a token of the appearance) on the page's ground (`ground`), over which the low-time states lay a tint (`tint`: a palette colour at a share, as `color-mix(in srgb, colour share, transparent)` composites over the ground); the stylesheet paints none of them in a colour of its own, and in both appearances the ink must reach the minimum contrast of WCAG 2.2 SC 1.4.3 against the ground with its tint.",
+  "description": "Colour never carries a state or a name alone. (1) The name label of another learner is text on that learner's palette colour: for every palette slot of the presence palette (the 12 base hues and the lighter/darker and desaturated cycles after them) and both appearances, the label's ink must reach the minimum contrast of WCAG 2.2 SC 1.4.3 against the slot colour. (2) With forced colours (Windows high contrast) backgrounds, shadows and custom colours are replaced by system colours, so every state the stylesheet shows through one of them needs its own rule inside `@media (forced-colors: active)`: each entry names the state, the selector of that rule and the properties it must declare. (3) The text of every state the challenges add — hints, miss marks, the clock's last 30 and 10 seconds and its end — is the design system's ink (`ink`, a token of the appearance) on the page's ground (`ground`), over which the low-time states lay a tint (`tint`: a palette colour at a share, as `color-mix(in srgb, colour share, transparent)` composites over the ground); the stylesheet paints none of them in a colour of its own, and in both appearances the ink must reach the minimum contrast of WCAG 2.2 SC 1.4.3 against the ground with its tint. (4) Every state of a primary-filled control (the introduction's \"Weiter\", the quiz page's \"Starten\"/\"Nochmal\" and every other primary action) puts the dark ink `on-primary` on the brand fill `primary` (#ff344f stays the brand colour) or on its hover/active step, never light text: in both appearances the ink reaches the minimum of WCAG 2.2 SC 1.4.3 against the fill of its state, the focus ring reaches the minimum of SC 1.4.11 against that fill and against the grounds that surround the control, and a disabled primary is a `well` cell with `ink-3` text and a `line-control` border that reach the same minimums; every family paints each state with exactly these tokens, and forced colours map them to `Highlight`/`HighlightText` and `Canvas`/`GrayText`.",
   "labels": {
     "minimumContrast": 4.5,
     "slots": 48,
@@ -147,6 +147,40 @@
       "properties": [
         "text-decoration-color"
       ]
+    },
+    {
+      "state": "a primary button of the quiz page",
+      "selector": ".course-button [data-slot=button-group-item][data-variant=primary]",
+      "properties": [
+        "forced-color-adjust",
+        "background-color",
+        "color"
+      ]
+    },
+    {
+      "state": "a primary action chip of a card",
+      "selector": ".course-action[data-variant=primary]",
+      "properties": [
+        "forced-color-adjust",
+        "background-color",
+        "color"
+      ]
+    },
+    {
+      "state": "a disabled primary button of the quiz page",
+      "selector": ".course-button [data-slot=button-group-item][data-variant=primary]:disabled",
+      "properties": [
+        "background-color",
+        "color"
+      ]
+    },
+    {
+      "state": "a disabled primary action chip of a card",
+      "selector": ".course-action[data-variant=primary]:disabled",
+      "properties": [
+        "background-color",
+        "color"
+      ]
     }
   ],
   "texts": {
@@ -183,5 +217,69 @@
         "ink": "--foreground"
       }
     ]
+  },
+  "primaries": {
+    "minimumText": 4.5,
+    "minimumRing": 3.0,
+    "neighbours": [
+      "canvas",
+      "surface-raised",
+      "well"
+    ],
+    "appearances": [
+      "light",
+      "dark"
+    ],
+    "families": [
+      {
+        "name": "button of the quiz page and dialogs",
+        "base": ".course-button [data-slot=button-group-item][data-variant=primary]",
+        "disabled": ":disabled",
+        "focus": ":focus-visible"
+      },
+      {
+        "name": "action chip of a card",
+        "base": ".course-action[data-variant=primary]",
+        "disabled": ":is(:disabled, [aria-disabled=true])",
+        "focus": ":focus-visible",
+        "hover": ":hover:not(:disabled, [aria-disabled=true])",
+        "pressed": ":active:not(:disabled, [aria-disabled=true])"
+      },
+      {
+        "name": "button of the introduction",
+        "base": "[data-slot=introduction-coachmark] button[data-kind=primary]",
+        "disabled": ":disabled",
+        "focus": ":focus-visible",
+        "focusBase": "[data-slot=introduction-coachmark] button"
+      }
+    ],
+    "states": [
+      {
+        "state": "rest",
+        "suffix": "",
+        "background": "primary",
+        "ink": "on-primary"
+      },
+      {
+        "state": "hover",
+        "suffix": ":hover:not(:disabled)",
+        "background": "primary-hover",
+        "ink": "on-primary"
+      },
+      {
+        "state": "active",
+        "suffix": ":active:not(:disabled)",
+        "background": "primary-active",
+        "ink": "on-primary"
+      },
+      {
+        "state": "disabled",
+        "suffix": "@disabled",
+        "background": "well",
+        "ink": "ink-3"
+      }
+    ],
+    "ring": "focus",
+    "border": "line-control"
   }
 }

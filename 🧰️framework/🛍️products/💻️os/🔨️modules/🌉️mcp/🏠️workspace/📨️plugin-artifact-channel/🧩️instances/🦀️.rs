@@ -115,7 +115,7 @@ impl PluginArtifactChannel {
             let mut completed_turns = 0_u64;
             loop {
                 let acknowledging = matches!(owed, Some(Event::InstanceLifecycleAck(_)));
-                let progress = poll_turn(&mut guest, PollPurpose::Lifecycle, owed.as_slice(), scope, deadline, |turn| {
+                let (progress, _admitted) = poll_turn(&mut guest, PollPurpose::Lifecycle, owed.as_slice(), scope, deadline, |turn| {
                     instance_open_progress(request, acknowledging, &turn.status, turn.lifecycle_receipt)
                         .map_err(|message| Self::not_wired("instance opening", message))
                 }).map_err(|mut fault| {

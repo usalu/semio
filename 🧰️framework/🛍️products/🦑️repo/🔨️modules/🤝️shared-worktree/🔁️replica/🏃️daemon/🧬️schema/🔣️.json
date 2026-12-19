@@ -32,6 +32,8 @@
     "catchUpFollowSliceMilliseconds": 4000,
     "drainFollowSliceMilliseconds": 20000,
     "drainDutyMilliseconds": 30000,
+    "gitDutyPercent": 10,
+    "gitMaximumGapMilliseconds": 120000,
     "drainStageWorkers": 32,
     "stopTurns": 16,
     "followChunk": 256,
@@ -65,6 +67,7 @@
     "restartFlushMilliseconds": 5000,
     "stallMilliseconds": 1200000,
     "stallPollMilliseconds": 5000,
+    "resumeGapMilliseconds": 120000,
     "earlyActivityMilliseconds": 5000
    }
   },
@@ -79,6 +82,19 @@
       "retired": {"type": ["boolean", "null"]},
       "latched": {"type": "boolean"},
       "working": {"type": "boolean"}
+    }
+  },
+  "ResumeGate": {
+    "description": "EN: Whether the replica engine must be told that the process resumed (`mark_resumed`): the loop was not working before this turn and works now (store back, sync on again, retirement lifted), or the previous turn started `gapMs` or more before this one (a stall or a sleep and wake of the host). `gapLimitMs` 0 turns the gap rule off. DE: Ob dem Replikationsmotor mitgeteilt werden muss, dass der Prozess fortgesetzt wurde.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["wasWorking", "working", "gapMs", "gapLimitMs", "resumed"],
+    "properties": {
+      "wasWorking": {"type": "boolean"},
+      "working": {"type": "boolean"},
+      "gapMs": {"type": "integer", "minimum": 0},
+      "gapLimitMs": {"type": "integer", "minimum": 0},
+      "resumed": {"type": "boolean"}
     }
   },
   "Notice": {

@@ -22,7 +22,7 @@ impl<'de> Deserialize<'de> for Value {
 
         impl<'de> Visitor<'de> for Ordered {
             type Value = Value;
-            fn expecting(&self, out: &mut fmt::Formatter) -> fmt::Result {
+            fn expecting(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
                 out.write_str("a JSON value")
             }
             fn visit_bool<E: serde::de::Error>(self, value: bool) -> Result<Value, E> {

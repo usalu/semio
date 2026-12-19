@@ -41,6 +41,12 @@ const realPorts = (environment: Readonly<Record<string, string | undefined>>): W
     uid: userInfo().uid, user: userInfo().username, home: environment.HOME ?? homedir(), directory: workerStatusDirectoryV1(environment),
     run: (command, args, extra) => {const out = spawnSync(command, [...args], {encoding: "utf8", timeout: 600_000, env: {...process.env, ...extra}}); return {status: out.status ?? 1, stdout: out.stdout ?? "", stderr: out.stderr ?? String(out.error ?? "")};},
     identity: async () => {try {const [answer] = await workerStatusRequestV1(socket, {op: "identity"}, {timeoutMs: 1500}); return answer?.ok === true ? answer.value : undefined;} catch {return undefined;}},
+    probe: async () => {
+      try {
+        const [answer] = await workerStatusRequestV1(socket, {op: "identity"}, {timeoutMs: 1500});
+        return answer?.ok === true ? `${socket} answers as pid ${answer.value.pid} started ${new Date(answer.value.startedAtMs).toISOString()}${answer.value.draining ? " draining" : ""}` : `${socket} answers without an identity: ${JSON.stringify(answer).slice(0, 160)}`;
+      } catch (error) {return `${socket} probe failed: ${(error as {code?: string}).code ?? (error as Error).message}`;}
+    },
     drain: async () => {try {const [answer] = await workerStatusRequestV1(socket, {op: "drain"}, {timeoutMs: 1500}); return answer?.ok === true;} catch {return false;}},
     sign: bundle => signStableIdentityV1(bundle, {kind: "status", home: environment.HOME ?? homedir()}),
     sleep: milliseconds => new Promise(done => setTimeout(done, milliseconds)),

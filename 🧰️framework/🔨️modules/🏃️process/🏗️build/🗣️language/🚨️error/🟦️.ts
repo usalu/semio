@@ -39,6 +39,11 @@ export function isRepoErrorV1(value: unknown): value is RepoErrorV1 {
   return typeof value === "object" && row !== null && (value instanceof RepoErrorV1 || (row.name === "RepoError" && typeof row.code === "string" && typeof row.key === "string" && typeof row.values === "object"));
 }
 
+/** 🔑️ Whether a caught value is the refusal of one of these message keys of `handle`'s catalog; the key, never the machine line in `message`, tells which refusal it is. */
+export function isRepoErrorOfV1(value: unknown, handle: CatalogHandleV1, ...keys: readonly string[]): value is RepoErrorV1 {
+  return isRepoErrorV1(value) && keys.some((key) => value.key === `${handle.id}.${key}`);
+}
+
 /** 📥️ Reads the wire form of a refusal and admits only a schema-valid one. */
 export function readRepoErrorDataV1(value: unknown): RepoErrorDataV1 {
   const row = value as Record<string, unknown> | null;

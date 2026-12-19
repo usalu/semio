@@ -41,7 +41,9 @@ export class ProctorReads {
   /** 📚️ Reloads the course, retrying through connection shortages; concurrent calls collapse into one. */
   readonly refreshCourse = latestWins(async (): Promise<void> => {
     const course = await this.background((signal) => this.link.proctor.course(this.state.learnerId(), signal));
-    if (course !== undefined) this.state.dispatch({ type: "course-loaded", course });
+    if (course === undefined) return;
+    this.deputising.courseFromProctor();
+    this.state.dispatch({ type: "course-loaded", course });
   });
 
   /** 🔃️ Reloads the learner view, retrying through connection shortages and projection lag; concurrent calls collapse

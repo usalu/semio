@@ -4,6 +4,7 @@ import {nativeImageReclaimDueV1} from "../../../../../../../../../🔨️modules
 import {NATIVE_IMAGE_SHARD_V1,nativeImageShardCapBytesV1,nativeImageVolumeBytesV1,nativeImageVolumeScaledBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {nativeImageSparseAdmissionBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🟦️.ts";
+import {repositoryHostFloorBytesV1} from "../🛡️floor/🟦️.ts";
 import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🔄️ The partitions whose image is sized elastically when it is created (`elastic` of the policy). */
@@ -46,6 +47,31 @@ export function hostSharePercentV1(policy:Readonly<{partitions:Readonly<Record<s
 export function hostShareCapacityV1(declaredBytes:number,hostSharePercent:number,hostFreeBytes:number,needBytes:number=0):number{
  const share=Math.floor(hostFreeBytes*hostSharePercent/100/1048576)*1048576,need=Math.ceil(needBytes/1048576)*1048576;
  return Math.max(Math.min(declaredBytes,67108864),Math.min(declaredBytes,Math.max(share,need)));
+}
+/** 🌗️ The plan of a cache image on a host: the declared capacity cut down to `sharePercent` of the free bytes above the host floor (aligned down to whole MiB), or degraded when that share is below the minimum the cache needs to be of use; a degraded plan names the minimum (never above the declaration) and the cache is built without. Pure and language-agnostic.
+ * @see ./🧪️tests/🐍️plan.py */
+export function hostSharePlanV1(input:Readonly<{declaredBytes:number;sharePercent:number;hostFreeBytes:number;hostFloorBytes:number;minimumBytes:number}>):Readonly<{kind:"sized"|"degraded";bytes:number}>{
+ const room=Math.max(0,input.hostFreeBytes-input.hostFloorBytes),share=Math.floor(room*input.sharePercent/100/1048576)*1048576,minimum=Math.ceil(input.minimumBytes/1048576)*1048576;
+ return share<minimum?Object.freeze({kind:"degraded" as const,bytes:Math.min(input.declaredBytes,minimum)}):Object.freeze({kind:"sized" as const,bytes:Math.min(input.declaredBytes,share)});
+}
+/** 🧾️ The smallest capacity the cache image of a partition needs per host platform (`minimumBytes` of the policy), with the host floor of the volume (the policy's own minimum floor while the volume is unknown), or undefined for a partition whose image is not optional. */
+export function partitionMinimumV1(policy:Readonly<{partitions:Readonly<Record<string,Readonly<{minimumBytes?:Readonly<Record<string,number>>}&Record<string,unknown>>>>}>,partition:string,volumeBytes?:number,platform:string=process.platform):Readonly<{minimumBytes:number;hostFloorBytes:number}>|undefined{
+ const minimumBytes=policy.partitions[partition]?.minimumBytes?.[platform];
+ return minimumBytes===undefined?undefined:Object.freeze({minimumBytes,hostFloorBytes:repositoryHostFloorBytesV1(volumeBytes??0)});
+}
+/** 🥣️ Whether the cache image of a partition that is not born yet cannot be given by the host (its plan is degraded): the build then runs without the image. */
+export function partitionDegradedV1(directory:string,declaredBytes:number,hostSharePercent:number|undefined,minimum:ReturnType<typeof partitionMinimumV1>):boolean{
+ if(!minimum||hostSharePercent===undefined||readImageReceiptBytesV1(directory)!=="missing")return false;
+ const host=hostFreeForSizingV1(directory);
+ return host!==undefined&&hostSharePlanV1({declaredBytes,sharePercent:hostSharePercent,hostFreeBytes:host.availableBytes,hostFloorBytes:minimum.hostFloorBytes,minimumBytes:minimum.minimumBytes}).kind==="degraded";
+}
+/** 🥣️ The typed bilingual notice of a cache image the host cannot spare: the build continues without the image (direct, unbacked lane) and is degraded; nothing was created. */
+export class ImageDegradedErrorV1 extends Error{
+ readonly code="image-degraded" as const;readonly partition:string;readonly minimumBytes:number;readonly hostFreeBytes:number;readonly en:string;readonly de:string;
+ constructor(partition:string,minimumBytes:number,hostFreeBytes:number){
+  const need=Math.ceil(minimumBytes/1048576),free=Math.floor(hostFreeBytes/1048576),en=`The host cannot spare the "${partition}" cache image (at least ${need} MiB above the host floor; ${free} MiB free): the build runs without the image and is degraded. Free disk space (for example with "repo cache gc") to get the cache back.`,de=`Der Wirt kann das Cache-Abbild "${partition}" nicht entbehren (mindestens ${need} MiB über dem Wirtsboden; ${free} MiB frei): der Build läuft ohne Abbild und ist eingeschränkt. Speicherplatz freigeben (zum Beispiel mit "repo cache gc"), um den Cache zurückzubekommen.`;
+  super(en+" | "+de);this.name="ImageDegradedErrorV1";this.partition=partition;this.minimumBytes=minimumBytes;this.hostFreeBytes=hostFreeBytes;this.en=en;this.de=de;
+ }
 }
 /** 🪶️ The capacity a new image is born with on a host that holds only `hostFreeBytes`: `hdiutil resize` refuses any size beyond the free bytes of the host volume although the backing stays sparse (`nativeImageSparseAdmissionBytesV1`), so a declaration the host cannot hold is cut down to the free bytes less the initial extent (aligned down to whole MiB), never below 64 MiB or the declaration when that is smaller. Pure and language-agnostic.
  * @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🟦️.ts */
@@ -143,14 +169,15 @@ export function effectiveCapacityV1(directory:string,minimumBytes:number,rule:El
  const volume=volumeForSizingV1(directory),base=elasticCapacityV1(rule,elasticMinimumV1(rule,minimumBytes,host.availableBytes),host.availableBytes,volume),grown=readElasticGrowthV1(directory);
  return Math.max(base,Math.min(grown,rule.maximumBytes,imageCapBytesV1(process.platform,volume),Math.floor(elasticGrowthCeilingV1(rule,host.availableBytes,0,volume)/rule.alignBytes)*rule.alignBytes));
 }
-/** 📌️ The capacity of a partition without an elastic rule: the one its receipt pins when an image exists and fits the declared capacity (an image keeps the size it was born with, larger or smaller than the declaration, and a changed declaration takes effect only through the explicit reset that births a new image), else the declared capacity cut down to the host share of a fixed partition (`hostSharePercent`) and to what the host can hold (`hostFitCapacityV1`) when the image is not born yet; an unreadable receipt keeps the declared capacity. */
-export function pinnedCapacityV1(directory:string,declaredBytes:number,hostSharePercent?:number,needBytes:number=0):number{
+/** 📌️ The capacity of a partition without an elastic rule: the one its receipt pins when an image exists and fits the declared capacity (an image keeps the size it was born with, larger or smaller than the declaration, and a changed declaration takes effect only through the explicit reset that births a new image), else (a partition with a `minimum`) the plan of `hostSharePlanV1`, else the declared capacity cut down to the host share of a fixed partition (`hostSharePercent`) and to what the host can hold (`hostFitCapacityV1`) when the image is not born yet; an unreadable receipt keeps the declared capacity. */
+export function pinnedCapacityV1(directory:string,declaredBytes:number,hostSharePercent?:number,needBytes:number=0,minimum?:ReturnType<typeof partitionMinimumV1>):number{
  const receipt=readImageReceiptBytesV1(directory);
  if(typeof receipt==="number")return receipt;
  const born=receipt==="missing"?Math.floor(Math.min(declaredBytes,imageCapBytesV1(process.platform,volumeForSizingV1(directory)))/1048576)*1048576:declaredBytes;
  if(receipt!=="missing")return born;
  const host=hostFreeForSizingV1(directory);
  if(!host)return born;
+ if(minimum&&hostSharePercent!==undefined)return hostFitCapacityV1(hostSharePlanV1({declaredBytes:born,sharePercent:hostSharePercent,hostFreeBytes:host.availableBytes,hostFloorBytes:minimum.hostFloorBytes,minimumBytes:minimum.minimumBytes}).bytes,host.availableBytes);
  return hostFitCapacityV1(hostSharePercent===undefined?born:hostShareCapacityV1(born,hostSharePercent,host.availableBytes,needBytes),host.availableBytes);
 }
 

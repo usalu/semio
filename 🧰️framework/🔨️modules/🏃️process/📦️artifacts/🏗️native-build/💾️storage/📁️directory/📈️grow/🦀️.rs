@@ -228,11 +228,17 @@ pub trait World: Sync {
     fn lease(&self) -> &dyn ImageLease;
 }
 
+/// 🪪️ Whether `row` is the original placeholder named by the anchor: the inode and the file type decide, the device only has to be the device of the partition itself and the permission bits may drift (the rule of `nativeDirectoryHoldsPlaceholderV1`).
+fn holds_placeholder(row: &Identity, held: &Identity, home: &str) -> bool {
+    row == held || row.ino == held.ino && row.dev == home && row.mode & 0o170000 == held.mode & 0o170000
+}
+
 fn used_directory_bytes(world: &dyn World, directory: &Path, anchor: &Anchor, control: &Control<'_>) -> Result<u64, String> {
     let (place, files) = (layout(directory), world.files());
     let (root, volume) = (files.identity(&place.root)?, files.identity(&place.volume)?);
     if root.dev != volume.dev || root.ino == volume.ino { return Err("Two distinct same-device partition directories required".into()); }
-    let tree = if volume == anchor.underlying { &place.root } else if root == anchor.underlying { &place.volume } else { return Err("Original underlying placeholder directory required".into()) };
+    let home = files.identity(&place.directory)?.dev;
+    let tree = if holds_placeholder(&volume, &anchor.underlying, &home) { &place.root } else if holds_placeholder(&root, &anchor.underlying, &home) { &place.volume } else { return Err("Original underlying placeholder directory required".into()) };
     world.used_bytes(tree, anchor.maximum_physical_bytes, control)
 }
 

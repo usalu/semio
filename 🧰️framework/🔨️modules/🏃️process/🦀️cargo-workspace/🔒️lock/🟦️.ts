@@ -140,9 +140,14 @@ export async function ensureCargoLockV1(request:CargoLockRequestV1,port:CargoLoc
     const lock=join(workspace,"Cargo.lock"),before=readLockText(lock);let after:string|null;
     try{
      let minimal=await port.run([...lockedSchema.definitions.Policy.const.pathOnly.refreshArguments,manifest],"diagnostic");
-     if(minimal.status!==0&&minimal.status!==null&&!minimal.signal&&!request.offline&&port.ensureRegistry&&new RegExp(policy.offlineArchiveMarker,"u").test(minimal.stderr+"\n"+minimal.stdout)){
+     if(minimal.status!==0&&minimal.status!==null&&!minimal.signal&&!request.offline&&port.ensureRegistry&&new RegExp(policy.coldRegistryMarker,"u").test(minimal.stderr+"\n"+minimal.stdout)){
       const provisional=readLockText(lock);if(provisional!==before&&!cargoLockPathOnlyV1(before??"",provisional??""))throw cargoLockRefusalV1(request.language,"registryChanged",null,{workspace},minimal,manifest);
-      if(await port.ensureRegistry()>0)minimal=await port.run([...lockedSchema.definitions.Policy.const.pathOnly.refreshArguments,manifest],"diagnostic");
+      const refreshing=lockedSchema.definitions.Policy.const.pathOnly.refreshArguments as readonly string[];let fetched=0;
+      try{fetched=await port.ensureRegistry();}catch(error){
+       if(!(error instanceof CargoLockRefusedV1&&cargoLockStaleOutputV1(error.diagnostic.stderr+"\n"+error.diagnostic.stdout)))throw error;
+       minimal=await port.run([...refreshing.filter(word=>word!=="--offline"),manifest],"diagnostic");
+      }
+      if(fetched>0)minimal=await port.run([...refreshing,manifest],"diagnostic");
      }
      if(minimal.status!==0)throw refuse(cargoLockMissingCrateV1(minimal.stderr+"\n"+minimal.stdout),minimal);
      after=readLockText(lock);

@@ -3,7 +3,7 @@ export const bootVersionV1: number;
 /** 🧭️ Where the module lives below the repository root. */
 export const moduleRelativeV1: string;
 /** ⏱️ The limits of the boot loop in milliseconds. */
-export interface EntryLimitsV1 { readonly earlyMs: number; readonly readyMs: number; readonly silentMs: number; readonly killMs: number; readonly graceMs: number; readonly pollMs: number; readonly backoffMs: number; readonly backoffMaxMs: number; readonly storeMs: number; readonly refuseMs: number; readonly gateMs: number; readonly gateRetryMs: number; readonly channelIntervalMs: number; readonly channelBackoffMs: number; readonly channelBackoffMaxMs: number; readonly channelInstallMs: number; readonly takeoverDwellMs: number; readonly takeoverQuietMs: number; }
+export interface EntryLimitsV1 { readonly earlyMs: number; readonly readyMs: number; readonly silentMs: number; readonly killMs: number; readonly graceMs: number; readonly pollMs: number; readonly backoffMs: number; readonly backoffMaxMs: number; readonly storeMs: number; readonly refuseMs: number; readonly gateMs: number; readonly gateRetryMs: number; readonly channelIntervalMs: number; readonly channelBackoffMs: number; readonly channelBackoffMaxMs: number; readonly channelInstallMs: number; readonly takeoverDwellMs: number; readonly takeoverQuietMs: number; readonly rebaselineHoldMaxMs: number; readonly promotionDwellMs: number; }
 /** 🥾️ What one boot loop needs: the installed entry directory, the worktree, the module path below it, the store root, the environment of the daemon, the limits, the daemon arguments and the log sink. */
 export interface BootContextV1 { readonly entry: string; readonly worktree: string; readonly moduleRel: string; readonly storeRoot: () => string | undefined; readonly environment: Readonly<Record<string, string | undefined>>; readonly limits: EntryLimitsV1; readonly args: readonly string[]; readonly say: (line: string) => unknown; /** ⏳️ The wait between two starts (milliseconds, abort signal); the boot loop sleeps by default, a test passes a recorder. */ readonly pause?: (milliseconds: number, signal: AbortSignal) => Promise<void>; }
 /** 📂️ The per-account directory of the installed boot program. */
@@ -26,6 +26,15 @@ export type CodeSourceStepV1 = Readonly<{ source: "snapshot" | "store"; digest: 
 export function codeSourcePlanV1(locals: readonly Readonly<{ digest: string; createdMs: number }>[], offers: readonly Readonly<{ digest: string; createdMs: number; healthy: number; pinned: boolean }>[]): CodeSourceStepV1[];
 /** 🔎️ The verdict on the content of an order file for the boot stage (twin of the supervisor's `directiveVerdictV1`). */
 export function directiveVerdictV1(value: unknown, originId: string, handled: number): DirectiveVerdictV1;
+
+/** 💀️ The policy of the dead recovery (`DeadRecovery` of the entry schema). */
+export const deadRecoveryPolicyV1: Readonly<{graceMilliseconds: number; legacyDeadlineMilliseconds: number; sealedRunFile: string; recordFile: string}>;
+
+/** 💀️ Whether an upgrade record is a dead recovery: `abandon` or `keep` (twin of `dead_recovery_verdict`). */
+export function deadRecoveryVerdictV1(record: unknown, nowMs: number, nativeSealedRun: boolean): "keep" | "abandon";
+
+/** 💀️ Ends a recovery that no daemon can finish and removes the sealed-run request of a native start; returns the verdict, never throws. */
+export function settleDeadRecoveryV1(root: string, store: string | undefined, native: boolean, nowMs?: number): "keep" | "abandon";
 /** 🗣️ The bilingual words of one outcome of an order. */
 export function directedMessageV1(state: "stopping" | "restarted" | "refused", sequence: number, by: string, why?: string): Readonly<{ en: string; de: string }>;
 /** 🔄️ Whether the installed boot program is newer than the one this process runs and intact. */
@@ -47,7 +56,7 @@ export interface StageNativeResultV1 { readonly action: "current" | "staged" | "
 /** 🚚️ Stages a binary as the native daemon of `entry` by a fresh file and a rename after its self-check; the digest file names the digest of the native sources the binary reports (else the one of its record, else the sha256 of its bytes). `expect` is the record of a publication the bytes and the reported sources must match. */
 export function stageNativeV1(entry: string, file: string, environment: Readonly<Record<string, string | undefined>>, limits: EntryLimitsV1, say?: (line: string) => void, expect?: Readonly<{ sha256?: string; sourceDigest?: string | null }>): Promise<StageNativeResultV1>;
 /** 📤️ Where an install publishes the native binary of a platform for the fleet and how often a worker looks. */
-export const nativePublicationV1: Readonly<{ directory: readonly string[]; record: string; keep: number; maximumRecordBytes: number; maximumRecords: number; maximumAgeMilliseconds: number; timeDigits: number; upgradeEveryMilliseconds: number; upgradeAfterMilliseconds: number; promotion: Readonly<{ file: string; maximumBytes: number; proofPrefix: string }>; takeoverDwellMilliseconds: number; takeoverQuietMilliseconds: number; bootstrap: Readonly<{ directory: readonly string[]; seal: string; files: string; moduleRoot: string }> }>;
+export const nativePublicationV1: Readonly<{ directory: readonly string[]; record: string; keep: number; maximumRecordBytes: number; maximumRecords: number; maximumAgeMilliseconds: number; timeDigits: number; upgradeEveryMilliseconds: number; upgradeAfterMilliseconds: number; promotion: Readonly<{ file: string; maximumBytes: number; proofPrefix: string }>; takeoverDwellMilliseconds: number; takeoverQuietMilliseconds: number; rebaselineHoldMaximumMilliseconds: number; promotionDwellMilliseconds: number; bootstrap: Readonly<{ directory: readonly string[]; seal: string; files: string; moduleRoot: string }> }>;
 /** 🧾️ One published native binary (`Record` of the native schema) and the directory that holds it. */
 export interface NativeRecordV1 { readonly version: 1; readonly target: string; readonly sha256: string; readonly bytes: number; readonly sourceDigest: string | null; readonly generation: string | null; readonly publishedAtMs: number; readonly publisher: string; readonly directory?: string; }
 /** 🔧️ What is known of the installed native binary: its sha256 and modification time and the digest of the sources it was built from. */
@@ -55,11 +64,20 @@ export interface NativeInstalledV1 { readonly sha256: string | null; readonly mt
 /** 🕰️ The reasons of a native takeover hold, as the `HoldReason` enum of the native schema lists them (checked against it by the native tests). */
 export type NativeHoldReasonV1 = "rebaseline" | "dwell" | "quiet";
 
-/** 🕰️ Why a native takeover still waits, or null when it may proceed: a rebaseline, the dwell after start, or the quiet time after the newest publication. */
-export function nativeUpgradeHoldV1(input: Readonly<{ uptimeMs: number; topPublishedAtMs: number; rebaselining: boolean; nowMs: number }>, policy?: Readonly<{ takeoverDwellMilliseconds: number; takeoverQuietMilliseconds: number }>): NativeHoldReasonV1 | null;
+/** 🕰️ Why a native takeover still waits, or null when it may proceed: a rebaseline younger than its maximum (`rebaselineAgeMs`, null without one in force), the dwell after start, or the quiet time after the newest publication. */
+export function nativeUpgradeHoldV1(input: Readonly<{ uptimeMs: number; topPublishedAtMs: number; rebaselineAgeMs: number | null; nowMs: number }>, policy?: Readonly<{ takeoverDwellMilliseconds: number; takeoverQuietMilliseconds: number; rebaselineHoldMaximumMilliseconds: number }>): NativeHoldReasonV1 | null;
 
-/** 🔎️ Whether the worktree is in a receive-only rebaseline that is not yet resynced. */
+/** 🔎️ How long the worktree is in a receive-only rebaseline that is not yet resynced (milliseconds since its marker), null when none is in force. */
+export function rebaselineAgeV1(worktree: string, nowMs?: number): number | null;
+
+/** 🔎️ Whether a rebaseline is in force, whatever its age. */
 export function rebaseliningV1(worktree: string): boolean;
+
+/** 🏅️ Whether a running native daemon promotes the record it runs: not promoted yet, the binary it was started from, healthy, no rebaseline in force and a run of the promotion dwell. */
+export function nativePromotionDueV1(input: Readonly<{ uptimeMs: number; running: string | null; sha256: string; healthy: boolean; promoted: boolean; rebaselineAgeMs: number | null }>, policy?: Readonly<{ promotionDwellMilliseconds: number }>): boolean;
+
+/** 🚀️ Writes the promotion marker of the record of the binary `launched` when `nativePromotionDueV1` says so; resolves to whether a marker was written. */
+export function promoteVerifiedNativeV1(store: string, options: Readonly<{ launched: string | undefined; uptimeMs: number; rebaselineAgeMs: number | null; healthy: boolean; flight: string; milliseconds: number; nowMs?: number; policy?: Readonly<{ promotionDwellMilliseconds: number }> }>): Promise<boolean>;
 
 /** 🔏️ The proof of a promotion marker: the sha256 of its target, sha256, source digest, flight and time. */
 export function nativePromotionProofV1(marker: Readonly<{ target: string; sha256: string; sourceDigest?: string | null; flight: string; promotedAtMs: number }>): string;
@@ -92,7 +110,7 @@ export function publishBootstrapV1(store: string, record: Readonly<{ target: str
 /** 🛡️ The source digests that the records of every target (or of the given one) name. */
 export function nativeSourceDigestsV1(store: string, target?: string): readonly string[];
 /** 🛰️ Stages the newest published native binary of this platform when the rule says so (payload, self-check and source digest verified). */
-export function upgradeNativeFromStoreV1(entry: string, store: string, environment: Readonly<Record<string, string | undefined>>, limits: EntryLimitsV1, say?: (line: string) => void, nowMs?: number, hold?: Readonly<{ uptimeMs: number; rebaselining: boolean; policy?: Readonly<{ takeoverDwellMilliseconds: number; takeoverQuietMilliseconds: number }> }>): Promise<{ readonly action: "none" | "current" | "staged" | "refused" | "held"; readonly digest: string | null; readonly sourceDigest?: string | null; readonly reason?: string }>;
+export function upgradeNativeFromStoreV1(entry: string, store: string, environment: Readonly<Record<string, string | undefined>>, limits: EntryLimitsV1, say?: (line: string) => void, nowMs?: number, hold?: Readonly<{ uptimeMs: number; rebaselineAgeMs: number | null; policy?: Readonly<{ takeoverDwellMilliseconds: number; takeoverQuietMilliseconds: number; rebaselineHoldMaximumMilliseconds: number }> }>): Promise<{ readonly action: "none" | "current" | "staged" | "refused" | "held"; readonly digest: string | null; readonly sourceDigest?: string | null; readonly reason?: string }>;
 /** 🔏️ The self-check of a native binary and the digest of the native sources it reports. */
 export function nativeSelfCheckV1(file: string, environment: Readonly<Record<string, string | undefined>>, limits: EntryLimitsV1): Promise<{ readonly ok: boolean; readonly digest: string | null; readonly reason?: string }>;
 /** 🔄️ The upgrade a boot cycle gives an installed native binary before it starts the daemon (`auto` engine only); never throws. */
@@ -154,11 +172,42 @@ export function gracefulReloadV1(receipt: unknown, pid: number, token: string): 
 export function watchdogVerdictV1(poll: Readonly<{ counter: number; last: number; since: number; now: number; stallMs: number }>): Readonly<{ last: number; since: number; stalledMs: number | null }>;
 export function startWatchdogV1(options: Readonly<{ entry: string; pid?: number; stallMs: number; pollMs?: number; kill?: boolean }>): Readonly<{ stop: () => void; worker: unknown }>;
 /** 🔒️ Reads the `daemon.lock` of a worktree without ever blocking. */
-export function lockHolderV1(worktree: string): Readonly<{ state: string; pid: number | null; kind?: string }>;
+export function lockHolderV1(worktree: string): Readonly<{ state: string; pid: number | null; startMs?: number | null; ageMs?: number; kind?: string }>;
+/** 🫀️ Whether the daemon a lock record names lives (identity of the fleet gate; `ageMs` is the age of the lock file). */
+export function holderAliveV1(record: Readonly<{ pid: number; startMs?: number | null }>, ports?: Readonly<{ ageMs?: number; exists?: (pid: number) => boolean; read?: (pid: number) => unknown }>): boolean;
 /** 🧽️ Clears the replica tmp folder when no daemon of the worktree is alive; the number removed, or `null`. */
-export function clearReplicaTmpV1(worktree: string, alive?: (pid: number) => boolean): number | null;
+export function clearReplicaTmpV1(worktree: string, alive?: (record: Readonly<{ pid: number; startMs?: number | null }>, ports?: Readonly<{ ageMs?: number }>) => boolean): number | null;
 /** 🧹️ Keeps the newest code seals of `<entry>/code` and removes the older ones. */
 export function pruneSnapshots(entry: string, keep: number): void;
 
 /** 🚪️ Enrols this machine into the mesh by itself through `mesh.mjs enrol`, bounded and never throwing. */
 export function enrolMeshV1(input:{directory:string;worktree:string;runtime?:string;timeoutMs?:number;run?:(command:string,args:string[],options:object)=>{status:number|null}}):{ok:boolean;status:number|null};
+
+/** 📜️ The attempts of the boot stage as plain lines, newest last: per attempt its time, source, digest and outcome, then the last lines the code printed (`<entry>/attempts.txt`, on the closed list of the gate verb `log`). */
+export function attemptsTextV1(attempts: readonly Readonly<Record<string, unknown>>[], keep?: number, lines?: number): string;
+/** 🧮️ The constants of the escalating kill limit of a blocked event loop. */
+export const blockKillPolicyV1: Readonly<{ streakWindowMs: number; maximumDoublings: number }>;
+/** 🔁️ How many blocked ends in a row the record of the last one stands for (0 when it is older than the window). */
+export function blockedStreakV1(record: Readonly<{ streak?: unknown; wallMs?: unknown }> | undefined | null, nowMs: number, windowMs?: number): number;
+/** 📈️ The lag of the event loop at which a running daemon is ended: `killMs` doubled once per blocked end in a row, never above `readyMs`. */
+export function blockKillLimitV1(killMs: number, readyMs: number, streak: number, maximumDoublings?: number): number;
+/** 🩻️ Writes the thread table and, on Linux, the memory, I/O and pressure the kernel counts for a blocked process to `file`; answers whether it wrote. */
+export function blockedEvidenceV1(pid: number, file: string, milliseconds: number, platform?: string): Promise<boolean>;
+
+/** 🩹️ Whether a start failure says that the worktree lacks files its code imports (an incomplete worktree) and not that its code is wrong. */
+export function incompleteWorktreeV1(why: unknown): boolean;
+/** 💧️ Puts the files of an intact sealed code that the worktree lacks into the worktree, never replacing one that is there, each verified by its sha256; stops at the deadline. */
+export function hydrateWorktreeV1(options: Readonly<{ root: string; directory: string; deadlineMs?: number; now?: () => number }>): Readonly<{ created: number; present: number; refused: number; partial: boolean }>;
+
+/** 🗒️ Wraps the sink of the notices of the boot stage so that its last lines are also kept in `<entry>/notes.txt`. */
+export function notesV1(entry: string, say: ((line: string) => void) | undefined, keep?: number, now?: () => number): (line: string) => void;
+
+/** 🧺️ The sealed codes this machine already holds, newest first, as donors of the bytes of a code that is fetched. */
+export function donorDirectoriesV1(root: string, entry: string): readonly Readonly<{ directory: string; createdMs: number; rows: ReadonlyMap<string, string> }>[];
+
+/** 🔗️ The relative specifiers of one source text: static (type-only imports left out) and dynamic with a literal. */
+export function relativeImportsV1(text: string): readonly Readonly<{ path: string; static: boolean }>[];
+/** 🕳️ The files that the static relative imports of a sealed code name but the seal does not hold, from the sources that start the daemon. */
+export function sealedMissingImportsV1(directory: string, entries?: readonly string[]): readonly Readonly<{ path: string; target: string }>[];
+/** 📌️ The files of the code a worktree supervisor runs: every source of the module, its code sidecar scripts and the closure of their relative imports. */
+export function closureRowsV1(root: string, moduleRel: string, script: string): readonly Readonly<{ path: string; sha256: string }>[];

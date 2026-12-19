@@ -86,4 +86,7 @@ Feature: Reusable assignment document
     When the author places the cover with makeassignmentcover
     Then one page shows course and number, the title, the cover image, a row of facts, the partner addresses and the institution logo beside the faculty
     And every built-in window title is localized in English and German
+    And every text row hugs its content, every text cell starts one body padding below its chip and the cells of a row share their baselines
+    And the organisation part of every partner address takes the height of the tallest one, so the people blocks align
+    And the cover image takes the remaining height
     And paragraph spacing set for the cover does not leak into the following pages

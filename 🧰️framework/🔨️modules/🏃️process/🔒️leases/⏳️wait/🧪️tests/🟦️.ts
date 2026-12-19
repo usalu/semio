@@ -79,3 +79,19 @@ for(const row of fixture.drainCases)test(`accepted continuation drain ${row.id}`
   }
  }finally{spy.mockRestore();controller.abort(reason);finish();await pending;holder.release();rmSync(directory,{recursive:true,force:true});}
 });
+
+test("a lease wait gets its own declared budget from its start, not the nearly consumed remainder of a command deadline",async()=>{
+ const row=fixture.waitBudget,output=process.env.SEMIO_TEST_ARTIFACT_DIR;
+ if(!output)throw Error("Explicit ticket generated artifact directory required");
+ expect(policySchema.definitions.Policy.const.waitBudgetMilliseconds).toBe(row.declaredBudgetMilliseconds);
+ expect(new Ajv({strict:true}).compile({...policySchema.definitions.WaitPolicy,definitions:{}})(policySchema.definitions.Policy.const)).toBe(true);
+ const root=resolve(output);mkdirSync(root,{recursive:true});const directory=mkdtempSync(join(root,"wb-")),resource="budget-wait",controller=new AbortController();
+ const control:ResourceLeaseControl={signal:controller.signal,remainingMilliseconds:()=>row.controlRemainingMilliseconds,publish:()=>{},yieldContinuation:async()=>{}};
+ const holder=await acquireResourceLease({directory,resource,mode:"exclusive",signal:new AbortController().signal});
+ try{
+  setTimeout(()=>holder.release(),row.holderReleasesAfterMilliseconds);
+  const started=Date.now(),lease=await acquireResourceLease({directory,resource,mode:"shared",signal:controller.signal,control});
+  expect(Date.now()-started).toBeGreaterThanOrEqual(row.holderReleasesAfterMilliseconds-50);
+  expect(row.acquired).toBe(true);lease.release();
+ }finally{controller.abort();try{holder.release();}catch{}rmSync(directory,{recursive:true,force:true});}
+});

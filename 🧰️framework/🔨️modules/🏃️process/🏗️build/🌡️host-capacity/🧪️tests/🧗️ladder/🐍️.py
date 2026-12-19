@@ -83,7 +83,7 @@ def heavy(cap, case):
         return False
     whole = min(request["fixed"] + request["preferredJobs"] * request["perJob"], cap)
     limit = cap * POLICY["memory"]["budgetBasisPoints"] // 10000
-    return whole * 10000 > limit * share
+    return whole <= case.get("reachable", float("inf")) and whole * 10000 > limit * share
 
 
 def scenario(case):
@@ -107,7 +107,7 @@ def scenario(case):
         fixed, per = w["fixed"], w.get("perJob", 0)
         low, high = w.get("minimumJobs", 1), w.get("preferredJobs", 1)
         least = fixed + low * per
-        is_heavy = use_heavy and heavy(cap, {"request": {"fixed": fixed, "preferredJobs": high, "perJob": per}})
+        is_heavy = use_heavy and heavy(cap, {"request": {"fixed": fixed, "preferredJobs": high, "perJob": per}, "reachable": drained})
         refused = None
         if w["class"] == "speculative" and local_waits and least > drained - local_need:
             refused = "queue-order"

@@ -19,10 +19,10 @@ fn age(metadata: &fs::Metadata, time: u64) -> u64 {
     time.saturating_sub(modified)
 }
 
-pub fn abandoned(pid: Option<u64>, directory_age: u64, heartbeat_age: u64, alive: impl Fn(u64) -> bool) -> bool {
+pub fn abandoned(pid: Option<u64>, runner: Option<u64>, directory_age: u64, heartbeat_age: u64, alive: impl Fn(u64) -> bool) -> bool {
     let layout = &PROTOCOL["layout"];
     match pid {
-        Some(pid) => !alive(pid) || heartbeat_age > number(&layout["staleHeartbeatMilliseconds"]),
+        Some(pid) => runner.is_some_and(|runner| !alive(runner)) || !alive(pid) || heartbeat_age > number(&layout["staleHeartbeatMilliseconds"]),
         None => directory_age > number(&layout["graceMilliseconds"]),
     }
 }
@@ -82,13 +82,14 @@ pub fn reclaim(root: &Path, home: &Path, time: u64, env: Environment<'_>) -> (us
     let mut kept = 0;
     for (path, metadata) in sandboxes {
         let owner = path.join(text(&PROTOCOL["layout"]["owner"]));
-        let facts: Option<(Option<u64>, fs::Metadata)> = (|| {
+        let facts: Option<(Option<u64>, Option<u64>, fs::Metadata)> = (|| {
             let record: Value = serde_json::from_slice(&fs::read(&owner).ok()?).ok()?;
-            Some((record["pid"].as_u64(), fs::metadata(&owner).ok()?))
+            let runner = record["run"].as_str().and_then(|token| token.split('-').next()).and_then(|pid| pid.parse().ok());
+            Some((record["pid"].as_u64(), runner, fs::metadata(&owner).ok()?))
         })();
         let directory_age = age(&metadata, time);
-        let heartbeat_age = facts.as_ref().map_or(directory_age, |(_, metadata)| age(metadata, time));
-        if metadata.is_dir() && abandoned(facts.and_then(|(pid, _)| pid), directory_age, heartbeat_age, alive) && release(&path) {
+        let heartbeat_age = facts.as_ref().map_or(directory_age, |(_, _, metadata)| age(metadata, time));
+        if metadata.is_dir() && abandoned(facts.as_ref().and_then(|(pid, _, _)| *pid), facts.as_ref().and_then(|(_, runner, _)| *runner), directory_age, heartbeat_age, alive) && release(&path) {
             released += 1;
         } else {
             kept += 1;

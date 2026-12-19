@@ -7452,6 +7452,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-attest",
  "semio-framework-canary",
+ "semio-framework-compaction",
  "semio-framework-hash",
  "semio-framework-process-identity",
  "semio-framework-process-js-runtime",
@@ -7469,6 +7470,7 @@ dependencies = [
  "semio-framework-replica-journal",
  "semio-framework-replica-lock",
  "semio-framework-replica-native",
+ "semio-framework-replica-operations",
  "semio-framework-replica-sidecars",
  "semio-framework-replica-supervisor",
  "semio-framework-replica-tiers",
@@ -10065,6 +10067,7 @@ dependencies = [
 name = "semio-framework-repo-move"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-hash",
  "semio-framework-repo-events",
  "semio-framework-repo-identity",
  "semio-framework-repo-languages",
@@ -15198,6 +15201,7 @@ dependencies = [
  "semio-framework-test-fixtures",
  "semio-framework-trace-memory-testing",
  "semio-framework-value",
+ "semio-framework-value-native-decoding",
  "semio-framework-value-native-owned",
  "semio-framework-value-testing-admission",
  "semio-framework-value-testing-allocator",
@@ -21756,6 +21760,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-owned",
+ "semio-plugin-window-transient",
 ]
 
 [[package]]
@@ -22001,6 +22006,7 @@ name = "semio-plugin-runtime-ops-raw-media"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
+ "semio-framework-actor",
  "semio-framework-job",
  "semio-framework-value",
  "semio-os-kernel",

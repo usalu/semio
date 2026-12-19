@@ -359,6 +359,18 @@
   ],
   "classification": [
     {
+      "root": "host",
+      "path": ".snapshot-leases",
+      "kind": "area",
+      "id": "source-snapshot-leases"
+    },
+    {
+      "root": "host",
+      "path": ".snapshot-leases/held.sqlite",
+      "kind": "area",
+      "id": "source-snapshot-leases"
+    },
+    {
       "root": "repository",
       "path": "go",
       "kind": "area",

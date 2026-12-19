@@ -1,0 +1,7915 @@
+{
+ "policy": {
+  "floorBasisPoints": 2000,
+  "floorMinimumMegabytes": 1536,
+  "floorMaximumMegabytes": 4096,
+  "budgetBasisPoints": 10000,
+  "interactiveReserveBasisPoints": 2500,
+  "interactiveReserveMinimumMegabytes": 2048,
+  "interactiveReserveMaximumMegabytes": 8192
+ },
+ "cases": [
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 3000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 5200,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7800,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "memory"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 9000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 14000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 4096,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 8637,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "batch",
+   "need": 4435,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 1024,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 2048,
+   "tooling": "admit"
+  },
+  {
+   "totalMegabytes": 32768,
+   "availableMegabytes": 20000,
+   "grants": [
+    6000
+   ],
+   "head": 20000,
+   "headClass": "interactive",
+   "need": 4435,
+   "tooling": "admit"
+  }
+ ]
+}

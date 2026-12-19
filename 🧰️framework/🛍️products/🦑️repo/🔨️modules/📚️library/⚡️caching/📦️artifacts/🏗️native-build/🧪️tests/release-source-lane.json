@@ -1,0 +1,21 @@
+{
+  "manifest": "[package]\nname = 'release'\n",
+  "cases": [
+    {"name": "release cut on the artifact producer", "authorities": ["release"], "producer": "artifact", "invocation": true, "required": true, "expected": "release"},
+    {"name": "ordinary cut on the descriptor emitter", "authorities": ["ordinary"], "producer": "descriptor-emitter", "invocation": true, "required": true, "expected": "ordinary"},
+    {"name": "playground cut on the artifact producer", "authorities": ["playground"], "producer": "artifact", "invocation": true, "required": true, "expected": "playground"},
+    {"name": "invocation without any cut", "authorities": [], "producer": "artifact", "invocation": true, "required": true, "expected": "caching.compiler.original-source-cut-required"},
+    {"name": "no invocation and no cut", "authorities": [], "producer": "artifact", "invocation": false, "required": true, "expected": "none"},
+    {"name": "store product without any cut", "authorities": [], "producer": "artifact", "invocation": true, "required": false, "expected": "none"},
+    {"name": "release cut beside a playground cut", "authorities": ["release", "playground"], "producer": "artifact", "invocation": true, "required": true, "expected": "One source-cut authority required"},
+    {"name": "release cut on the descriptor emitter", "authorities": ["release"], "producer": "descriptor-emitter", "invocation": true, "required": true, "expected": "Actual frozen release source authority required"},
+    {"name": "release cut without invocation", "authorities": ["release"], "producer": "artifact", "invocation": false, "required": true, "expected": "Original source-cut invocation required"},
+    {"name": "forged release cut", "authorities": ["forged"], "producer": "artifact", "invocation": true, "required": true, "expected": "Live frozen release source custody required"}
+  ],
+  "requirements": [
+    {"name": "live workspace itself", "workspace": "/w", "sourceRoot": "/w", "required": false},
+    {"name": "live workspace with trailing separator", "workspace": "/w", "sourceRoot": "/w/", "required": false},
+    {"name": "no source root", "workspace": "/w", "required": false},
+    {"name": "managed snapshot beside the workspace", "workspace": "/w", "sourceRoot": "/snap/a", "required": true}
+  ]
+}

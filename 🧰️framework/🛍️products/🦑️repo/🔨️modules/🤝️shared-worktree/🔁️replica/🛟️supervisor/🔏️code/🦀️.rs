@@ -1,7 +1,7 @@
-//! 🔏️ Sealed code snapshots: `<root>/.cache/f/code/<digest>/{sealed.json,files/}` is the copy of the code that ran on this machine, `<store>/v1/bootstrap/code/<digest>` the copy a healthy daemon published so that a machine whose own code is unusable can fetch working code. The layout and the seal are those of the TypeScript supervisor.
+//! 🔏️ Sealed code snapshots: `<root>/.cache/f/k/<leading hex characters of the digest>/{sealed.json,files/}` is the copy of the code that ran on this machine, `<store>/v1/bootstrap/code/<digest>` the copy a healthy daemon published so that a machine whose own code is unusable can fetch working code. The layout and the seal are those of the TypeScript supervisor.
 //! @see ../../🛡️resilience/🧬️schema/🔣️.json `SealedCode`
 
-use super::{code_directory, resilience};
+use super::{code_directory, code_key_characters, code_snapshot_directory, resilience};
 use semio_framework_hash::sha256_hex;
 use serde_json::{json, Value};
 use std::{fs, io, path::{Path, PathBuf}, time::{Duration, SystemTime}};
@@ -21,21 +21,22 @@ fn read_seal(directory: &Path) -> Option<Value> {
     serde_json::from_str(&text).ok()
 }
 
-fn list_in(base: &Path) -> Vec<Snapshot> {
+fn list_in(base: &Path, name_characters: usize) -> Vec<Snapshot> {
     let mut found: Vec<Snapshot> = fs::read_dir(base).into_iter().flatten().flatten().filter_map(|entry| {
         let name = entry.file_name().to_string_lossy().into_owned();
-        let seal = read_seal(&entry.path()).filter(|seal| is_digest(&name) && seal["digest"] == name)?;
-        Some(Snapshot { digest: name, created_ms: seal["createdMs"].as_u64()?, directory: entry.path() })
+        let named = name.len() == name_characters && name.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+        let seal = read_seal(&entry.path()).filter(|seal| named && seal["digest"].as_str().is_some_and(|digest| is_digest(digest) && digest.starts_with(&name)))?;
+        Some(Snapshot { digest: seal["digest"].as_str()?.to_owned(), created_ms: seal["createdMs"].as_u64()?, directory: entry.path() })
     }).collect();
     found.sort_by(|left, right| right.created_ms.cmp(&left.created_ms).then_with(|| left.digest.cmp(&right.digest)));
     found
 }
 
 /// 📚️ Lists the valid local snapshots, newest first.
-pub fn list(root: &Path) -> Vec<Snapshot> { list_in(&code_directory(root)) }
+pub fn list(root: &Path) -> Vec<Snapshot> { list_in(&code_directory(root), code_key_characters()) }
 
 /// 📚️ Lists the valid snapshots of a store, newest first.
-pub fn list_store(store: &Path) -> Vec<Snapshot> { list_in(&store_directory(store)) }
+pub fn list_store(store: &Path) -> Vec<Snapshot> { list_in(&store_directory(store), 64) }
 
 /// 🔏️ Whether a sealed snapshot of the store holds a file at `relative` with `sha256`: the seals are read, no file is hashed; pinned, sealed and green code are all sealed snapshots of the store, so this is the one question "is this binary one the fleet sealed".
 pub fn store_holds(store: &Path, relative: &str, sha256: &str) -> bool {
@@ -83,9 +84,9 @@ fn copy_into(target: &Path, from: &Path, seal: &Value) -> io::Result<()> {
     fs::write(target.join("sealed.json"), seal.to_string())
 }
 
-/// 🔏️ Seals `files` (relative path, source) of the code with `digest` into `<root>/.cache/f/code/<digest>`: copied into a private temporary directory with `sealed.json` last and renamed, so a snapshot either is complete or does not exist; returns whether it was created.
+/// 🔏️ Seals `files` (relative path, source) of the code with `digest` into `<root>/.cache/f/k/<leading hex characters of the digest>`: copied into a private temporary directory with `sealed.json` last and renamed, so a snapshot either is complete or does not exist; returns whether it was created.
 pub fn seal(root: &Path, module_root: &str, digest: &str, files: &[(String, PathBuf)], now: u64) -> io::Result<bool> {
-    let target = code_directory(root).join(digest);
+    let target = code_snapshot_directory(root, digest);
     if read_seal(&target).is_some_and(|seal| seal["digest"] == digest) && verify(&target).is_none() { return Ok(false); }
     let rows = seal_files(files)?;
     let seal = json!({"version": 1, "digest": digest, "createdMs": now, "moduleRoot": module_root, "files": rows});
@@ -127,7 +128,7 @@ pub fn pin_event_version(store: &Path, digest: &str, version: u64) -> io::Result
 
 /// 📤️ Publishes the verified local snapshot of `digest` to the store; returns `Ok(true)` when published, `Ok(false)` when the store already holds an intact copy.
 pub fn publish(root: &Path, store: &Path, digest: &str, origin: &str) -> Result<bool, String> {
-    let local = code_directory(root).join(digest);
+    let local = code_snapshot_directory(root, digest);
     if let Some(broken) = verify(&local) { return Err(format!("local snapshot: {broken}")); }
     let (base, target) = (store_directory(store), store_directory(store).join(digest));
     if verify(&target).is_none() { return Ok(false); }

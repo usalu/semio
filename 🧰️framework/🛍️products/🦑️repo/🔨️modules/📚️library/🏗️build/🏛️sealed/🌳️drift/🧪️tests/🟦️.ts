@@ -47,7 +47,7 @@ test.skipIf(executable===undefined)("native drift matches descriptor bytes, dire
 
   const entry=sealedEntryOfV1(root,"tool/entry.ts"),digest="a".repeat(64),loader="b".repeat(64);
   writeSealedFileV1(entry.pointer,JSON.stringify({version:1,entry:entry.entry,digest,loader,bytes:40,files:4,promotedAtMs:200,previous:[]}));
-  writeSealedFileV1(entry.receipt(digest),JSON.stringify({version:1,entry:entry.entry,digest,loader,tree,createdAtMs:200,changes:{previous:null,added:4,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:2,loadMilliseconds:null}}));
+  writeSealedFileV1(entry.receipt(digest),JSON.stringify({version:2,entry:entry.entry,digest,loader,tree,createdAtMs:200,changes:{previous:null,added:4,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:2,loadMilliseconds:null}}));
   const publications:unknown[]=[];
   const facts=await readFleetSealedV1({root,environment:{SEMIO_FLEET_NATIVE_READER:executable,SEMIO_PACKAGE_MANAGER_JAVASCRIPT:"bun"},language:"en",now:()=>8000,publish:facts=>publications.push(facts.sealed?.entries[0]?.fresh)});
   expect(publications).toEqual([null,false]);

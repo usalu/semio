@@ -19,7 +19,7 @@ fn a_run_waits_for_floor_the_host_scaled_lane_and_its_own_need() {
     assert_eq!(rows.len(), vectors["hosts"].as_array().unwrap().len() * vectors["edges"].as_array().unwrap().len());
     for row in rows {
         let running = vec![json!({"id": "runningxxxxxx", "operation": vectors["running"]["operation"], "jobs": 1, "cpu": 1, "reservedMegabytes": vectors["running"]["megabytes"], "admittedAtMs": NOW - 5000., "observedMegabytes": vectors["running"]["megabytes"], "priority": "batch", "pid": 1, "startMs": 1, "bootAtMs": 0})];
-        let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": row["total"], "availableMegabytes": row["available"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760}), &running);
+        let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": row["total"], "availableMegabytes": row["available"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760,"attachedImages": null}), &running);
         let request = json!({"id": "readinessxxxxxx", "operation": vectors["request"]["operation"], "priority": "batch", "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": vectors["request"]["megabytes"], "perJobMegabytes": 0, "cpuPerJob": 1});
         let waiters = vec![json!({"request": request, "arrivedAtMs": NOW - 1000., "pid": 2, "startMs": 1})];
         let evaluation = evaluate(&policy, &host, &running, &waiters, NOW, &|| false).expect("evaluation");

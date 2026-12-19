@@ -46,6 +46,6 @@ export function createFleetGateV1(options:FleetGateOptionsV1):FleetGateV1{
    if(options.home!==undefined&&input.sealed!==true&&(verdict.group!==options.home||options.inGroup==='sealed'))return {ok:false,status:403,serverTime:clock(),sealed:true};
    return {ok:true,access:{origin:verdict.origin,group:verdict.group,role:verdict.role,content:verdict.content}};
   },
-  respond:verdict=>new Response(verdict.status===403?(verdict.readOnly?"Forbidden: read-only token\n":verdict.sealed?"Forbidden: sealed transport required\n":"Forbidden\n"):verdict.status===503?"Busy\n":"Unauthorized\n",{status:verdict.status,headers:{"content-type":"text/plain",[FLEET_TIME_HEADER_V1]:String(verdict.serverTime),...(verdict.status===401?{"www-authenticate":options.verifier===undefined?"Bearer":"Semio-Fleet"}:{})}}),
+  respond:verdict=>new Response(verdict.status===403?(verdict.readOnly?"Forbidden: read-only token\n":verdict.sealed?"Forbidden: sealed transport required\n":"Forbidden\n"):verdict.status===503?"Busy\n":"Unauthorized\n",{status:verdict.status,headers:{"content-type":"text/plain",[FLEET_TIME_HEADER_V1]:String(verdict.serverTime),...(verdict.status===401?{"www-authenticate":options.verifier===undefined?"Bearer":"Semio-Fleet"}:{}),...(verdict.status===503?{"retry-after":"1"}:{})}}),
  });
 }

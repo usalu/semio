@@ -15,6 +15,9 @@ pub mod priority;
 #[path = "🧾️kill-record/🦀️.rs"]
 pub mod kill_record;
 
+#[path = "🧹️session/🦀️.rs"]
+pub mod session;
+
 use std::io;
 use std::process::{Child, Command, ExitStatus};
 use std::sync::{Condvar, Mutex};
@@ -127,9 +130,12 @@ pub fn drive_tool(command: &mut Command, timeout: Option<Instant>, cancelled:Opt
         Some(signals)
     }else{None};
     priority::lower_build(command);
+    session::tag(command);
+    session::sweep_before(command);
     unsafe{command.pre_exec(||if setsid()>=0{Ok(())}else{Err(io::Error::last_os_error())});}
     let child=command.spawn()?;
     let group=child.id() as i32;
+    let _sentinel=session::Sentinel::arm(group);
     if signals.is_some(){
         GROUP.store(group,Relaxed);
         let interrupted=INTERRUPT.load(Relaxed);
@@ -186,6 +192,7 @@ pub fn drive_tool(command: &mut Command, timeout: Option<Instant>, cancelled:Opt
     }
 
     configure_console(command);
+    session::tag(command);
     let _console=if cancelled.is_none(){
         INTERRUPT.store(false,Relaxed);
         (unsafe{SetConsoleCtrlHandler(Some(interrupt),1)}!=0).then_some(Console)

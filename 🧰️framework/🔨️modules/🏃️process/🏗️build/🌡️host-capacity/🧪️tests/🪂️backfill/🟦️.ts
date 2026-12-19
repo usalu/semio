@@ -25,7 +25,7 @@ const scenario=(waitedSeconds:number):Row=>{
   const now=origin+second*1000;
   ledger=ledger.filter(row=>!(ends.has(row.id)&&ends.get(row.id)!<=second));
   if(second%fixture.arrivalEverySeconds===0)queue.push({request:request(`small${arrivals++}`,fixture.smallMegabytes),arrivedAtMs:now,pid:1,startMs:1});
-  const used=ledger.reduce((sum,row)=>sum+row.reservedMegabytes,0),host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760} as never;
+  const used=ledger.reduce((sum,row)=>sum+row.reservedMegabytes,0),host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null} as never;
   const evaluation=evaluateHostCapacityV1(policy,host,ledger,queue,now);
   let usedNow=used;
   for(const row of evaluation.decisions.filter(decision=>decision.verdict==="admit")){

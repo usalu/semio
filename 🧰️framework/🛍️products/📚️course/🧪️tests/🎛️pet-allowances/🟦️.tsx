@@ -6,7 +6,7 @@ import { type Menagerie } from "@semio-tech/pets";
 import { type LearnerView } from "@semio-tech/course";
 import { CoursePets, CoursePetsProvider, evolveCourseState, shinyPetSpecies, type CoursePetsSource } from "@semio-tech/course-react";
 import { RUNS, at, species } from "../🪛️pet-companions-kit/🟦️.tsx";
-/** 🎛️ Pet companions: what the learner allows, the hand and the topics, and play with the pets. */
+/** 🎛️ Pet companions: what the learner allows, the hand and the lane, and play with the pets. */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { type ReactElement } from "react";
 import { describe, expect, it } from "vitest";
@@ -18,12 +18,12 @@ import shinyCases from "../../🧫️fixtures/✨️shiny-pets/🔣️.json";
 import contexts from "../../🧫️fixtures/🐾️pet-contexts/🔣️.json";
 import { SHEET, OPEN_RUN, homeAt, idleSession } from "./🟢️harness/🟦️.tsx";
 import { registerWhatLearnerAllowsTests } from "./🔶️what-learner-allows/🟦️.tsx";
-import { registerHandTopicsTests } from "./🔸️hand-topics/🟦️.tsx";
+import { registerHandAndLaneTests } from "./🔸️hand-and-lane/🟦️.tsx";
 import { registerPlayPetsTests } from "./🟠️play-pets/🟦️.tsx";
 
 describe("🐾️ pet companions", () => {
   registerWhatLearnerAllowsTests();
-  registerHandTopicsTests();
+  registerHandAndLaneTests();
   registerPlayPetsTests();
 });
 
@@ -47,7 +47,7 @@ describe("badge-driven shiny pets", () => {
     const source: CoursePetsSource = async () => menagerie;
     const { stage, handed } = fakeStage();
     const earned = shinyCases.cases.find(example => example.name === "core, rotation and question pets")!;
-    const show = (learnerView?: LearnerView): ReactElement => <CoursePetsProvider source={source} stage={stage} choice="still" chosen play mischief locale="en" state={{ ...at({ screen: "home" }), course, learnerView, learner: learnerView === undefined ? undefined : { id: learnerView.learner } }}><CoursePets /></CoursePetsProvider>;
+    const show = (learnerView?: LearnerView): ReactElement => <CoursePetsProvider source={source} stage={stage} choice="still" chosen play locale="en" state={{ ...at({ screen: "home" }), course, learnerView, learner: learnerView === undefined ? undefined : { id: learnerView.learner } }}><CoursePets /></CoursePetsProvider>;
     const view = render(show());
     await settle();
     expect(handed.at(-1)?.shiny).toEqual([]);
@@ -63,7 +63,7 @@ describe("badge-driven shiny pets", () => {
     const source: CoursePetsSource = async () => menagerie;
     const { stage, handed } = fakeStage();
     const current: CourseState = { ...initialCourseState({ introduced: true, runs: {} }), course, learner: { id: "a" }, runs: { r1: { ...RUNS.r1, quiz: "heat", learner: "a" } } };
-    const show = (state: CourseState): ReactElement => <CoursePetsProvider source={source} stage={stage} choice="still" chosen play mischief locale="de" state={state}><CoursePets /></CoursePetsProvider>;
+    const show = (state: CourseState): ReactElement => <CoursePetsProvider source={source} stage={stage} choice="still" chosen play locale="de" state={state}><CoursePets /></CoursePetsProvider>;
     const view = render(show(current));
     await settle();
     expect(handed.at(-1)?.shiny).toEqual([]);
@@ -98,7 +98,7 @@ describe("pet question ownership", () => {
       const source = fakeSource();
       const { stage, handed } = fakeStage();
       const state = { ...homeAt({ screen: "run", run: OPEN_RUN.run }), runs: { [OPEN_RUN.run]: OPEN_RUN } };
-      const tree = (current: CourseState): ReactElement => <CoursePetsProvider source={source} stage={stage} choice="lively" chosen={true} play={true} mischief={true} state={current} locale="en">
+      const tree = (current: CourseState): ReactElement => <CoursePetsProvider source={source} stage={stage} choice="lively" chosen={true} play={true} state={current} locale="en">
         {current.step.screen === "run" ? <RunScreen session={idleSession()} state={current} run={OPEN_RUN.run} text={courseText("en")} locale="en" /> : null}
         <CoursePets />
       </CoursePetsProvider>;

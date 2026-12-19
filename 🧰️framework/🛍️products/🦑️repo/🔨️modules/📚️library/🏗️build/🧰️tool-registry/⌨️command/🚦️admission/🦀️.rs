@@ -174,7 +174,7 @@ pub fn admitted_here(registry: &RegistryValue, entry: &RegistryValue, command: &
         || rule_of(&owner["capacity"], command, args).is_some_and(|rule| rule["lightExempt"] == true)
 }
 
-/// 🚦 Resolves the first matching command rule or the registered owner’s ordinary admission request.
+/// 🚦 Resolves the first matching command rule or the registered owner’s ordinary admission request; Cargo lock resolution is a bounded query, a light one only when frozen.
 pub fn declared_request<'a>(registry:&'a RegistryValue,entry:&'a RegistryValue,command:&'a str,args:&'a [String],light:bool)->Option<(&'a str,&'a str)> {
     let contract=&*ROUTE;
     let (effective, command, args) = effective_command(registry, entry, command, args);
@@ -182,7 +182,7 @@ pub fn declared_request<'a>(registry:&'a RegistryValue,entry:&'a RegistryValue,c
     if !(capacity["mode"] == contract["mode"] || !light && capacity["mode"] == contract["heavyMode"]) { return None; }
     if entry["id"] == "rustup" && effective["id"] == "bun" { return None; }
     let selected=rule_of(capacity,command,args).unwrap_or(capacity);
-    if light && command == "cargo" && selected["operation"] == "cargo" && cargo::frozen_lock_query(args) {
+    if command == "cargo" && selected["operation"] == "cargo" && if light { cargo::frozen_lock_query(args) } else { cargo::lock_resolution(args) } {
         return Some(("tool-query", "script"));
     }
     Some((selected["operation"].as_str().unwrap_or(text(&contract["defaultOperation"])),

@@ -7,7 +7,7 @@ import{validateJsonSchemaSubset}from"../../../../../../../../../../🔨️module
 import schema from"../../🧬️schema/🔣️.json"with{type:"json"};
 import boundary from"./🔣️.json"with{type:"json"};
 import launcher from"../../../../../../../🚀️launcher/🔖️current/🔣️.json"with{type:"json"};
-import{READY_STAGES_V1 as STAGES,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,runReadyStageV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1}from"../../🟦️.ts";
+import{READY_STAGES_V1 as STAGES,createReadyLeaseV1,readyEndingV1,readyFailureReasonLineV1,emptyReadyStateV1,readyDigestsV1,runReadyStageV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1}from"../../🟦️.ts";
 
 /** 🧷️ A stage that fails after a supervisor restart leaves its whole story: the stage writes its own log file, a second supervisor adopts the running stage, and the failure text reaches the log mirror and `ready.json` although a flood of machine rows follows it; a stage ended by a signal says which one; the log of the failed try stays on the machine. */
 const scratch:string[]=[],alive:number[]=[];afterAll(()=>{for(const pid of alive)try{process.kill(pid,"SIGKILL");}catch{}for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -58,6 +58,7 @@ posix("a stage adopted by a second supervisor after the first was killed fails w
  expect(mirror.join("\n")).toContain("KNOWN-TEXT-ONE");expect(mirror.join("\n")).toContain("KNOWN-TEXT-TWO");
  expect(mirror.some(line=>line.startsWith("[script] {"))).toBe(false);expect(mirror.length).toBeLessThanOrEqual(200);
  expect(mirror[0]).toContain(`supervisor ${first.pid}`);expect(mirror[0]).toContain(`supervisor ${process.pid}`);expect(mirror[0]).toContain(" / ");
+ const closing=w.mirrors.get("workspace")!.at(-1)!;expect(closing).toContain("Stufe workspace fehlgeschlagen");expect(closing).toContain("stage workspace failed");
  expect(readFileSync(log,"utf8").split("\n").length,"the stage log itself holds everything").toBeGreaterThan(2000);
 },90000);
 
@@ -127,3 +128,32 @@ posix("the last parent-owned Tectonic boundary survives a tools failure tail",as
  const result=await runReadyStageV1({home,root:temp("hook-parent"),environment:{},stage:stageOf("tools"),signal:new AbortController().signal,jobs:1,onLine:()=>{}});
  expect(result.exit).toBe(1);expect(result.failure?.filter(line=>line===last)).toEqual([last]);
 },60000);
+
+test("the line that closes the live log of a failed stage names stage, code and ending in both languages and equals a Python oracle",()=>{
+ const rows=[["native","stage-failed",1,null],["native","interrupted",null,"SIGTERM"],["tools","stage-timeout",null,null]] as const;
+ for(const[stage,code,exit,signal]of rows){
+  const line=readyFailureReasonLineV1(stage,code,readyEndingV1(exit,signal));
+  expect(line).toContain(" / ");expect(line).toContain(`stage ${stage} failed (${code}`);expect(line).toContain(`Stufe ${stage} fehlgeschlagen (${code}`);
+  const oracle=spawnSync("python3",["-I","-c","import sys\nstage,code,en,de=sys.argv[1:5]\nprint(f'stage {stage} failed ({code}, {en}); the lines above are its last output, the cause is the last error among them / Stufe {stage} fehlgeschlagen ({code}, {de}); die Zeilen darüber sind ihre letzte Ausgabe, die Ursache ist der letzte Fehler darunter',end='')",stage,code,readyEndingV1(exit,signal).en,readyEndingV1(exit,signal).de],{encoding:"utf8"});
+  expect(oracle.status).toBe(0);expect(line).toBe(oracle.stdout);
+ }
+});
+
+for(const [label,exit,signal,code] of [["fails",1,null,"stage-failed"],["is signalled",null,"SIGTERM","interrupted"]] as const) test(`a stage that ${label} while the supervisor waits on another stage (adopted from a former supervisor) leaves its cause in the -failed mirror, the live log and lastFailure`,async()=>{
+ const cause=`error: KNOWN-ADOPTED-CAUSE-${code}`,timings:{stage:string;outcome:string}[]=[],statuses:{lastFailure?:unknown}[]=[];
+ const w=world(()=>{throw new Error("unused");});
+ w.ports.timing=run=>{timings.push({stage:run.stage,outcome:run.outcome});};
+ w.ports.status={update:status=>{statuses.push(status);}};
+ let first=true;
+ w.ports.run=async(stage)=>{
+  const ended=first?"workspace":stage.name;first=false;
+  return{exit:ended==="workspace"?exit:0,signal,timedOut:false,spawnFailed:false,cancelled:false,stalled:false,detached:false,startedMs:w.shared.now,peakMegabytes:1,tail:[cause],failure:[cause],stage:ended,physicalEnd:{endedMs:w.shared.now,endEvidence:"observed",digest:null}};
+ };
+ await runReadyV1(w.ports,w.controller.signal);
+ const failure=w.shared.state.failure!;
+ expect(failure.stage).toBe("workspace");expect(failure.code).toBe(code);expect(failure.exit).toBe(exit);expect(failure.tail.join("\n")).toContain(cause);
+ expect(w.mirrors.get("workspace-failed")!.join("\n")).toContain(cause);
+ expect(w.mirrors.get("workspace")!.at(-1)).toContain(`stage workspace failed (${code}`);
+ expect(timings.filter(run=>run.stage==="workspace").length,"one timing row for the ended stage").toBe(1);
+ expect(JSON.stringify(statuses.at(-1))).toContain("workspace");
+});

@@ -172,7 +172,7 @@ fn capacity_probe_reads_grants_waiters_and_the_host_sample_of_the_gate_directory
     let (grant_id, waiter_id) = ("grant-abcdefgh", "waiter-abcdefgh");
     fs::create_dir_all(gate.join("grants")).unwrap();
     fs::create_dir_all(gate.join("queue")).unwrap();
-    write(&gate.join("sample.json"), &format!("{{\"host\":{{\"version\":1,\"atMs\":{now},\"platform\":\"darwin\",\"cores\":8,\"totalMegabytes\":16384,\"availableMegabytes\":9000,\"pressure\":\"warn\",\"swapUsedMegabytes\":5000,\"swapOutMegabytesPerSecond\":0,\"load\":3,\"openFiles\":100,\"openFilesMaximum\":1000}},\"swappedOutMegabytes\":0}}"), 0);
+    write(&gate.join("sample.json"), &format!("{{\"host\":{{\"version\":1,\"atMs\":{now},\"platform\":\"darwin\",\"cores\":8,\"totalMegabytes\":16384,\"availableMegabytes\":9000,\"pressure\":\"warn\",\"swapUsedMegabytes\":5000,\"swapOutMegabytesPerSecond\":0,\"load\":3,\"openFiles\":100,\"openFilesMaximum\":1000,\"attachedImages\":0}},\"swappedOutMegabytes\":0}}"), 0);
     let schema = Json::parse(include_str!("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json")).unwrap();
     write(&gate.join("grants").join(format!("{grant_id}.format")), &Json::obj().with("format", schema.g("definitions").g("Protocol").g("const").g("grantFormat").clone()).compact(), 0);
     let start = session_store::usage::process_start(std::process::id() as u64).expect("own start time");

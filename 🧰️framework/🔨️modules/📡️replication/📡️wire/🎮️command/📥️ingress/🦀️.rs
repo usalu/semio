@@ -245,6 +245,11 @@ pub struct MountedDownloadChunk { pub offset:String, pub bytes:Option<Vec<u8>>, 
 #[serde(rename_all="camelCase", deny_unknown_fields)]
 #[value(crate="::semio_framework_value",rename_all="camelCase",deny_unknown_fields)]
 pub struct MountedDownloadAck { pub instance:u32, pub activation_generation:u64, pub operation_id:String, pub generation:String, pub offset:String, pub action:String, pub length:u32, pub chunk:Option<MountedDownloadChunk>, pub acknowledged:bool, pub source_closed:bool }
+/// 🪟️ Acknowledges one retained window-selection page exchange for its exact mounted action.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
+#[serde(rename_all="camelCase", deny_unknown_fields)]
+#[value(crate="::semio_framework_value",rename_all="camelCase",deny_unknown_fields)]
+pub struct WindowSelectionAck { pub instance:u32, pub activation_generation:u64, pub action_sequence:u64, pub operation:u64, pub operation_generation:u64, pub page_generation:u64, pub sequence:u32, pub attempt:u8, pub request_id:u64, pub phase:String, pub result:u8 }
 
 /// 🚥️ `serde` kept alongside `ToValue`/`FromValue` — same wire-sharing reason as
 /// `CommandPageCursor` above. No `#[serde(tag = …)]`: `#[value(crate = "::semio_framework_value", rename_all = "camelCase")]` with no
@@ -258,6 +263,7 @@ pub struct MountedDownloadAck { pub instance:u32, pub activation_generation:u64,
 #[derive(semio_framework_value::NativeReceive)]
 pub enum CommandIngressStatus {
     MountedDownloadAck(MountedDownloadAck),
+    WindowSelectionAck(WindowSelectionAck),
     Idle,
     PageAccepted(CommandPageCursor),
     Backpressure(CommandPageCursor),

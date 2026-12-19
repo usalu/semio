@@ -18,7 +18,7 @@
     "swapOutMegabytesPerSecond": 0,
     "load": 0,
     "openFiles": 1000,
-    "openFilesMaximum": 245760
+    "openFilesMaximum": 245760,"attachedImages": null
   },
   "cases": [
     {

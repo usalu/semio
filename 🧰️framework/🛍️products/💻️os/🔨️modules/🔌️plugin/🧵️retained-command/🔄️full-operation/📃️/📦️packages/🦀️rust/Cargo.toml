@@ -28,6 +28,7 @@ semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱
 semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-pack-json-source-sink = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/🛫️encode/🫳️borrowed/📦️packages/🦀️rust" }
 semio-framework-actor = { workspace = true }
+semio-plugin-window-transient = { path = "../../../../../🪟️window/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-os-store-one-item = { path = "../../../../../../🏪️store/🎮️one-item/📦️packages/🦀️rust" }

@@ -1,0 +1,7 @@
+{
+  "kept": "rectangle",
+  "removed": "other",
+  "invalidates": true,
+  "keptAfterPrune": true,
+  "removedAfterPrune": false
+}

@@ -23,7 +23,8 @@
         "repo.blockers.ranking",
         "repo.blockers.lifecycle",
         "repo.blockers.replay",
-        "repo.blockers.schema"
+        "repo.blockers.schema",
+        "repo.blockers.table-language"
       ],
       "comparisonProfiles": [
         "ordered-json-v1"

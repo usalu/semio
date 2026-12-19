@@ -462,14 +462,14 @@ impl AdmissionReceipt {
         transaction.replace(&folder, &name, &serde_json::to_vec(&ladder).map_err(io::Error::other)?)
     }
 
-    /// 🧗️ The ladder sidecar and the row priority of a grant of this request: a speculative or background grant keeps `batch` in its row, the class and the pausable flag go beside it (the twin of `splitHostGrantLadderV1`).
+    /// 🧗️ The ladder sidecar and the row priority of a grant of this request: a speculative, background or tooling grant keeps `batch` in its row, the class and the pausable flag go beside it (the twin of `splitHostGrantLadderV1`).
     /// @see ../🧪️tests/🧗️declare-ladder/🔣️.json
     pub fn declared_ladder(request: &Value) -> (Value, Value) {
         let speculative = request["priority"] == "speculative";
         let mut ladder = serde_json::json!({});
         if speculative { ladder["priority"] = "speculative".into(); }
         if request["pausable"] == true { ladder["pausable"] = true.into(); }
-        (if speculative || request["priority"] == "background" { "batch".into() } else { request["priority"].clone() }, ladder)
+        (if speculative || request["priority"] == "background" || request["priority"] == "tooling" { "batch".into() } else { request["priority"].clone() }, ladder)
     }
 
     /// 🧗️ Declares the priority ladder of the grant beside its row (`<id>.ladder`, schema `GrantLadder`): the speculative class and the pausable flag its request declared, so a row that an older process reads stays a batch grant.

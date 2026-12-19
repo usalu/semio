@@ -20,6 +20,45 @@ pub fn decode(bytes: &[u8]) -> Result<Puzzle5dSnapshot, PackError> {
     <Puzzle5dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes)
 }
 
+/// 🧱️ The three row tables of a document, in schema order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Puzzle5dPackTable {
+    Parts,
+    Fasteners,
+    TargetVolumes,
+}
+
+/// 🧱️ Rows already projected to their record form, so the pack encode never projects a whole table at once.
+#[derive(Default)]
+pub struct Puzzle5dPackRows {
+    tables: [Vec<semio_framework_dsl_record::FieldValue>; 3],
+}
+
+impl Puzzle5dPackRows {
+    /// ➕️ Projects one row into `table`.
+    pub fn push<T: semio_framework_dsl_record::DslField>(&mut self, table: Puzzle5dPackTable, row: &T) {
+        self.tables[table as usize].push(row.to_value());
+    }
+
+    /// 🕳️ Whether no row is held.
+    pub fn is_empty(&self) -> bool {
+        self.tables.iter().all(Vec::is_empty)
+    }
+}
+
+/// ⏳️ Starts the bounded-step pack of a document whose head is `head` (row tables empty) and whose rows are `rows`; the finished bytes equal `encode` of the whole document.
+pub fn pack_work(head: &Puzzle5dSnapshot, rows: Puzzle5dPackRows) -> Result<store::ResumableSnapshotPack, semio_framework_value::ValueError> {
+    let spec = Puzzle5dSnapshot::__dsl_spec();
+    let mut record = head.__dsl_to_record();
+    for (key, table) in ["parts", "fasteners", "target-volumes"].into_iter().zip(rows.tables) {
+        let field = spec.fields.iter().find(|field| field.key == key).ok_or_else(|| semio_framework_value::ValueError::invariant("puzzle5d pack table is not in the schema"))?;
+        if !table.is_empty() {
+            record.fields.insert(field.id, semio_framework_dsl_record::FieldValue::List(table));
+        }
+    }
+    store::ResumableSnapshotPack::new::<Puzzle5dSnapshot>(record)
+}
+
 //#region 🧪️Tests
 //#endregion 🧪️Tests
 

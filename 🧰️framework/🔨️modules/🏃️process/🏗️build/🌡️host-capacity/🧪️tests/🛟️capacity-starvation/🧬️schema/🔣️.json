@@ -50,7 +50,7 @@
       "required": ["name", "defect", "availableMegabytes", "grants", "waiters", "expect"],
       "properties": {
         "name": {"type": "string"},
-        "defect": {"enum": ["A", "B", "C"]},
+        "defect": {"enum": ["A", "B", "C", "D"]},
         "availableMegabytes": {"type": "integer", "minimum": 0},
         "grants": {"type": "array", "items": {"$ref": "#/definitions/Grant"}},
         "waiters": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Waiter"}},

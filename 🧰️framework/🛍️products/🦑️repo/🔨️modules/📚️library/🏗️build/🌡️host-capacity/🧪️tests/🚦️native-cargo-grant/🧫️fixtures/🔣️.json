@@ -13,7 +13,7 @@
     "swapUsedMegabytes": 1832,
     "swapOutMegabytesPerSecond": 0,
     "openFiles": 100,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "wait",
@@ -33,7 +33,7 @@
     "swapUsedMegabytes": 0,
     "swapOutMegabytesPerSecond": 0,
     "openFiles": 100,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "admit",
@@ -53,7 +53,7 @@
     "swapUsedMegabytes": 0,
     "swapOutMegabytesPerSecond": 0,
     "openFiles": 100,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "admit",
@@ -73,7 +73,7 @@
     "swapUsedMegabytes": 0,
     "swapOutMegabytesPerSecond": 0,
     "openFiles": 100,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "admit",
@@ -93,7 +93,7 @@
     "swapUsedMegabytes": 0,
     "swapOutMegabytesPerSecond": 0,
     "openFiles": 100,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "admit",
@@ -113,7 +113,7 @@
     "swapUsedMegabytes": 0,
     "swapOutMegabytesPerSecond": 0,
     "openFiles": 100,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "admit",
@@ -133,7 +133,7 @@
     "swapUsedMegabytes": 0,
     "swapOutMegabytesPerSecond": 0,
     "openFiles": 100,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "wait",
@@ -153,7 +153,7 @@
     "swapUsedMegabytes": 0,
     "swapOutMegabytesPerSecond": 0,
     "openFiles": 100,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "wait",
@@ -173,7 +173,7 @@
     "swapUsedMegabytes": 6000,
     "swapOutMegabytesPerSecond": 30,
     "openFiles": 100,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "wait",
@@ -193,7 +193,7 @@
     "swapUsedMegabytes": 0,
     "swapOutMegabytesPerSecond": 100,
     "openFiles": 100,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "wait",
@@ -213,7 +213,7 @@
     "swapUsedMegabytes": 0,
     "swapOutMegabytesPerSecond": 0,
     "openFiles": 100,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "admit",
@@ -233,7 +233,7 @@
     "swapUsedMegabytes": 0,
     "swapOutMegabytesPerSecond": 0,
     "openFiles": 100,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "admit",
@@ -253,7 +253,7 @@
     "swapUsedMegabytes": 0,
     "swapOutMegabytesPerSecond": 0,
     "openFiles": 900000,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "wait",
@@ -273,7 +273,7 @@
     "swapUsedMegabytes": null,
     "swapOutMegabytesPerSecond": null,
     "openFiles": null,
-    "openFilesMaximum": null
+    "openFilesMaximum": null,"attachedImages": null
    },
    "expected": {
     "verdict": "admit",
@@ -293,7 +293,7 @@
     "swapUsedMegabytes": 0,
     "swapOutMegabytesPerSecond": 0,
     "openFiles": 100,
-    "openFilesMaximum": 1000000
+    "openFilesMaximum": 1000000,"attachedImages": null
    },
    "expected": {
     "verdict": "wait",

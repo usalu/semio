@@ -8,7 +8,8 @@
       "required": [
         "version",
         "pid",
-        "start"
+        "start",
+        "run"
       ],
       "properties": {
         "version": {
@@ -19,6 +20,13 @@
           "minimum": 1
         },
         "start": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "run": {
+          "description": "EN: The test run token (runner pid, dash, uuid) the owner was born under, or null outside a test run; the owner is gone when the runner of its run is gone. DE: Das Testlauf-Token (Runner-PID, Bindestrich, UUID), unter dem der Eigentümer entstand, oder null außerhalb eines Testlaufs; der Eigentümer ist weg, wenn der Runner seines Laufs weg ist.",
           "type": [
             "string",
             "null"

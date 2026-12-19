@@ -73,7 +73,7 @@ fn the_serving_charge_and_the_heavy_rule_equal_the_oracle() {
         if let Some(label) = source.get("label") { request["label"] = label.clone(); }
         let mut waiter = json!({"request": request});
         if row.get("upgrade").is_some() { waiter["upgrade"] = json!(true); }
-        assert_eq!(json!(heavy_waiter(&policy, row["cap"].as_f64().unwrap(), &waiter)), expected["heavy"][at], "{}", row["name"]);
+        assert_eq!(json!(heavy_waiter(&policy, row["cap"].as_f64().unwrap(), &waiter, row.get("reachable").and_then(Value::as_f64).unwrap_or(f64::INFINITY))), expected["heavy"][at], "{}", row["name"]);
     }
 }
 
@@ -98,7 +98,7 @@ fn every_scenario_of_the_decision_equals_the_oracle() {
             if each["heavy"] == true { grant["heavy"] = json!(true); }
             grant
         }).collect();
-        let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["total"], "availableMegabytes": row["available"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760}), &ledger);
+        let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["total"], "availableMegabytes": row["available"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760,"attachedImages": null}), &ledger);
         let queue: Vec<Value> = row["waiters"].as_array().unwrap().iter().enumerate().map(|(index, each)| {
             let class = each["class"].as_str().unwrap();
             let request = json!({"id": each["id"], "operation": "build", "priority": if class == "critical" { "top" } else { class }, "minimumJobs": each.get("minimumJobs").cloned().unwrap_or(json!(1)), "preferredJobs": each.get("preferredJobs").cloned().unwrap_or(json!(1)), "fixedMegabytes": each["fixed"], "perJobMegabytes": each.get("perJob").cloned().unwrap_or(json!(0)), "cpuPerJob": 1});

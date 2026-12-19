@@ -18,8 +18,18 @@
   \AddToHookNext{shipout/background}{\semio@page@surface{0pt}{0pt}}
 }
 
+\dim_new:N \l_semio_cover_left_dim
+\dim_new:N \l_semio_cover_right_dim
+\dim_new:N \l_semio_cover_top_dim
+\dim_new:N \l_semio_cover_bottom_dim
+% 📐 The cover frame takes the outer box of a body page's frame: the side edges
+% of its text area and the outer rules of its header and footer bars.
 \cs_new_protected:Npn \semio_cover_geometry_begin: {
-  \newgeometry{left=1.5cm, right=1.5cm, top=1.5cm, bottom=1.5cm}
+  \dim_set:Nn \l_semio_cover_left_dim { 1in + \oddsidemargin }
+  \dim_set:Nn \l_semio_cover_right_dim { \paperwidth - \l_semio_cover_left_dim - \textwidth }
+  \dim_set:Nn \l_semio_cover_top_dim { \semio@chrome@page@gap + \headheight - \semio@chrome@zone@height - \semio@stroke@hairline }
+  \dim_set:Nn \l_semio_cover_bottom_dim { \semio@chrome@page@gap + \semio@chrome@footer@reserve - \semio@chrome@zone@height@footer + \semio@text@foot + \semio@stroke@hairline }
+  \newgeometry { left = \l_semio_cover_left_dim, right = \l_semio_cover_right_dim, top = \l_semio_cover_top_dim, bottom = \l_semio_cover_bottom_dim }
   \thispagestyle{empty}
   \bool_gset_true:N \g_semio_cover_geometry_bool
   \semio_cover_surface:
@@ -29,6 +39,7 @@
   \bool_if:NT \g_semio_cover_geometry_bool {
     \clearpage
     \restoregeometry
+    \use:c { semio@page@topskip@set }
     \bool_gset_false:N \g_semio_cover_geometry_bool
   }
 }
@@ -53,6 +64,7 @@
   \ExplSyntaxOff
   \SemioSans
   \setlength{\parindent}{0pt}%
+  \raggedright
   #1%
   \group_end:
 }
@@ -63,14 +75,25 @@
 % following \AddressPeople{…} block starts at the SAME vertical level in every
 % address tile — regardless of how many lines the organisation part wraps to.
 \newcommand{\semio@cover@address@orglines}{5}
+% 📏 The slot is at least the configured number of lines and grows to the
+% tallest organisation part met so far (\semio@cover@address@org@h), so a row
+% measured at its natural height before it is drawn aligns every people block.
+\newdimen\semio@cover@address@org@h
 \newcommand{\AddressOrg}[1]{%
-  \parbox[t][\dimexpr\semio@cover@address@orglines\baselineskip\relax][t]{\linewidth}{%
-    \raggedright #1%
+  \setbox\z@\vbox{\hsize\linewidth\raggedright\strut#1\strut}%
+  \ifdim\dimexpr\ht\z@+\dp\z@\relax>\semio@cover@address@org@h
+    \global\semio@cover@address@org@h\dimexpr\ht\z@+\dp\z@\relax
+  \fi
+  \ifdim\semio@cover@address@orglines\baselineskip>\semio@cover@address@org@h
+    \global\semio@cover@address@org@h\semio@cover@address@orglines\baselineskip
+  \fi
+  \parbox[t][\semio@cover@address@org@h][t]{\linewidth}{%
+    \raggedright\strut#1\strut
   }\par
 }
 \newcommand{\AddressPeople}[1]{%
   \vspace{0.4\baselineskip}%
-  \raggedright #1\par
+  \raggedright #1\strut\par
 }
 \ExplSyntaxOn
 

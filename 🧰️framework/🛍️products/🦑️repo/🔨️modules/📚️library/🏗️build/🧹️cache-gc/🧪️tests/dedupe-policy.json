@@ -1,1 +1,1 @@
-{"protectedPartition":"tools","protectedTrees":["sdk","nx"],"retainedTargets":["bazel-outputs","bazel-workspaces","vite-products","dependency-generations"]}
+{"protectedPartition":"tools","protectedTrees":["sdk","nx"],"writeOnceStore":{"partition":"dependencies","directory":"j","workspacePath":".cache/b/d/m/j"},"retainedTargets":["bazel-outputs","bazel-workspaces","vite-products"]}

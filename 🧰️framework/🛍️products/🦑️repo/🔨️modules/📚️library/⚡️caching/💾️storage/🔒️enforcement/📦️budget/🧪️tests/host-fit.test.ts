@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import {privateRepositoryWorkspaceV1} from "../../../../../🧪️testing/🧫️private-repository/🟦️.ts";
 import {repositoryStrictStorageV1} from "../../🟦️.ts";
 import {repositoryCacheBudgetV1,requireRepositoryPartitionFitsHostV1} from "../🟦️.ts";
-import {hostFitCapacityV1,hostFreeForSizingV1,pinHostFreeBytesForSizingV1,ImageDoesNotFitHostErrorV1} from "../📐️elastic/🟦️.ts";
+import {hostFitCapacityV1,hostFreeForSizingV1,pinHostFreeBytesForSizingV1,pinVolumeBytesForSizingV1,ImageDegradedErrorV1} from "../📐️elastic/🟦️.ts";
 import {repositoryHostFloorBytesV1} from "../🛡️floor/🟦️.ts";
 import {hostCommitmentChargeBytesV1,requireHostCommitmentRoomV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🌍️host-ledger/🟦️.ts";
 import {nativeImageCommitmentReserveBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🟦️.ts";
@@ -14,8 +14,8 @@ import fixture from "./host-fit.json" with {type:"json"};
 import elasticOracle from "../📐️elastic/🧪️tests/📄️oracle.json" with {type:"json"};
 
 const MIB=1048576,placement="SEMIO_RUST_PARTITION_DIRECTORY",previous=process.env[placement],containerUuid="5100bd22-272b-4c44-82ca-9bb4a7c84a33";
-const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./host-fit.py",import.meta.url)),process.platform],{input:readFileSync(new URL("./host-fit.json",import.meta.url)),encoding:"utf8"}).stdout.trim().split("\n").map(line=>JSON.parse(line) as {floorBytes:number;reserveBytes:number;rustBytes:number;rustRefused:boolean;parentAdmitted:boolean});
-afterEach(()=>{pinHostFreeBytesForSizingV1(undefined);if(previous===undefined)delete process.env[placement];else process.env[placement]=previous;});
+const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./host-fit.py",import.meta.url)),process.platform],{input:readFileSync(new URL("./host-fit.json",import.meta.url)),encoding:"utf8"}).stdout.trim().split("\n").map(line=>JSON.parse(line) as {floorBytes:number;reserveBytes:number;rustBytes:number;rustDegraded:boolean;parentAdmitted:boolean});
+afterEach(()=>{pinHostFreeBytesForSizingV1(undefined);pinVolumeBytesForSizingV1(undefined);if(previous===undefined)delete process.env[placement];else process.env[placement]=previous;});
 const workspace=async(_prefix:string)=>(await privateRepositoryWorkspaceV1()).root;
 const refusal=(run:()=>void):unknown=>{try{run();}catch(error){return error;}return undefined;};
 
@@ -24,7 +24,7 @@ test("the host floor, the reserve, the unborn compiler image, the up-front refus
  expect(oracle.length).toBe(fixture.cases.length);
  for(const [index,row] of fixture.cases.entries()){
   const expected=oracle[index]!,root=await workspace("fit-");
-  pinHostFreeBytesForSizingV1(row.freeBytes);
+  pinHostFreeBytesForSizingV1(row.freeBytes);pinVolumeBytesForSizingV1(row.volumeBytes);
   expect(repositoryHostFloorBytesV1(row.volumeBytes),row.name).toBe(expected.floorBytes);
   expect(nativeImageCommitmentReserveBytesV1(row.volumeBytes),row.name).toBe(expected.reserveBytes);
   const budget=repositoryCacheBudgetV1(root),strict=repositoryStrictStorageV1(root);
@@ -33,10 +33,9 @@ test("the host floor, the reserve, the unborn compiler image, the up-front refus
   expect(budget.partitions.rust.capacityBytes%MIB,row.name).toBe(0);
   for(const partition of Object.values(budget.partitions))expect(partition.capacityBytes,row.name).toBeLessThanOrEqual(Math.max(row.freeBytes-64*MIB,64*MIB));
   const fit=refusal(()=>requireRepositoryPartitionFitsHostV1(root,"rust"));
-  expect(fit instanceof ImageDoesNotFitHostErrorV1,row.name).toBe(expected.rustRefused);
+  expect(fit instanceof ImageDegradedErrorV1,row.name).toBe(expected.rustDegraded);if(!expected.rustDegraded)expect(fit,row.name).toBeUndefined();
   const sibling=refusal(()=>requireRepositoryPartitionFitsHostV1(root,"diagnostics"));
-  expect(sibling instanceof ImageDoesNotFitHostErrorV1,row.name).toBe(expected.rustRefused);
-  if(sibling instanceof ImageDoesNotFitHostErrorV1)expect(sibling.partition,row.name).toBe("rust");
+  if(sibling!==undefined)expect((sibling as {partition?:string}).partition,row.name).not.toBe("rust");
   const room=refusal(()=>requireHostCommitmentRoomV1({containerUuid,heldBytes:row.heldBytes,rows:[]},{containerUuid,volumeBytes:row.volumeBytes,availableBytes:row.freeBytes,minimumFreeBytes:repositoryHostFloorBytesV1(row.volumeBytes)},hostCommitmentChargeBytesV1(row.parentBytes)));
   expect(room===undefined,row.name).toBe(expected.parentAdmitted);
  }

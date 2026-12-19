@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio S Plugin Wfc Engine Job Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-s-plugin-wfc-engine-job` (✏️s/🔌️plugins/🀄️wfc/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0425 cannot find type `InteractiveJobCloseStep` in this scope (⚙️engine/💼️job/📦️packages/🦀️rust/../../../💼️job/📤️publication/🧪️tests/🔬️unit/🦀️.rs:39). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🀄️wfc/Cargo.toml --jobs 1 -p semio-s-plugin-wfc-engine-foundation -p semio-s-plugin-wfc-engine-job -p semio-s-plugin-wfc-engine -p semio-s-plugin-wfc-engine-solve -p semio-s-plugin-wfc-engine-kernel -p semio-s-plugin-wfc-engine-lattice -p semio-s-plugin-wfc-engine-oracle -p semio-s-wfc-sqlite-bitmap`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-s-plugin-wfc-engine-job` compiles its tests check again at revision tree-20261218T1200 (fleet compile health).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "96fec9c850d0d210312614264010405969261df9",
       "prompt": "`semio-s-plugin-wfc-engine-job` (✏️s/🔌️plugins/🀄️wfc/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0425 cannot find type `InteractiveJobCloseStep` in this scope (⚙️engine/💼️job/📦️packages/🦀️rust/../../../💼️job/📤️publication/🧪️tests/🔬️unit/🦀️.rs:39). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🀄️wfc/Cargo.toml --jobs 1 -p semio-s-plugin-wfc-engine-foundation -p semio-s-plugin-wfc-engine-job -p semio-s-plugin-wfc-engine -p semio-s-plugin-wfc-engine-solve -p semio-s-plugin-wfc-engine-kernel -p semio-s-plugin-wfc-engine-lattice -p semio-s-plugin-wfc-engine-oracle -p semio-s-wfc-sqlite-bitmap`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 17:28:18",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "summary": "`semio-s-plugin-wfc-engine-job` compiles its tests check again at revision tree-20261218T1200 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️09/REPAIR-SEMIO-S-PLUGIN-WFC-ENGINE-JOB-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

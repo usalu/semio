@@ -1,0 +1,15 @@
+import { launch, geometry, played, judged } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/🏃️run.mjs";
+import { audit } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/📐️audit.mjs";
+const [w,h,quiz]=process.argv.slice(2);
+const b = await launch();
+const ctx = await b.newContext({ viewport:{width:768,height:1024}, locale:"de-DE", storageState: await played(b), hasTouch:+w<1024, isMobile:+w<500 });
+await ctx.addInitScript(([k])=>localStorage.setItem(k,"true"),[geometry.introducedKey]);
+const p = await ctx.newPage(); p.setDefaultTimeout(20000);
+await p.goto("http://127.0.0.1:6061/#overview",{waitUntil:"domcontentloaded"});
+await p.waitForTimeout(3000);
+await p.getByText(/^(Leicht|Easy)$/).first().click();
+await p.getByRole("button",{name:/Starten|Start|Nochmal/}).first().click();
+await p.waitForSelector('[data-card="run"]');
+await p.waitForTimeout(1500);
+console.log(await p.evaluate(()=>[...document.querySelectorAll("*")].filter(e=>/^(sticky|fixed)$/.test(getComputedStyle(e).position)).map(e=>e.tagName+"."+(e.className+"").slice(0,60)+" "+getComputedStyle(e).position).join("\n")));
+await b.close();

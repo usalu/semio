@@ -118,7 +118,10 @@
         ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️23/ARCHITECTURE-COURSE-REDEPLOY-READINESS/site-direct.ts",
         "dev"
       ],
-      "port": 6061
+      "port": 6061,
+      "env": {
+        "SITE_DIRECT_RUNTIME": "node"
+      }
     },
     {
       "name": "architecture-course-cdn-native",

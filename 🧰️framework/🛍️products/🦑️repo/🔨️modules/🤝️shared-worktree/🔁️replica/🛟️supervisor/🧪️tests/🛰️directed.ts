@@ -64,7 +64,7 @@ test("a latched daemon is stopped gracefully on the order, the stage exits 75 wi
  expect(outcomeCheck(w.outcome()),JSON.stringify(outcomeCheck.errors?.[0])).toBe(true);
  expect((w.outcome().message as {en:string;de:string}).de.length).toBeGreaterThan(10);
  expect(existsSync(join(w.boot,"loop-blocked-restart.json"))).toBe(false);
- expect(existsSync(join(w.root,".cache","f","code","history.json"))).toBe(false);
+ expect(existsSync(join(w.root,".cache","f","k","history.json"))).toBe(false);
  expect(json(join(w.boot,"directed-handled.json"))).toEqual({version:1,sequence:1});
  const second=w.start("latched");
  await second.ready();
@@ -85,7 +85,7 @@ test("a deaf daemon that blocks its event loop is killed after the drain bound a
  expect(await run.exited,run.output()).toBe(75);
  expect(w.outcome()).toMatchObject({state:"stopping",sequence:7,forced:true,classification:"directed-restart"});
  expect(existsSync(join(w.boot,"loop-blocked-restart.json"))).toBe(false);
- expect(existsSync(join(w.root,".cache","f","code","history.json"))).toBe(false);
+ expect(existsSync(join(w.root,".cache","f","k","history.json"))).toBe(false);
 },120_000);
 
 test("an order for another origin or a malformed file is refused with an outcome and never stops the daemon",async()=>{

@@ -1,40 +1,29 @@
-import{retireRepositoryProductLaneV1,type ProductLaneRetirementReasonV1}from"../🎯️lane/🟦️.ts";
 import{requireNativeStorageRootCapabilityV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/🟦️.ts";
 import {nativeImageVolumeUsedBytesSyncV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/⚖️availability/🟦️.ts";
 import {type ImageRecoveryVolumeV1} from "../🧭️volume/🟦️.ts";
-import{nativeRecomputableRetirementVerdictAtV1,nativeRecomputableRetirementPendingV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🟦️.ts";
+import{nativeRecomputableRetirementPendingV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🟦️.ts";
 import{nativeImageRootV1,openExistingNativePlatformImageV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import nativeStorageSchema from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
 import nativeMountSchema from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🧬️schema/🔣️json/🟦️.ts";
 import {randomBytes} from "node:crypto";
-import {readNativeImageRetirementFileV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts";
-import {formatStampLanguagesV1} from "../../../../../../../🏗️build/🧷️format-stamps/🟨️.mjs";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {validateJsonSchemaSubset} from "../../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {requireIssuedResourceControlInvocationV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {acquireResourceLease,acquireQueuedResourceLease,captureResourceLeaseWriterProofV1,requireResourceLeaseWriterProofV1,resourceLeasePathV1,checkResourceLeaseControl,ResourceLeaseTimeoutErrorV1,type ResourceLeaseControl} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {acquireResourceLease,acquireQueuedResourceLease,checkResourceLeaseControl,ResourceLeaseTimeoutErrorV1,type ResourceLeaseControl} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {captureOwnedCommandV1,captureOwnedCommandResultV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
-import {nativeImageInventoryV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📥️information/🟦️.ts";
-import {captureNativeImageBackingAncestryV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🟦️.ts";
-import {nativeImageLinkedV1,requireNativeImagePublicationSettledV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import {readNativeImageAncestryV1,requireNativeImageAncestryBindingV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🥾️boot/🟦️.ts";
 import {callerOriginalRootV1} from "../../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {repositoryLeaseDirectoryV1} from "../../🟦️.ts";
 import {repositoryCacheBudgetV1,type RepositoryCachePartitionIdV1} from "../../../🟦️.ts";
-import {repositoryPartitionReclaimRuleV1,repositoryPartitionReclaimDueV1,repositoryRustReclaimWaitDueV1} from "../../../♻️reclaim/🟦️.ts";
+import {repositoryPartitionReclaimRuleV1,repositoryPartitionReclaimDueV1} from "../../../♻️reclaim/🟦️.ts";
 import {createNativeImageReclaimPortV1,nativeImageReclaimMechanismV1,reclaimNativeImageV1,type NativeImageReclaimOutcomeV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
-import {nativeImageProgramV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🛠️hdiutil/🟦️.ts";
 import {formatDiskBytesV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/💽️disk/🟦️.ts";
 import {NATIVE_IMAGE_KICK_V1,createNativeImageKickPortV1,kickNativeImageV1,nativeImageKickDueV1,nativeImageKickBackoffUntilV1,nativeImageKickIneffectiveTextV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts";
-import {NATIVE_IMAGE_SHARD_V1,createNativeImageShardDarwinLifecycleV1,dismantleNativeImageShardsV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardLayoutsV1,nativeImageShardSupportedV1,readNativeImageShardLedgerV1,reclaimNativeImageShardsV1,requireNativeImageShardRuleV1,type NativeImageShardLayoutV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
-import {relayoutRepositoryPartitionV1,type RepositoryRelayoutOutcomeV1} from "../../../🧩️images/🟦️.ts";
+import {NATIVE_IMAGE_SHARD_V1,createNativeImageShardDarwinLifecycleV1,dismantleNativeImageShardsV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardLayoutsV1,nativeImageShardSupportedV1,readNativeImageShardLedgerV1,reclaimNativeImageShardsV1,type NativeImageShardLayoutV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import cachePolicy from "../../../🔣️policy.json" with {type:"json"};
-import {existsSync,lstatSync,statSync,readFileSync} from "node:fs";
+import {existsSync,lstatSync,statSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {join} from "node:path";
 import {carryBeforeRetirementV1} from "../🟦️.ts";
-import {imageSlack,imageRecoverySkipReasonV1,isImageRecoveryStillDueV1,type ImageReclaimSkipReasonV1,type ImageRecoveryMeasurementV1} from "../🧭️volume/🟦️.ts";
-import { refuseCachingV1 } from "../../../../../../📖️texts/🟦️.ts";
+import {imageSlack,imageRecoverySkipReasonV1,type ImageReclaimSkipReasonV1} from "../🧭️volume/🟦️.ts";
 const protocol=schema.$defs.InactivePublicationProtocol.const;
 
 /** 🎚️ Issues the adapter's bounded signal through the same Original before capturing an image command. */
@@ -48,20 +37,6 @@ export function repositoryImageCommandRunnerV1(control:ResourceLeaseControl,dire
    if(result.signal===null&&result.status===1&&result.stderr.trim()==="")return result.stdout;
    throw Error(`${program} ${args.join(" ")} exited with status ${result.status} signal ${result.signal}\n${result.stderr}`);
   },signal);
-}
-
-function repositoryImageCommandPortsV1(control:ResourceLeaseControl,directory:string,output:Readonly<{maximumBytes:number;maximumLines:number}>){
- const run=repositoryImageCommandRunnerV1(control,directory,output);
- let settled=Promise.resolve();
- const retain=(work:Promise<string>)=>{settled=work.then(()=>{},()=>{});return work;};
- return {
-  run:(program:string,args:readonly string[],signal?:AbortSignal)=>retain(run(program,args,signal)),
-  cleanupRun:async(program:string,args:readonly string[],signal?:AbortSignal)=>{
-   await settled;
-   return retain(captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},output}));
-  },
-  settle:()=>settled,
- };
 }
 
 /** 🧾️ The measured reason this nonwaiting reclaim could not complete. */
@@ -108,20 +83,6 @@ async function kickRepositoryImageOnlineV1(given:Readonly<{directory:string;imag
  finally{lease.release();}
 }
 
-/** 🚚️ Gives every sub-area of a split partition its own image and moves the files of the home image into it, at the one moment nothing uses the partition: the exclusive whole-partition lease is taken without waiting, so a running build (which holds it shared) is never touched and the call answers `busy`; a stopped or refused run is resumed by the next one. A partition that is not split answers `disabled`. @see ../../🧩️images/🟦️.ts */
-export async function relayoutRepositoryPartitionIfQuiescentV1(invocation:ScriptInvocation,control:ResourceLeaseControl,partition:RepositoryCachePartitionIdV1,progress?:(done:number,total:number)=>void):Promise<RepositoryRelayoutOutcomeV1>{
- requireIssuedResourceControlInvocationV1(control,invocation);
- const workspace=requireNativeStorageRootCapabilityV1(callerOriginalRootV1(invocation.capabilities),"reset-partition").root,declared=repositoryCacheBudgetV1(workspace).partitions[partition],shards=declared.imageShards;
- if(!shards?.enabled||!nativeImageShardSupportedV1(process.platform))return{status:"disabled",steps:[],movedBytes:0};
- const directory=declared.directory,leaseDirectory=repositoryLeaseDirectoryV1(workspace),output={maximumBytes:1048576,maximumLines:32768};
- let lease:Awaited<ReturnType<typeof acquireResourceLease>>;
- try{lease=await acquireResourceLease({directory:leaseDirectory,resource:"native-fixed-image:"+directory,mode:"exclusive",signal:control.signal,control,timeoutMs:0});}catch{checkResourceLeaseControl(control);return{status:"busy",steps:[],movedBytes:0};}
- try{
-  const check=()=>checkResourceLeaseControl(control),lifecycle=createNativeImageShardDarwinLifecycleV1({run:repositoryImageCommandRunnerV1(control,directory,output),check});
-  const lock=async<T>(body:()=>Promise<T>)=>{const ledger=await acquireResourceLease({directory:leaseDirectory,resource:NATIVE_IMAGE_SHARD_V1.ledgerLockResource+directory,mode:"exclusive",signal:control.signal,control,timeoutMs:NATIVE_IMAGE_SHARD_V1.commandMilliseconds});try{return await body();}finally{ledger.release();}};
-  return await relayoutRepositoryPartitionV1({directory,rule:requireNativeImageShardRuleV1(shards),platform:process.platform,lifecycle,lock,hostFreeBytes:()=>{const row=nativeStatfsSyncV1(directory);return row.bavail*row.bsize;},reserveBytes:cachePolicy.elastic.rust.pressureFreeBytes,now:Date.now,check,...progress===undefined?{}:{progress}});
- }finally{lease.release();}
-}
 /** 🧹️ Retires every shard of a sharded partition whole (after a queued exclusive turn of at most `waitMilliseconds` when asked, else one nonwaiting try) so its home image can be retired in its turn (a capsule with live shards or shard entries is no disposable image): the exclusive whole-partition lease is taken without waiting, so a running build (it holds the partition shared) is never touched and the call answers `busy`; each shard is retired under its own exclusive lease taken without waiting and a busy mount is never forced, so a shard in use stays and ends the pass as `partial`. A partition that is not split answers `disabled`. @see ../../🧩️images/🟦️.ts */
 export async function dismantleRepositoryPartitionShardsIfQuiescentV1(invocation:ScriptInvocation,control:ResourceLeaseControl,partition:RepositoryCachePartitionIdV1,waitMilliseconds:number=0):Promise<Readonly<{status:"disabled"|"busy"|"partial"|"done";retired:readonly string[]}>>{
  requireIssuedResourceControlInvocationV1(control,invocation);
@@ -206,126 +167,6 @@ export async function reclaimImageIfQuiescentV1(invocation:ScriptInvocation,cont
  }
 }
 
-/** 🛂️ Accepts one exact published backing and measures whether its mounted filesystem is worth returning host blocks from. */
-function captureRepositoryRustReclaimV1(directory:string,image:string,root:string,declared:Readonly<{filesystemBytes:number;capacityBytes:number}>){
- const ancestry=captureNativeImageBackingAncestryV1(directory),backing=lstatSync(image,{bigint:true}),dir=lstatSync(directory,{bigint:true}),mount=lstatSync(root,{bigint:true});
- const receiptPath=join(directory,protocol.receipt),receipt=readNativeImageRetirementFileV1(receiptPath,protocol.maximumReceiptBytes),published=JSON.parse(receipt.bytes.toString());
- if(validateJsonSchemaSubset(nativeStorageSchema.definitions.ImageReceipt,published,nativeStorageSchema,[nativeMountSchema]).length||published.filesystemBytes!==declared.filesystemBytes||published.maximumPhysicalBytes>declared.capacityBytes||backing.dev!==dir.dev||backing.ino!==BigInt(published.ino)||backing.size!==BigInt(published.size)||!mount.isDirectory()||mount.isSymbolicLink()||mount.dev===dir.dev)throw refuseCachingV1("invalid","storage.original-mounted-rust-image-required");
- requireNativeImageAncestryBindingV1({published:published.ancestry,current:readNativeImageAncestryV1(directory)});
- const check=()=>{
-  ancestry();requireNativeImagePublicationSettledV1(directory);
-  const current=lstatSync(image,{bigint:true});
-  if(!current.isFile()||current.isSymbolicLink()||current.nlink!==1n||current.dev!==backing.dev||current.ino!==backing.ino||current.size!==backing.size||readNativeImageRetirementFileV1(receiptPath,protocol.maximumReceiptBytes).stamp!==receipt.stamp||nativeRecomputableRetirementPendingV1(directory))throw refuseCachingV1("failed","storage.original-rust-backing-or-publication-changed");
-  return current;
- };
- const due=()=>{
-  const current=check(),mounted=lstatSync(root,{bigint:true}),host=nativeStatfsSyncV1(directory),volume=nativeStatfsSyncV1(root);
-  const usedBytes=nativeImageVolumeUsedBytesSyncV1(root,volume);
-  return mounted.isDirectory()&&!mounted.isSymbolicLink()&&mounted.dev===mount.dev&&mounted.ino===mount.ino&&mounted.mode===mount.mode
-    &&repositoryRustReclaimWaitDueV1({hostFreeBytes:host.bavail*host.bsize,hostTotalBytes:host.blocks*host.bsize,
-     mountedFreeBytes:volume.bavail*volume.bsize,allocatedBytes:Number(current.blocks*512n),usedBytes});
- };
- return {check,due};
-}
-
-/** 🗺️ Holds the current mapping to this one backed mount before starting any reclaim effect. */
-function requireRepositoryRustReclaimMappingV1(information:Record<string,unknown>,image:string,root:string):void{
- const rows=information.images;
- if(!Array.isArray(rows)||rows.length>1024)throw refuseCachingV1("invalid","storage.complete-bounded-rust-image-inventory-required");
- const entries=rows.filter(row=>row?.["image-path"]===image),mounts=rows.flatMap(row=>Array.isArray(row?.["system-entities"])?row["system-entities"].filter((entity:Record<string,unknown>)=>entity?.["mount-point"]===root):[]);
- const entities=entries[0]?.["system-entities"];
- if(entries.length!==1||!Array.isArray(entities)||mounts.length!==1||!entities.includes(mounts[0])
-  ||entities.some(entity=>entity?.["mount-point"]!==undefined&&entity["mount-point"]!==root)
-  ||typeof entities[0]?.["dev-entry"]!=="string"||!/^\/dev\/disk[0-9]+$/u.test(entities[0]["dev-entry"]))throw refuseCachingV1("invalid","storage.exact-original-rust-image-mapping-required");
-}
-
-type RustReclaimWaitReasonV1="platform"|"backing-unavailable"|"not-due"|"opportunity-ended"|"lease-timeout"|"lease-failed"|"reclaim-failed";
-type RustReclaimPhaseV1="backing-inspection"|"lease-acquisition"|"writer-proof"|"backing-recheck"|"inventory"|"mapping"|"detach"|"attach"|"allocation"|"reclaim"|"cleanup-inventory"|"cleanup-detach"|"cleanup-attach"|"cleanup-scratch"|"lease-release";
-
-/** 🧾️ Keeps each localized notice single-line and bounded while preserving the native command's trailing diagnostic. */
-function renderRustReclaimWaitFailureV1(phase:RustReclaimPhaseV1,error:unknown):string{
- const {maximumDiagnosticCharacters:limit,failureNotice}=schema.$defs.RustReclaimWait.const;
- const message=error instanceof Error?error.message:typeof error==="string"?error:"";
- const half=Math.floor((limit-3)/2),bounded=message.length<=limit?message:message.slice(0,half)+" … "+message.slice(-half);
- const reason=bounded.replace(/[\s\p{C}]+/gu," ").trim()||"—";
- return formatStampLanguagesV1(process.env).map(language=>failureNotice[language as keyof typeof failureNotice].replace("{phase}",()=>phase).replace("{reason}",()=>reason)).join("\n");
-}
-
-/** ⏳️ Gives the exact existing Rust image a brief operator-only exclusive turn while disk pressure and eligibility hold. */
-export async function reclaimRepositoryRustImageWithWaitV1(invocation:ScriptInvocation,control:ResourceLeaseControl,progress?:(done:number,total:number)=>void){
- requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);
- const receipt={version:1,kind:"repository-cache-reclaim-wait",partition:"rust"} as const;
- const skip=(reason:RustReclaimWaitReasonV1)=>({...receipt,outcome:"skipped",reason,beforeBytes:0,afterBytes:0,settled:false} as const);
- const mechanism=nativeImageReclaimMechanismV1(process.platform);
- if(process.platform!=="darwin"||mechanism===null)return skip("platform");
- const ended=refuseCachingV1("failed","storage.rust-reclaim-opportunity-ended");
- let failure:RustReclaimWaitReasonV1="backing-unavailable",phase:RustReclaimPhaseV1="backing-inspection";
- const details:{phase:RustReclaimPhaseV1;error:unknown}[]=[];
- const record=(at:RustReclaimPhaseV1,error:unknown)=>{
-  const limit=schema.$defs.RustReclaimWait.const.maximumDiagnosticFailures;
-  for(const cause of error instanceof AggregateError?error.errors.slice(0,limit):[error]){
-   if(cause!==ended&&details.length<limit&&!details.some(row=>Object.is(row.error,cause)))details.push({phase:at,error:cause});
-  }
- };
- const observe=async<T>(at:RustReclaimPhaseV1,step:()=>Promise<T>):Promise<T>=>{
-  try{return await step();}catch(error){record(at,error);throw error;}
- };
- try{
-  const{partition,maximumWaitMilliseconds}=schema.$defs.RustReclaimWait.const;
-  if(partition!==receipt.partition)throw refuseCachingV1("invalid","storage.rust-reclaim-partition-must-match-the-receipt");
-  const workspace=requireNativeStorageRootCapabilityV1(callerOriginalRootV1(invocation.capabilities),"reset-partition").root,declared=repositoryCacheBudgetV1(workspace).partitions[partition];
-  const{directory}=declared,image=join(directory,mechanism.imageName),root=nativeImageRootV1(directory),held=captureRepositoryRustReclaimV1(directory,image,root,declared);
-  if(!held.due())return skip("not-due");
-  failure="lease-failed";phase="lease-acquisition";
-  const leaseDirectory=repositoryLeaseDirectoryV1(workspace),resource="native-fixed-image:"+directory,path=resourceLeasePathV1(leaseDirectory,resource);
-  const lease=await acquireQueuedResourceLease({directory:leaseDirectory,resource,mode:"exclusive",owner:randomBytes(12).toString("hex"),signal:control.signal,control,timeoutMs:maximumWaitMilliseconds,yielding:false,onWait:()=>{if(!held.due())throw ended;}});
-  failure="reclaim-failed";phase="writer-proof";
-  const protocol=schema.$defs.InactivePublicationProtocol.const,commands=repositoryImageCommandPortsV1(control,directory,{maximumBytes:protocol.maximumInformationBytes,maximumLines:protocol.maximumInformationLines});
-  try{
-   const proof=captureResourceLeaseWriterProofV1(lease,leaseDirectory,resource,control);
-   const check=()=>{
-    checkResourceLeaseControl(control);
-    try{requireResourceLeaseWriterProofV1(proof,{directory:leaseDirectory,resource,path},control);}catch(error){record("writer-proof",error);throw error;}
-    try{held.check();}catch(error){record("backing-recheck",error);throw error;}
-   };
-   phase="backing-recheck";
-   check();if(!held.due())return skip("opportunity-ended");
-   phase="reclaim";
-   let mappingChecked=false;
-   const port=createNativeImageReclaimPortV1(process.platform,{image,cwd:directory,mountPoint:root,run:async(program,args,signal?:AbortSignal)=>{
-    check();
-    if(!mappingChecked&&(program!==nativeImageProgramV1(mechanism.detachProgram)||args.length!==2||args[0]!=="info"||args[1]!=="-plist"))throw refuseCachingV1("invalid","storage.rust-image-device-must-be-observed-before");
-    const value=await commands.run(program,args,signal);
-    check();
-    if(!mappingChecked){
-     const information=nativeImageInventoryV1(value);
-     try{requireRepositoryRustReclaimMappingV1(information,image,root);}catch(error){record("mapping",error);throw error;}
-     if(!held.due())throw ended;
-     mappingChecked=true;
-    }
-    return value;
-   },cleanupRun:commands.cleanupRun});
-   if(port===null)throw refuseCachingV1("failed","storage.native-rust-reclaim-port-unavailable");
-   return {...receipt,outcome:"reclaimed" as const,...await reclaimNativeImageV1({
-    ...port,
-    attachedDevice:cleanup=>observe(cleanup?"cleanup-inventory":"inventory",()=>port.attachedDevice(cleanup)),
-    detach:(device,cleanup)=>observe(cleanup?"cleanup-detach":"detach",()=>port.detach(device,cleanup)),
-    attach:phase=>observe(phase===undefined?"attach":"cleanup-attach",()=>port.attach(phase)),
-    allocatedBytes:()=>{try{return port.allocatedBytes();}catch(error){record("allocation",error);throw error;}},
-    dispose:()=>{try{port.dispose();}catch(error){record("cleanup-scratch",error);throw error;}},
-   },{check,progress})};
-  }catch(error){record(phase,error);throw error;}
-  finally{await commands.settle();try{lease.release();}catch(error){record("lease-release",error);throw error;}}
- }catch(error){
-  checkResourceLeaseControl(control);
-  if(error===ended)return skip("opportunity-ended");
-  if(failure==="lease-failed"&&error instanceof ResourceLeaseTimeoutErrorV1)return skip("lease-timeout");
-  record(phase,error);
-  for(const detail of details)console.error(renderRustReclaimWaitFailureV1(detail.phase,detail.error));
-  return skip(failure);
- }
-}
-
 /** ⏳️ Whether the automatic Rust retirement is deferred: only while no recomputable retirement is pending, the image is mounted and the host still has at least the floor of free bytes (an unknown free amount never defers).
  * @see ./🧪️tests/🟦️.ts */
 export function deferAutomaticRustRetirementV1(row:Readonly<{pending:boolean;mounted:boolean;free:number|null;floor:number}>):boolean{return !row.pending&&row.mounted&&row.free!==null&&row.free>=row.floor;}
@@ -340,11 +181,4 @@ export async function deferUsableRustTaskRegrowV1(invocation:ScriptInvocation,co
  try{image=await openExistingNativePlatformImageV1({directory,leaseDirectory:repositoryLeaseDirectoryV1(workspace),filesystemBytes:declaration.filesystemBytes,maximumPhysicalBytes:declaration.capacityBytes,control},"mounted");}catch{return false;}
  try{await image.recheck();const host=nativeStatfsSyncV1(image.root);return deferAutomaticRustRetirementV1({pending:false,mounted:true,free:host.bavail*host.bsize,floor:cachePolicy.elastic.rust.pressureFreeBytes});}
  finally{await image.close();}
-}
-
-/** 🎯️ Retires one exact idle home-image product lane under whole-image custody. */
-export async function retireRepositoryProductLaneIfQuiescentV1(invocation:ScriptInvocation,control:ResourceLeaseControl,id:string,report?:(reason:ProductLaneRetirementReasonV1,detail?:string)=>void):Promise<"removed"|"held"|"refused">{
- requireIssuedResourceControlInvocationV1(control,invocation);const workspace=requireNativeStorageRootCapabilityV1(callerOriginalRootV1(invocation.capabilities),"reset-partition").root,directory=repositoryCacheBudgetV1(workspace).partitions.rust.directory;
- let lease:Awaited<ReturnType<typeof acquireResourceLease>>;try{lease=await acquireResourceLease({directory:repositoryLeaseDirectoryV1(workspace),resource:"native-fixed-image:"+directory,mode:schema.$defs.ProductLaneRetirement.const.imageLeaseMode as "shared",signal:control.signal,control,timeoutMs:0});}catch{checkResourceLeaseControl(control);report?.("image-lease");return"held";}
- try{checkResourceLeaseControl(control);if(nativeRecomputableRetirementPendingV1(directory)){report?.("identity");return"refused";}const root=nativeImageRootV1(directory);if(process.platform==="darwin"&&statSync(root).dev===statSync(directory).dev){report?.("identity");return"refused";}return retireRepositoryProductLaneV1(root,id,()=>checkResourceLeaseControl(control),report);}finally{lease.release();}
 }

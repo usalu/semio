@@ -297,3 +297,71 @@ fn class_and_pausable_flags_equal_the_shared_vectors() {
         }
     }
 }
+
+#[test]
+fn reshaped_requests_equal_the_vectors_of_the_python_oracle() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("../../../🧶️reshape/🧪️tests/🧬️vectors.json")).unwrap();
+    let field = |row: &Value, name: &str| row[name].as_u64();
+    for row in rows {
+        let name = row["name"].as_str().unwrap();
+        let shape = |value: &Value| {
+            let mut request = Request::supplemental("reshapevector1", None, 1, 1).unwrap();
+            request.minimum_jobs = field(value, "minimumJobs").unwrap();
+            request.preferred_jobs = field(value, "preferredJobs").unwrap();
+            request.fixed_megabytes = field(value, "fixedMegabytes").unwrap();
+            request.per_job_megabytes = field(value, "perJobMegabytes").unwrap();
+            request.minimum_megabytes = field(value, "minimumMegabytes");
+            request.floor = field(value, "floorMegabytes");
+            request
+        };
+        let actual = shape(&row["request"]).reshaped(row["limit"].as_u64().unwrap(), row["hard"].as_u64().unwrap());
+        match (&row["expected"], actual) {
+            (Value::Null, None) => {}
+            (expected, Some(actual)) => {
+                let expected = shape(expected);
+                assert_eq!((actual.minimum_jobs, actual.preferred_jobs, actual.fixed_megabytes, actual.per_job_megabytes, actual.minimum_megabytes, actual.floor),
+                    (expected.minimum_jobs, expected.preferred_jobs, expected.fixed_megabytes, expected.per_job_megabytes, expected.minimum_megabytes, expected.floor), "{name}");
+            }
+            (expected, actual) => panic!("{name}: expected {expected}, got {:?}", actual.map(|row| row.fixed_megabytes)),
+        }
+    }
+}
+
+#[test]
+fn a_cargo_request_larger_than_the_host_is_shaped_to_it_and_never_refused() {
+    let policy = policy();
+    for total in [4096_u64, 8192, 16384] {
+        let request = policy.size_cargo("shapecargo0001", None, total, 8, 10_000, 1000, false, 64_000, 512).unwrap().request;
+        assert!(request.booking(request.minimum_jobs).unwrap() <= policy.limit(total), "{total}: {:?}", request.booking(request.minimum_jobs));
+        assert!(request.minimum_booking().unwrap() <= policy.limit(total), "{total}");
+    }
+}
+
+#[test]
+fn an_offloaded_cargo_request_books_the_orchestrator_and_a_wrapper_per_job_in_one_job() {
+    let policy=policy();
+    let cases:Value=serde_json::from_str(include_str!("../../../🦀️cargo-grant/🧪️tests/🛰️offload-grant/🧫️cases.json")).unwrap();
+    let declared=policy.document()["operations"].as_array().unwrap().iter().find(|row|row["name"]=="cargo").unwrap()["fixedMegabytes"].as_u64().unwrap();
+    let orchestration=cargo::orchestration_floor(declared,None);
+    let mut offloaded=0;
+    for row in cases["cases"].as_array().unwrap() {
+        let words:Vec<String>=serde_json::from_value(row["arguments"].clone()).unwrap();
+        let slots=row["environment"][cargo::fleet_slots_variable()].as_str();
+        let sized=policy.offloaded_cargo("offload-1234",None,&words,slots,row["cores"].as_u64().unwrap());
+        let Some(grant)=cargo::offload_grant(&words,slots,row["cores"].as_u64().unwrap(),orchestration) else {
+            assert!(sized.is_none(),"{}",row["name"]);
+            continue;
+        };
+        offloaded+=1;
+        let sized=sized.expect("an offloadable ask is sized");
+        let wire:Value=serde_json::from_str(&sized.request.wire().unwrap()).unwrap();
+        let whole=orchestration+grant.jobs*grant.per_job_megabytes;
+        let least=orchestration+grant.jobs.min(cargo::offload_minimum_jobs())*grant.per_job_megabytes;
+        assert_eq!((wire["minimumJobs"].as_u64(),wire["preferredJobs"].as_u64(),wire["perJobMegabytes"].as_u64(),wire["fixedMegabytes"].as_u64()),(Some(1),Some(1),Some(0),Some(whole)),"{}",row["name"]);
+        assert_eq!(wire["minimumMegabytes"].as_u64(),(least<whole).then_some(least),"{}",row["name"]);
+        assert_eq!(sized.request.offload_jobs(whole),Some(grant.jobs),"{}",row["name"]);
+        assert_eq!(sized.request.offload_jobs(least),Some(grant.jobs.min(cargo::offload_minimum_jobs())),"{}",row["name"]);
+        assert!(sized.request.offload().is_some()&&sized.base.offload()==sized.request.offload(),"{}",row["name"]);
+    }
+    assert!(offloaded>=5);
+}

@@ -1,0 +1,99 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Leaked birth and obsolete layout images",
+ "description": "A cache image directory that no declared partition owns any more is reaped: the `birth-<digest>` directories that the torn-receiver retention and the superseding birth leave beside a partition (they keep an attached 8 GiB image alive under a stale path, so the orphan sweep reads them as live). Ownership absence is proved, never assumed: the directory is no declared partition, holds only known entries, its backing is no declared partition's backing, nothing but the disk image helper holds a file of it, and it was idle for the declared time. Anything unreadable keeps it. / Ein Cache-Image-Verzeichnis, das keine deklarierte Partition mehr besitzt, wird abgeräumt: die `birth-<digest>`-Verzeichnisse, die die Aufbewahrung zerrissener Empfänger und die ablösende Geburt neben einer Partition zurücklassen (sie halten ein angehängtes 8-GiB-Image unter veraltetem Pfad am Leben, sodass der Orphan-Sweep sie als lebendig liest). Das Fehlen eines Eigners wird bewiesen, nie angenommen: das Verzeichnis ist keine deklarierte Partition, enthält nur bekannte Einträge, sein Backing ist kein Backing einer deklarierten Partition, nur der Disk-Image-Helfer hält eine Datei davon und es war die deklarierte Zeit untätig. Alles Unlesbare behält es. Obsolete layouts are declared in `policy.obsolete`: homes that an earlier version wrote and that no version writes any more. Workers that still run older code carry images there, so they stay reclaimed (an attached image is detached once its holders are gone, then removed) and are never written; the cache ledger law accepts exactly these names. / Veraltete Layouts stehen in `policy.obsolete`: Orte, die eine frühere Version schrieb und die keine Version mehr schreibt. Worker mit älterem Code tragen dort noch Images, deshalb werden sie weiter abgeräumt (ein angehängtes Image wird abgehängt, sobald seine Halter weg sind, dann entfernt) und nie beschrieben; das Gesetz des Cache-Ledgers akzeptiert genau diese Namen.",
+ "type": "object",
+ "required": [
+  "policy"
+ ],
+ "properties": {
+  "policy": {
+   "type": "object",
+   "required": [
+    "minimumIdleMilliseconds",
+    "maximumPerSweep",
+    "scopes",
+    "obsolete"
+   ],
+   "properties": {
+    "minimumIdleMilliseconds": {
+     "const": 3600000,
+     "description": "Time the newest entry must be unchanged. / Zeit, die der neueste Eintrag unverändert sein muss."
+    },
+    "maximumPerSweep": {
+     "const": 8,
+     "description": "Directories reaped per sweep. / Pro Sweep abgeräumte Verzeichnisse."
+    },
+    "scopes": {
+     "description": "Directories of the checkout whose children are judged, the name every leak has and the entries it may hold. / Verzeichnisse des Checkouts, deren Kinder beurteilt werden, der Name jedes Lecks und die Einträge, die es halten darf."
+    },
+    "obsolete": {
+     "description": "Layouts no version writes any more, as `.cache`-relative `directory` rows. `image-sweep` rows are judged like `scopes` (shape `pattern`, known `entries`); `writer` rows are plain trees reclaimed by the named disk-recovery writer. Never written, only removed. / Layouts, die keine Version mehr schreibt, als `.cache`-relative `directory`-Zeilen. `image-sweep`-Zeilen werden wie `scopes` beurteilt (Form `pattern`, bekannte `entries`); `writer`-Zeilen sind einfache Bäume, die der genannte Disk-Recovery-Schreiber abräumt. Nie geschrieben, nur entfernt."
+    }
+   }
+  }
+ },
+ "policy": {
+  "minimumIdleMilliseconds": 3600000,
+  "maximumPerSweep": 8,
+  "scopes": [
+   {
+    "id": "birth",
+    "directory": ".cache/b",
+    "pattern": "^birth-[0-9a-f]{24}$",
+    "entries": [
+     "fixed.dmg",
+     "fixed.dir",
+     "image.json",
+     "m",
+     "usage",
+     "v"
+    ]
+   }
+  ],
+  "obsolete": [
+   {
+    "id": "compiler-lane",
+    "directory": ".cache/compiler/darwin",
+    "reclaim": "image-sweep",
+    "pattern": "^parent(-[0-9a-f]{40})?$",
+    "entries": [
+     "fixed.dmg",
+     "image.json",
+     "m",
+     "substrate-birth.json"
+    ],
+    "reason": {
+     "en": "The first darwin compiler lane images lived in `.cache/compiler/darwin` before the lane moved.",
+     "de": "Die ersten Darwin-Compiler-Lane-Images lagen in `.cache/compiler/darwin`, bevor die Lane umzog."
+    }
+   },
+   {
+    "id": "compiler-lane-checkout",
+    "directory": ".cache/x",
+    "reclaim": "image-sweep",
+    "pattern": "^p(-[0-9a-f]{8,40})?$",
+    "entries": [
+     "fixed.dmg",
+     "image.json",
+     "m",
+     "substrate-birth.json"
+    ],
+    "reason": {
+     "en": "The compiler lane lived inside the checkout; it moved to the short root `~/.l/<4 hex>/x/p-<8 hex>`.",
+     "de": "Die Compiler-Lane lag im Checkout; sie liegt jetzt unter der kurzen Wurzel `~/.l/<4 hex>/x/p-<8 hex>`."
+    }
+   },
+   {
+    "id": "code-snapshots",
+    "directory": ".cache/f/code",
+    "reclaim": "writer",
+    "writer": "obsolete-code-snapshots",
+    "reason": {
+     "en": "Sealed code snapshots named by the full digest, replaced by the short key layout `.cache/f/k/<12 hex>`.",
+     "de": "Versiegelte Code-Schnappschüsse mit vollem Digest als Namen, ersetzt durch das Layout mit kurzem Schlüssel `.cache/f/k/<12 hex>`."
+    }
+   }
+  ]
+ }
+}

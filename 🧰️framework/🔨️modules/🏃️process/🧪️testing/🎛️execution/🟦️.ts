@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { terminateOwnedProcessTree } from "../../🪓️termination/🟦️.ts";
+import { reapWithParentV1 } from "../../🪓️termination/🧹️reaper/🟦️.ts";
 import { guardArgumentsV1, testCheckoutRootV1, testSandboxEnvironmentV1 } from "../🏖️sandbox/🟦️.ts";
 import { describeTestBudgetV1, sharedHostContentionV1, watchTestBudgetV1, type ContentionSourceV1, type TestBudgetSnapshotV1 } from "../🎚️budget/⏲️contention/🟦️.ts";
 import { bunTestCeilingV1 } from "../🟨️bun/🧯️ceiling/🟦️.ts";
@@ -30,13 +31,14 @@ export async function runBudgetedTestCommand(command: string, args: readonly str
   const prepared = prepareTestCommandV1(command, args, sandbox.environment, sandbox.environment.TMPDIR ?? tmpdir());
   const started = performance.now();
   const ceiling = bunTestCeilingV1(command, args, options.cwd, options.env ?? process.env);
-  const child = spawn(command, [...guardArgumentsV1(command, prepared.args, sandbox.environment)], { stdio: options.captureStdout ? ["inherit", "pipe", "inherit"] : "inherit", cwd: options.cwd, env: { ...sandbox.environment, ...prepared.environment }, detached: process.platform !== "win32", windowsHide: true });
-  let reason: "timeout" | "cancelled" | "interrupted" | "output-limit" | "memory-ceiling" | undefined;
+  const child = spawn(command, [...guardArgumentsV1(command, prepared.args, sandbox.environment)], { stdio: options.captureStdout ? ["inherit", "pipe", "inherit"] : "inherit", cwd: options.cwd, env: { ...sandbox.environment, ...prepared.environment, ...ceiling?.environment }, detached: process.platform !== "win32", windowsHide: true });
+  const unreap = reapWithParentV1(child.pid);
+  let reason: "timeout" | "cancelled" | "interrupted" | "output-limit" | "memory-ceiling" | "survivors" | undefined, survivors: Readonly<{ orphans: readonly unknown[] }> | undefined;
   const stop = (next: typeof reason): void => {
     reason ??= next;
     if (child.pid && child.exitCode === null && child.signalCode === null) terminateOwnedProcessTree(child.pid);
   };
-  const release = ceiling !== undefined && child.pid !== undefined ? ceiling(child.pid, message => { console.error(message); stop("memory-ceiling"); }) : undefined;
+  let release = ceiling !== undefined && child.pid !== undefined ? ceiling(child.pid, message => { console.error(message); stop("memory-ceiling"); }) : undefined;
   let bytes=0;
   child.stdout?.on("data", (chunk: Buffer) => { bytes += chunk.byteLength; if(bytes > options.captureStdout!.limitBytes) stop("output-limit"); else options.captureStdout!.onChunk(chunk); });
   const abort = (): void => stop("cancelled"), interrupt = (): void => stop("interrupted");
@@ -51,14 +53,18 @@ export async function runBudgetedTestCommand(command: string, args: readonly str
       child.once("error", reject);
       child.once("close", (code, signal) => accept({ code, signal }));
     });
+    survivors = release === undefined ? undefined : await release();
+    release = undefined;
+    if (survivors !== undefined && survivors.orphans.length > 0) reason ??= "survivors";
     try { prepared.finish({ code, signal, durationMs: performance.now() - started, ...(reason ? { reason } : {}) }); } catch (error) { console.error(testProtocolMessageV1("reportFailed", { reason: String(error) })); }
-    const failure = reason === "timeout" ? `${command} exceeded its ${options.budgetMs}ms budget` : reason ? `${command} ${reason}` : signal ? `${command} was killed by ${signal}` : code !== 0 ? `${command} exited with status ${code}` : undefined;
+    const failure = reason === "survivors" ? ceiling!.describe(survivors as Parameters<NonNullable<typeof ceiling>["describe"]>[0]) : reason === "timeout" ? `${command} exceeded its ${options.budgetMs}ms budget` : reason ? `${command} ${reason}` : signal ? `${command} was killed by ${signal}` : code !== 0 ? `${command} exited with status ${code}` : undefined;
     if (!failure) return;
     if (reason === "timeout") console.error(`[budget] ${command} ${args.join(" ")} exceeded ${options.budgetMs}ms — killed. ${options.onTimeoutHint ?? "Trim it, or assign it to a higher level (quick/long/exhaustive)."}${expired ? "\n" + describeTestBudgetV1("expired", expired) : ""}`);
     if (options.throwOnFailure) throw Error(failure);
     process.exit(reason || signal ? 1 : code ?? 1);
   } finally {
-    if (release) release();
+    unreap();
+    if (release) void release();
     watch?.stop();
     options.signal?.removeEventListener("abort", abort);
     process.off("SIGINT", interrupt);

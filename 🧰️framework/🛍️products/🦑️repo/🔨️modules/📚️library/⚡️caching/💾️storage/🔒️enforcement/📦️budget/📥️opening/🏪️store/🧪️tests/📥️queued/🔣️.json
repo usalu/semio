@@ -147,6 +147,24 @@
       "sites": 2,
       "kind": "opportunistic",
       "reason": "Retiring a private test repository takes its image maintenance nonwaiting; a held image is detached and removed by the exit sweep."
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts",
+      "sites": 1,
+      "kind": "explicit-command",
+      "reason": "The fixed-image retirement proof names its expected image and never waits for holders."
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🟦️.ts",
+      "sites": 1,
+      "kind": "opportunistic",
+      "reason": "A charge re-quote runs only while the whole-image custody is free and is repeated by the next opener otherwise."
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🪦️source-cut-products/🟦️.ts",
+      "sites": 1,
+      "kind": "explicit-command",
+      "reason": "Dropping the products of an obsolete source cut is an explicit maintenance command that refuses held products."
     }
   ],
   "scenarios": [

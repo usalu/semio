@@ -7,7 +7,8 @@
 }
 
 .course-block > :not([data-shared-border-cell], [data-shared-border-group], [data-shared-border-frame], [data-shared-border-overlay]) {
-  padding: var(--course-s-3) var(--course-card-pad);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
 }
 
 .course-block > .course-records {
@@ -24,7 +25,7 @@
   margin: 0;
   min-inline-size: 0;
   flex: 1 1 auto;
-  font-size: var(--course-t-card);
+  font-size: var(--course-section-size);
   font-weight: 400;
   line-height: var(--course-lh-card);
   overflow-wrap: break-word;
@@ -39,9 +40,10 @@
 .course-block-caption {
   margin: 0;
   color: var(--course-ink-2);
-  font-size: var(--course-t-body);
+  font-size: var(--course-body-size);
   line-height: var(--course-lh-body);
-  padding: var(--course-s-2) var(--course-card-pad);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
 }
 
 /* 📚️ A plain list: its rows are cells of one group, divided by the compositor's single hairlines; a row is at least 3rem tall. */
@@ -64,7 +66,8 @@
   flex-wrap: wrap;
   gap: var(--course-s-1) var(--course-s-4);
   margin: 0;
-  padding: 0;
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   list-style: none;
   color: var(--course-ink-2);
   font-size: var(--course-t-caption);
@@ -165,7 +168,8 @@
 }
 
 .course-fold :is(th, td) {
-  padding: var(--course-s-3) var(--course-s-3);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   border-block-end: 1px solid var(--course-line);
   font-size: var(--course-t-body);
   font-weight: 400;
@@ -223,7 +227,8 @@
 .course-records[data-folded] .course-fold[data-head="sort"] > thead > tr {
   display: flex;
   flex-wrap: wrap;
-  padding: var(--course-s-3) var(--course-card-pad);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   border-block-end: 1px solid var(--course-line);
   background: var(--course-well);
 }
@@ -246,7 +251,8 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--course-s-2) var(--course-s-5);
-  padding: var(--course-s-3) var(--course-card-pad);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   border-block-end: 1px solid var(--course-line);
 }
 
@@ -323,7 +329,8 @@
 }
 
 .course-table :is(th, td) {
-  padding: var(--course-s-3);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   border-block-end: 1px solid var(--course-line);
   font-size: var(--course-t-body);
   font-weight: 400;

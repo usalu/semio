@@ -1,0 +1,7 @@
+[
+  {"name":"fresh machine","launcher":false,"command":false,"platform":"macos"},
+  {"name":"native command already replaced the link","launcher":false,"command":true,"platform":"macos"},
+  {"name":"launcher kept, command replaced","launcher":true,"command":true,"platform":"macos"},
+  {"name":"launcher only","launcher":true,"command":false,"platform":"macos"},
+  {"name":"linux with native command","launcher":false,"command":true,"platform":"linux"}
+]

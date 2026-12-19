@@ -2,20 +2,20 @@ import {readFile,readdir,stat} from "node:fs/promises";
 import {join} from "node:path";
 import {WATCH_POLICY_V1,backlogReportV1,classifyPathV1,toolOutputFindingsV1,type PathActivityV1,type WatchPolicyV1} from "../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts";
 import {listOriginsV1,readEventSpansV1,readFlatHeadsV1,storePathsV1,type FleetCursorV1,type FleetHeadV1} from "../../📒️journal/🟦️.ts";
-import {estimateEventsBehindV1} from "../../🗜️compaction/🟦️.ts";
-import {readAttestationsV1} from "../../🩺️attest/🟦️.ts";
+import {estimateEventsBehindV1,readHoldersV1} from "../../🗜️compaction/🟦️.ts";
+import {readTopologyV1} from "../../🗺️topology/🟦️.ts";
 
 /** 🌊️ What the store says about how far each machine is behind and what fills the journal: the events behind per attested origin and the paths of the events the worst one still has to read. */
 export type BacklogReadV1=Readonly<{behind:readonly Readonly<{origin:string;events:number}>[];tail:readonly string[]}>;
 
 export type BacklogRangeV1=Readonly<{origin:string;start:FleetCursorV1;head:FleetHeadV1}>;
 
-/** 📡️ Admits journal ranges from the flat heads and the worst attested cursor. */
-export async function readBacklogPlanV1(storeRoot:string,signal?:AbortSignal,policy:WatchPolicyV1=WATCH_POLICY_V1):Promise<Readonly<{behind:BacklogReadV1["behind"];ranges:readonly BacklogRangeV1[]}>>{
- const [attestations,heads]=await Promise.all([readAttestationsV1(storeRoot,signal),readFlatHeadsV1(storeRoot)]);
- const behind=Object.entries(attestations).map(([origin,attestation])=>({origin,events:estimateEventsBehindV1(attestation.cursors,heads,origin)})).sort((left,right)=>right.events-left.events||left.origin.localeCompare(right.origin)),worst=behind[0];
+/** 📡️ Admits journal ranges from the flat heads and the worst cursor of an origin that still reads the journal: the holders of the compaction (`readHoldersV1`, fresh within the `replica.compaction.staleHours` of the topology: a fresh attestation with synchronisation on), so an origin that left the fleet (retired, or silent for longer than `staleHours`, such as a machine that is off the roster and offline) has no backlog to report, exactly as it holds no journal segment back from the retirement of the compaction; it resumes from the newest snapshot when it returns. */
+export async function readBacklogPlanV1(storeRoot:string,signal?:AbortSignal,policy:WatchPolicyV1=WATCH_POLICY_V1,now:number=Date.now()):Promise<Readonly<{behind:BacklogReadV1["behind"];ranges:readonly BacklogRangeV1[]}>>{
+ const [read,heads]=await Promise.all([readHoldersV1(storeRoot,now,readTopologyV1().replica.compaction.staleHours*3_600_000,signal),readFlatHeadsV1(storeRoot)]);
+ const holders=read.holders,behind=Object.entries(holders).map(([origin,cursors])=>({origin,events:estimateEventsBehindV1(cursors,heads,origin)})).sort((left,right)=>right.events-left.events||left.origin.localeCompare(right.origin)),worst=behind[0];
  if(worst===undefined||worst.events<=policy.backlog.maximumBehindEvents)return {behind,ranges:[]};
- const cursors=attestations[worst.origin]!.cursors;
+ const cursors=holders[worst.origin]!;
  return {behind,ranges:[...heads].flatMap(([origin,head])=>origin===worst.origin?[]:[{origin,head,start:cursors[origin]??{segment:0,bytes:0}}])};
 }
 
@@ -23,8 +23,8 @@ export async function readBacklogPlanV1(storeRoot:string,signal?:AbortSignal,pol
 const segmentGoneV1=(error:unknown):boolean=>{const code=(error as {code?:string}).code;return code==="ENOENT"||code==="ENOTDIR";};
 
 /** 📚️ Reads the bounded published journal tail in source order. */
-export async function readBacklogV1(storeRoot:string,signal?:AbortSignal,policy:WatchPolicyV1=WATCH_POLICY_V1):Promise<BacklogReadV1>{
- const {behind,ranges}=await readBacklogPlanV1(storeRoot,signal,policy),tail:string[]=[];
+export async function readBacklogV1(storeRoot:string,signal?:AbortSignal,policy:WatchPolicyV1=WATCH_POLICY_V1,now:number=Date.now()):Promise<BacklogReadV1>{
+ const {behind,ranges}=await readBacklogPlanV1(storeRoot,signal,policy,now),tail:string[]=[];
  for(const {origin,start,head} of ranges){
   signal?.throwIfAborted();
   const remaining=policy.backlog.tailEvents-tail.length;
@@ -87,7 +87,7 @@ export type BacklogFactsV1=Readonly<{over:readonly Readonly<{origin:string;event
 /** 📋️ Reads the store once for both reports: the backlog of every attested origin and the ticket activity of the look-back, reduced by the policy to the facts above. Read-only, cancellable between sources. */
 export async function readBacklogFactsV1(storeRoot:string,now:number,signal?:AbortSignal,policy:WatchPolicyV1=WATCH_POLICY_V1):Promise<BacklogFactsV1>{
  const hours=policy.toolOutput.lookbackHours;
- const [read,activity]=await Promise.all([readBacklogV1(storeRoot,signal,policy),readTicketActivityV1(storeRoot,now-hours*3_600_000,signal)]);
+ const [read,activity]=await Promise.all([readBacklogV1(storeRoot,signal,policy,now),readTicketActivityV1(storeRoot,now-hours*3_600_000,signal)]);
  return backlogFactsOfV1(read,activity,policy);
 }
 

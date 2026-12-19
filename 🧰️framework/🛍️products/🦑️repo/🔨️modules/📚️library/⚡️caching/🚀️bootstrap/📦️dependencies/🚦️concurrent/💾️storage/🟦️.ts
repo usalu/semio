@@ -5,7 +5,8 @@ import {dirname,join,resolve,sep} from "node:path";
 import {waitingDelayV1 as delay} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {acquireResourceLease,type ResourceLease,type ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {observeDependencyStoreHoldersV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/💰️funding/🟦️.ts";
-import {concurrentEventV1,concurrentLeaseResourceV1,type ConcurrentHolderV1,concurrentPinNamesV1,concurrentPinResourceV1,concurrentPointerNameV1,concurrentProtocolV1 as protocol,concurrentStaleTemporariesV1,concurrentTextV1,concurrentWaitStepV1,encodeConcurrentPointerV1,parseConcurrentPointerV1,type ConcurrentEventV1,type ConcurrentLeaseKindV1,type ConcurrentPointerV1} from "../🟦️.ts";
+import {concurrentEventV1,concurrentHolderVerdictV1,concurrentLeaseResourceV1,type ConcurrentHolderV1,concurrentPinNamesV1,concurrentPinResourceV1,concurrentPointerNameV1,concurrentProtocolV1 as protocol,concurrentStaleTemporariesV1,concurrentTextV1,concurrentWaitStepV1,encodeConcurrentPointerV1,parseConcurrentPointerV1,type ConcurrentEventV1,type ConcurrentLeaseKindV1,type ConcurrentPointerV1} from "../🟦️.ts";
+import {observeLeaseHolderV1} from "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📈️standing/🤝️yield/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 
 /** 🏠️ Identifies the physical managed dependency store shared by checkout aliases. */
@@ -18,6 +19,7 @@ export type ConcurrentLeasePortsV1=Readonly<{
  acquire:(resource:string,mode:"shared"|"exclusive")=>Promise<ResourceLease|null>;
  ready?:()=>Promise<boolean>;
  observe?:(resource:string)=>ConcurrentHoldersViewV1;
+ reclaim?:(resource:string,holder:ConcurrentHolderV1,stuck:boolean)=>void|Promise<void>;
  sleep:(milliseconds:number,signal:AbortSignal)=>Promise<void>;
  now:()=>number;
  report:(event:ConcurrentEventV1)=>void|Promise<void>;
@@ -32,7 +34,8 @@ export function concurrentLeasePortsV1(directory:string,control:ResourceLeaseCon
    catch(error){if(error instanceof Error&&error.message.startsWith("Resource lease timed out:"))return null;throw error;}
   },
   ready,
-  observe:resource=>{try{const seen=observeDependencyStoreHoldersV1(directory,resource);return Object.freeze({live:seen.live.map(holder=>Object.freeze({pid:holder.pid,command:holder.command,sinceMs:holder.sinceMs,silentMs:holder.silentMs??0,mode:holder.mode,ancestor:holder.ancestor})),gone:seen.gone.map(holder=>Object.freeze({pid:holder.pid,command:holder.command,sinceMs:holder.sinceMs,silentMs:holder.silentMs??0,mode:holder.mode}))});}catch{return Object.freeze({live:Object.freeze([]),gone:Object.freeze([])});}},
+  observe:resource=>{try{const seen=observeDependencyStoreHoldersV1(directory,resource);return Object.freeze({live:seen.live.map(holder=>Object.freeze({pid:holder.pid,command:holder.command,sinceMs:holder.sinceMs,silentMs:holder.silentMs??0,...holder.progressSilentMs===undefined?{}:{progressSilentMs:holder.progressSilentMs},mode:holder.mode,ancestor:holder.ancestor})),gone:seen.gone.map(holder=>Object.freeze({pid:holder.pid,command:holder.command,sinceMs:holder.sinceMs,silentMs:holder.silentMs??0,mode:holder.mode}))});}catch{return Object.freeze({live:Object.freeze([]),gone:Object.freeze([])});}},
+  reclaim:async(resource,holder,stuck)=>{try{await observeLeaseHolderV1({directory,resource,headPid:holder.pid,headMode:holder.mode,headArrivalMs:holder.sinceMs,...stuck?{proven:true}:{}});}catch{}},
   sleep:async(milliseconds,abort)=>{try{await delay(milliseconds,undefined,{signal:abort});}catch(error){abort.throwIfAborted();throw error;}},
   now:()=>Date.now(),
   report,
@@ -43,7 +46,7 @@ export function concurrentLeasePortsV1(directory:string,control:ResourceLeaseCon
 /** 🤝️ Acquires one workspace lease without ever queueing: it probes every round, asks `ready` every few seconds whether another process already did the work (then returns null: coalesced) and reports progress until the declared maximum. */
 export async function acquireConcurrentLeaseV1(kind:ConcurrentLeaseKindV1,workspace:string,mode:"shared"|"exclusive",ports:ConcurrentLeasePortsV1,maximumMilliseconds:number):Promise<ResourceLease|null>{
  const resource=concurrentLeaseResourceV1(kind,workspace),started=ports.now();
- let lastRecheck=started,lastProgress=started,ancestorSince:number|undefined;
+ let lastRecheck=started,lastProgress=started,ancestorSince:number|undefined,stuck:Readonly<{key:string;since:number}>|undefined;
  for(;;){
   ports.signal.throwIfAborted();
   const lease=await ports.acquire(resource,mode);
@@ -59,7 +62,17 @@ export async function acquireConcurrentLeaseV1(kind:ConcurrentLeaseKindV1,worksp
     ancestorSince??=now;
     if(now-ancestorSince>=protocol.wait.ancestorGraceMilliseconds){const holder=seen.live[0]!;throw Error(concurrentTextV1("en","ancestorHolds",{pid:holder.pid,command:holder.command,resource:kind,seconds:Math.round((now-ancestorSince)/1000)})+" | "+concurrentTextV1("de","ancestorHolds",{pid:holder.pid,command:holder.command,resource:kind,seconds:Math.round((now-ancestorSince)/1000)}));}
    }else ancestorSince=undefined;
-   await ports.report(concurrentEventV1({event:"waiting",resource:kind,elapsedMs:now-started,limitMs:maximumMilliseconds,...named===undefined?{}:{holder:{pid:named.pid,command:named.command,sinceMs:named.sinceMs,silentMs:named.silentMs,mode:named.mode}}}));
+   const verdict=named===undefined||named.ancestor?null:concurrentHolderVerdictV1(named);
+   if(named!==undefined&&verdict!==null){
+    const key=named.pid+":"+named.sinceMs;
+    if(stuck?.key!==key){stuck={key,since:now};await ports.report(concurrentEventV1({event:"holder-stuck",resource:kind,elapsedMs:now-started,reason:verdict,holder:{pid:named.pid,command:named.command,sinceMs:named.sinceMs,silentMs:named.silentMs,...named.progressSilentMs===undefined?{}:{progressSilentMs:named.progressSilentMs},mode:named.mode}}));}
+    if(named.mode==="exclusive")await ports.reclaim?.(resource,named,true);
+    if(now-stuck.since>=protocol.wait.holderStuckWaitMilliseconds){const values={pid:named.pid,command:named.command,resource:kind,silent:Math.round(named.silentMs/1000),progress:Math.round((named.progressSilentMs??named.silentMs)/1000),limit:Math.round(protocol.wait.holderStuckWaitMilliseconds/1000),seconds:Math.round((now-started)/1000)};throw Error(concurrentTextV1("en","holderStuck",values)+" | "+concurrentTextV1("de","holderStuck",values));}
+   }else{
+    stuck=undefined;
+    if(named!==undefined&&!named.ancestor&&named.mode==="exclusive")await ports.reclaim?.(resource,named,false);
+   }
+   await ports.report(concurrentEventV1({event:"waiting",resource:kind,elapsedMs:now-started,limitMs:maximumMilliseconds,...named===undefined?{}:{holder:{pid:named.pid,command:named.command,sinceMs:named.sinceMs,silentMs:named.silentMs,...named.progressSilentMs===undefined?{}:{progressSilentMs:named.progressSilentMs},mode:named.mode}}}));
   }
   await ports.sleep(protocol.wait.probeMilliseconds,ports.signal);
  }

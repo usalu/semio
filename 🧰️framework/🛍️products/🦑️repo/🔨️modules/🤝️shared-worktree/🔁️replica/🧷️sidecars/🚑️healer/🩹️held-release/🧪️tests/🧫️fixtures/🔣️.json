@@ -2898,7 +2898,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "restored"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -2910,7 +2910,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "moved"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3630,7 +3630,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "restored"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3642,7 +3642,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3654,7 +3654,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "restored"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3666,7 +3666,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3678,7 +3678,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "restored"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3690,7 +3690,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3702,7 +3702,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "restored"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3714,7 +3714,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3726,7 +3726,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "restored"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3738,7 +3738,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3750,7 +3750,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "restored"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3762,7 +3762,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3774,7 +3774,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "restored"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3786,7 +3786,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3798,7 +3798,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "restored"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3810,7 +3810,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3822,7 +3822,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "restored"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3834,7 +3834,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3846,7 +3846,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "restored"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3858,7 +3858,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3870,7 +3870,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "restored"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3882,7 +3882,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3894,7 +3894,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "restored"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3906,7 +3906,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3917,30 +3917,6 @@
    "newerPut": "ok",
    "older": "ok",
    "blob": "ok",
-   "ignored": false,
-   "expected": "restored"
-  },
-  {
-   "path": "🧰️framework/🔨️x/🟦️.ts",
-   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "newer": null,
-   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-   "latest": false,
-   "newerPut": "ok",
-   "older": "ok",
-   "blob": "ok",
-   "ignored": false,
-   "expected": "no-newer"
-  },
-  {
-   "path": "🧰️framework/🔨️x/🟦️.ts",
-   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "newer": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-   "latest": false,
-   "newerPut": "ok",
-   "older": "ok",
-   "blob": "missing",
    "ignored": false,
    "expected": "restored"
   },
@@ -3952,9 +3928,33 @@
    "latest": false,
    "newerPut": "ok",
    "older": "ok",
+   "blob": "ok",
+   "ignored": false,
+   "expected": "moved"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "newer": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": false,
+   "newerPut": "ok",
+   "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "restored"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "newer": null,
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": false,
+   "newerPut": "ok",
+   "older": "ok",
+   "blob": "missing",
+   "ignored": false,
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -3978,7 +3978,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4002,7 +4002,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4026,7 +4026,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4050,7 +4050,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4074,7 +4074,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4098,7 +4098,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4122,7 +4122,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4146,7 +4146,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4170,7 +4170,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4194,7 +4194,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4206,7 +4206,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "moved"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4218,7 +4218,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4230,7 +4230,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "moved"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4242,7 +4242,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4254,7 +4254,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "moved"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4266,7 +4266,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4278,7 +4278,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "moved"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4290,7 +4290,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4302,7 +4302,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "moved"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4314,7 +4314,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4326,7 +4326,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "moved"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4338,7 +4338,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4350,7 +4350,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "moved"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4362,7 +4362,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4374,7 +4374,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "moved"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4386,7 +4386,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4398,7 +4398,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "moved"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4410,7 +4410,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4422,7 +4422,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "moved"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4434,7 +4434,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4446,7 +4446,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "moved"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4458,7 +4458,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4470,7 +4470,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "moved"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4482,7 +4482,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "republish"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4506,7 +4506,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4530,7 +4530,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4554,7 +4554,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4578,7 +4578,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4602,7 +4602,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4626,7 +4626,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4650,7 +4650,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4674,7 +4674,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4698,7 +4698,7 @@
    "older": "ok",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4722,7 +4722,7 @@
    "older": "ok",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4746,7 +4746,7 @@
    "older": "missing",
    "blob": "ok",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",
@@ -4770,7 +4770,7 @@
    "older": "missing",
    "blob": "missing",
    "ignored": false,
-   "expected": "no-newer"
+   "expected": "moved"
   },
   {
    "path": "🧰️framework/🔨️x/🟦️.ts",

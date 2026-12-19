@@ -36,7 +36,7 @@ impl ArtifactCommandWork<App> for Work {
         if cx.is_cancelled() {return Err(Fault::from("Path simplification cancelled").into());}
         let DrawingCommand::EditPath(payload)=input.command else {return Err(Fault::from("drawing-path-command-required").into());};
         let PathEdit::Simplify {tolerance}=payload.edit.as_ref() else {
-            let mut work=DrawingWindowCommandWork::new("editPath");
+            let mut work=DrawingWindowCommandWork::new("editPath",false);
             let result=work.step(input,cx)?;self.complete=true;return Ok(result);
         };
         let identity=input.snapshot as*const DrawingSnapshot as usize;

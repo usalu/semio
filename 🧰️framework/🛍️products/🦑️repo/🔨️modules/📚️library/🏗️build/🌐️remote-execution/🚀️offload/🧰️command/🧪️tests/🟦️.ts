@@ -41,7 +41,7 @@ beforeAll(async()=>{
  wasmOpt=row?.[1].path;digest=row?.[0].split("/")[1]??"";
  cluster=await startClusterV1({workers:0,root:scratch,scheduler:{leaseSeconds:5,lingerSeconds:1,unmatchedSeconds:6}});
  cluster.startWorker({name:"wA",actions:"rustc",unconfinedForTests:false,properties:[...remoteExecutionHostPropertiesV1(),...detected.properties],commands:detected.tools});
- const host={version:1,atMs:Date.now()+86_400_000,platform:"darwin",cores:8,totalMegabytes:65536,availableMegabytes:60000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:1000,openFilesMaximum:200000};
+ const host={version:1,atMs:Date.now()+86_400_000,platform:"darwin",cores:8,totalMegabytes:65536,availableMegabytes:60000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:1000,openFilesMaximum:200000,attachedImages:null};
  const {buildRemoteExecutionLoadReportV1,readRemoteExecutionCountersV1,remoteExecutionPlatformIdentityV1,runRemoteExecutionReporterV1}=await import("../../../🌡️load/🟦️.ts");
  const report=async()=>buildRemoteExecutionLoadReportV1({origin:"wA",identity:remoteExecutionPlatformIdentityV1("darwin","arm64","29a34002290ca2fc","aarch64-apple-darwin"),view:{host,grants:[],waiters:[]} as never,worker:{state:"idle",concurrency:2,running:0,sandbox:"darwin-sandbox",confinement:"full",network:"denied"},counters:readRemoteExecutionCountersV1(scratch),nowMs:Date.now()});
  reporter=runRemoteExecutionReporterV1({scheduler:cluster.server.workerUrl,token:undefined,fetch,intervalSeconds:1,signal:agentStop.signal,report});

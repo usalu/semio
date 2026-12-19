@@ -1,0 +1,346 @@
+{
+  "$schema": "./🌅️first-view.schema.json",
+  "tenant": "architecture",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "cases": [
+    {
+      "id": "the site's language when nothing is stored",
+      "site": "de",
+      "browser": [
+        "en-US"
+      ],
+      "storage": {},
+      "expected": {
+        "view": "de",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "the browser's language where the site names none",
+      "site": null,
+      "browser": [
+        "en-GB",
+        "de"
+      ],
+      "storage": {},
+      "expected": {
+        "view": "en",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "no known language asks",
+      "site": null,
+      "browser": [
+        "fr-FR",
+        "it"
+      ],
+      "storage": {},
+      "expected": {
+        "view": "choose",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "the stored choice wins over the site and the browser",
+      "site": "de",
+      "browser": [
+        "de-CH"
+      ],
+      "storage": {
+        "semio.course.architecture.preferences": "{\"locale\":\"en\"}"
+      },
+      "expected": {
+        "view": "en",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "a stored language the course does not speak is ignored",
+      "site": "de",
+      "browser": [
+        "en"
+      ],
+      "storage": {
+        "semio.course.architecture.preferences": "{\"locale\":\"fr\"}"
+      },
+      "expected": {
+        "view": "de",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "a stored language of the wrong type is ignored",
+      "site": "de",
+      "browser": [
+        "en"
+      ],
+      "storage": {
+        "semio.course.architecture.preferences": "{\"locale\":5}"
+      },
+      "expected": {
+        "view": "de",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "a stored language in capitals is not a choice",
+      "site": "de",
+      "browser": [
+        "en"
+      ],
+      "storage": {
+        "semio.course.architecture.preferences": "{\"locale\":\"EN\"}"
+      },
+      "expected": {
+        "view": "de",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "preferences that are no record are ignored",
+      "site": "de",
+      "browser": [
+        "en"
+      ],
+      "storage": {
+        "semio.course.architecture.preferences": "\"en\""
+      },
+      "expected": {
+        "view": "de",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "preferences that are a list are ignored",
+      "site": "de",
+      "browser": [
+        "en"
+      ],
+      "storage": {
+        "semio.course.architecture.preferences": "[\"en\"]"
+      },
+      "expected": {
+        "view": "de",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "preferences that do not parse are ignored",
+      "site": "de",
+      "browser": [
+        "en"
+      ],
+      "storage": {
+        "semio.course.architecture.preferences": "{locale"
+      },
+      "expected": {
+        "view": "de",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "the site's regional tag is read by its language",
+      "site": "de-CH",
+      "browser": [],
+      "storage": {},
+      "expected": {
+        "view": "de",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "an unknown site language falls to the browser",
+      "site": "fr",
+      "browser": [
+        "en-US"
+      ],
+      "storage": {},
+      "expected": {
+        "view": "en",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "a returning visitor is one who read the introduction",
+      "site": "de",
+      "browser": [
+        "en"
+      ],
+      "storage": {
+        "semio.course.architecture.introduced": "true"
+      },
+      "expected": {
+        "view": "de",
+        "returning": true,
+        "home": true
+      }
+    },
+    {
+      "id": "an introduction not read is a first visit",
+      "site": "de",
+      "browser": [
+        "en"
+      ],
+      "storage": {
+        "semio.course.architecture.introduced": "false"
+      },
+      "expected": {
+        "view": "de",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "a text that says true is not a read introduction",
+      "site": "de",
+      "browser": [
+        "en"
+      ],
+      "storage": {
+        "semio.course.architecture.introduced": "\"true\""
+      },
+      "expected": {
+        "view": "de",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "an introduction flag that does not parse is a first visit",
+      "site": "de",
+      "browser": [
+        "en"
+      ],
+      "storage": {
+        "semio.course.architecture.introduced": "tru"
+      },
+      "expected": {
+        "view": "de",
+        "returning": false,
+        "home": false
+      }
+    },
+    {
+      "id": "a returning visitor keeps their stored language",
+      "site": "de",
+      "browser": [
+        "de"
+      ],
+      "storage": {
+        "semio.course.architecture.introduced": "true",
+        "semio.course.architecture.preferences": "{\"locale\":\"en\"}"
+      },
+      "expected": {
+        "view": "en",
+        "returning": true,
+        "home": true
+      }
+    },
+    {
+      "id": "an unreadable storage is a first visit in the site's language",
+      "site": "de",
+      "browser": [
+        "en"
+      ],
+      "storage": {},
+      "expected": {
+        "view": "de",
+        "returning": false,
+        "home": false
+      },
+      "unreadable": true
+    },
+    {
+      "id": "an unreadable storage with no language asks",
+      "site": null,
+      "browser": [],
+      "storage": {},
+      "expected": {
+        "view": "choose",
+        "returning": false,
+        "home": false
+      },
+      "unreadable": true
+    },
+    {
+      "id": "a returning visitor at the home address gets the home's frame in the stored language",
+      "site": "de",
+      "browser": [
+        "en-US"
+      ],
+      "storage": {
+        "semio.course.architecture.preferences": "{\"locale\":\"en\"}",
+        "semio.course.architecture.introduced": "true"
+      },
+      "expected": {
+        "view": "en",
+        "returning": true,
+        "home": true
+      }
+    },
+    {
+      "id": "a bare hash is the home address",
+      "site": null,
+      "browser": [
+        "de"
+      ],
+      "hash": "#",
+      "storage": {
+        "semio.course.architecture.introduced": "true"
+      },
+      "expected": {
+        "view": "de",
+        "returning": true,
+        "home": true
+      }
+    },
+    {
+      "id": "a returning visitor deep in the course gets no frame of the home",
+      "site": "de",
+      "browser": [
+        "en-US"
+      ],
+      "hash": "#quizzes",
+      "storage": {
+        "semio.course.architecture.preferences": "{\"locale\":\"en\"}",
+        "semio.course.architecture.introduced": "true"
+      },
+      "expected": {
+        "view": "en",
+        "returning": true,
+        "home": false
+      }
+    },
+    {
+      "id": "a returning visitor without a known language gets no frame of the home",
+      "site": null,
+      "browser": [
+        "fr"
+      ],
+      "storage": {
+        "semio.course.architecture.introduced": "true"
+      },
+      "expected": {
+        "view": "choose",
+        "returning": true,
+        "home": false
+      }
+    }
+  ]
+}

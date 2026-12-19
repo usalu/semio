@@ -29,6 +29,8 @@
         "readVerdicts": {"maximumAgeMilliseconds": 7200000, "directoryPattern": "^([1-9][0-9]{0,9})-[a-z0-9]+-[1-9][0-9]*$"},
         "temporaryDirectories": {"minimumAgeMilliseconds": 3600000, "maximumAgeMilliseconds": 604800000, "prefix": "semio-"},
         "replicaLost": {"maximumAgeMilliseconds": 2592000000, "keepNewest": 16},
+        "obsoleteCodeSnapshots": {"maximumAgeMilliseconds": 3600000, "keepNewest": 0},
+        "laneCodegenLeftovers": {"maximumAgeMilliseconds": 3600000, "namePattern": "\\.rcgu\\.|\\.cargo-name\\.tmp$", "buildDirectory": "build", "outputDirectory": "out", "maximumDepthToBuild": 2, "maximumDepth": 6},
         "testScratch": {"maximumAgeMilliseconds": 86400000, "keepNewest": 0},
         "landOverlays": {"maximumAgeMilliseconds": 259200000, "keepNewest": 2},
         "runRecords": {"maximumAgeMilliseconds": 259200000, "failedMaximumAgeMilliseconds": 1209600000, "keepNewest": 32, "directoryPattern": "^[0-9]{8}T[0-9]{9}Z-([1-9][0-9]{0,9})-[a-z0-9]{6}$", "maximumBytes": 8589934592},
@@ -54,7 +56,7 @@
         "class": {"enum": ["derivable", "recoverable", "content", "store", "image"]},
         "relief": {"enum": ["host", "image", "none"]},
         "root": {"type": "string", "minLength": 1},
-        "collector": {"enum": ["ledger", "bun-cache", "cas-lru", "staging-sweep", "image-sweep", "age-prune", "log-rotate", "native-shards", "snapshot-lanes", "retired-volume", "store-compaction", "ticket-output", "manual"]},
+        "collector": {"enum": ["ledger", "bun-cache", "cas-lru", "staging-sweep", "image-sweep", "birth-sweep", "image-compaction", "age-prune", "log-rotate", "native-shards", "snapshot-lanes", "retired-volume", "worktree-sweep", "store-compaction", "ticket-output", "manual"]},
         "command": {"type": "string", "minLength": 1},
         "bound": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}}
       }
@@ -73,6 +75,7 @@
         {"id": "read-verdicts", "priority": 42, "class": "derivable", "relief": "host", "root": "{tmp}/semio-read-verdicts-{uid}", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A verdict directory of a finished read goes after maximumAgeMilliseconds.", "de": "Ein Urteilsverzeichnis eines beendeten Lesens geht nach maximumAgeMilliseconds."}},
         {"id": "run-records", "priority": 44, "class": "derivable", "relief": "host", "backingFloor": true, "root": "{workspace}/.cache/f/runs", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A run folder of a finished run goes after maximumAgeMilliseconds (a failed or crashed run after failedMaximumAgeMilliseconds), never a run whose process lives and never one of the keepNewest newest; beyond maximumBytes in all, the oldest folders go as well, finished clean runs before failed ones.", "de": "Ein Lauf-Ordner eines beendeten Laufs geht nach maximumAgeMilliseconds (ein fehlgeschlagener oder abgestürzter Lauf nach failedMaximumAgeMilliseconds), nie ein Lauf, dessen Prozess lebt, und nie einer der keepNewest neuesten; über maximumBytes insgesamt gehen zusätzlich die ältesten Ordner, beendete saubere Läufe vor fehlgeschlagenen."}},
         {"id": "test-scratch", "priority": 48, "class": "derivable", "relief": "host", "backingFloor": true, "root": "{workspace}/.cache/scratch", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A scratch folder of a test (disk images of the resize tests, process fixtures) that nothing wrote to for maximumAgeMilliseconds goes, never one that holds a mounted volume.", "de": "Ein Scratch-Ordner eines Tests (Plattenabbilder der Größentests, Prozess-Fixtures), in den maximumAgeMilliseconds nichts geschrieben wurde, geht, nie einer mit eingehängtem Volume."}},
+        {"id": "worktree-cache-sweep", "priority": 49, "class": "derivable", "relief": "host", "floor": true, "root": "{workspace}/.cache", "collector": "worktree-sweep", "command": "repo fleet collect --what=worktree-cache", "bound": {"en": "The cache root of the checkout is swept without `repo cache gc` (which fails exactly where the disk is full): a runaway file of a declared area (a file journal) is emptied by its apparent size, and every folder that no ledger area declares (old target sessions, retired tool stores) goes once it is idle, unheld by any process and no mount point, the biggest first, until the need fits.", "de": "Die Cache-Wurzel des Checkouts wird ohne `repo cache gc` aufgeräumt (das genau dort scheitert, wo die Platte voll ist): eine ausufernde Datei eines deklarierten Bereichs (ein Dateijournal) wird nach ihrer scheinbaren Größe geleert, und jeder Ordner, den kein Ledger-Bereich deklariert (alte Target-Sitzungen, zurückgezogene Werkzeugspeicher), geht, sobald er ruht, von keinem Prozess gehalten wird und kein Einhängepunkt ist, die größten zuerst, bis der Bedarf passt."}},
         {"id": "land-overlays", "priority": 45, "class": "derivable", "relief": "host", "backingFloor": true, "root": "{home}/.l", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A scratch overlay beside the checkout's device (an APFS or reflink clone of it) that nothing wrote to for maximumAgeMilliseconds goes, the keepNewest newest of a checkout stay.", "de": "Ein Scratch-Overlay auf dem Gerät des Checkouts (ein APFS- oder Reflink-Klon davon), in das maximumAgeMilliseconds nichts geschrieben wurde, geht, die keepNewest neuesten je Checkout bleiben."}},
         {"id": "land-overlays-cas", "priority": 46, "class": "derivable", "relief": "host", "root": "{home}/.cache/semio/cas/l", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A scratch overlay left on the volume of the host store (overlays no longer live there; a clone cannot cross devices) that nothing wrote to for maximumAgeMilliseconds goes, the keepNewest newest of a checkout stay; the content store of the same volume is not touched.", "de": "Ein auf dem Volume des Rechnerspeichers zurückgebliebenes Scratch-Overlay (Overlays liegen dort nicht mehr; ein Klon kann kein Gerät überqueren), in das maximumAgeMilliseconds nichts geschrieben wurde, geht, die keepNewest neuesten je Checkout bleiben; der Inhaltsspeicher desselben Volumes bleibt unberührt."}},
         {"id": "retired-overlay-volume", "priority": 43, "class": "derivable", "relief": "host", "root": "{home}/.lv", "collector": "retired-volume", "command": "repo cache gc", "bound": {"en": "The overlay volume of the old overlay layout (a mounted sparse disk image that nothing holds any more) is unmounted and its image removed as soon as no process holds a file below it and no land session is live; the overlays rebuild on demand below ~/.l.", "de": "Das Overlay-Volume des alten Overlay-Layouts (ein eingehängtes Sparse-Disk-Image, das nichts mehr hält) wird ausgehängt und sein Image entfernt, sobald kein Prozess eine Datei darin hält und keine Land-Sitzung läuft; die Overlays entstehen unter ~/.l bei Bedarf neu."}},
@@ -82,8 +85,12 @@
         {"id": "leaked-staging", "priority": 60, "class": "derivable", "relief": "host", "floor": true, "root": "{tmp}/semio-owner-pool-*", "collector": "staging-sweep", "command": "repo cache gc", "bound": {"en": "Staging directories of gone owners (pid and start time) and temporary directories older than maximumAgeMilliseconds.", "de": "Staging-Verzeichnisse beendeter Eigner (PID und Startzeit) und temporäre Verzeichnisse älter als maximumAgeMilliseconds."}},
         {"id": "wasmtime-compiled-cache", "priority": 63, "class": "derivable", "relief": "host", "floor": true, "root": "{home}/.semio/cache/wasmtime", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "Compiled Wasmtime components (.cwasm, a miss recompiles): files unused for compiledCache.maximumAgeMilliseconds go, then the least recently used until the cache fits compiledCache.maximumBytes; a file used within minimumIdleMilliseconds and a writer's staging file younger than scratchGraceMilliseconds stay. The plugin host applies the same limits at engine start.", "de": "Kompilierte Wasmtime-Komponenten (.cwasm, ein Fehlgriff kompiliert neu): Dateien, die compiledCache.maximumAgeMilliseconds ungenutzt sind, gehen, dann die am längsten ungenutzten, bis der Cache in compiledCache.maximumBytes passt; eine Datei, die innerhalb von minimumIdleMilliseconds genutzt wurde, und eine Staging-Datei eines Schreibers unter scratchGraceMilliseconds bleiben. Der Plugin-Host wendet dieselben Grenzen beim Start der Engine an."}},
         {"id": "fleet-store-staging", "priority": 64, "class": "derivable", "relief": "host", "floor": true, "root": "{store}/v1/tmp", "collector": "staging-sweep", "command": "repo cache gc", "bound": {"en": "Staging directories of the shared store: a directory whose owner (pid and start time in its name) lives stays; any other goes once nothing below it was modified for the staging grace (staging-trees policy); loose files go after their own grace.", "de": "Staging-Verzeichnisse des gemeinsamen Speichers: ein Verzeichnis, dessen Eigner (PID und Startzeit im Namen) lebt, bleibt; jedes andere geht, sobald nichts darunter für die Staging-Karenz verändert wurde (Richtlinie staging-trees); lose Dateien gehen nach ihrer eigenen Karenz."}},
+        {"id": "leaked-births", "priority": 58, "class": "derivable", "relief": "host", "root": "{workspace}/.cache/b/birth-*", "collector": "birth-sweep", "command": "repo cache gc", "bound": {"en": "Leaked birth-<digest> image directories and compiler lane images of a layout the schema no longer declares are detached and removed once their owner is provably gone: no declared partition, no declared backing, no holder, idle for an hour.", "de": "Verwaiste birth-<digest>-Image-Verzeichnisse und Compiler-Lane-Images eines vom Schema nicht mehr deklarierten Layouts werden abgehängt und entfernt, sobald ihr Eigner nachweislich weg ist: keine deklarierte Partition, kein deklariertes Backing, kein Halter, eine Stunde untätig."}},
+        {"id": "image-compaction", "priority": 59, "class": "derivable", "relief": "host", "root": "{workspace}/.cache", "collector": "image-compaction", "command": "repo cache gc", "bound": {"en": "Detached sparse images far below their allocation are compacted (hdiutil compact, Optimize-VHD); cache partition images return their blocks through the in-place reclaim.", "de": "Abgehängte Sparse-Images weit unter ihrer Belegung werden verdichtet (hdiutil compact, Optimize-VHD); Cache-Partitions-Images geben ihre Blöcke über die Freigabe im laufenden Betrieb zurück."}},
         {"id": "leaked-images", "priority": 61, "class": "derivable", "relief": "host", "root": "{workspace}/.cache/test-sandbox", "collector": "image-sweep", "command": "repo doctor --fix --only=host", "bound": {"en": "Disk images of dead test sandboxes are detached and removed.", "de": "Disk-Images toter Test-Sandboxes werden abgehängt und entfernt."}},
         {"id": "cas-lru", "priority": 70, "class": "content", "relief": "host", "root": "{home}/.cache/semio/cas", "collector": "cas-lru", "command": "repo cache cas gc", "bound": {"en": "Capped at capBytes, least recently accessed first, down to the derived low share.", "de": "Auf capBytes begrenzt, die am längsten ungenutzten zuerst, bis zum abgeleiteten unteren Anteil."}},
+        {"id": "lane-codegen-leftovers", "priority": 82, "class": "derivable", "relief": "image", "root": "{workspace}/.cache/b/r/m/u/l", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "Codegen objects (`.rcgu.`) and unfinished Cargo name links (`.cargo-name.tmp`) that a compile left in the `out` directory of a lane unit, from before the compiler wrapper handed them to the lane temporaries directory (`-Z temps-dir`), are read by no build any more and go after maximumAgeMilliseconds; the lane and every other file stay.", "de": "Codegen-Objekte (`.rcgu.`) und unfertige Cargo-Namensverknüpfungen (`.cargo-name.tmp`), die eine Kompilierung im `out`-Verzeichnis einer Lane-Einheit hinterließ, aus der Zeit, bevor der Compiler-Wrapper sie in das Temporärverzeichnis der Lane lenkte (`-Z temps-dir`), liest kein Build mehr und gehen nach maximumAgeMilliseconds; die Lane und alle anderen Dateien bleiben."}},
+        {"id": "obsolete-code-snapshots", "priority": 81, "class": "derivable", "relief": "host", "root": "{workspace}/.cache/f/code", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "The sealed code snapshots of the layout before `.cache/f/k` (the `obsoleteDirectories` of the resilience schema) are read by no code any more and go after maximumAgeMilliseconds, none stays.", "de": "Die versiegelten Codeschnappschüsse des Layouts vor `.cache/f/k` (die `obsoleteDirectories` des Resilienz-Schemas) liest kein Code mehr und gehen nach maximumAgeMilliseconds, keiner bleibt."}},
         {"id": "replica-lost", "priority": 80, "class": "recoverable", "relief": "host", "root": "{workspace}/.cache/f/lost", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "Files the replica overwrote are kept for maximumAgeMilliseconds, the newest keepNewest stay.", "de": "Vom Replikat überschriebene Dateien bleiben maximumAgeMilliseconds, die neuesten keepNewest bleiben."}},
         {"id": "replica-store", "priority": 85, "class": "store", "relief": "host", "root": "{store}", "collector": "store-compaction", "command": "cd 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica && repo ./📜️script.ts compaction --apply", "bound": {"en": "Only on the group server: unreferenced blobs, retired journal segments and superseded snapshots go by the store's own liveness rules (snapshot reference plus safetyHours), under the store-wide compaction lock.", "de": "Nur auf dem Gruppenserver: unreferenzierte Blobs, ablösbare Journalsegmente und abgelöste Schnappschüsse gehen nach den eigenen Lebendigkeitsregeln des Speichers (Schnappschuss-Verweis plus safetyHours), unter der speicherweiten Verdichtungssperre."}},
         {"id": "bun-cache", "priority": 91, "class": "derivable", "relief": "host", "root": "{workspace}/.cache/b/d/m/bun-cache", "collector": "bun-cache", "command": "repo cache gc --area=dependencies", "bound": {"en": "The shared Bun package cache of the dependency store (regenerable by the next install, one inode per cached file): removed last, and only while no install holds the exclusive build lease, so an install never loses an entry it reads.", "de": "Der gemeinsame Bun-Paketcache des Abhängigkeits-Speichers (vom nächsten Install neu erzeugbar, ein Inode je gecachter Datei): wird zuletzt entfernt und nur, solange kein Install die exklusive Build-Sperre hält, damit ein Install nie einen Eintrag verliert, den er liest."}},
@@ -255,6 +262,130 @@
           "image.reclaim-failed": {
             "en": "Image {id} reclaim failed: {message}",
             "de": "Rückgabe des Images {id} fehlgeschlagen: {message}"
+          },
+          "birth.removed": {
+            "en": "Leaked image directory {name} removed ({bytes}): {reason}.",
+            "de": "Verwaistes Image-Verzeichnis {name} entfernt ({bytes}): {reason}."
+          },
+          "birth.would-remove": {
+            "en": "Leaked image directory {name} would be removed ({bytes}): {reason}.",
+            "de": "Verwaistes Image-Verzeichnis {name} würde entfernt ({bytes}): {reason}."
+          },
+          "birth.kept": {
+            "en": "Image directory {name} kept ({bytes}): {reason}.",
+            "de": "Image-Verzeichnis {name} behalten ({bytes}): {reason}."
+          },
+          "birth.failed": {
+            "en": "Image directory {name} not removed ({reason}) {message}.",
+            "de": "Image-Verzeichnis {name} nicht entfernt ({reason}) {message}."
+          },
+          "birth.detached": {
+            "en": "Detached {device} of the leaked image directory {name}.",
+            "de": "{device} des verwaisten Image-Verzeichnisses {name} abgehängt."
+          },
+          "compaction.compacted": {
+            "en": "Image {image} compacted: {before} to {after}.",
+            "de": "Image {image} verdichtet: {before} auf {after}."
+          },
+          "compaction.would-compact": {
+            "en": "Image {image} would be compacted ({allocated} allocated, {used} used).",
+            "de": "Image {image} würde verdichtet ({allocated} belegt, {used} genutzt)."
+          },
+          "compaction.kept": {
+            "en": "Image {image} not compacted: {reason}.",
+            "de": "Image {image} nicht verdichtet: {reason}."
+          },
+          "compaction.failed": {
+            "en": "Image {image} not compacted ({reason}) {message}.",
+            "de": "Image {image} nicht verdichtet ({reason}) {message}."
+          },
+          "birth.reason-not-a-leak-shape": {
+            "en": "not a leak",
+            "de": "kein Leck"
+          },
+          "birth.reason-declared": {
+            "en": "a declared partition",
+            "de": "eine deklarierte Partition"
+          },
+          "birth.reason-foreign-entry": {
+            "en": "holds an entry that is not its own",
+            "de": "enthält einen fremden Eintrag"
+          },
+          "birth.reason-claimed": {
+            "en": "its backing belongs to a declared partition",
+            "de": "sein Backing gehört einer deklarierten Partition"
+          },
+          "birth.reason-attach-unknown": {
+            "en": "the attach table cannot be read",
+            "de": "die Attach-Tabelle ist nicht lesbar"
+          },
+          "birth.reason-no-device": {
+            "en": "mounted but no device found",
+            "de": "eingehängt, aber kein Gerät gefunden"
+          },
+          "birth.reason-holders-unknown": {
+            "en": "the holders cannot be read",
+            "de": "die Halter sind nicht lesbar"
+          },
+          "birth.reason-held": {
+            "en": "a process still holds it",
+            "de": "ein Prozess hält es noch"
+          },
+          "birth.reason-young": {
+            "en": "written recently",
+            "de": "kürzlich geschrieben"
+          },
+          "birth.reason-limit": {
+            "en": "limit per sweep reached",
+            "de": "Grenze pro Sweep erreicht"
+          },
+          "birth.reason-owner-gone": {
+            "en": "its owner is gone",
+            "de": "sein Eigner ist weg"
+          },
+          "birth.reason-attached-owner-gone": {
+            "en": "its owner is gone (detached first)",
+            "de": "sein Eigner ist weg (zuerst abgehängt)"
+          },
+          "birth.reason-detach-failed": {
+            "en": "detach failed",
+            "de": "Abhängen fehlgeschlagen"
+          },
+          "birth.reason-remove-failed": {
+            "en": "removal failed",
+            "de": "Entfernen fehlgeschlagen"
+          },
+          "compaction.reason-attached": {
+            "en": "it is attached",
+            "de": "es ist angehängt"
+          },
+          "compaction.reason-not-due": {
+            "en": "little to give back",
+            "de": "wenig zurückzugeben"
+          },
+          "compaction.reason-unknown-use": {
+            "en": "its use is unknown",
+            "de": "seine Belegung ist unbekannt"
+          },
+          "compaction.reason-platform": {
+            "en": "no mechanism on this platform",
+            "de": "kein Verfahren auf dieser Plattform"
+          },
+          "compaction.reason-in-place": {
+            "en": "returned by the in-place reclaim",
+            "de": "durch die Freigabe im laufenden Betrieb"
+          },
+          "compaction.reason-held": {
+            "en": "a process still holds it",
+            "de": "ein Prozess hält es noch"
+          },
+          "compaction.reason-holders-unknown": {
+            "en": "the holders cannot be read",
+            "de": "die Halter sind nicht lesbar"
+          },
+          "compaction.reason-compact-failed": {
+            "en": "the compaction failed",
+            "de": "die Verdichtung schlug fehl"
           },
           "image.retired": {
             "en": "Image {id}: retired while idle, {slack} of slack; {freed} returned to the volume.",

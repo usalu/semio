@@ -30,16 +30,24 @@ export function greenContractFactsV1(text:string):readonly string[]{const out=ne
 
 const canonical=(value:unknown):string=>Array.isArray(value)?`[${value.map(canonical).join(",")}]`:typeof value==="object"&&value!==null?`{${Object.keys(value).sort().map(key=>`${JSON.stringify(key)}:${canonical((value as Record<string,unknown>)[key])}`).join(",")}}`:JSON.stringify(value);
 
-/** 🔏️ The digest of one contract text of its kind: `facts` the digest of the behavioural facts, `ledger` the digest of the subtrees the `x-contract` pointers name, `capacity-policy` the digest of the `hostCapacity` subtree. `undefined` when the text is not of the shape of its kind. A pure function.
+/** 🪞️ The shape of a policy value as the binary reads it: the keys of every object and the kind of every leaf or array, never a value (the binary serves the checkout's own policy whenever it has every key of the compiled one with the same kind, so a retuned value cannot make a generation incompatible). A pure function.
+ * @see ../../../../../../🏗️build/🌡️host-capacity/⌨️command/📜️contract/🦀️.rs `conforms` */
+export function greenPolicyShapeV1(value:unknown):unknown{
+ if(Array.isArray(value))return "array";
+ if(typeof value==="object"&&value!==null)return Object.fromEntries(Object.entries(value).map(([key,child])=>[key,greenPolicyShapeV1(child)]));
+ return value===null?"null":typeof value;
+}
+
+/** 🔏️ The digest of one contract text of its kind: `facts` the digest of the behavioural facts, `ledger` the digest of the behavioural facts of each subtree the `x-contract` pointers name (prose of a named definition is free, as it is for the binary), `capacity-policy` the digest of the shape of the `hostCapacity` subtree ({@link greenPolicyShapeV1}). `undefined` when the text is not of the shape of its kind. A pure function.
  * @see ../🧪️tests/🔣️.json */
 export function greenContractDigestV1(kind:"facts"|"ledger"|"capacity-policy",text:string):string|undefined{
  try{
   if(kind==="facts")return sha(greenContractFactsV1(text).join("\n"));
   const document=JSON.parse(text) as Record<string,unknown>;
-  if(kind==="capacity-policy")return document.hostCapacity===undefined?undefined:sha(canonical(document.hostCapacity));
+  if(kind==="capacity-policy")return document.hostCapacity===undefined?undefined:sha(canonical(greenPolicyShapeV1(document.hostCapacity)));
   const pointers=document["x-contract"];
   if(!Array.isArray(pointers))return undefined;
-  return sha(canonical(pointers.map(at=>{let node:unknown=document;for(const part of String(at).split("/").slice(1))node=(node as Record<string,unknown>|undefined)?.[part.replace(/~1/gu,"/").replace(/~0/gu,"~")];return [at,node];})));
+  return sha(canonical(pointers.map(at=>{let node:unknown=document;for(const part of String(at).split("/").slice(1))node=(node as Record<string,unknown>|undefined)?.[part.replace(/~1/gu,"/").replace(/~0/gu,"~")];return [at,greenContractFactsV1(JSON.stringify(node))];})));
  }catch{return undefined;}
 }
 

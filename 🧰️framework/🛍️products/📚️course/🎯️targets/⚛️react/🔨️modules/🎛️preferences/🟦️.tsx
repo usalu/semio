@@ -10,16 +10,15 @@
  * while they are off, so the switch on every screen brings them back as they were. That the learner chose is a fact of
  * its own (`petsChosen`), because the preferences are stored as a whole on every change: only the pets' choice and the
  * pets' switch set it. A device that asks for reduced motion does not turn the pets or the icons down: both start as
- * vivid as they can, and what the learner then chooses holds. Whether calm and lively pets answer clicks and can be picked up (`petsPlay`) and whether
- * they may play with the page (`petsMischief`) are two more of the learner's yes-or-no, both yes until the learner says
- * no; under the pets' row the settings also play with the pets on stage without a pointer. The challenge the learner
+ * vivid as they can, and what the learner then chooses holds. Whether calm and lively pets answer clicks and can be picked up (`petsPlay`) is
+ * one more of the learner's yes-or-no, yes until the learner says no; under the pets' row the settings also play with the pets on stage without a pointer. The challenge the learner
  * chose last on a quiz's page is remembered per quiz as well — the next run of that quiz, from its page or its card,
  * starts at it, while a quiz never chosen on starts at medium, so an expert run on one quiz never makes another one
  * expert by a click — but it is chosen on that page, not in the settings.
  */
 
 import { Fragment, useId, type ReactElement } from "react";
-import { OverviewCard, SharedBorderRow, SharedBorderRowCell, ToggleGroup, type IconName } from "@semio-tech/ui-react/chrome";
+import { OverviewCard, SharedBorderRow, SharedBorderRowCell, type IconName } from "@semio-tech/ui-react/chrome";
 import { isSlug, type Challenge, type Slug } from "@semio-tech/course";
 import { COURSE_LOCALES, isCourseLocale, courseText, type CourseLabelKey, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { isChallenge, isRecord, type LocalStore } from "../💾️persistence/🟦️.ts";
@@ -57,6 +56,9 @@ export const TEXT_SIZES: readonly { readonly value: TextSize; readonly label: Co
 /** 🗣️ The autonym of every {@link CourseLocale}, shown in its own language. */
 export const LOCALE_NAMES: { readonly [L in CourseLocale]: CourseLabelKey } = { en: "course.preferences.english", de: "course.preferences.german" };
 
+/** 🏷️ The autonym of every {@link CourseLocale} as plain text: a language that is not the learner's is not loaded yet, so its own bundle cannot name it; an autonym is the same in every bundle. */
+export const LOCALE_AUTONYMS: { readonly [L in CourseLocale]: string } = { en: "English", de: "Deutsch" };
+
 /** 🌐️ The icon of every {@link CourseLocale}: the same globe the language question already uses, beside the autonym. */
 export const LOCALE_ICONS: { readonly [L in CourseLocale]: IconName } = { en: "globe", de: "globe" };
 
@@ -78,14 +80,13 @@ export interface CoursePreferences {
   readonly petsLiveliness: PetLiveliness;
   readonly petsChosen: boolean;
   readonly petsPlay: boolean;
-  readonly petsMischief: boolean;
   readonly challenges: { readonly [quiz: Slug]: Challenge };
 }
 
 /** 💾️ The stored preferences, falling back to the system theme, normal text, others' cursors shown, others' answers
  * once the learner submitted, animated icons and lively pets — both of which count as chosen only when the store says
- * so —, pets that answer clicks and can be picked up and that may play with the page (each on unless the store says
- * `false`; neither is a choice of liveliness, so neither marks one), and the challenge last chosen per quiz — only the
+ * so —, pets that answer clicks and can be picked up (on unless the store says `false`; it is no choice of
+ * liveliness, so it marks none), and the challenge last chosen per quiz — only the
  * entries whose quiz is a slug and whose challenge is one of the four. */
 export function readPreferences(store: LocalStore): CoursePreferences {
   const stored = store.read("preferences");
@@ -104,7 +105,6 @@ export function readPreferences(store: LocalStore): CoursePreferences {
     petsLiveliness: pets !== "off" ? pets : PET_CHOICES.some((choice) => choice !== "off" && choice === record.petsLiveliness) ? (record.petsLiveliness as PetLiveliness) : "lively",
     petsChosen: record.petsChosen === true,
     petsPlay: record.petsPlay !== false,
-    petsMischief: record.petsMischief !== false,
     challenges: isRecord(record.challenges) ? Object.fromEntries(Object.entries(record.challenges).filter((entry): entry is [Slug, Challenge] => isSlug(entry[0]) && isChallenge(entry[1]))) : {},
   };
 }
@@ -148,12 +148,6 @@ export function textScale(size: TextSize): number {
   return TEXT_SIZES.find((entry) => entry.value === size)?.scale ?? 1;
 }
 
-/** 🔀️ The language switch: one pressed cell per language on one hairline, each a globe and its name in its own language, marked with its language. */
-export function LanguageSwitch(props: { readonly locale: CourseLocale; readonly text: CourseText; readonly onChange: (locale: CourseLocale) => void }): ReactElement {
-  const { locale, text, onChange } = props;
-  return <ToggleGroup kind="single" semantics="radio" wrap className="course-setting-choice" aria-label={text("course.preferences.language")} items={COURSE_LOCALES.map((option) => ({ value: option, text: text(LOCALE_NAMES[option]), icon: LOCALE_ICONS[option], lang: option }))} value={locale} onValueChange={(chosen) => onChange(chosen as CourseLocale)} />;
-}
-
 /** 🌈️ One text in every offered language, each part marked with its language, joined by a middle dot. */
 export function EveryLanguage(props: { readonly label: CourseLabelKey }): ReactElement {
   return (
@@ -181,7 +175,7 @@ export function LanguageChoice(props: { readonly onChoose: (locale: CourseLocale
     <OverviewCard as="section" slot="course-language" headingId={id} headingLevel={1} focusableHeading chipSize="prominent" flush icon={<CardIcon icon="globe" />} title={<EveryLanguage label="course.preferences.language" />} className="course-language-list w-full flex-1" data={{ "data-card": "language", "data-layout": "page" }}>
       {COURSE_LOCALES.map((locale) => (
         <SharedBorderRow key={locale} lang={locale} framed={false} {...CELL} wrap className="course-language-item">
-          <BodyButton icon="globe" onClick={() => props.onChoose(locale)}>{courseText(locale)(LOCALE_NAMES[locale])}</BodyButton>
+          <BodyButton icon="globe" onClick={() => props.onChoose(locale)}>{LOCALE_AUTONYMS[locale]}</BodyButton>
           <SharedBorderRowCell className="flex-[2_1_14rem] px-double py-single"><span className="course-caption">{courseText(locale)("course.preferences.choose")}</span></SharedBorderRowCell>
         </SharedBorderRow>
       ))}

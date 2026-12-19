@@ -5,7 +5,8 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from
 import {createHash} from "node:crypto";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {limitsV1,runBootV1} from "../../🟨️.mjs";
+import {closureRowsV1,limitsV1,relativeImportsV1,runBootV1,sealedMissingImportsV1} from "../../🟨️.mjs";
+import imports from "../🧫️fixtures/🕳️imports.json";
 
 const relative="m",sha=(text:string)=>createHash("sha256").update(text).digest("hex");
 const limits={...limitsV1({}),earlyMs:300,readyMs:5000,graceMs:2000,pollMs:20,backoffMs:40,backoffMaxMs:200,refuseMs:60_000,lastGoodMs:400};
@@ -50,3 +51,44 @@ test("without a last good code the former order stays: the newest intact seal ru
   run.controller.abort();await run.finished;
  }finally{rmSync(base,{recursive:true,force:true});}
 },30_000);
+
+const sealed=(directory:string,paths:Record<string,string>,createdMs:number,digest:string)=>{
+ const rows=Object.entries(paths).map(([path,text])=>{const file=join(directory,"files",...path.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);return {path,bytes:text.length,sha256:sha(text)};});
+ writeFileSync(join(directory,"sealed.json"),JSON.stringify({version:1,digest,createdMs,moduleRoot:relative,files:rows}));
+};
+
+test("the last good code holds every source of the module and what they import, not only the supervisor file that loads the replica by a computed path",async()=>{
+  const base=mkdtempSync(join(tmpdir(),"closure-")),root=join(base,"wt"),entry=join(base,"entry");
+ try{
+  const files:Record<string,string>={[`${relative}/🔁️replica/🛟️supervisor/🟦️.ts`]:"await import(join(base,'x'));\n",[`${relative}/🔁️replica/⌨️command/🟦️.ts`]:"import {a} from \"../🟦️.ts\";\nimport {o} from \"../../../outside/🟦️.ts\";\nimport type {T} from \"./missing-type.ts\";\n",[`${relative}/🔁️replica/🟦️.ts`]:"import data from \"./🧬️schema/🔣️.json\" with {type:\"json\"};\n",[`${relative}/🔁️replica/🧬️schema/🔣️.json`]:"{}",[`${relative}/🔁️replica/🧪️tests/🟦️.ts`]:"test",["outside/🟦️.ts"]:"export const o=1;\n"};
+  for(const [path,text] of Object.entries(files)){const file=join(root,...path.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);}
+  const script=join(root,relative,"🔁️replica","🛟️supervisor","🟦️.ts");
+  const rows=closureRowsV1(root,relative,script).map(row=>row.path);
+  expect(rows).toEqual([`${relative}/🔁️replica/⌨️command/🟦️.ts`,`${relative}/🔁️replica/🧬️schema/🔣️.json`,`${relative}/🔁️replica/🛟️supervisor/🟦️.ts`,`${relative}/🔁️replica/🟦️.ts`,"outside/🟦️.ts"].sort((left,right)=>left<right?-1:1));
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("a last good code that does not start does not end the ladder: the sealed codes below it are tried, and a sealed code whose static import is not in the seal is skipped without a run",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"good-broken-")),root=join(base,"wt"),entry=join(base,"entry"),path=`${relative}/🔁️replica/🛟️supervisor/🟦️.ts`;
+ mkdirSync(entry,{recursive:true});
+ sealed(join(entry,"last-good"),{[path]:"process.exit(70);\n"},5,sha("good"));
+ sealed(join(entry,"code",sha("incomplete")),{[path]:`import {x} from "./🧯️absent/🟦️.ts";\n${supervisor("incomplete")}`},4,sha("incomplete"));
+ sealed(join(entry,"code",sha("whole")),{[path]:supervisor("whole")},3,sha("whole"));
+ put(root,"process.exit(70);\n");
+ try{
+  const run=start(root,entry);
+  await until(()=>runs(root).some(line=>line.startsWith("whole")));
+  expect(runs(root).some(line=>line.startsWith("incomplete"))).toBe(false);
+  expect(runs(root).some(line=>line.startsWith("whole:snapshot"))).toBe(true);
+  expect(run.lines.join("\n")).toContain("is incomplete");expect(run.lines.join("\n")).toContain("ist unvollständig");
+  run.controller.abort();await run.finished;
+ }finally{rmSync(base,{recursive:true,force:true});}
+},30_000);
+
+test("the relative imports of a source text are the cases of the language-agnostic fixture, and an independent Python oracle agrees",()=>{
+ for(const row of imports.relativeImports)expect(relativeImportsV1(row.text),row.name).toEqual(row.expected);
+ const run=Bun.spawnSync(["python3","-I",join(import.meta.dir,"..","🐍️oracle","🕳️imports.py")]);
+ expect(run.exitCode).toBe(0);
+ expect(JSON.parse(run.stdout.toString())).toEqual(imports.relativeImports.map(row=>row.expected));
+ expect(sealedMissingImportsV1(join(tmpdir(),"nowhere-"+process.pid))).toEqual([]);
+});

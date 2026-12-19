@@ -100,7 +100,7 @@ pub(super) fn run(root: &Path, tail: &[&str], custody:session::CompilerCustody<'
     let cargo: Vec<String> = ["test", "--profile", mode.as_str()].into_iter().map(str::to_owned).chain(request.packages.iter().flat_map(|name| ["-p".to_owned(), name.clone()])).collect();
     let Some(cancelled) = crate::repo_cli::script_runtime::observe_cancellation() else { return 2; };
     let interrupt = || custody.cancelled() || cancelled();
-    let mut launch = match session::Launch::begin(root, &cargo, true, custody) { Ok(launch) => launch, Err(refusal) => { eprintln!("{refusal}"); return 2; } };
+    let launch = match session::Launch::begin(root, &cargo, true, custody) { Ok(launch) => launch, Err(refusal) => { eprintln!("{refusal}"); return 2; } };
     let Some(lane) = session::place(launch.store(), root, &cargo, false, &mode, &interrupt) else {
         let code = if interrupt() { 130 } else { 2 };
         launch.finish();

@@ -7,7 +7,7 @@ import { LEARNER, OTHER_RUN, RUN, TIMING, answer, deduplicatingProctor, gate, ou
 
 /** 🔹 Registers the coalesces one task across tests of the 📬️ answer outbox suite. */
 export function registerCoalescesOneTaskAcrossTests(): void {
-  it("coalesces one task across tabs so the newest answer wins and a delivered command is never sent again", async () => {
+  it("coalesces one task across tabs so the newest answer is the last the proctor holds and a delivered command is never sent again", async () => {
     const origin = memoryStorageOrigin();
     const area = origin.tab();
     let online = false;
@@ -38,7 +38,7 @@ export function registerCoalescesOneTaskAcrossTests(): void {
     right.wake();
     await Promise.all([left.settled(RUN), right.settled(RUN)]);
     expect(applied).toEqual([newer]);
-    expect(attempts.every((id) => id === newer.id)).toBe(true);
+    expect([...new Set(attempts)]).toEqual([newer.id]);
     expect(area.keys()).toEqual([]);
     left.stop();
     right.stop();

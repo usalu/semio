@@ -5,17 +5,18 @@
 import {randomBytes} from "node:crypto";
 import {chmodSync,closeSync,existsSync,fstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
+import {pendingAuthorityRequestsV1,writeAuthorityBatchV1} from "../../../../🏛️authority/🟨️.mjs";
 import {heldReleaseBlobFileV1,heldReleaseCurrentV1,heldReleaseExcludedV1,heldReleaseHashV1,heldReleaseHlcCompareV1,heldReleaseIgnoredV1,heldReleaseNoticeV1,heldReleasePolicyV1} from "../🟨️.mjs";
 
 const isSha=value=>typeof value==="string"&&/^[0-9a-f]{64}$/u.test(value);
 const readJson=file=>{try{return JSON.parse(readFileSync(file,"utf8"));}catch{return undefined;}};
 
-/** ⚖️ The verdict on one re-asserted event, a pure function shared with the Python oracle through the fixture: `restore` or the first reason that forbids it. */
+/** ⚖️ The verdict on one re-asserted or held event, a pure function shared with the Python oracle through the fixture: `restore` (the coordinator's file holds the stale content: write the newer content back), `republish` (the coordinator's file holds other content than the stale event and the stale event is the newest of its path: its peers that applied the stale put keep it for ever, because an unchanged file emits nothing, so the authority republishes its content as a put on the stale one) or the first reason that forbids both. */
 export function heldRestoreVerdictV1(input,policy=heldReleasePolicyV1){
  if(heldReleaseExcludedV1(input.path,policy))return "excluded";
  if(input.ignored)return "ignored";
+ if(typeof input.current==="string"&&input.current!=="other"&&input.current!==input.sha256)return input.latest?"republish":input.current===input.newer?"restored":"moved";
  if(input.newer===null)return "no-newer";
- if(input.current===input.newer)return "restored";
  if(input.current!==input.sha256)return "moved";
  if(!input.latest)return "superseded";
  if(input.newerPut==="coordinator")return "intended";
@@ -24,7 +25,7 @@ export function heldRestoreVerdictV1(input,policy=heldReleasePolicyV1){
  return input.blob==="ok"?"restore":"no-blob";
 }
 
-/** 📖️ The new `reassert` put events of every origin of the store behind the cursors (`{origin:{segment,offset}}`): whole lines only, at most `maximumJournalBytes` in all, a first run starts at the segment before the newest of each origin; events older than `maximumAgeMilliseconds` are dropped. */
+/** 📖️ The new `reassert` put events of every origin of the store behind the cursors (`{origin:{segment,offset}}`): whole lines only, at most `maximumJournalBytes` in all, a first run starts `republishFirstSegments` segments before the newest of each origin; events older than `republishAgeMilliseconds` are dropped. */
 export function heldRestoreJournalV1(storeRoot,cursors,nowMs,policy=heldReleasePolicyV1){
  const root=join(storeRoot,"v1","origins"),next={},events=[];
  let budget=policy.maximumJournalBytes,pending=0,origins=[];
@@ -32,7 +33,7 @@ export function heldRestoreJournalV1(storeRoot,cursors,nowMs,policy=heldReleaseP
  for(const origin of origins){
   let names;try{names=readdirSync(join(root,origin,"segments")).filter(name=>name.endsWith(".jsonl")).sort();}catch{continue;}
   if(names.length===0)continue;
-  const known=cursors?.[origin],start=known===undefined?Math.max(0,names.length-2):Math.max(0,names.findIndex(name=>name>=known.segment));
+  const known=cursors?.[origin],start=known===undefined?Math.max(0,names.length-policy.republishFirstSegments):Math.max(0,names.findIndex(name=>name>=known.segment));
   let position=known===undefined||known.segment!==names[start]?{segment:names[start],offset:0}:known;
   for(let at=start;at<names.length;at++){
    const name=names[at],file=join(root,origin,"segments",name);
@@ -47,7 +48,7 @@ export function heldRestoreJournalV1(storeRoot,cursors,nowMs,policy=heldReleaseP
      if(!line.includes('"reassert":true'))continue;
      let row;try{row=JSON.parse(line);}catch{continue;}
      const ms=Number(String(row?.hlc).split("-")[0]);
-     if(row?.operation!=="put"||row.reassert!==true||row.kind!=="file"||!isSha(row.sha256)||typeof row.path!=="string"||!Number.isFinite(ms)||nowMs-ms>policy.maximumAgeMilliseconds)continue;
+     if(row?.operation!=="put"||row.reassert!==true||row.kind!=="file"||!isSha(row.sha256)||typeof row.path!=="string"||!Number.isFinite(ms)||nowMs-ms>policy.republishAgeMilliseconds)continue;
      events.push({origin,path:row.path,hlc:row.hlc,sha256:row.sha256,newer:isSha(row.base)?row.base:null});
     }
     position={segment:name,offset:offset+last+1};pending+=size-position.offset;
@@ -90,7 +91,7 @@ export function heldRestoreProofV1(event,entries,self=undefined){
  return {latest,newerPut:newer===undefined?"missing":newer.origin===self?"coordinator":"ok",older:older?"ok":"missing"};
 }
 
-/** ↩️ One round: reads the new re-assert events, proves them against the journal and restores the newer content. `input`: `worktree`, `storeRoot`, `self`, `audit(row)`, `nowMs`, `dryRun`, `signal`, `ignored(paths)`, `journal(storeRoot,cursors,nowMs,policy)`, `history(storeRoot,paths)`, `log`, `policy`. Resolves to `{idle:true}` on a machine that is no coordinator, else `{idle:false,read,released,deferred,skipped,pending,perOrigin,reasons,offenders,planned,rows}` (`offenders`: origins with at least `rebaselineAfterRegressions` re-assert regressions, restored now or earlier, whose event lies inside `rebaselineWindowMilliseconds`) (`released` counts the restored files). A dry run changes nothing. */
+/** ↩️ One round: reads the new re-assert events, proves them against the journal and restores the newer content. `input`: `worktree`, `storeRoot`, `self`, `refused` (held puts of the held release that stay refused, `{origin,path,hlc,sha256,newer}` with `newer` the coordinator's content), `audit(row)`, `nowMs`, `dryRun`, `signal`, `ignored(paths)`, `journal(storeRoot,cursors,nowMs,policy)`, `history(storeRoot,paths)`, `log`, `policy`. Resolves to `{idle:true}` on a machine that is no coordinator, else `{idle:false,read,released,requested,deferred,skipped,pending,perOrigin,reasons,offenders,planned,rows}` (`offenders`: origins with at least `rebaselineAfterRegressions` re-assert regressions, restored now or earlier, whose event lies inside `rebaselineWindowMilliseconds`) (`released` counts the restored files, `requested` the authority republish requests written in at most `maximumRepublishes` per round and while fewer than `maximumRepublishPending` wait in the drop directory). A dry run changes nothing. */
 export async function heldRestoreRoundV1(input){
  const policy=input.policy??heldReleasePolicyV1,nowMs=input.nowMs??Date.now(),started=Date.now();
  if(!policy.origins.includes(input.self))return {idle:true};
@@ -98,10 +99,11 @@ export async function heldRestoreRoundV1(input){
  const fresh=(input.journal??heldRestoreJournalV1)(input.storeRoot,cursors,nowMs,policy);
  const carried=(state?.version===1&&Array.isArray(state.pending)?state.pending:[]).filter(row=>nowMs-row.firstMs<=policy.deferMilliseconds&&isSha(row.sha256)&&typeof row.path==="string");
  const firstOf=new Map(carried.map(row=>[row.hlc,row.firstMs])),latest=new Map();
- for(const row of [...carried,...fresh.events]){const found=latest.get(row.path);if(found===undefined||heldReleaseHlcCompareV1(found.hlc,row.hlc)<0)latest.set(row.path,row);}
+ const inherited=(input.refused??[]).filter(row=>isSha(row.sha256)&&(row.newer===null||isSha(row.newer))&&typeof row.path==="string"&&typeof row.hlc==="string"&&typeof row.origin==="string").map(row=>({origin:row.origin,path:row.path,hlc:row.hlc,sha256:row.sha256,newer:row.newer}));
+ for(const row of [...carried,...inherited,...fresh.events]){const found=latest.get(row.path);if(found===undefined||heldReleaseHlcCompareV1(found.hlc,row.hlc)<0)latest.set(row.path,row);}
  const candidates=[...latest.values()].sort((left,right)=>heldReleaseHlcCompareV1(left.hlc,right.hlc));
- const stats={offenders:[],read:fresh.events.length,released:0,deferred:0,skipped:0,pending:fresh.pending,perOrigin:{},reasons:{}},planned=[],rows=[],keep=[];
- const count=(origin,field)=>{(stats.perOrigin[origin]??={released:0,deferred:0,skipped:0})[field]++;};
+ const stats={offenders:[],read:fresh.events.length+inherited.length,released:0,requested:0,deferred:0,skipped:0,pending:fresh.pending,perOrigin:{},reasons:{}},planned=[],rows=[],keep=[];
+ const count=(origin,field)=>{(stats.perOrigin[origin]??={released:0,requested:0,deferred:0,skipped:0})[field]++;};
  const seen=[],skip=(row,reason)=>{if(reason==="restored")seen.push(row);stats.skipped++;stats.reasons[reason]=(stats.reasons[reason]??0)+1;count(row.origin,"skipped");};
  const audit=(row,outcome,notice,detail)=>{const entry={version:1,atMs:Date.now(),healer:input.self,peer:row.origin,action:policy.restoreAction,outcome,notice,detail};if(input.dryRun!==true)input.audit?.(entry);rows.push(entry);input.log?.(entry);};
  let ignoredSet;
@@ -110,13 +112,26 @@ export async function heldRestoreRoundV1(input){
  for(const row of candidates){
   const current=heldReleaseExcludedV1(row.path,policy)?"other":heldReleaseCurrentV1(join(input.worktree,row.path),policy),blob=row.newer!==null&&existsSync(heldReleaseBlobFileV1(input.storeRoot,row.newer))&&statSync(heldReleaseBlobFileV1(input.storeRoot,row.newer)).size<=policy.maximumFileBytes?"ok":"missing";
   const base={path:row.path,sha256:row.sha256,newer:row.newer,current,blob,ignored:ignoredSet.has(row.path)},verdict=heldRestoreVerdictV1({...base,latest:true,newerPut:"ok",older:"ok"},policy);
-  if(verdict==="restore")first.push({row,base});else skip(row,verdict);
+  if(verdict==="restore"||verdict==="republish")first.push({row,base});else skip(row,verdict);
  }
  const history=first.length===0?new Map():(input.history??heldRestoreHistoryV1)(input.storeRoot,first.map(item=>item.base.path));
  let restored=0;
+ const requests=[],waitingBefore=first.length===0?0:pendingAuthorityRequestsV1(input.worktree);
  for(const item of first){
   const {row}=item,proof=heldRestoreProofV1(row,history.get(row.path),input.self),verdict=heldRestoreVerdictV1({...item.base,...proof},policy);
+  if(verdict==="republish"){
+   if(item.base.current!==row.newer&&!(history.get(row.path)??[]).some(entry=>entry.operation==="put"&&entry.sha256===item.base.current)){skip(row,"moved");continue;}
+   seen.push(row);
+   const waiting=waitingBefore+requests.length;
+   if(requests.length>=policy.maximumRepublishes||waiting>=policy.maximumRepublishPending||input.signal?.aborted||Date.now()-started>policy.deadlineMilliseconds){keep.push({...row,firstMs:firstOf.get(row.hlc)??nowMs});stats.deferred++;count(row.origin,"deferred");continue;}
+   const bytes=statSync(join(input.worktree,row.path),{throwIfNoEntry:false})?.size??0,name=row.path.slice(row.path.lastIndexOf("/")+1);
+   requests.push({version:1,path:row.path,sha256:item.base.current,base:row.sha256,hlc:row.hlc,origin:row.origin,atMs:nowMs});
+   count(row.origin,"requested");stats.requested++;
+   audit(row,input.dryRun===true?"planned":"requested",heldReleaseNoticeV1("heal.reassert-authority",{peer:row.origin,name,bytes}),{path:row.path,sha256:item.base.current,from:row.sha256,hlc:row.hlc,...input.dryRun===true?{dry:true}:{}});
+   continue;
+  }
   if(verdict!=="restore"){skip(row,verdict);continue;}
+  if(nowMs-Number(row.hlc.split("-")[0])>policy.maximumAgeMilliseconds){skip(row,"aged");continue;}
   seen.push(row);
   if(restored>=policy.maximumRestores||input.signal?.aborted||Date.now()-started>policy.deadlineMilliseconds){keep.push({...row,firstMs:firstOf.get(row.hlc)??nowMs});stats.deferred++;count(row.origin,"deferred");continue;}
   const file=join(input.worktree,row.path),name=row.path.slice(row.path.lastIndexOf("/")+1),blob=heldReleaseBlobFileV1(input.storeRoot,row.newer);
@@ -140,6 +155,7 @@ export async function heldRestoreRoundV1(input){
   }
  }
  if(input.dryRun===true)stats.released=planned.length;
+ else if(requests.length>0)writeAuthorityBatchV1(input.worktree,requests);
  const known=new Set(),log=[...(state?.version===1&&Array.isArray(state.log)?state.log:[]),...seen.map(row=>[row.origin,Number(row.hlc.split("-")[0]),row.hlc])].filter(row=>Array.isArray(row)&&nowMs-row[1]<=policy.rebaselineWindowMilliseconds&&!known.has(row[2])&&known.add(row[2])).slice(-policy.maximumRestoreLog),tally={};
  for(const [origin] of log)tally[origin]=(tally[origin]??0)+1;
  stats.offenders=Object.entries(tally).filter(([,count])=>count>=policy.rebaselineAfterRegressions).map(([origin,count])=>({origin,count})).sort((left,right)=>right.count-left.count||(left.origin<right.origin?-1:1));

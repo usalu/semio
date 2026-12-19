@@ -31,7 +31,7 @@ fn admitted(policy: &Value, fixture: &Value, row: &Value) -> (Vec<u64>, bool) {
     let ledger: Vec<Value> = fixture["grants"].as_array().unwrap().iter().enumerate().map(|(at, megabytes)| json!({
         "id": format!("grant{at}xxxxxxxx"), "operation": "command", "jobs": 1, "cpu": 1, "reservedMegabytes": megabytes, "admittedAtMs": NOW - 900_000., "observedMegabytes": megabytes, "pid": 1, "startMs": 1, "bootAtMs": 0})).collect();
     let available = fixture["availableBySpare"][row["spareMegabytes"].as_u64().unwrap().to_string()].as_u64().unwrap();
-    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": available, "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760}), &ledger);
+    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": available, "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760,"attachedImages": null}), &ledger);
     let request = |id: &str, megabytes: u64, extra: Option<u64>| {
         let mut request = json!({"operation": "command", "minimumJobs": 1, "cpuPerJob": 1, "id": id, "priority": "batch", "preferredJobs": 1, "fixedMegabytes": megabytes, "perJobMegabytes": 0});
         if let Some(seconds) = extra { request["expectedMilliseconds"] = json!(seconds * 1000); }

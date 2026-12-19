@@ -22,7 +22,7 @@ fn say(language: &str, text: (&str, &str)) -> String { if language == "de" { tex
 /// 🅿️ Parks the request when the queue is full of waiting runtimes; `Some(code)` ends the command (refused past the session cap, cancelled, or the requester is gone), `None` lets the runtime start.
 pub fn park(owner: Option<&str>, args: &[String], env: &dyn Fn(&str) -> Option<String>, cancelled: &dyn Fn() -> bool) -> Option<i32> {
     let protocol = constants();
-    let names = Names { grant: name(&protocol, "grantEnvironment"), handover: name(&protocol, "handoverEnvironment"), requester: name(&protocol, "requesterEnvironment") };
+    let names = Names { grant: name(&protocol, "grantEnvironment"), handover: name(&protocol, "handoverEnvironment") };
     let limits = Limits::shipped()?;
     if !super::applies(owner, args, env, &names) { return None; }
     let directory = crate::repo_cli::host_capacity::directory(env)?;

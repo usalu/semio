@@ -8,7 +8,7 @@ import {silentLatencyV1} from "../../🎣️tiers/🟦️.ts";
 import {installBootStageV1,listCodeSnapshotsV1,listStoreCodeV1,publishCodeSnapshotV1,readBeatV1,readBlockedRestartV1,readHealthV1,readRunHistoryV1,sealCodeV1} from "../../🛡️resilience/🟦️.ts";
 import {admitCodeV1,createAdmissionStateV1,applyQueue,closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,ReplicaBusyV1,runV1,seedV1,statusV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../🟦️.ts";
 import {runReplicaCommandV1} from "../⌨️command/🟦️.ts";
-import {bootLimitsV1,stallDueV1} from "../🛟️supervisor/🟦️.ts";
+import {blockedStreakV1,blockKillLimitV1,bootLimitsV1,stallDueV1} from "../🛟️supervisor/🟦️.ts";
 import {readProcessStartV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 const BOOT=["--boot-seconds",String(Math.ceil(stretchedBudgetMillisecondsV1(60_000)/1000))];
@@ -71,7 +71,7 @@ test("a worktree daemon that throws while opening its state falls back to the ne
  expect(fallback).toMatchObject({guard:"code-fallback",source:"snapshot"});expect(fallback.reason).toContain("worktree");
  expect(run.err).toContain("tables.dirs.adopt is not a function");expect(run.err).toContain("Running the sealed code");expect(run.err).toContain("Der versiegelte Code");
  expect((await listCodeSnapshotsV1(where.repo)).map(item=>item.digest)).toEqual([newer,older]);
- put(where.repo,`.cache/f/code/${newer}/files/${module_}/🔁️replica/⌨️command/🟦️.ts`,command("snapshot-new","throws"));
+ put(where.repo,`.cache/f/k/${newer.slice(0,12)}/files/${module_}/🔁️replica/⌨️command/🟦️.ts`,command("snapshot-new","throws"));
  const again=await stage(where,["run"]);
  expect(ran(again)!["ran"]).toBe("snapshot-old");
  void older;
@@ -116,7 +116,7 @@ test("without any local snapshot the stage fetches a verified snapshot from the 
  expect(ran(attested)).toMatchObject({ran:"store-first"});
  expect(JSON.parse(ran(attested)!["fallback"] as string)).toMatchObject({guard:"code-fallback",source:"store"});
  expect((await listCodeSnapshotsV1(where.repo)).map(item=>item.digest)).toContain(first);
- rmSync(join(where.repo,".cache","f","code"),{recursive:true,force:true});
+ rmSync(join(where.repo,".cache","f","k"),{recursive:true,force:true});
  rmSync(join(store,"v1","origins"),{recursive:true,force:true});
  put(store,`v1/bootstrap/code/${second}/files/${module_}/🔁️replica/⌨️command/🟦️.ts`,"export const tampered=;\n");
  const skipped=await stage(where,["run"],{SEMIO_FLEET_BOOT_STORE_MS:"5000"});
@@ -141,7 +141,7 @@ test("a store snapshot that two live origins run is preferred over an older loca
  expect(ran(both)).toMatchObject({ran:"store-proven"});
  expect(JSON.parse(ran(both)!["fallback"] as string)).toMatchObject({guard:"code-fallback",source:"store"});
  put(store,"v1/origins/peer1/attest.json",JSON.stringify({code:proven,wallMs:Date.now()-3_600_000}));
- rmSync(join(where.repo,".cache","f","code",proven),{recursive:true,force:true});
+ rmSync(join(where.repo,".cache","f","k",proven.slice(0,12)),{recursive:true,force:true});
  put(store,"v1/origins/peer2/attest.json",JSON.stringify({code:proven,wallMs:Date.now()-3_600_000}));
  const none=await stage(where,["run"],{SEMIO_FLEET_BOOT_STORE_MS:"5000"});
  expect(ran(none)).toMatchObject({ran:"local-old"});
@@ -153,10 +153,10 @@ test("with the store unreachable a local snapshot runs at once, and with neither
  put(where.module,"🔁️replica/⌨️command/🟦️.ts",command("worktree","throws"));
  const local=await stage(where,["run"]);
  expect(ran(local)!["ran"]).toBe("snapshot");
- rmSync(join(where.repo,".cache","f","code"),{recursive:true,force:true});
+ rmSync(join(where.repo,".cache","f","k"),{recursive:true,force:true});
  const none=await stage(where,["run"],{SEMIO_FLEET_BOOT_EARLY_MS:"500"});
  expect(none.code).toBe(1);expect(none.err).toContain("No replica code starts");expect(none.err).toContain("Kein Replica-Code startet");
- expect(existsSync(join(where.repo,".cache","f","code"))).toBe(false);
+ expect(existsSync(join(where.repo,".cache","f","k"))).toBe(false);
 });
 
 test("code that ran before and was superseded is not started while a snapshot starts, and runs as a last resort when nothing else does",async()=>{
@@ -165,7 +165,7 @@ test("code that ran before and was superseded is not started while a snapshot st
  put(where.module,"🔁️replica/⌨️command/🟦️.ts",command("worktree","ok"));writeFileSync(join(where.repo,"revert.flag"),"");
  const preferred=await stage(where,["run"]);
  expect(ran(preferred)!["ran"]).toBe("snapshot");
- rmSync(join(where.repo,".cache","f","code"),{recursive:true,force:true});
+ rmSync(join(where.repo,".cache","f","k"),{recursive:true,force:true});
  const last=await stage(where,["run"]);
  expect(ran(last)!["ran"]).toBe("worktree");expect(last.err).toContain("running the worktree code after all");
 });
@@ -238,6 +238,25 @@ test("a daemon that runs and whose loop stays blocked for 120 s by default is en
  expect(finished.code).toBe(0);expect(ran(finished)!["restart"]).toEqual({count:1,lastMs:record.wallMs,activity:"publish"});
  const again=await stage(where,["run"],{BLOCK_FOR:"60000",SEMIO_FLEET_BOOT_BLOCK_MS:"500",SEMIO_FLEET_BOOT_KILL_MS:"2500",SEMIO_FLEET_BOOT_BEAT_MS:"100",SEMIO_FLEET_BOOT_EARLY_MS:"300"});
  expect(again.code).not.toBe(0);expect((await readBlockedRestartV1(where.repo))!.count).toBe(2);
+});
+
+test("a block that needs longer than the kill limit finishes on the next start in the window, which gets the doubled limit, and every end leaves evidence on every platform",async()=>{
+ const where=tree("blocked-escalation",command("worktree","block"));
+ const environment={SEMIO_FLEET_BOOT_BLOCK_MS:"500",SEMIO_FLEET_BOOT_KILL_MS:"2500",SEMIO_FLEET_BOOT_BEAT_MS:"100",SEMIO_FLEET_BOOT_EARLY_MS:"300"};
+ const first=await stage(where,["run"],{BLOCK_FOR:"60000",...environment});
+ expect(first.code,"a block that never ends is ended at the plain limit").not.toBe(0);
+ const record=(await readBlockedRestartV1(where.repo))!;
+ expect(record.count).toBe(1);expect(record.streak).toBe(1);expect(record.lagMs).toBeGreaterThanOrEqual(2500);expect(record.lagMs).toBeLessThan(5000);
+ expect(record.sample,"a sample on macOS, the thread table and the kernel counters elsewhere").not.toBeNull();
+ expect(readFileSync(join(where.repo,".cache","f","boot",record.sample!),"utf8").length).toBeGreaterThan(0);
+ expect(blockKillLimitV1(2500,900_000,blockedStreakV1(record,Date.now()))).toBe(5000);
+ const second=await stage(where,["run"],{BLOCK_FOR:"3800",...environment});
+ expect(second.code,"a block of 3.8 s, above the plain limit and below the doubled one, finishes on the next start").toBe(0);
+ expect((await readBlockedRestartV1(where.repo))!.count,"nothing was ended").toBe(1);
+ const third=await stage(where,["run"],{BLOCK_FOR:"60000",...environment});
+ expect(third.code).not.toBe(0);
+ const again=(await readBlockedRestartV1(where.repo))!;
+ expect(again.count).toBe(2);expect(again.streak).toBe(2);expect(again.lagMs,"the third start is ended at the limit of two ends").toBeGreaterThanOrEqual(5000);
 });
 
 test("SIGTERM ends the stage within the grace period even when the daemon is blocked, and a daemon that is not blocked stops cleanly on it",async()=>{

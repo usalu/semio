@@ -25,6 +25,10 @@ path = "../../🦀️.rs"
 name = "scenarios"
 path = "../../🧪️tests/🧪️.rs"
 
+[[test]]
+name = "throughput"
+path = "../../🧪️tests/⏱️throughput.rs"
+
 [features]
 testkit = []
 

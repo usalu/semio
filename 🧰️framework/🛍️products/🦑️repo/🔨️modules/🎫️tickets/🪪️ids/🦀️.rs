@@ -232,7 +232,23 @@ pub fn ticket_slug_from_title(title: &str) -> TicketResult<String> {
     if slug.is_empty() {
         return Err(TicketError::invalid("ticket title must contain at least one alphanumeric character"));
     }
+    ensure_ticket_slug_bound(&slug)?;
     Ok(slug)
+}
+
+/// 📏️ The most UTF-16 code units a whole ticket slug may take, as declared by `TicketPathPolicy` of the tickets schema.
+pub const TICKET_SLUG_MAXIMUM_CHARACTERS: usize = 80;
+
+/// 🚧️ Refuses a whole slug, parent chain included, that would push a ticket path past the 256 character envelope; the refusal is English then German.
+pub fn ensure_ticket_slug_bound(slug: &str) -> TicketResult<()> {
+    let length = slug.encode_utf16().count();
+    if length <= TICKET_SLUG_MAXIMUM_CHARACTERS {
+        return Ok(());
+    }
+    let maximum = TICKET_SLUG_MAXIMUM_CHARACTERS;
+    Err(TicketError::invalid(format!(
+        "ticket slug {slug} has {length} characters, at most {maximum} are allowed (path budget of 256 characters): shorten the title or the parent chain / Ticket-Slug {slug} hat {length} Zeichen, höchstens {maximum} sind erlaubt (Pfadbudget von 256 Zeichen): Titel oder Elternkette kürzen"
+    )))
 }
 
 /// ✅️ Validates the emoji and title pair a ticket is opened with and returns the derived slug.

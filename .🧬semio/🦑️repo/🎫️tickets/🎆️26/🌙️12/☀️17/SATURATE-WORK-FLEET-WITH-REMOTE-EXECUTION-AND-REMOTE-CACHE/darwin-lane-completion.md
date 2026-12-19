@@ -75,9 +75,14 @@ Evidence from `.cache/f/runs/20261217T221542797Z-41154-3sdal1` (9080 s) by activ
 
 ## State on g1-server at the end
 
-- Lane: `.cache/compiler/darwin/parent` (17 GiB sparse) and `parent-5d95…` (child, 12.3 GB) mounted, child committed after the last rebirth.
-- `.cache/b/r`: pending retirement (`r.retire.json`, `r.retired`). It is resumed by the loop `🗑️generated/dl/reset-loop.sh` (see the final lines below).
-- Fresh install: generation `691b1e63a507` (another agent's native-fallback install, 03:02), before these fixes. A new install is still required for the installed launcher to contain fixes 2 to 9.
+- Lane images: `.cache/compiler/darwin/parent` (17 GiB sparse) and `parent-5d95…` (child, 12.3 GB) are both mounted. The last birth ran to the end: image created, grown, seeded, staged, mounted, verified, host-bound and (with the fix of cause 8) committed.
+- A new `repo tools setup all` does not adopt that lane. It fails with `Fresh host commitment target required` (fault 0450c6a0). `repositoryFundedDarwinCompilerPresentV1` needs `nativePlatformExistingImageCustodyPublishedV1` to be true for the parent and the child. No lease rows for either remain in `.cache/b/l` once the birth process has ended. The provisioning then tries to birth over the existing directories.
+- Open item for the next owner: keep the published custody of both images after a successful birth (or let adoption re-register an already mounted, committed image). Until that works, the lane exists but nothing uses it.
+- `.cache/b/r`: I removed the pending record `r.retire.json` (backup in the scratchpad), the quarantine `r.retired` and the old `r` by hand. Reason: both `r` and `r.retired` existing made the continuation "ambiguous" (fault 6eb4eb44), and the old record carried the 96 GiB geometry. The directory removal raced with a cargo build writing into `r/m/u/l/d/b/tmp` (rm reported "Directory not empty"). `.cache/b/r` is now a bare, anchor-less directory that another agent's cargo build keeps filling. It must be left empty before the lane is adopted.
+- `repo run repo-cache-reset:cache-reset-rust` now passes the capacity check and the geometry check; the final refusal it reported was the ambiguity above, now moot.
+- Fresh install on g1-server: generation `691b1e63a507` (another agent's native-fallback install at 03:02). It predates fixes 2 to 9, so a new install is required before the installed launcher can contain them. I did not run an install of my own.
+- Not verified: `repo run repo-mcp:install` adopting the lane without the fallback, `repo run @semio-tech/semio-tech-play:build --dry-run`, and `repo cargo -- check -p semio-framework-repo-prelaunch`. All three are blocked by the adoption item above.
+- Temporary trace lines were removed from all files; the scripts used for the cycles are in `🗑️generated/dl` (`reset-lane.sh`, `promote-run.sh`, `setup-loop.sh`, `reset-loop.sh`) and the probes are `dl-probe-*.ts` in this folder.
 
 ## Verification
 

@@ -16,6 +16,8 @@ import {detectWorkerCheckoutTestsV1} from "../🚀️offload/🔬️checkout-tes
 import type {RemoteExecutionActionPolicyV1} from "../🧱️actions/🟦️.ts";
 import {isCancelTargetV1,requestRemoteCancellationV1} from "../📊️status/🛑️cancellation/📡️request/🟦️.ts";
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
+import {isRepoErrorOfV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+import {BUILD_TEXTS_V1} from "../../📖️texts/🟦️.ts";
 import {readRemoteExecutionPolicyV1,remoteExecutionPropertiesV1,requireRemoteExecutionShapeV1,type RemoteExecutionPropertyV1,type RemoteExecutionSandboxV1} from "../🟦️.ts";
 
 /** 👶️ A worker process started by `serve`; the host decides how processes are launched (the repository CLI in production, a script in tests). */
@@ -164,6 +166,13 @@ export async function serveRemoteExecutionV1(args:readonly string[],context:Remo
  return {exitCode:0};
 }
 
+/** 🔁️ Restates the two refusals a worker start can meet before it serves (the requested sandbox strategy is missing on this host, the policy requires a confinement the host cannot give) as the plain two-language error of this command; they are recognised by their catalog key, any other failure passes unchanged. */
+export function remoteExecutionWorkerRefusalV1(error:unknown,sandbox:string):unknown{
+ if(isRepoErrorOfV1(error,BUILD_TEXTS_V1,"remote-execution.sandbox-strategy-not-available-on-this-host"))return Error(both("error.sandbox",{sandbox}));
+ if(isRepoErrorOfV1(error,BUILD_TEXTS_V1,"remote-execution.confinement-required-but-this-host-has-no"))return Error(both("error.confinement"));
+ return error;
+}
+
 /** 👷️ Runs one worker agent of this machine until the phase is cancelled: it joins the scheduler named by `--join` (or the environment), offers this machine's platform properties and confines every action with the hermetic strategies of the host. */
 export async function runRemoteExecutionWorkersV1(args:readonly string[],context:RemoteExecutionCommandContextV1):Promise<RemoteExecutionCommandResultV1>{
  const parsed=parseRemoteExecutionArgumentsV1(["workers",...args]),flags=parsed.values,languages=remoteCacheLanguagesV1(flags["--language"],context.environment),say=reporter(context,languages);
@@ -182,9 +191,7 @@ export async function runRemoteExecutionWorkersV1(args:readonly string[],context
   directory:where(context.root,flags["--work-directory"]??policy.worker.directory),sandbox:sandboxOf(flags["--sandbox"],policy.worker.sandbox),materialize:policy.worker.materialize as "clone"|"copy",maximumBlobBytes:policy.worker.maximumBlobBytes,inlineOutputBytes:policy.worker.inlineOutputBytes,
    network:policy.worker.network as "deny"|"allow",confinement:policy.worker.confinement as "required"|"best-effort",actions,unconfinedForTests:optional(context.environment,"SEMIO_REMOTE_EXECUTION_UNCONFINED_ANY")==="I-ACCEPT-THE-RISK",loadIntervalSeconds:flags["--load-interval"]===undefined?policy.worker.loadIntervalSeconds:whole("--load-interval",flags["--load-interval"],1,300),extraProperties:[...properties,...rustc?.properties??[],...commands.properties,...checkoutTests?.properties??[]],...rustc?{tools:rustc.tools}:{},commands:commands.tools,...checkoutTests?{checkoutTests}:{},signal:context.signal,onEvent:event=>{label(event);},
  }).catch(error=>{
-  if(/Sandbox strategy not available/u.test((error as Error).message))throw Error(both("error.sandbox",{sandbox:flags["--sandbox"]??policy.worker.sandbox}));
-  if(/^Confinement required/u.test((error as Error).message))throw Error(both("error.confinement"));
-  throw error;
+  throw remoteExecutionWorkerRefusalV1(error,flags["--sandbox"]??policy.worker.sandbox);
  });
  return {exitCode:0};
 }

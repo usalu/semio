@@ -135,6 +135,7 @@ pub fn admission_host(policy:&Value,host:&Value)->Value{
         host["availableMegabytes"]=json!(host.number("availableMegabytes")-taken);
         if host.has("unmanagedMegabytes") {host["unmanagedMegabytes"]=json!(host.number("unmanagedMegabytes")+taken);}
     }
+    integral_numbers(&mut host);
     host
 }
 
@@ -151,6 +152,7 @@ pub fn with_unmanaged(host:&Value,ledger:&[Value])->Value{
     let managed=observation::total(ledger.iter().filter(|grant|!grant.has("lentSinceMs")),reserved);
     let mut host=host.clone();
     host["unmanagedMegabytes"]=json!((used-managed).max(0.));
+    integral_numbers(&mut host);
     host
 }
 
@@ -229,7 +231,8 @@ pub fn evaluate(policy:&Value, host:&Value, ledger:&[Value], asked:&[Value], now
             observation["decisions"]=json!(decisions);
             let withheld=host.number("availableMegabytes")-heavy.number("availableMegabytes");
             if withheld>0 as Number{observation["laneMegabytes"]=json!(withheld);}
-            light_lane::lend_lane(policy,host,&charged,waiters,&heavy,observation,now,cancelled)?
+            let observation=light_lane::lend_lane(policy,host,&charged,waiters,&heavy,observation,now,cancelled)?;
+            light_lane::lend_lane_to_lent(policy,host,&charged,waiters,&heavy,observation,now,cancelled)?
         }
     };
     integral_numbers(&mut observation);

@@ -1,5 +1,5 @@
 use serde_json::{json, Value};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
 
 /// 🏁️ Where the verb of the unit cache lives, relative to the checkout.
@@ -20,7 +20,7 @@ pub struct Chain<'a> {
 }
 
 /// 🔗️ The request the verb of the unit cache answers the environment block for.
-pub fn request(chain: &Chain) -> Value {
+pub fn request(chain: &Chain<'_>) -> Value {
     json!({
         "cacheRoot": chain.cache_root.to_string_lossy(),
         "lane": chain.lane,
@@ -44,7 +44,7 @@ pub fn variables(answer: &str) -> Option<Vec<(String, String)>> {
 }
 
 /// 🔗️ Asks the entry of the unit cache for the block of this launch; `None` (uncached) when the runtime, the entry or the answer is missing.
-pub fn block(chain: &Chain, entry: &Path) -> Option<Vec<(String, String)>> {
+pub fn block(chain: &Chain<'_>, entry: &Path) -> Option<Vec<(String, String)>> {
     let runtime = js_runtime::runtime(&|name| std::env::var(name).ok())?;
     let run = Command::new(runtime).arg(entry).arg(request(chain).to_string()).stdin(Stdio::null()).stderr(Stdio::inherit()).output().ok()?;
     run.status.success().then(|| variables(&String::from_utf8_lossy(&run.stdout))).flatten()

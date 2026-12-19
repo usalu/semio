@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "defaultTotalBytes": 236560842752,
+  "defaultTotalBytes": 262498418688,
   "environment": "SEMIO_CACHE_BUDGET_BYTES",
   "file": "🎚️machine-budget.json",
   "hostFreeFloorBytes": 25769803776,
@@ -34,21 +34,13 @@
       "minimumBytes": 1048576,
       "quietMs": 3600000,
       "maximumFiles": 400000
-    },
-    {
-      "id": "dependency-generations",
-      "partition": "dependencies",
-      "directory": "j",
-      "minimumBytes": 1048576,
-      "quietMs": 3600000,
-      "maximumFiles": 400000
     }
   ],
   "stores": [
     {
       "id": "rust",
       "partition": "rust",
-      "weightBasisPoints": 4357,
+      "weightBasisPoints": 3927,
       "floorBytes": 2147483648,
       "headroomBasisPoints": 1500,
       "admitsCommands": true,
@@ -60,7 +52,7 @@
     {
       "id": "products",
       "partition": "products",
-      "weightBasisPoints": 1089,
+      "weightBasisPoints": 982,
       "floorBytes": 1073741824,
       "headroomBasisPoints": 1500,
       "purpose": {
@@ -71,7 +63,7 @@
     {
       "id": "tools",
       "partition": "tools",
-      "weightBasisPoints": 363,
+      "weightBasisPoints": 327,
       "floorBytes": 536870912,
       "headroomBasisPoints": 1500,
       "purpose": {
@@ -82,7 +74,7 @@
     {
       "id": "dependencies",
       "partition": "dependencies",
-      "weightBasisPoints": 1453,
+      "weightBasisPoints": 1309,
       "floorBytes": 536870912,
       "headroomBasisPoints": 1500,
       "purpose": {
@@ -93,7 +85,7 @@
     {
       "id": "graph",
       "partition": "graph",
-      "weightBasisPoints": 272,
+      "weightBasisPoints": 245,
       "floorBytes": 1073741824,
       "headroomBasisPoints": 2000,
       "purpose": {
@@ -104,7 +96,7 @@
     {
       "id": "diagnostics",
       "partition": "diagnostics",
-      "weightBasisPoints": 91,
+      "weightBasisPoints": 82,
       "floorBytes": 268435456,
       "headroomBasisPoints": 1500,
       "purpose": {
@@ -115,7 +107,7 @@
     {
       "id": "state",
       "partition": "state",
-      "weightBasisPoints": 91,
+      "weightBasisPoints": 82,
       "floorBytes": 268435456,
       "headroomBasisPoints": 1500,
       "purpose": {
@@ -126,7 +118,7 @@
     {
       "id": "nx",
       "partition": "nx",
-      "weightBasisPoints": 68,
+      "weightBasisPoints": 61,
       "floorBytes": 268435456,
       "headroomBasisPoints": 1500,
       "purpose": {
@@ -148,7 +140,7 @@
     {
       "id": "darwin-compiler-parent",
       "partition": "darwinCompilerParent",
-      "weightBasisPoints": 450,
+      "weightBasisPoints": 654,
       "floorBytes": 5394923520,
       "headroomBasisPoints": 0,
       "purpose": {
@@ -159,7 +151,7 @@
     {
       "id": "loose",
       "loose": true,
-      "weightBasisPoints": 1763,
+      "weightBasisPoints": 2328,
       "floorBytes": 268435456,
       "headroomBasisPoints": 0,
       "purpose": {

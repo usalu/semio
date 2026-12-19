@@ -1,0 +1,27 @@
+{
+  "description": "EN: Cuts by code point with an emoji at the cut boundary, and encoded JSON texts with and without lone surrogate escapes (written with doubled backslashes: the text itself holds a backslash). DE: Schnitte nach Codepunkt mit einem Emoji an der Schnittgrenze und kodierte JSON-Texte mit und ohne einzelne Surrogat-Escapes (mit doppeltem Backslash geschrieben: der Text selbst enthält einen Backslash).",
+  "cuts": [
+    {"name": "emoji straddles the cut", "text": "ab😀cd", "maximum": 3, "expected": "ab😀"},
+    {"name": "cut before the emoji", "text": "ab😀cd", "maximum": 2, "expected": "ab"},
+    {"name": "cut after the emoji", "text": "ab😀cd", "maximum": 4, "expected": "ab😀c"},
+    {"name": "emoji first", "text": "😀😀😀", "maximum": 2, "expected": "😀😀"},
+    {"name": "emoji only, zero", "text": "😀", "maximum": 0, "expected": ""},
+    {"name": "shorter than the maximum", "text": "grün 🚧", "maximum": 50, "expected": "grün 🚧"},
+    {"name": "zero width joiner sequence cuts by code point", "text": "👨‍👩‍👧", "maximum": 2, "expected": "👨‍"},
+    {"name": "variation selector emoji", "text": "🚧️x", "maximum": 2, "expected": "🚧️"},
+    {"name": "empty", "text": "", "maximum": 5, "expected": ""}
+  ],
+  "wellFormed": [
+    {"name": "plain text", "encoded": "{\"a\":\"hello\"}", "expected": true},
+    {"name": "real emoji", "encoded": "{\"a\":\"😀\"}", "expected": true},
+    {"name": "escaped pair", "encoded": "{\"a\":\"\\ud83d\\ude00\"}", "expected": true},
+    {"name": "lone high", "encoded": "{\"a\":\"x\\ud83d\"}", "expected": false},
+    {"name": "lone high before text", "encoded": "{\"a\":\"\\ud83dx\"}", "expected": false},
+    {"name": "lone low", "encoded": "{\"a\":\"\\ude00\"}", "expected": false},
+    {"name": "high then non-low escape", "encoded": "{\"a\":\"\\ud83d\\u0041\"}", "expected": false},
+    {"name": "two highs", "encoded": "{\"a\":\"\\ud83d\\ud83d\\ude00\"}", "expected": false},
+    {"name": "escaped backslash then letters is no escape", "encoded": "{\"a\":\"\\\\ud83d\"}", "expected": true},
+    {"name": "uppercase hex pair", "encoded": "{\"a\":\"\\uD83D\\uDE00\"}", "expected": true},
+    {"name": "uppercase lone high", "encoded": "{\"a\":\"\\uD83D\"}", "expected": false}
+  ]
+}

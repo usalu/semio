@@ -1,17 +1,36 @@
-/** 🪟️ Scheduled UI access, a hidden author-preview argument and visible inert previews. */
-import { useEffect, useState, type ReactNode } from "react";
-import { courseAccess, courseRelease, type CourseView } from "@semio-tech/course";
+/** 🪟️ Scheduled UI access under the hidden `show` URL argument, and visible inert previews. */
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { courseRelease, pageVisibility, shownCourse, showMode, type CourseView, type ShowMode } from "@semio-tech/course";
 import { Notice } from "../🪟️chrome/🟦️.tsx";
 import type { CourseLocale, CourseText } from "../🌐️i18n/🟦️.ts";
 
-/** 🗝️ Author preview is available only through the explicit URL argument. */
-export function previewAccess(search = typeof window === "undefined" ? "" : window.location.search): boolean {
-  return new URLSearchParams(search).get("preview") === "1";
+/** 🎚️ The mode the `show` argument of `search` names (`?show=peak`); `normal` when it is absent or unknown. The argument is hidden: nothing on the page links, labels or explains it, and it is neither stored nor changed by navigation.
+ * @see ../../../../🔨️modules/👁️views/🟦️.ts — the modes and the decision */
+export function showOf(search = typeof window === "undefined" ? "" : window.location.search): ShowMode {
+  return showMode(new URLSearchParams(search).get("show"));
 }
 
-/** 🚧️ Every UI entry uses the same date and ancestor checks, including ordinary deep links. */
+/** 🚧️ Every UI entry uses the same visibility decision of the core in the mode of the address, including ordinary deep links: only an `open` page, topic, quiz or question is usable. */
 export function clientAccess(course: CourseView | undefined, page: string, at: number, task?: string): boolean {
-  return previewAccess() || course === undefined || courseAccess(course, page, at, task);
+  return course === undefined || pageVisibility(course, page, at, showOf(), task) === "open";
+}
+
+/** 👁️ Whether a question of a quiz is listed at all: only a hidden one, which `normal` leaves out, is not. */
+export function taskListed(course: CourseView | undefined, quiz: string, task: string, at: number): boolean {
+  return course === undefined || pageVisibility(course, quiz, at, showOf(), task) !== "hidden";
+}
+
+/** 🫥️ The course a client lists at `at`: in the `normal` mode without what is not unlocked, so that grids, counts, pagers and addresses derive from what exists. The same object for as long as the same things are listed. */
+export function useShownCourse(course: CourseView | undefined, at: number): CourseView | undefined {
+  const mode = useMemo(() => showOf(), []);
+  const last = useRef<CourseView | undefined>(undefined);
+  return useMemo(() => {
+    if (course === undefined) return undefined;
+    const next = shownCourse(course, at, mode);
+    const before = last.current;
+    last.current = before !== undefined && JSON.stringify(before) === JSON.stringify(next) ? before : next;
+    return last.current;
+  }, [course, at, mode]);
 }
 
 /** ⏰️ Wakes at the next release and when the browser regains attention, without polling. */

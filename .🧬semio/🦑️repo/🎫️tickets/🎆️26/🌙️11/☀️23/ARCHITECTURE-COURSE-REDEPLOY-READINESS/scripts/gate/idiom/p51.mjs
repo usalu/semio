@@ -1,0 +1,11 @@
+import { launch, geometry, played, judged } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/🏃️run.mjs";
+import { audit } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/📐️audit.mjs";
+const [w,h,quiz]=process.argv.slice(2);
+const b = await launch();
+const ctx = await b.newContext({ viewport:{width:+w,height:+h}, locale:"de-DE", storageState: await played(b), hasTouch:+w<1024, isMobile:+w<500 });
+await ctx.addInitScript(([k])=>localStorage.setItem(k,"true"),[geometry.introducedKey]);
+const p = await ctx.newPage(); p.setDefaultTimeout(20000);
+await p.goto("http://127.0.0.1:6061/?show=peak#assignments",{waitUntil:"domcontentloaded"});
+await p.waitForTimeout(3000);
+console.log(await p.evaluate(() => [...document.querySelectorAll(".course-card-status")].map(e => { const rg=document.createRange(); rg.selectNodeContents(e); const t=rg.getBoundingClientRect(); const r=e.getBoundingClientRect(); const c=getComputedStyle(e); const f=e.closest(".course-tile").getBoundingClientRect(); return `${e.textContent} text ${t.x.toFixed(1)}..${t.right.toFixed(1)} box ${r.x.toFixed(1)}..${r.right.toFixed(1)} tile ${f.x.toFixed(1)}..${f.right.toFixed(1)} pad ${c.paddingLeft}/${c.paddingRight} just ${c.justifyContent} ${e.parentElement.dataset.slot}`; }).join("\n")));
+await b.close();

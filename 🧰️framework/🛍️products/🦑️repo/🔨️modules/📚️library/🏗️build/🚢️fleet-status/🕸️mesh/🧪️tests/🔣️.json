@@ -1,5 +1,5 @@
 {
-  "verbs": ["ping", "status", "stopped", "resume", "restart-replica", "rebaseline", "sync-on", "sync-off", "adopt", "collect", "reap", "end-orphans", "log", "listing", "sweep-lost", "read"],
+  "verbs": ["ping", "status", "stopped", "resume", "restart-replica", "restart-ready", "rebaseline", "sync-on", "sync-off", "adopt", "collect", "reap", "end-orphans", "log", "listing", "sweep-lost", "read"],
   "arguments": [
     {"id": "reach", "args": ["reach"], "parsed": {"action": "reach", "json": false}},
     {"id": "reach json", "args": ["reach", "--json"], "parsed": {"action": "reach", "json": true}},

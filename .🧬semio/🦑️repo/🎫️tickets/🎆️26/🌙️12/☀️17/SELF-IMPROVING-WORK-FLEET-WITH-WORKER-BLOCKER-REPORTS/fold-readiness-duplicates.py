@@ -18,7 +18,7 @@ rows=json.loads(repo("list","--json").stdout)
 blockers=rows.get("blockers",rows) if isinstance(rows,dict) else rows
 groups={}
 for b in sorted(blockers,key=lambda b:(b["firstAt"],b["id"])):
-    if b["status"]!="open" or not b["area"].startswith(POLICY["areaPrefix"]+" "): continue
+    if b["status"]!="open" or not b["area"].startswith(POLICY["area"]): continue
     groups.setdefault((b["area"],summary(cause((b.get("detail") or b["summary"]).split("\n")))),[]).append(b["id"])
 dry="--apply" not in sys.argv
 for (area,text),ids in sorted(groups.items(),key=lambda item:-len(item[1])):

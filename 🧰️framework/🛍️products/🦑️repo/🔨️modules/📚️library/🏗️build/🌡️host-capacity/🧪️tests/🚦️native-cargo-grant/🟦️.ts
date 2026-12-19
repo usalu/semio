@@ -36,7 +36,7 @@ test("a cargo run on a host that cannot carry one job starts nothing, says that 
  const directory=mkdtempSync(join(tmpdir(),"nc-"));roots.push(directory);
  const waiting=fixture.waiting,abort=new AbortController(),lines:string[]=[],timer=setTimeout(()=>abort.abort(),waiting.cancelAfterMilliseconds);
  const waitPolicy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
- const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:waiting.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:1000000});
+ const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:waiting.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:1000000,attachedImages:null});
  let started=false;
  try{
   await expect(withBuildCapacityV1(["cargo","--store=shared","--configuration=prototype","--parallelism=8","--","check","-p","x"],{SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_OFFLOAD:"never",LANG:"en_US.UTF-8"},async()=>{started=true;},{directory,policy:waitPolicy,strip:args=>args.filter(argument=>!argument.startsWith("--tool")),sample:async()=>({host:host(),swappedOutMegabytes:0}),observe:async()=>45,write:line=>{lines.push(line);},exitCode:()=>0,control:{signal:abort.signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined}})).rejects.toThrow();

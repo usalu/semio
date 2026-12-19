@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "toleranceMilliseconds": 3000,
+ "heartbeatStaleMilliseconds": 60000,
+ "cases": [
+  {"name": "the daemon that wrote the lock still runs", "record": {"pid": 23432, "startMs": 1766000000000}, "exists": true, "seen": {"startMs": 1766000000500, "image": "bun.exe"}, "ageMs": 5000, "expected": true},
+  {"name": "the pid is gone from the table", "record": {"pid": 23432, "startMs": 1766000000000}, "exists": false, "seen": "gone", "ageMs": 5000, "expected": false},
+  {"name": "the table says gone although kill(pid, 0) still answers (a terminated process another one holds a handle of)", "record": {"pid": 23432, "startMs": 1766000000000}, "exists": true, "seen": "gone", "ageMs": 5000, "expected": false},
+  {"name": "Windows gave the pid to another process (the creation time differs)", "record": {"pid": 23432, "startMs": 1766000000000}, "exists": true, "seen": {"startMs": 1766003600000, "image": "bun.exe"}, "ageMs": 5000, "expected": false},
+  {"name": "the pid was reused by a process of another image and the record has no creation time", "record": {"pid": 23432, "startMs": null}, "exists": true, "seen": {"startMs": 1766003600000, "image": "chrome.exe"}, "ageMs": 5000, "expected": false},
+  {"name": "no creation time in the record, the image is a daemon runtime", "record": {"pid": 23432, "startMs": null}, "exists": true, "seen": {"startMs": 1766003600000, "image": "repo"}, "ageMs": 5000, "expected": true},
+  {"name": "the table cannot be read and the lock is fresh: nothing is freed", "record": {"pid": 23432, "startMs": 1766000000000}, "exists": true, "seen": "unknown", "ageMs": 5000, "expected": true},
+  {"name": "the table cannot be read and nobody wrote the lock for ten minutes: a dead daemon", "record": {"pid": 23432, "startMs": 1766000000000}, "exists": true, "seen": "unknown", "ageMs": 600000, "expected": false},
+  {"name": "no pid", "record": {"pid": 0, "startMs": 1766000000000}, "exists": true, "seen": {"startMs": 1766000000000, "image": "bun.exe"}, "ageMs": 5000, "expected": false},
+  {"name": "the creation times differ by exactly the tolerance", "record": {"pid": 77, "startMs": 1766000000000}, "exists": true, "seen": {"startMs": 1766000003000, "image": "node"}, "ageMs": 5000, "expected": true}
+ ],
+ "psRows": [
+  {"text": "Thu Dec 18 17:37:00 2026 /usr/local/bin/bun", "expected": {"startMs": 1797615420000, "image": "bun"}},
+  {"text": " Fri Jan  2 03:04:05 2026 node", "expected": {"startMs": 1767323045000, "image": "node"}},
+  {"text": "garbage", "expected": null}
+ ]
+}

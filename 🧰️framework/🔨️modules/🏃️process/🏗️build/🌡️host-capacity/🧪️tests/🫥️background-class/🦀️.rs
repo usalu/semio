@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 const NOW: u64 = 1_800_000_000_000;
 
 fn normal(outcome: &str) -> String {
-    if outcome == "never" { "memory".into() } else { outcome.into() }
+    outcome.into()
 }
 
 #[test]
@@ -24,7 +24,7 @@ fn the_class_table_decides_every_stored_world_like_the_python_oracle() {
         let lents = row["lents"].as_array().unwrap();
         let mut queue: Vec<Value> = locals.iter().enumerate().map(|(index, pair)| waiter(format!("local-{index}"), pair[0].as_str().unwrap(), &pair[1], index as u64)).collect();
         for (index, megabytes) in lents.iter().enumerate() { queue.push(waiter(format!("lent-{index}"), "lent", megabytes, 100 + index as u64)); }
-        let host = with_unmanaged(&json!({"version":1,"atMs":NOW,"platform":"darwin","cores":10,"totalMegabytes":row["totalMegabytes"],"availableMegabytes":row["availableMegabytes"],"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":null,"openFiles":1000,"openFilesMaximum":200000}), &ledger);
+        let host = with_unmanaged(&json!({"version":1,"atMs":NOW,"platform":"darwin","cores":10,"totalMegabytes":row["totalMegabytes"],"availableMegabytes":row["availableMegabytes"],"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":null,"openFiles":1000,"openFilesMaximum":200000,"attachedImages":null}), &ledger);
         let evaluation = evaluate(&policy, &host, &ledger, &queue, NOW as f64, &|| false).expect("an evaluation");
         let outcome = |id: String| {
             let decision = evaluation["decisions"].as_array().unwrap().iter().find(|each| each["id"] == id.as_str()).unwrap();

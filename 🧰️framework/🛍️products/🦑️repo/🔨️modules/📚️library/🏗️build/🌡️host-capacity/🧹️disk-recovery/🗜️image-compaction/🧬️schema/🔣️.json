@@ -1,0 +1,22 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Compaction of sparse images",
+ "description": "A sparse image never shrinks on its own: deleting files inside leaves the host blocks allocated. A detached image whose allocation is far above the bytes used inside (at least the floor and the ratio; while the host volume is nearly full the floor is an eighth and the ratio no longer applies) is compacted by the mechanism of its platform. The cache partition images (raw, fixed) return their blocks through the in-place reclaim of the product, which uses the same rule for every partition. / Ein Sparse-Image schrumpft nie von selbst: Löschen im Inneren lässt die Hostblöcke belegt. Ein abgehängtes Image, dessen Belegung weit über den innen genutzten Bytes liegt (mindestens Untergrenze und Verhältnis; bei fast vollem Hostvolume ist die Untergrenze ein Achtel und das Verhältnis entfällt), wird mit dem Verfahren seiner Plattform verdichtet. Die Cache-Partitions-Images (roh, fest) geben ihre Blöcke über die Freigabe im laufenden Betrieb des Produkts zurück, die dieselbe Regel für jede Partition nutzt.",
+ "type": "object",
+ "required": ["policy"],
+ "policy": {
+  "rule": {"reclaimFloorBytes": 1073741824, "reclaimRatioPercent": 200, "reclaimTightHostFreeBytes": 51539607552},
+  "commandMilliseconds": 600000,
+  "maximumPerSweep": 4,
+  "roots": [".cache"],
+  "skipNames": ["node_modules", ".git", "b"],
+  "maximumDepth": 4,
+  "entryBudget": 20000,
+  "mechanisms": [
+   {"platform": "darwin", "extensions": [".sparseimage", ".sparsebundle"], "mechanism": "hdiutil-compact", "program": "hdiutil", "arguments": ["compact", "{image}"]},
+   {"platform": "win32", "extensions": [".vhdx", ".vhd"], "mechanism": "optimize-vhd", "program": "powershell", "arguments": ["-NoProfile", "-NonInteractive", "-Command", "Optimize-VHD -Path '{image}' -Mode Full"]},
+   {"platform": "darwin", "extensions": [".dmg"], "mechanism": "in-place-reclaim", "program": "", "arguments": []},
+   {"platform": "linux", "extensions": [".img"], "mechanism": "in-place-reclaim", "program": "", "arguments": []}
+  ]
+ }
+}

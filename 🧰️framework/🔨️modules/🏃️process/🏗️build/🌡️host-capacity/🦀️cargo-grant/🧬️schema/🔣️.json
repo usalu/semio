@@ -18,6 +18,18 @@
         "workspaceFlags": ["--workspace", "--all"],
         "workspaceClass": "workspace",
         "partMaximumLength": 120,
+        "offload": {
+          "fleetSlotsEnvironment": "SEMIO_OFFLOAD_FLEET_SLOTS",
+          "localSlotsEnvironment": "SEMIO_CARGO_OFFLOAD_LOCAL_SLOTS",
+          "subcommands": ["check", "build", "clippy"],
+          "wrapperMegabytes": 112,
+          "minimumJobs": 8,
+          "jobsMaximum": 64,
+          "localSlotShareBasisPoints": 5000,
+          "reasoning": "While the offload gate can place compiler units on the fleet (a scheduler is published, healthy and has free slots: the probe exports the free slots as `fleetSlotsEnvironment`), a Cargo invocation of one of `subcommands` (they compile and never execute a built binary here) books its orchestrating process plus a small footprint per job instead of a full compiler unit per job: the job of an offloaded unit is only the wrapper that ships its inputs and waits. Its jobs follow the fleet (this machine's cores plus the free slots, at most `jobsMaximum`), not this machine's memory. A unit that compiles here after all (declined by the offload gate, build script, proc-macro, link) is admitted by the compiler broker against the memory of the grant above the wrappers and grows the grant through the ledger when that does not fit, so local memory stays safe whatever the job count; `localSlotShareBasisPoints` of the cores bound how many units compile here at once. A host without a healthy fleet keeps the local formula (jobs times a compiler unit).",
+          "wrapperSource": "ps rss of the unit-cache wrapper process (bun, the module that opens the offload session) while it ships a unit and waits for the worker: 60 MB to 111 MB on g1-server, 2026-12-18 (ticket SATURATE-WORK-FLEET-WITH-REMOTE-EXECUTION-AND-REMOTE-CACHE, cargo-grant-offload.md); 112 MB prices the largest observed.",
+          "jobsSource": "The same bound as `chain.jobsMaximum` of the native fallback build (64): the widest cold build of offload-saturation.md kept 57 units in flight at its peak."
+        },
         "unitPeakClasses": [
           {"packageName":"semio-framework","name":"kernel_event_receiving","kind":"test","megabytes":2150},
           {"packageName":"semio-framework-repo-cli","name":"semio_framework_repo_cli","kind":"library","megabytes":1536},

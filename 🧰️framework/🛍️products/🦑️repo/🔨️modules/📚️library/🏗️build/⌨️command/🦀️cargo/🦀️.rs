@@ -144,6 +144,7 @@ fn run(root: &Path, request: &Request<'_>, custody:session::CompilerCustody<'_>)
         match profiled(request.configuration, &words).and_then(|selected| component_profile(root, request.configuration, &selected)) { Ok(selected) => words = selected, Err(refusal) => { eprintln!("{refusal}"); return 2; } }
     }
     if let Some(setting) = request.offload { std::env::set_var(offload_variable(), setting); }
+    if compile { session::fleet_grant::export(root); }
     sdk_environment::release();
     let mut launch = match session::Launch::begin(root, &words, compile, custody) { Ok(launch) => launch, Err(refusal) => { eprintln!("{refusal}"); return 2; } };
     if let Err(reason) = launch.arguments(&mut words, &session::Options { capture: request.capture, hold: request.hold }) { eprintln!("{reason}"); launch.finish_with(2); return 2; }

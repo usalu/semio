@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "rounds": 32,
+  "reasons": [
+    "proven-bytes-for-absent-file",
+    "importer-held-at-proven-bytes",
+    "importer-left-the-closure",
+    "workspace-source-for-dangling-link"
+  ],
+  "decisions": [
+    "proven",
+    "restart",
+    "refuse"
+  ],
+  "currentSettleMilliseconds": 30000
+}

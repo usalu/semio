@@ -19,6 +19,10 @@
       "en": "A Cargo step selecting another configuration requires its own input scope",
       "de": "Ein Cargo-Schritt, der eine andere Konfiguration wählt, braucht seinen eigenen Eingabebereich"
     },
+    "compiler.original-source-cut-required": {
+      "en": "Original source cut required: this build reads a managed snapshot of the workspace but holds no verified source cut for it (playground, ordinary descriptor or frozen release); build the live workspace directly or run it through the command that holds the cut",
+      "de": "Ursprünglicher Quellschnitt erforderlich: dieser Build liest einen verwalteten Snapshot des Workspace, hält dafür aber keinen geprüften Quellschnitt (Playground, gewöhnlicher Deskriptor oder eingefrorenes Release); den aktiven Workspace direkt bauen oder über den Befehl starten, der den Schnitt hält"
+    },
     "compiler.retained-store-required": {
       "en": "The compiler store is no longer retained by the run that opened it",
       "de": "Der Compiler-Speicher wird vom Lauf, der ihn geöffnet hat, nicht mehr gehalten"
@@ -534,6 +538,10 @@
     "storage.finite-mounted-partition-path-required": {
       "en": "Finite mounted partition path required",
       "de": "Endlicher gemounteter Partitionspfad erforderlich"
+    },
+    "storage.darwin-compiler-lane-does-not-fit-pinned-image": {
+      "en": "The Darwin compiler parent image holds {capacity} MiB, but a case-sensitive compiler lane needs {need} MiB. Free disk space, then recreate the parent image (remove it while no command runs) so it is born larger.",
+      "de": "Das Darwin-Compiler-Elternabbild fasst {capacity} MiB, eine Compiler-Lane mit Gross-/Kleinschreibung braucht aber {need} MiB. Speicherplatz freigeben und das Elternabbild neu anlegen (entfernen, solange kein Befehl läuft), damit es grösser entsteht."
     },
     "storage.positive-pinned-host-free-bytes-required": {
       "en": "Positive pinned host free bytes required",
@@ -1439,6 +1447,14 @@
       "en": "Exact live Cargo manifest mapping required",
       "de": "Exaktes aktives Cargo-Manifest-Mapping erforderlich"
     },
+    "artifacts.exact-held-release-cut-required": {
+      "en": "Exact held frozen release cut of the artifact producer required",
+      "de": "Exakter gehaltener eingefrorener Release-Schnitt des Artefakt-Erzeugers erforderlich"
+    },
+    "artifacts.exact-held-artifact-cut-required": {
+      "en": "Exact held artifact source cut of the artifact producer required",
+      "de": "Exakter gehaltener Artefakt-Quellschnitt des Artefakt-Erzeugers erforderlich"
+    },
     "artifacts.exact-held-descriptor-lane-cut-required": {
       "en": "Exact held descriptor lane cut of the descriptor emitter required",
       "de": "Exakter gehaltener Deskriptor-Lane-Schnitt des Deskriptor-Emitters erforderlich"
@@ -1814,6 +1830,10 @@
     "bootstrap.current-lock-only-installer-failed": {
       "en": "Current lock-only installer failed",
       "de": "Aktueller reiner Lock-Installer fehlgeschlagen"
+    },
+    "bootstrap.declared-runtime-provider-missing": {
+      "en": "Required declared runtime provider missing {fault}: package {package} ({range}), declared by {manifest}, has no usable link in dependency generation {from}. Produce that generation again with the dependencies sync, or fix the declaration in that manifest",
+      "de": "Erforderlicher deklarierter Laufzeit-Provider fehlt {fault}: Paket {package} ({range}), deklariert von {manifest}, hat in der Abhängigkeitsgeneration {from} keine nutzbare Verknüpfung. Diese Generation mit der Abhängigkeitssynchronisierung neu erzeugen oder die Deklaration in diesem Manifest korrigieren"
     },
     "bootstrap.declared-provider-manifest-missing": {
       "en": "A declared provider has no package.json: {directory}",

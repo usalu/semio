@@ -1,4 +1,4 @@
-/** 🥇️ Contract: a unit that was refused once and asks again keeps its place: it is ordered before every unit that has not yet waited a full round, oldest first ask first; the others keep the old law. The vectors are shared with the Rust retry budget and an independent Python oracle.
+/** 🥇️ Contract: a unit that was refused once and asks again keeps its place: it is ordered before every unit that has not yet waited a full round, oldest first ask first; the others keep the old law. The vectors are read by an independent Python oracle.
  * @see ../../🟦️.ts (`admissionOrderV1`)
  * @see ./🐍️.py */
 import {expect,test} from "bun:test";

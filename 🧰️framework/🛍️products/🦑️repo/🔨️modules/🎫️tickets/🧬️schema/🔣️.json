@@ -43,7 +43,8 @@
         },
         "slug": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 80
         }
       },
       "required": [
@@ -52,6 +53,16 @@
         "day",
         "slug"
       ]
+    },
+    "TicketPathPolicy": {
+      "description": "📏️ The bound that keeps every path below a ticket folder within the 256 character path envelope. `maximumSlugCharacters` counts UTF-16 code units of the whole slug, parent slugs of a child ticket included; the folder prefix `.🧬semio/🦑️repo/🎫️tickets/🎆️YY/🌙️MM/☀️DD/` takes 45, the longest canonical checkout root 39 and its separator 1, which leaves 90 for the files below the folder. Both implementations refuse an open or a title change above it with the two texts, English first.",
+      "const": {
+        "maximumSlugCharacters": 80,
+        "refusal": {
+          "en": "ticket slug {slug} has {length} characters, at most {maximum} are allowed (path budget of 256 characters): shorten the title or the parent chain",
+          "de": "Ticket-Slug {slug} hat {length} Zeichen, höchstens {maximum} sind erlaubt (Pfadbudget von 256 Zeichen): Titel oder Elternkette kürzen"
+        }
+      }
     },
     "TicketManagementData": {
       "description": "🐙️ The management-provider link of a ticket. Written under the member name `github`.",

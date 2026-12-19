@@ -16,11 +16,13 @@ const PHRASE = "../../🎯️targets/⚛️react/🔨️modules/🌐️i18n/🏷
 const PERSISTENCE = "../../🎯️targets/⚛️react/🔨️modules/💾️persistence/🟦️.ts";
 const PREFERENCES = "../../🎯️targets/⚛️react/🔨️modules/🎛️preferences/🟦️.tsx";
 const GERMAN = "../../🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german-bundle/🟦️.ts";
+const DEPUTY = "../../🎯️targets/⚛️react/🔨️modules/🫡️deputy/🟦️.ts";
+const ROOMS = "../../🎯️targets/⚛️react/🔨️modules/👥️presence/🧭️rooms/🟦️.ts";
 
 const cleanups: (() => void)[] = [];
 
 /** 🧨️ The client in a module graph of its own in which `gone` — a chunk a redeploy replaced — exports nothing, so every fetch of it fails like a missing file; neither unhandled rejections nor reloads of the page escape the counts. */
-async function clientWithout(gone: string, languages: string[] = ["en"]) {
+async function clientWithout(gone: string, languages: string[] = ["en"], material?: typeof MATERIAL) {
   vi.resetModules();
   vi.doMock(gone, () => {
     throw new Error("chunk gone");
@@ -50,7 +52,7 @@ async function clientWithout(gone: string, languages: string[] = ["en"]) {
   const quiet = new FakeProctor();
   const client = testing.render(
     <react.StrictMode>
-      <app.CourseApp proctor="" tenant="load-failure" presence={QUIET_PRESENCE} transport={() => quiet.transport} storage={storage} languages={languages} timing={TIMING} />
+      <app.CourseApp proctor="" tenant="load-failure" {...(material === undefined ? {} : { material })} presence={QUIET_PRESENCE} transport={() => quiet.transport} storage={storage} languages={languages} timing={TIMING} />
     </react.StrictMode>,
   );
   return { testing, client, unhandled: () => rejections, reloads: () => navigations, chosen: () => preferences.readPreferences(persistence.localStore(storage, "load-failure")).locale };
@@ -61,6 +63,8 @@ async function clientWithout(gone: string, languages: string[] = ["en"]) {
   vi.doUnmock(ASSIGNMENTS);
   vi.doUnmock(PHRASE);
   vi.doUnmock(GERMAN);
+  vi.doUnmock(DEPUTY);
+  vi.doUnmock(ROOMS);
   vi.resetModules();
 });
 
@@ -121,6 +125,43 @@ describe("📥️ load failures", () => {
     testing.fireEvent.click(testing.within(container).getByRole("button", { name: "Reload page" }));
     expect(reloads()).toBe(1);
     expect(unhandled()).toEqual([]);
+  });
+
+  it("goes on without a deputy, raising no unhandled rejection, when the chunk of the deputy is gone", { timeout: 30_000 }, async () => {
+    const { testing, client, unhandled, reloads } = await clientWithout(DEPUTY, ["en"], MATERIAL);
+    await testing.waitFor(() => expect(client.container.textContent).not.toBe(""));
+    await new Promise((later) => setTimeout(later, 500));
+    expect(client.container.querySelector("[data-load-fallback='failed']")).toBeNull();
+    expect(reloads()).toBe(0);
+    expect(unhandled()).toEqual([]);
+  });
+
+  it("goes on without presence, raising no unhandled rejection, when the chunk of the rooms is gone — the device was offline while it was fetched", { timeout: 30_000 }, async () => {
+    const { testing, client, unhandled, reloads } = await clientWithout(ROOMS, ["en"], MATERIAL);
+    await testing.waitFor(() => expect(client.container.textContent).not.toBe(""));
+    await new Promise((later) => setTimeout(later, 500));
+    expect(client.container.querySelector("[data-load-fallback='failed']")).toBeNull();
+    expect(reloads()).toBe(0);
+    expect(unhandled()).toEqual([]);
+  });
+
+  it("fetches the chunk of the rooms again with the next update once it failed, and joins the rooms then", { timeout: 30_000 }, async () => {
+    vi.resetModules();
+    let fetches = 0;
+    vi.doMock(ROOMS, async (original) => {
+      fetches += 1;
+      if (fetches <= 4) throw new Error("chunk gone while offline");
+      return original();
+    });
+    const { LazyPresence } = await import("../../🎯️targets/⚛️react/🔨️modules/👥️presence/🧳️lazy/🟦️.ts");
+    const presence = new LazyPresence({ proctor: "", timing: TIMING, connect: QUIET_PRESENCE });
+    const input = { course: "load-failure", self: { tag: "a1b2c3d4", identity: { kind: "anonymous" as const } }, at: { place: { screen: "home" as const }, room: true }, active: true };
+    await new Promise((later) => setTimeout(later, 300));
+    expect(presence.getSnapshot().tag).toBeUndefined();
+    presence.update(input);
+    await vi.waitFor(() => expect(presence.getSnapshot().tag).toBe("a1b2c3d4"), { timeout: 10_000 });
+    expect(fetches).toBeGreaterThan(4);
+    presence.stop();
   });
 
   it("asks a failing material source again before it goes on, and seats the deputy once the material arrives", { timeout: 30_000 }, async () => {

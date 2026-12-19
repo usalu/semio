@@ -139,7 +139,7 @@ describe.skipIf(!native)("the TypeScript twin and the native repo binary share o
   const both=(root:string,runner:"rust"|"twin",...args:string[])=>{
    if(runner==="rust"){const done=run(root,...args);return {out:done.stdout,err:done.stderr,code:done.status};}
    let out="",err="";
-   const code=runBlockerCommand(args,{cwd:root,environment:{...process.env,SEMIO_FLEET_ORIGIN:"xtest"},sinks:{out:text=>{out+=text;},err:text=>{err+=text;}}});
+   const code=runBlockerCommand(args,{cwd:root,root,environment:{...process.env,SEMIO_FLEET_ORIGIN:"xtest"},sinks:{out:text=>{out+=text;},err:text=>{err+=text;}}});
    return {out,err,code};
   };
   const normalize=(text:string)=>text.replace(/"(firstAt|lastAt)":\d+/gu,"\"$1\":0").replace(/"score":[0-9.e-]+/gu,"\"score\":0").replace(/ +\d+\.\d  /gu," 0.0  ");
@@ -148,5 +148,31 @@ describe.skipIf(!native)("the TypeScript twin and the native repo binary share o
    expect({args,out:normalize(got.out),err:got.err,code:got.code}).toEqual({args,out:normalize(want.out),err:want.err,code:want.code});
   }
   rmSync(rust,{recursive:true,force:true});rmSync(twin,{recursive:true,force:true});
+ });
+});
+
+describe("the human table speaks one language",()=>{
+ const twin=(root:string,environment:Record<string,string>,...args:string[])=>{let out="",err="";const code=runBlockerCommand(args,{cwd:root,root,environment:{SEMIO_FLEET_ORIGIN:"xtest",...environment},sinks:{out:text=>{out+=text;},err:text=>{err+=text;}}});return {out,err,code};};
+ test("only the resolved language is printed, the flag wins, and an unoffered language is refused for both implementations",()=>{
+  const root=temporary();
+  const flags=["--summary","Flaky test of the replica","--severity","degrading","--category","test","--suggestion","fix","--suggestion-kind","process","--scope","fleet","--agent","a"];
+  expect(twin(root,{SEMIO_LANGUAGE:"en"},"report",...flags).code).toBe(0);
+  const english=twin(root,{SEMIO_LANGUAGE:"en"},"list"),german=twin(root,{SEMIO_LANGUAGE:"en"},"list","--language=de"),variable=twin(root,{SEMIO_LANGUAGE:"de"},"show","xtest-1");
+  expect(english.out.split("\n")[0]).toContain("SEVERITY");expect(english.out).not.toContain("SCHWERE");expect(english.out).not.toContain("KATEGORIE");
+  expect(german.out.split("\n")[0]).toContain("SCHWERE");expect(german.out).not.toContain("SEVERITY");expect(german.out).not.toContain("no blockers");
+  expect(variable.out.split("\n")[0]).toContain("KATEGORIE");expect(variable.out).not.toContain("SEVERITY");
+  expect(twin(root,{SEMIO_LANGUAGE:"en"},"list","--status","resolved").out.trim()).toBe("no blockers");
+  expect(twin(root,{SEMIO_LANGUAGE:"de"},"list","--status","resolved").out.trim()).toBe("keine Blocker");
+  const refused=twin(root,{SEMIO_LANGUAGE:"xx"},"list");
+  expect(refused.code).toBe(1);expect(refused.out).toBe("");expect(refused.err).toContain("xx");
+  expect(twin(root,{SEMIO_LANGUAGE:"xx"},"report",...flags).code).toBe(1);
+  expect(twin(root,{SEMIO_LANGUAGE:"xx"},"list","--json").code).toBe(0);
+  if(native){
+   const rust=(language:string,...args:string[])=>spawnSync(NATIVE,["blocker",...args],{cwd:root,encoding:"utf8",env:{...process.env,SEMIO_FLEET_ORIGIN:"xtest",SEMIO_LANGUAGE:language}});
+   const same=(language:string,...args:string[])=>{const want=rust(language,...args),got=twin(root,{SEMIO_LANGUAGE:language},...args);expect({out:got.out,code:got.code}).toEqual({out:want.stdout,code:want.status});};
+   same("en","list");same("de","list");same("de","show","xtest-1");same("en","list","--status","resolved");
+   const nothing=rust("xx","list");expect(nothing.status).not.toBe(0);expect(nothing.stdout).toBe("");
+  }
+  rmSync(root,{recursive:true,force:true});
  });
 });

@@ -45,7 +45,7 @@ test("funded and original writers hold the exact child geometry through the shar
   const fail=(fault:string)=>{if(row.fault===fault)throw Error(fault);};
   const dir=(ino:bigint)=>({isDirectory:()=>true,isSymbolicLink:()=>false,dev:1n,ino});
   const ports={
-   process:{platform:"darwin"},purpose,protocol,schema,fundedReceiptSchema,validateJsonSchemaSubset,
+   process:{platform:"darwin"},purpose,DARWIN_RUST_COMPILER_PARTITION_V1:purpose.partition,protocol,schema,fundedReceiptSchema,validateJsonSchemaSubset,
    dirname,join,relative,isAbsolute,sep,createHash,nativeImageCommitmentAdmitV1,nativeImageCommitmentLayoutFitsV1,nativeImageCommitmentRequestCostBytesV1,
    nativeImageHdiutilProgramV1,nativeImageSeededCreateArgumentsV1,nativeImageGrowRetryV1,nativeImageSparseAdmissionBytesV1,nativeImageSparseGrowArgumentsV1,nativeImageSparseInitialBytesV1,
    NATIVE_STORAGE_SIBLING_V1:{mountDirectory:"m"},DARWIN_RUST_SUBSTRATE_RECEIPT_V1:{receipt:receiptName},

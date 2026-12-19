@@ -36,7 +36,7 @@ import { CATALOG_LANGUAGES_V1 } from "../../../../../../../🔨️modules/🏃�
 const LAW_REASON_KEYS={table:"law.reason.table","test-added":"law.reason.test-added","test-removed":"law.reason.test-removed","test-changed":"law.reason.test-changed"} as const satisfies Record<LandSuiteLawReasonV1,LandTextKeyV1>;
 
 /** 🚦️ The checks of a landing in the order they run. */
-export type LandGateIdV1="debug-lines"|"dangling-imports"|"limits"|"typecheck"|"rust"|"suite-law"|"tests"|"bench";
+export type LandGateIdV1="lock-sync"|"debug-lines"|"dangling-imports"|"limits"|"typecheck"|"rust"|"suite-law"|"tests"|"bench";
 /** 📍️ Where a gate ran: on a fleet worker (`detail` names it) or on this machine (`detail` names why no worker verified it, empty when none was asked). */
 export type LandRanV1=Readonly<{kind:"fleet"|"local";detail:string}>;
 /** ⚖️ The one typed verdict of a gate that ran: `passed`, `caused` (it failed because of the stage, or the stage cannot be verified as it is: too large), `live-red` (it passed, every red it saw fails on the live tree too) or `unverified` (an infrastructure `cause`, see `LandGateCauseV1`: never a refusal that needs a restage and never a pass). A skipped gate has none. */
@@ -374,6 +374,7 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
  const typecheckGate={kind:"typecheck" as const,paths:scripts},lawGate={kind:"tests" as const,paths:limits.gates.suiteLaw.tests},testsGate={kind:"tests" as const,paths:chosen.filter(file=>wanted("tests",file))};
  const pendingTypecheck=scripts.length&&wanted("typecheck")?fleet(typecheckGate):Promise.resolve(undefined),pendingLaw=law&&wanted("suite-law")?fleet(lawGate):Promise.resolve(undefined),pendingTests=testsGate.paths.length?fleet(testsGate):Promise.resolve(undefined);
  const debugRoots=input.changeset.entries.some(entry=>entry.op==="write"&&limits.areas.some(rule=>entry.path.startsWith(rule.prefix+"/")));
+ await timed("lock-sync",undefined,async()=>{const {javascriptStaleLockTextsV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts"),found=existsSync(join(input.overlay,"package.json"))?javascriptStaleLockTextsV1(input.overlay,[language]):[];return {passed:!found.length,lines:found};});
  await timed("debug-lines",debugRoots?undefined:"skip.roots",async()=>{const found=landDebugLinesV1(input.changeset,limits,input.overlay);return {passed:!found.length,lines:found.map(row=>limitsTextFitV1(language,`debug.${row.rule}`,{status:limitsTextV1(language,"status.over"),file:row.file,line:row.line,item:row.item,alternative:debugProbeAlternativeV1(row.file)}))};});
  await timed("dangling-imports",scripts.length?undefined:"skip.scripts",async()=>{const found=landDanglingImportsV1(input.overlay,scripts);return {passed:!found.length,lines:found.map(row=>text("dangling.row",{file:row.file,specifier:row.specifier}))};});
  await timed("limits",limitPaths.length||limitRemoved.length?undefined:"skip.limits",async()=>{

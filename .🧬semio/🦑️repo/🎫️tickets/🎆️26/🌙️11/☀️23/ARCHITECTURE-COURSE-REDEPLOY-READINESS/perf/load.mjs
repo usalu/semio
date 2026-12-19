@@ -7,7 +7,7 @@ const session = await open(profileName, { network: !fast });
 const { page, cdp, resources } = session;
 const start = Date.now();
 await session.goto();
-await page.waitForSelector(profileName === "mobile" ? "[data-layered-overview] [data-layered-cell]" : "[data-layered-overview] [data-overview-card]", { state: "attached", timeout: 180000 });
+await page.waitForSelector(profileName === "mobile" ? "[data-layered-overview] [data-layered-card]" : "[data-layered-overview] [data-overview-card]", { state: "attached", timeout: 180000 });
 const shown = Date.now() - start;
 await sleep(8000);
 const perf = await readPerf(page);

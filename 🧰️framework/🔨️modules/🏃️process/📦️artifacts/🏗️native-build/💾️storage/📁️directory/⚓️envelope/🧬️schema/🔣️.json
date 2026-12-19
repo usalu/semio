@@ -1013,6 +1013,7 @@
           "fixed.dir",
           "image.json",
           "m",
+          "usage",
           "v"
         ],
         "stagePattern": "^\\.[a-f0-9]{8}$",
@@ -1216,8 +1217,8 @@
         },
         "names": {
           "type": "array",
-          "minItems": 5,
-          "maxItems": 5,
+          "minItems": 6,
+          "maxItems": 6,
           "uniqueItems": true,
           "items": {
             "type": "string",

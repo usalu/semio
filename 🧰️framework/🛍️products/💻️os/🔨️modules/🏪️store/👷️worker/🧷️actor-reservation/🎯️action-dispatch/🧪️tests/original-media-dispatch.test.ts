@@ -189,15 +189,7 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
       mailbox.close(error.message);
     });
   });
-  let sequence = 1;
-  const media = async (frame: SignedOriginalMediaInput["frame"], loan = issued) => {
-    const request = { ...owner, kind: "browser-actor-action" as const, actionSequence: ++sequence, payload: { kind: "original-media" as const, issued: loan, frame } };
-    expect(requestValidator(request)).toBe(true);
-    const result = await dispatcher.dispatchAction(request);
-    expect(resultValidator(result)).toBe(true);
-    if (result.reason) throw new Error(result.reason);
-    return result;
-  };
+  const media = (frame: SignedOriginalMediaInput["frame"], loan = issued) => mailbox.crossOriginalMedia(owner, { kind: "original-media", issued: loan, frame });
   const begin = { phase: "begin", extent: 3, name: "hourly.json", mediaType: "application/json" } as const;
 
   const start = await mailbox.dispatchCommand(owner, { address: { pluginId: "terrain-plugin", appId: "terrain-app", modeId: "edit", windowKindId: "terrain", windowInstanceId: "terrain", actionId: "issueHourlySource" }, arguments: {} } as never, { activeModeId: "edit", activeWindowKindId: "terrain", windowId: "terrain" } as never);
@@ -205,6 +197,7 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
   expect(custodyPhases).toEqual(["custody-page", "custody-ack"]);
   expect(start.hostEffects).toEqual([hostEffect]);
   expect(start.commit).toBeNull();
+  expect(typeof mailbox.crossOriginalMedia).toBe("function");
 
   const wrong = { ...issued, source: { ...issued.source!, destinationDigest: "ef".repeat(32) } };
   await expect(media(begin, wrong)).rejects.toThrow("signed-original-media.stale-owner");

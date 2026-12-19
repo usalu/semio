@@ -7,6 +7,7 @@ export type FailureSummaryV1=Readonly<{kind:string;count:number;lastMs:number}>;
 
 const sourceNames=new Set(["🟦️.ts","📜️script.ts"]),testsDirectory="🧪️tests";
 const specifier=/\bfrom\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']|\bimport\s*["']([^"']+)["']/gu;
+const staticSpecifier=/^[ \t]*(?:import|export)\s+(?!type\b)[^"';]*?\bfrom\s*["']([^"']+)["']|^[ \t]*import\s*["']([^"']+)["']/gmu;
 const bytewise=(left:string,right:string):number=>Buffer.compare(Buffer.from(left),Buffer.from(right));
 const posix=(path:string):string=>path.split(sep).join("/");
 const gone=(error:unknown):boolean=>(error as {code?:string}).code==="ENOENT";
@@ -44,8 +45,8 @@ export async function moduleSourcesV1(root:string):Promise<string[]>{
  return [...new Set([...found,...await codeSidecarScriptsV1(root)])].sort(bytewise);
 }
 
-/** 🕸️ The files the module sources import beyond themselves, directly or through each other, as sorted `/` paths relative to `root` (outside the module they start with `..`): TypeScript sources, JSON schemas and catalogues. Only relative specifiers are followed, because the module has no other kind of runtime import. */
-export async function importClosureV1(root:string,sources:readonly string[]):Promise<string[]>{
+/** 🕸️ The files the module sources import beyond themselves , directly or through each other, as sorted `/` paths relative to `root` (outside the module they start with `..`): TypeScript sources, JSON schemas and catalogues. Only relative specifiers are followed, because the module has no other kind of runtime import. */
+export async function importClosureV1(root:string,sources:readonly string[],missing?:{path:string;target:string}[]):Promise<string[]>{
  const own=new Set(sources),extra:string[]=[],scheduled=new Set(sources.map(path=>resolve(root,...path.split("/")))),queue=[...scheduled];
  for(let index=0;index<queue.length;index++){
   const file=queue[index]!;
@@ -64,6 +65,27 @@ export async function importClosureV1(root:string,sources:readonly string[]):Pro
   }
  }
  return extra.sort(bytewise);
+}
+
+/** 🕳️ The files that the code a daemon starts from (`entries`, `/` paths relative to `root`) imports statically (`from "./x"`, `import "./x"`, never a type-only or a dynamic import: those are optional or load later) and that are not there, as `{path,target}` rows relative to `root`: a tree with such a hole fails at its first import on every machine that runs it, so it is no code to seal. The static closure is a few hundred files, the all-imports closure of `importClosureV1` thousands that include lazy ones.
+ * @see ../../🔁️replica/🥾️entry/🟨️.mjs `sealedMissingImportsV1` (the same rule on a sealed code) */
+export async function missingStaticImportsV1(root:string,entries:readonly string[]):Promise<{path:string;target:string}[]>{
+ const seen=new Set<string>(),queue=entries.map(path=>resolve(root,...path.split("/"))),missing:{path:string;target:string}[]=[];
+ while(queue.length>0){
+  const file=queue.pop()!;
+  if(seen.has(file))continue;
+  seen.add(file);
+  if(!file.endsWith(".ts")&&!file.endsWith(".js")&&!file.endsWith(".mjs"))continue;
+  const text=await readFile(file,"utf8").catch(()=>undefined);
+  if(text===undefined)continue;
+  for(const match of text.matchAll(staticSpecifier)){
+   const name=match[1]??match[2]!;
+   if(!name.startsWith("."))continue;
+   const target=resolve(dirname(file),name);
+   if((await stat(target).catch(()=>undefined))?.isFile())queue.push(target);else missing.push({path:posix(relative(root,file)),target:posix(relative(root,target))});
+  }
+ }
+ return missing;
 }
 
 /** 🎲️ The deterministic restart delay of one origin for one code digest in `[0, span)` milliseconds: the first four bytes of `sha256(originId \0 digest)` as an unsigned big-endian integer modulo `span`, so that a whole fleet never restarts in the same seconds and a machine always waits the same time for the same change. */

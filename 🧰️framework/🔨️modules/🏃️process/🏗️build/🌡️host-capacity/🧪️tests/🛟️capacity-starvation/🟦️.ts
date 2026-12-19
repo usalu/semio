@@ -11,7 +11,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 import schema from "./🧬️schema/🔣️.json";
 
 const origin=1_000_000_000,policy=readHostCapacityPolicyV1({...base.policy,memory:{...base.policy.memory,...fixture.memory},wait:{...base.policy.wait,...fixture.wait}} as never);
-const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:origin,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760}) as never;
+const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:origin,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null}) as never;
 const grants=(rows:readonly {id:string;operation:string;reservedMegabytes:number;observedMegabytes:number;retainReservation?:boolean}[]):HostGrantV1[]=>rows.map(row=>({...row,jobs:1,cpu:1,admittedAtMs:origin-3_600_000,pid:1,startMs:1,bootAtMs:0,label:row.id}) as never);
 const waiters=(rows:typeof fixture.vectors[number]["waiters"]):HostWaiterV1[]=>rows.map(row=>({request:{id:row.id,operation:row.operation,priority:row.priority,minimumJobs:row.minimumJobs,preferredJobs:row.preferredJobs,fixedMegabytes:row.fixedMegabytes,perJobMegabytes:row.perJobMegabytes,cpuPerJob:1,..."minimumMegabytes" in row?{minimumMegabytes:row.minimumMegabytes}:{},..."upgrade" in row?{retainReservation:true}:{}},arrivedAtMs:origin-row.waitedSeconds*1000,pid:1,startMs:1,..."upgrade" in row?{upgrade:true}:{}}) as never);
 
@@ -70,7 +70,7 @@ for(const row of fixture.deadlines)test("C: "+row.name,()=>{
 for(const language of ["en","de"] as const)test("C: upgradeHostGrantV1 past its deadline throws growthBlocked through in-memory ledger ports when only services keep it from its minimum ("+language+")",async()=>{
  const deadline=policy.wait.deadlineInteractiveMilliseconds!,row=fixture.deadlines[0]!,held=grants([...fixture.otherGrants,fixture.serviceGrant]),mine=held.find(grant=>grant.id==="gis-component")!,lines:string[]=[],removed:string[]=[],written:string[]=[];
  const request={id:"gis-component",operation:"graph-plan",priority:"interactive" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:row.minimumMegabytes+800,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:row.minimumMegabytes,retainReservation:true};
- const ledger={delay:realHostScheduleV1.delay,takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:(path:string)=>{written.push(path);},remove:(path:string)=>{removed.push(path);},queuePath:(directory:string,arrivedAtMs:number,id:string)=>join(directory,arrivedAtMs+"-"+id+".json"),readGrants:()=>held,readWaiters:()=>[] as HostWaiterV1[],sample:async()=>host(row.availableMegabytes)};
+ const ledger={delay:realHostScheduleV1.delay,takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:(path:string)=>{written.push(path);},remove:(path:string)=>{removed.push(path);},queuePath:(directory:string,arrivedAtMs:number,id:string)=>join(directory,arrivedAtMs+"-"+id+".json"),readGrants:()=>held,readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...host(row.availableMegabytes),atMs:origin+deadline+1000})};
  const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
  let calls=0;
  const failure=await upgradeHostGrantV1({ledger:ledger as never,directory:"memory",policy,request:request as never,control,state:()=>mine,publish:()=>undefined,requested:()=>true,stopped:()=>false,now:()=>origin+(calls++===0?0:deadline+1000),pid:mine.pid,language,write:line=>lines.push(line)}).then(()=>undefined,error=>error as unknown);
@@ -82,4 +82,17 @@ for(const language of ["en","de"] as const)test("C: upgradeHostGrantV1 past its 
  expect(refused.texts.en).toContain("Waiting longer cannot help");
  expect(refused.texts.de).toContain("Längeres Warten hilft nicht");
  expect(removed,"the waiter leaves the queue, the run keeps its reservation").toEqual([written[0]!]);
+});
+
+for(const vector of fixture.vectors.filter(row=>row.defect==="D"))test("D: "+vector.name,()=>{
+ const sample=host(vector.availableMegabytes),ledger=grants(vector.grants),queue=waiters(vector.waiters);
+ const evaluation=evaluateHostCapacityV1(policy,sample,ledger,queue,origin),mine=evaluation.decisions[0]!;
+ expect(sample.totalMegabytes).toBe(16384);
+ expect(mine.verdict).toBe(vector.expect.admitted.length>0?"admit":"wait");
+ if(vector.expect.reservedMegabytes!==undefined){
+  expect(mine.reservedMegabytes).toBe(vector.expect.reservedMegabytes);
+  expect(mine.reason).toBe("shrunk");
+  expect(mine.reservedMegabytes).toBeGreaterThanOrEqual(vector.waiters[0]!.minimumMegabytes!);
+  expect(mine.reservedMegabytes).toBeLessThan(vector.waiters[0]!.fixedMegabytes+vector.waiters[0]!.perJobMegabytes);
+ }
 });

@@ -14,15 +14,15 @@ const decide=(waitedSeconds:number,held:readonly unknown[],availableMegabytes:nu
 };
 
 test("a heavy waiter foreign memory keeps from draining is not overtaken once it aged",()=>{
- for(const waited of [policy.wait.agingMilliseconds/1000+1,400,1200,policy.wait.starvedMilliseconds!/1000-1])expect(decide(waited,grant(100),floor+1900),String(waited)).toEqual({heavy:"wait",ensure:"wait"});
+ for(const waited of [policy.wait.agingMilliseconds/1000+1,400,1200,policy.wait.starvedMilliseconds!/1000-1])expect(decide(waited,grant(400),floor+1900),String(waited)).toEqual({heavy:"wait",ensure:"wait"});
 });
 
-test("the reservation of such a waiter ends at the starved time, so a head that never gets its room does not idle the host for ever",()=>{
- expect(decide(policy.wait.starvedMilliseconds!/1000,grant(100),floor+1900).ensure).toBe("admit");
+test("a head the host cannot reach even if everything of ours ended reserves nothing, so it never idles the host: the gate reshapes it instead",()=>{
+ for(const waited of [400,policy.wait.starvedMilliseconds!/1000-1,policy.wait.starvedMilliseconds!/1000])expect(decide(waited,grant(100),floor+1900).ensure,String(waited)).toBe("admit");
 });
 
 test("a small request still passes a waiter that foreign memory holds back while it is younger than the bypass time",()=>{
- expect(decide(policy.wait.bypassMilliseconds/1000-1,grant(100),floor+1900).ensure).toBe("admit");
+ expect(decide(policy.wait.bypassMilliseconds/1000-1,grant(400),floor+1900).ensure).toBe("admit");
 });
 
 test("on a host where nothing of ours runs the aged heavy waiter is admitted itself and nothing overtakes it",()=>{

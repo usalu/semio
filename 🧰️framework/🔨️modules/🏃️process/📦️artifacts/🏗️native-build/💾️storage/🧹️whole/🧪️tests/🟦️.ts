@@ -8,7 +8,8 @@ import fixture from"./🔣️.json"with{type:"json"};
 import{selectNativeStorageBackendV1}from"../../🔌️backends/🧭️selection/🟦️.ts";
 import{readNativeImageRetirementRequestV1}from"../../🌐️platform/📋️contract/🟦️.ts";
 import{nativeImageRetirementExpectationV1,nativeRecomputableRetirementVerdictAtV1,nativeRecomputableRetirementBackendV1,nativeRecomputableRetirementPayloadRootV1,nativeRecomputableRetirementPayloadBoundV1,nativeRecomputableRetirementManifestV1,disposeNativeRecomputablePayloadV1,type NativeRecomputableRetirementProgressV1,nativeRecomputableRetirementDetachedV1,nativeRecomputableRetirementVerdictV1,nativeRecomputableRetirementAllocationV1,nativeRecomputableRetirementWholeV1,nativeRecomputableRetirementSubsetV1,nativeRecomputableRetirementBindingV1,nativeRecomputableRetirementEvidenceV1,nativeRecomputableRetirementProjectedPathV1,readNativeRecomputableRetirementV1,requireNativeRecomputableRetirementStateV1,rescanNativeRecomputableRetirementRecordV1}from"../🟦️.ts";
-import{nativeRecomputableRetirementSupersededV1}from"../🟦️.ts";
+import{nativeRecomputableRetirementSupersededV1,nativeRecomputableRetirementLinkAdmittedV1}from"../🟦️.ts";
+import links from"./🔗️links.json"with{type:"json"};
 import{readNativeImageRetirementFileV1}from"../../📄️retirement-file/🟦️.ts";
 import{mkdtempSync,mkdirSync,writeFileSync,utimesSync,chmodSync,rmSync,existsSync,readdirSync,linkSync,realpathSync}from"node:fs";import{spawnSync}from"node:child_process";import{nativeDirectoryProtocolV1}from"../../📁️directory/🟦️.ts";
 import{tmpdir}from"node:os";
@@ -63,7 +64,7 @@ test("Native whole retirement disposes a payload tree in bounded batches, report
   expect(await disposeNativeRecomputablePayloadV1(root,directory,10000,control())).toBe(0);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
-test("Native whole retirement refuses a payload beyond the entry bound of its envelope, a cancelled disposal and a shared file, each without a further removal",async()=>{
+test("Native whole retirement refuses a payload beyond the entry bound of its envelope and a cancelled disposal without a removal, and removes a hard-linked payload file by name",async()=>{
  const roots:string[]=[];
  try{
   const bounded=capsule(300);roots.push(bounded);
@@ -73,8 +74,8 @@ test("Native whole retirement refuses a payload beyond the entry bound of its en
   await expect(disposeNativeRecomputablePayloadV1(join(cancelled,"v","g"),cancelled,10000,control(controller))).rejects.toThrow();
   expect(readdirSync(join(cancelled,"v","g")).length).toBe(before);
   const shared=capsule(300);roots.push(shared);linkSync(join(shared,"v","g","n0"),join(shared,"shared"));
-  await expect(disposeNativeRecomputablePayloadV1(join(shared,"v","g"),shared,10000,control())).rejects.toThrow("Exact ordinary single-owner terminal entry required");
-  expect(existsSync(join(shared,"v","g","n0"))).toBe(true);
+  const removed=await disposeNativeRecomputablePayloadV1(join(shared,"v","g"),shared,10000,control());
+  expect(removed).toBe(300+1);expect(existsSync(join(shared,"v","g","n0"))).toBe(false);expect(existsSync(join(shared,"shared"))).toBe(true);
  }finally{for(const directory of roots)rmSync(directory,{recursive:true,force:true});}
 });
 test("Native whole retirement bounds a payload by the declared entry bound of its directory envelope, never below the directory protocol floor",()=>{
@@ -129,5 +130,14 @@ test("journal absence can retire only an empty directory partition",()=>{
    expect(expected).toBe(row.verdict);
    expect(nativeRecomputableRetirementVerdictAtV1(root,1048576,row.directoryBackend)).toBe(expected);
   }finally{rmSync(root,{recursive:true,force:true});}
+ }
+});
+
+test("Native whole retirement admits hard-linked payload files, never a hard-linked backing, equal to the independent SQLite rule",()=>{
+ using db=new Database(":memory:");
+ const oracle=db.query("SELECT CASE WHEN ?1='directory' THEN 1 WHEN ?2>=1 AND (?3=0 OR ?2=1) THEN 1 ELSE 0 END");
+ for(const row of links.cases){
+  expect(Boolean((oracle.values(row.kind,row.links,Number(row.backing))[0] as number[])[0]),row.name).toBe(row.admitted);
+  expect(nativeRecomputableRetirementLinkAdmittedV1({kind:row.kind as"file"|"directory",links:row.links,backing:row.backing}),row.name).toBe(row.admitted);
  }
 });

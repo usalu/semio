@@ -94,7 +94,7 @@ pub fn run_selected(
     let tree = tree?;
     if !document.deletes.is_empty() { return None; }
     let compiler = match operation {
-        ingress::Operation::Cargo { kind, .. } if kind.compiler() => Some(*kind),
+        ingress::Operation::Cargo { kind, targets, .. } if kind.compiler() => Some((*kind, targets.as_slice())),
         _ => None,
     };
     let mut manifests = staged_files.iter().filter(|(path, _)| path.rsplit('/').next() == Some(MANIFEST));
@@ -146,7 +146,7 @@ pub fn run_selected(
     };
     if let ingress::Operation::Cargo { store, configuration, args, .. } = operation {
         let absolute = overlay.path.join(manifest_path);
-        let argv = if let Some(compiler) = compiler { ingress::compiler_arguments(compiler, absolute.to_str()?) }
+        let argv = if let Some((kind, targets)) = compiler { ingress::compiler_arguments(kind, targets, absolute.to_str()?) }
             else { args.iter().map(String::as_str).collect::<Vec<_>>() };
         notice(&text(language, "progress.cargo", &[("arguments", &args.join(" ")), ("store", store), ("configuration", configuration)]));
         if cancelled() { return Some(answer(&overlay.path, "cancelled", Vec::new())); }

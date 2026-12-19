@@ -1,3 +1,3 @@
-import {writeSync} from "node:fs";
-writeSync(3,JSON.stringify({pid:process.pid,code:"0123456789abcdef"})+"\n");
+const argv=process.argv.slice(2),parent=Number(argv[argv.indexOf("--handover")+1]);
+process.send?.({kind:"warden-ready-v1",pid:process.pid,parent,start:"fixture-start",code:"0123456789abcdef"});
 setTimeout(()=>{},10000);

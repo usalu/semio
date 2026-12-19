@@ -151,12 +151,25 @@ fn contract_matches(schema: &Value, value: &Value, root: &Value) -> bool {
             true
         }
         Some("array") => value.as_array().is_some_and(|entries| contract_count(schema, entries.len(), "minItems", "maxItems") && entries.iter().all(|value| schema.get("items").is_none_or(|items| contract_matches(items, value, root)))),
-        Some("string") => value.as_str().is_some_and(|text| contract_count(schema, text.chars().count(), "minLength", "maxLength") && schema["pattern"].as_str().is_none_or(|pattern| match pattern { "^[a-z0-9]+(?:-[a-z0-9]+)*$" => is_slug(text), "^[0-9a-f]{32}$" => is_id(text), "^[0-9a-f]{8}$" => is_tag(text), pattern if root["$defs"]["Handle"]["pattern"].as_str() == Some(pattern) => normalize_handle(text).is_some_and(|handle| handle.display == text), _ => false })),
+        Some("string") => value.as_str().is_some_and(|text| contract_count(schema, text.chars().count(), "minLength", "maxLength") && schema["pattern"].as_str().is_none_or(|pattern| pattern_holds(pattern, text, root).unwrap_or(false))),
         Some(kind @ ("number" | "integer")) => value.as_f64().is_some_and(|number| number.is_finite() && (kind != "integer" || number.fract() == 0.0) && schema["minimum"].as_f64().is_none_or(|min| number >= min) && schema["maximum"].as_f64().is_none_or(|max| number <= max) && schema["exclusiveMinimum"].as_f64().is_none_or(|min| number > min)),
         Some("boolean") => matches!(value, Value::Bool(_)),
         None => true,
         _ => false,
     }
+}
+
+/// 🔣️ Whether `text` matches `pattern` of the contract; `None` for a pattern this proctor cannot check, which refuses the value. Every pattern a presentation can reach is checked here by hand, the excel column letters (`^[A-Z]{1,2}$`) and the grasshopper tree paths (`^\{[0-9]+(?:;[0-9]+)*\}$`) of the mockups included.
+fn pattern_holds(pattern: &str, text: &str, root: &Value) -> Option<bool> {
+    Some(match pattern {
+        "^[a-z0-9]+(?:-[a-z0-9]+)*$" => is_slug(text),
+        "^[0-9a-f]{32}$" => is_id(text),
+        "^[0-9a-f]{8}$" => is_tag(text),
+        "^[A-Z]{1,2}$" => (1..=2).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_uppercase()),
+        "^\\{[0-9]+(?:;[0-9]+)*\\}$" => text.strip_prefix('{').and_then(|rest| rest.strip_suffix('}')).is_some_and(|path| path.split(';').all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))),
+        pattern if root["$defs"]["Handle"]["pattern"].as_str() == Some(pattern) => normalize_handle(text).is_some_and(|handle| handle.display == text),
+        _ => return None,
+    })
 }
 
 fn contract_count(schema: &Value, count: usize, minimum: &str, maximum: &str) -> bool {

@@ -10,6 +10,13 @@ const NOW: f64 = 1_000_000_000.;
 
 fn policy() -> Value {
     let build: Value = serde_json::from_str(include_str!("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap();
+    let mut policy = build["hostCapacity"].clone();
+    policy["lightLane"] = json!({"megabytes": 2048, "maximumRequestMegabytes": 1024});
+    policy
+}
+
+fn scaled() -> Value {
+    let build: Value = serde_json::from_str(include_str!("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap();
     build["hostCapacity"].clone()
 }
 
@@ -21,11 +28,13 @@ fn oracle() -> Vec<Vec<String>> {
 }
 
 fn decide(fixture: &Value, row: &Value, policy: &Value) -> Vec<Value> {
-    let borrower = &fixture["borrower"];
+    let mut borrower = fixture["borrower"].clone();
+    if let Some(over) = row["borrower"].as_object() { for (key, value) in over { borrower[key] = value.clone(); } }
+    let policy = &if row["scaled"] == true { scaled() } else { policy.clone() };
     let mut grant = json!({"id": borrower["id"], "operation": "command", "jobs": 1, "cpu": 1, "reservedMegabytes": borrower["reservedMegabytes"], "admittedAtMs": NOW - borrower["ageSeconds"].as_f64().unwrap() * 1000., "observedMegabytes": borrower["observedMegabytes"], "pid": borrower["pid"], "startMs": 1, "bootAtMs": 0});
     if row["loan"] == true { grant["admission"] = json!({"reason": "lane-loan", "rule": "room", "availableMegabytes": 0, "spareMegabytes": 0, "ahead": 0}); }
     let ledger = vec![grant];
-    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": fixture["availableMegabytes"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760}), &ledger);
+    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": row["availableMegabytes"].as_f64().map_or(fixture["availableMegabytes"].clone(), |value| json!(value)), "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760,"attachedImages": null}), &ledger);
     let waiters: Vec<Value> = row["waiters"].as_array().unwrap().iter().map(|entry| {
         let mut request = json!({"id": entry["id"], "operation": entry["operation"], "priority": entry["priority"], "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": entry["megabytes"], "perJobMegabytes": 0, "cpuPerJob": 1});
         if entry["minimumMegabytes"].is_number() { request["minimumMegabytes"] = entry["minimumMegabytes"].clone(); }

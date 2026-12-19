@@ -265,6 +265,23 @@ describe("👥️ presence room", () => {
     room.stop();
   });
 
+  it("grants a late watchdog one grace only: a page that runs late again while it waits closes the silent socket", async () => {
+    const proctor = new FakeProctorSockets();
+    const room = new PresenceRoom<CursorState>({ url: "ws://proctor.test/x", connect: proctor.connect, parse: () => undefined, timing: TIMING, random: () => 0.5 });
+    const silence = PRESENCE_HEARTBEAT_MS * PRESENCE_SILENCE_FACTOR;
+    room.start();
+    const socket = proctor.sockets[0]!;
+    socket.welcome("r-1", 0);
+    await vi.advanceTimersByTimeAsync(silence - 1);
+    vi.setSystemTime(Date.now() + 60_000);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(socket.closed, "the first late run is a frozen page").toBe(false);
+    vi.setSystemTime(Date.now() + 60_000);
+    await vi.advanceTimersByTimeAsync(PRESENCE_STALL_GRACE_MS);
+    expect(socket.closed, "the grace itself ran late").toBe(true);
+    room.stop();
+  });
+
   it("takes a join timer that fires late for a page that was frozen: the welcome that waited for the page joins, one that never comes ends the join once the page runs", async () => {
     const proctor = new FakeProctorSockets();
     const room = new PresenceRoom<CursorState>({ url: "ws://proctor.test/x", connect: proctor.connect, parse: () => undefined, timing: TIMING, random: () => 0.5 });

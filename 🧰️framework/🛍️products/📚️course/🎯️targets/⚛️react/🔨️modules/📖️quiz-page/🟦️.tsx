@@ -7,22 +7,21 @@
  * @see ../🏠️home/🟦️.tsx — the overview the card sits on and the pane the page fills
  */
 
-import { AccessGate, clientAccess, useReleaseClock } from "../🔓️access/🟦️.tsx";
+import { AccessGate, clientAccess, taskListed, useReleaseClock } from "../🔓️access/🟦️.tsx";
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { challengeRules, roomScope, thinkingScope, type CourseQuizView, type Challenge, type RunView, type ThinkingState } from "@semio-tech/course";
+import { challengeRules, thinkingScope, type CourseQuizView, type Challenge, type RunView, type ThinkingState } from "@semio-tech/course";
 import { TASK_KIND_LABELS, localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { formatPoints } from "../📏️quantity/🟦️.ts";
 import { CHALLENGE_LABELS, ChallengeChooser } from "../⛰️challenge/🟦️.tsx";
 import { badgesEarnedIn } from "../🏅️badges/🟦️.tsx";
-import { Badge, CardGrid, CardGridCell, Icon, OverviewCardAction, SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react/chrome";
+import { Badge, CardGrid, CardGridCell, Icon, OverviewCardAction, SharedBorderRow, SharedBorderRowCell, type IconName } from "@semio-tech/ui-react/chrome";
 import { Block, BodyButton, CELL, CardIcon, CourseCard, Dialog, Glyph, IconLabel, PageFrame, PageHeader, ROW, TaskGlyph, textPresentation, type PaneView } from "../🪟️chrome/🟦️.tsx";
-import { PanePeers, usePresenceView } from "../👥️presence/🟦️.tsx";
+import { usePresenceView } from "../👥️presence/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { CrowdDoor, ScoreFigure, TaskFigures, crowdGate, crowdShown, type CrowdGate, type OthersChoice } from "../🗳️crowd/🟦️.tsx";
 import { lastSubmittedRunOf, openChallengeOf, openRunOf, type CourseState } from "../🧭️session/🧮️state/🟦️.ts";
 import { type CourseSession } from "../🧭️session/🟦️.ts";
 import { type SessionFailure } from "../🧭️session/📋️session-model/🟦️.ts";
-import { petProp } from "../🐾️pets/🟦️.tsx";
 
 /** 🎬️ Runs one interactive command of home (starting or resuming a run) with progress, cancellation and its message. */
 export type Act = (run: (signal: AbortSignal) => Promise<SessionFailure | undefined>) => void;
@@ -49,18 +48,16 @@ function actionsOf(props: QuizProps, ask?: () => void): { readonly primary: Reac
   const open = openRunOf(state, quiz.id);
   const opened = openChallengeOf(state, quiz.id) ?? challenge;
   const last = lastSubmittedRunOf(state, quiz.id);
-  const shown = last === undefined ? [] : [<OverviewCardAction key="last" onClick={() => session.open({ screen: "results", run: last })}><Icon icon="bar-chart-3" size="small" />{text("course.home.lastResult")}</OverviewCardAction>];
-  const start = (
-    <OverviewCardAction primary={page} key="start" disabled={busy || locked} onClick={open === undefined || ask === undefined ? () => act((signal) => session.startRun(quiz.id, challenge, signal)) : ask}>{page ? null : <Icon icon="play" size="small" />}
-   {text(state.learnerView?.best[quiz.id] === undefined ? "course.home.start" : "course.home.again", { challenge: text(CHALLENGE_LABELS[challenge]) })}
-  </OverviewCardAction>
-  );
+  const action = (key: string, icon: IconName, label: string, onClick: () => void, primary: boolean, disabled: boolean): ReactElement =>
+    page ? (
+      <BodyButton key={key} icon={icon} primary={primary} disabled={disabled} className={primary ? "course-start" : undefined} onClick={onClick}>{label}</BodyButton>
+    ) : (
+      <OverviewCardAction key={key} disabled={disabled} onClick={onClick}><Icon icon={icon} size="small" />{label}</OverviewCardAction>
+    );
+  const shown = last === undefined ? [] : [action("last", "bar-chart-3", text("course.home.lastResult"), () => session.open({ screen: "results", run: last }), false, false)];
+  const start = action("start", "play", text(state.learnerView?.best[quiz.id] === undefined ? "course.home.start" : "course.home.again", { challenge: text(CHALLENGE_LABELS[challenge]) }), open === undefined || ask === undefined ? () => act((signal) => session.startRun(quiz.id, challenge, signal)) : ask, page, busy || locked);
   if (open === undefined) return { primary: start, secondary: shown };
-  const resume = (
-    <OverviewCardAction primary={page && opened === challenge} key="resume" disabled={busy || locked} onClick={() => act((signal) => session.resumeRun(open, signal))}>{page && opened === challenge ? null : <Icon icon="skip-forward" size="small" />}
-   {text("course.home.resume", { challenge: text(CHALLENGE_LABELS[opened]) })}
-  </OverviewCardAction>
-  );
+  const resume = action("resume", "skip-forward", text("course.home.resume", { challenge: text(CHALLENGE_LABELS[opened]) }), () => act((signal) => session.resumeRun(open, signal)), page && opened === challenge, busy || locked);
   return !page || opened === challenge ? { primary: resume, secondary: shown } : { primary: start, secondary: [...shown, resume] };
 }
 
@@ -104,8 +101,7 @@ function FactCells(props: { readonly items: readonly ReactNode[] }): ReactElemen
   );
 }
 
-/** 🃏️ The tile of a quiz in its topic: its title opens the quiz's page (`#<quiz>`), its description (three lines at most), how many tasks it has and where the learner stands in it, and the start at the last chosen challenge as a secondary action. Pets may match it with their
- * topic, the quiz, but never lift it. */
+/** 🃏️ The tile of a quiz in its topic: its title opens the quiz's page (`#<quiz>`), its description (three lines at most), how many tasks it has and where the learner stands in it, and the start at the last chosen challenge as a secondary action. */
 export function QuizCardView(props: QuizProps & { readonly revealed: boolean; readonly onOpen?: () => void }): ReactElement {
   const { quiz, locale, text, revealed, onOpen } = props;
   const id = useId();
@@ -116,7 +112,6 @@ export function QuizCardView(props: QuizProps & { readonly revealed: boolean; re
       id={id}
       card={`quiz:${quiz.id}`}
       anchor={PRESENCE_ANCHORS.home(`quiz:${quiz.id}`)}
-      topic={quiz.id}
       href={onOpen === undefined ? undefined : `#${quiz.id}`}
       onOpen={onOpen}
       revealed={revealed}
@@ -160,7 +155,7 @@ function QuizCrowd(props: QuizProps & { readonly gate: CrowdGate; readonly think
       ) : (
         <>
           <ScoreFigure name={text("course.crowd.scoresFigure", { subject: title })} bins={crowd?.scores} own={state.learnerView?.best[quiz.id]?.score} text={text} locale={locale} />
-          {(sheet?.sheet.tasks ?? []).map((task) => (
+          {(sheet?.sheet.tasks ?? []).filter((task) => taskListed(state.course, quiz.id, task.id, Date.now())).map((task) => (
             <section key={task.id} aria-labelledby={`${id}-${task.id}`} className="course-crowd-task">
               <h3 data-icon-host="" id={`${id}-${task.id}`} className="course-row-title">
                 <IconLabel icon={task.icon}>{localized(task.title, locale)}</IconLabel>
@@ -180,7 +175,7 @@ function QuizCrowd(props: QuizProps & { readonly gate: CrowdGate; readonly think
  * who chose when the `others` show (once submitted, unless said otherwise; never while a run that hides the keys is open) —
  * and the others on this page. From laptops on the chooser stands left and the tasks right. With an open run at another
  * challenge than the chosen one, the start asks before the open run is discarded, and the way back into it stays offered.
- * Every task of the list is marked with its topic (`<quiz>/<task>`), so the pets of that task may play with it. */
+ */
 export function QuizPage(props: QuizProps & { readonly view: PaneView; readonly others?: OthersChoice; readonly onChallenge: (challenge: Challenge) => void }): ReactElement {
   const { quiz, session, state, text, locale, view, challenge, act, onChallenge } = props;
   const id = useId();
@@ -213,7 +208,7 @@ export function QuizPage(props: QuizProps & { readonly view: PaneView; readonly 
     <SharedBorderRowCell data-learning={learning} aria-hidden={learning === 0 ? true : undefined} className={learning === 0 ? "hidden" : undefined}>{text("course.presence.learningNow", { count: learning })}</SharedBorderRowCell>
   );
   return (
-    <PageFrame page={`quiz:${quiz.id}`} overlay={<PanePeers scope={course === undefined ? undefined : roomScope(course, { screen: "quiz", quiz: quiz.id })} opened={view.opened} />}>
+    <PageFrame page={`quiz:${quiz.id}`}>
       <PageHeader icon={<Glyph emoji={quiz.emoji} />} title={localized(quiz.title, locale)} caption={localized(quiz.description, locale)} />
       <SharedBorderRow wrap data-card="quiz" data-presence-anchor={PRESENCE_ANCHORS.quiz(quiz.id)} className="course-quiz-facts">
         <SharedBorderRowCell>{text("course.home.tasks", { amount: quiz.tasks.length })}</SharedBorderRowCell>
@@ -223,13 +218,17 @@ export function QuizPage(props: QuizProps & { readonly view: PaneView; readonly 
       </SharedBorderRow>
       <CardGrid rows="auto" columns="var(--course-quiz-columns, minmax(0, 1fr))" className="course-quiz-grid">
         <CardGridCell>
-          <CourseCard id={`${id}-challenge`} card="quiz-challenge" headingLevel={2} icon="target" title={text("course.challenge.legend")} footerLeft={<>{secondary}</>} footerRight={primary}>
+          <CourseCard id={`${id}-challenge`} card="quiz-challenge" headingLevel={2} icon="target" title={text("course.challenge.legend")}>
             <div {...CELL} className="course-pad-cell">
               <ChallengeChooser challenge={challenge} labelledBy={`${id}-challenge`} onChange={onChallenge} text={text} locale={locale} />
             </div>
             {opened === undefined ? null : <p {...CELL} className="course-block-caption course-pad-cell m-0">{text("course.challenge.openRun", { challenge: text(CHALLENGE_LABELS[opened]) })}</p>}
             <p {...CELL} className="course-block-caption course-pad-cell m-0">{text("course.quizPage.hint")}</p>
             <Earned {...props} />
+            <SharedBorderRow framed={false} {...CELL} orientation="vertical" data-slot="quiz-actions">
+              {primary}
+              {secondary.length === 0 ? null : <SharedBorderRow framed={false} wrap {...CELL}>{secondary}</SharedBorderRow>}
+            </SharedBorderRow>
           </CourseCard>
         </CardGridCell>
         <CardGridCell>
@@ -241,7 +240,7 @@ export function QuizPage(props: QuizProps & { readonly view: PaneView; readonly 
                     <div data-icon-host="" className="course-quiz-task-line">
                       <span className="course-quiz-task-number">{index + 1}</span>
                       <TaskGlyph task={task} />
-                      <span data-pet-prop={petProp(quiz.id, task.id)} className="course-quiz-task-title">{localized(task.title, locale)}</span>
+                      <span className="course-quiz-task-title">{localized(task.title, locale)}</span>
                       <Badge text={text(TASK_KIND_LABELS[task.kind])} />
                     </div>
                   </AccessGate>

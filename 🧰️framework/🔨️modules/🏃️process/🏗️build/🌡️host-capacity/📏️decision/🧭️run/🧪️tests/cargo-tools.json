@@ -162,11 +162,11 @@
         "request": {
           "cpuPerJob": 1,
           "envelopePerJobMegabytes": 512,
-          "fixedMegabytes": 914,
+          "fixedMegabytes": 234,
           "id": "cargo-test-identity",
           "minimumJobs": 1,
           "operation": "cargo",
-          "perJobMegabytes": 1088,
+          "perJobMegabytes": 278,
           "preferredJobs": 1,
           "priority": "batch",
           "rampMilliseconds": 300000,
@@ -175,7 +175,7 @@
         },
         "one": {
           "cpu": 1,
-          "fixedMegabytes": 914,
+          "fixedMegabytes": 234,
           "floorMegabytes": 1536,
           "id": "cargo-test-identity",
           "jobs": 1,
@@ -184,7 +184,7 @@
         },
         "preferred": {
           "cpu": 1,
-          "fixedMegabytes": 914,
+          "fixedMegabytes": 234,
           "floorMegabytes": 1536,
           "id": "cargo-test-identity",
           "jobs": 1,
@@ -857,7 +857,7 @@
           "minimumJobs": 1,
           "operation": "cargo",
           "perJobMegabytes": 3745,
-          "preferredJobs": 2,
+          "preferredJobs": 1,
           "priority": "batch",
           "rampMilliseconds": 60000,
           "rampSlot": false,
@@ -875,12 +875,12 @@
           "version": 1
         },
         "preferred": {
-          "cpu": 2,
+          "cpu": 1,
           "fixedMegabytes": 2808,
           "floorMegabytes": 3276,
           "id": "cargo-test-identity",
-          "jobs": 2,
-          "memoryMegabytes": 4096,
+          "jobs": 1,
+          "memoryMegabytes": 2048,
           "version": 1
         }
       }

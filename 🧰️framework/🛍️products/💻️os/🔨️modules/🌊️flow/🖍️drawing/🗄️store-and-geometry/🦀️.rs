@@ -25,6 +25,7 @@ fn next_drawing_store_id() -> u64 {
 
 pub struct DrawingStore {
     identity: u64,
+    epoch: u64,
     cache: semio_framework_2d_compute::EngineCache,
     packs: HistoryFoldIndex<String, DrawingPack>,
 }
@@ -39,13 +40,13 @@ impl DrawingStore {
     pub fn new() -> Self {
         let mut cache = semio_framework_2d_compute::EngineCache::new(ENGINE_CACHE_BUDGET_BYTES);
         cache.register(DrawingEngine);
-        Self { identity: next_drawing_store_id(), cache, packs: HistoryFoldIndex::new() }
+        Self { identity: next_drawing_store_id(), epoch: 0, cache, packs: HistoryFoldIndex::new() }
     }
 
     /// 🧩 Attach to an existing host-owned cache (registers [`DrawingEngine`]).
     pub fn with_engine_cache(mut cache: semio_framework_2d_compute::EngineCache) -> Self {
         cache.register(DrawingEngine);
-        Self { identity: next_drawing_store_id(), cache, packs: HistoryFoldIndex::new() }
+        Self { identity: next_drawing_store_id(), epoch: 0, cache, packs: HistoryFoldIndex::new() }
     }
 
     /// 🧠 Mutable engine cache backing the WIT `engine-derive`/`engine-read` guest↔host boundary.
@@ -101,10 +102,12 @@ impl DrawingStore {
     }
 
     pub fn dispose_sync(&mut self, handle: &DrawingHandle) {
+        self.epoch = self.epoch.wrapping_add(1);
         drop(self.packs.remove_entry(handle.as_str()));
     }
 
     pub fn retain_sync(&mut self, live: &HashSet<String>) {
+        self.epoch = self.epoch.wrapping_add(1);
         for slot in 0..self.packs.slot_count() {
             drop(self.packs.extract_slot_if(slot, |handle, _| live.contains(handle)));
         }

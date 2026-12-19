@@ -4,7 +4,7 @@
  * and the results — no label is left unresolved, the course's texts are those of the chosen language, and every action
  * and heading the client itself words reads differently in the other language.
  * @see ../../🎭️e2e/🚶️learner/🟦️.ts — the learner these specs drive */
-import { COURSE, LOCALES, SITE_LOCALE, authorPreview, QUIZZES, activeOverview, openGrid, answerRun, arrive, card, enter, expect, handle, openTask, pane, playQuiz, primary, quizOf, readIntroduction, screen, shownName, shownTask, test, unresolvedLabels, type Device, type Locale } from "../../🎭️e2e/🚶️learner/🟦️.ts";
+import { COURSE, LOCALES, SITE_LOCALE, showing, QUIZZES, activeOverview, openGrid, answerRun, arrive, card, enter, expect, handle, openTask, pane, playQuiz, primary, runSubmit, quizOf, readIntroduction, screen, shownName, shownTask, test, unresolvedLabels, type Device, type Locale } from "../../🎭️e2e/🚶️learner/🟦️.ts";
 import { readFileSync } from "node:fs";
 import course from "../../🔣️.json" with { type: "json" };
 
@@ -19,9 +19,9 @@ async function expectDocumentIn(device: Device, locale: Locale): Promise<void> {
 
 /** 🔀️ Chooses `locale` with the language switch of the navigation, or with the one of the settings page, which has the navigation's given up. */
 async function choose(device: Device, locale: Locale): Promise<void> {
-  const choice = device.page.locator(`button[lang="${locale}"][aria-pressed]`).and(device.page.locator(":not([inert] *)")).first();
+  const choice = device.page.locator(`button[lang="${locale}"]:is([aria-pressed], [role="radio"])`).and(device.page.locator(":not([inert] *)")).first();
   await choice.click();
-  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => choice.evaluate((cell) => (cell.getAttribute("aria-pressed") ?? cell.getAttribute("aria-checked")) === "true")).toBe(true);
   await expectDocumentIn(device, locale);
 }
 
@@ -51,7 +51,7 @@ async function wording(device: Device, scope?: ReturnType<typeof screen>): Promi
   await expect(async () => {
     const read = await (scope ?? device.page.locator("#course-main, header, footer")).evaluateAll((roots) => ({
       staged: document.querySelector('[data-layered-pane="prefs"] [data-pets-player]') !== null,
-      texts: roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>("button, h1, h2, h3, h4, legend, label, th[scope=col], summary")].filter((element) => element.closest("[inert], [hidden], [aria-hidden=true], [data-crowd-figure], [data-presence-footer] > ul") === null && element.checkVisibility({ visibilityProperty: true }) && (element.closest("[data-pets-player]") === null || element.closest("[data-pets-player]") === element.closest("[data-pets-play]")?.querySelector("[data-pets-player]"))).map((element) => (element.getAttribute("aria-label") ?? element.innerText).replace(/\s+/gu, " ").trim())),
+      texts: roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>("button, h1, h2, h3, h4, legend, label, th[scope=col], summary")].filter((element) => !element.hasAttribute("data-follow-user") && element.closest("[inert], [hidden], [aria-hidden=true], [data-crowd-figure], [data-presence-footer] > ul") === null && element.checkVisibility({ visibilityProperty: true }) && (element.closest("[data-pets-player]") === null || element.closest("[data-pets-player]") === element.closest("[data-pets-play]")?.querySelector("[data-pets-player]"))).map((element) => (element.getAttribute("aria-label") ?? element.innerText).replace(/\s+/gu, " ").trim())),
     }));
     expect(read.staged || !cast, "the cast is on stage while the screen is read, so its deeds are read in both languages").toBe(true);
     texts = read.texts;
@@ -69,7 +69,7 @@ interface Modal {
 }
 
 async function expectBothLanguages(device: Device, locale: Locale, where: string, data: readonly string[], modal?: Modal): Promise<void> {
-  if (await device.page.locator("[data-layered-overview]").count()) await expect(pane(device.page, "board").locator("[data-board-count], [data-board-empty]")).toHaveCount(1);
+  if (await device.page.locator("[data-layered-overview]").count()) await expect(pane(device.page, "board")).toBeAttached();
   expect(await unresolvedLabels(device), `${where} in ${locale}`).toEqual([]);
   const mine = await wording(device, modal?.scope);
   await modal?.close();
@@ -80,7 +80,7 @@ async function expectBothLanguages(device: Device, locale: Locale, where: string
   await modal?.close();
   await choose(device, locale);
   await modal?.open();
-  expect(theirs.length, `${where}: the same controls in both languages`).toBe(mine.length);
+  expect(theirs.length, `${where}: the same controls in both languages: ${JSON.stringify(mine)} against ${JSON.stringify(theirs)}`).toBe(mine.length);
   const neutral = new Set(["Pseudonym", "Name", "Quiz", "Status", "Normal", "Minimum", "Maximum", "Desktop", "Tablet", ...COURSE.topics.flatMap((topic) => [topic.title.en, topic.title.de]), ...data]);
   const untranslated = mine.filter((text, index) => text === theirs[index] && !/^[\d.,\s]+[\p{L}/()·²³]+$/u.test(text) && !neutral.has(text) && !data.some((entry) => entry !== "" && text.includes(entry)));
   expect(untranslated, `${where}: worded the same in ${locale} and ${other(locale)}`).toEqual([]);
@@ -90,7 +90,7 @@ for (const locale of LOCALES) {
   test(`a ${locale} learner receives every localized assignment as a published PDF`, async ({ device }) => {
     const learner = await device(locale);
     await enter(learner, { kind: "anonymous" });
-    await authorPreview(learner);
+    await showing(learner, "everything");
     for (const assignment of course.assignments) {
       await openGrid(learner, "assignments");
       const document = assignment.documents[locale];
@@ -122,7 +122,7 @@ for (const locale of LOCALES) {
 
     await learner.page.emulateMedia({ reducedMotion: "no-preference" });
     await arrive(learner);
-    await expect.poll(() => learner.page.locator("[data-pets-player]").count()).toBeGreaterThan(0);
+    await expect.poll(() => learner.page.locator(".pet-layer svg.pet").count()).toBeGreaterThan(0);
     await expectDocumentIn(learner, locale);
     await expect(screen(learner.page, "introduction").locator('[data-slot="introduction-info-box-title"]')).toHaveText(COURSE.introduction.title[locale]);
     await expect(screen(learner.page, "introduction")).not.toContainText(COURSE.introduction.paragraphs[0]![other(locale)]);
@@ -130,17 +130,19 @@ for (const locale of LOCALES) {
 
     await readIntroduction(learner);
     const identity = screen(learner.page, "identity");
-    await identity.locator('input[type="radio"][value="pseudonym"]').locator("xpath=ancestor::label[1]").click();
+    await primary(card(learner.page, "learner")).click();
+    await expect(identity).toBeVisible();
     await expectBothLanguages(learner, locale, "identity", [], {
       scope: identity,
       close: async () => { await learner.page.keyboard.press("Escape"); await expect(identity).toHaveCount(0); },
-      open: async () => { await primary(card(learner.page, "learner")).click(); await expect(identity).toBeVisible(); await identity.locator('input[type="radio"][value="pseudonym"]').locator("xpath=ancestor::label[1]").click(); },
+      open: async () => { await primary(card(learner.page, "learner")).click(); await expect(identity).toBeVisible(); },
     });
-    await screen(learner.page, "identity").locator('input[type="text"]').fill(name);
-    await primary(screen(learner.page, "identity")).click();
+    await identity.getByRole("textbox").fill(name);
+    await primary(identity).click();
+    await primary(identity).click();
     await expect(activeOverview(learner.page)).toBeVisible();
     await expect.poll(() => shownName(learner)).toBe(name);
-    await authorPreview(learner);
+    await showing(learner, "everything");
 
     await expectBothLanguages(learner, locale, "root overview", [name]);
     await openGrid(learner, "quizzes");
@@ -182,7 +184,7 @@ for (const locale of LOCALES) {
         await expectBothLanguages(learner, locale, `run of ${id}, task ${await shownTask(learner)}`, [name]);
       }
       await answerRun(learner, quiz, "perfect");
-      await primary(screen(learner.page, "run")).click();
+      await runSubmit(learner.page).click();
       await expect(learner.page.getByRole("alertdialog")).toBeVisible();
       expect(await unresolvedLabels(learner)).toEqual([]);
       await primary(learner.page.getByRole("alertdialog")).click();
@@ -202,7 +204,7 @@ test("the site speaks its own language whatever the browser lists, never asks fo
     await expect(screen(visitor.page, "introduction").locator('[data-slot="introduction-info-box-title"]')).toHaveText(COURSE.introduction.title[SITE_LOCALE]);
     await expect(screen(visitor.page, "language")).toHaveCount(0);
     await expectDocumentIn(visitor, SITE_LOCALE);
-    await expect(visitor.page.locator(`header button[lang="${SITE_LOCALE}"]`)).toHaveAttribute("aria-pressed", "true");
+    await expect(visitor.page.locator(`nav button[lang="${SITE_LOCALE}"]`)).toHaveAttribute("aria-pressed", "true");
     expect(await unresolvedLabels(visitor)).toEqual([]);
   }
 
@@ -212,5 +214,5 @@ test("the site speaks its own language whatever the browser lists, never asks fo
   await chooser.page.reload();
   await expectDocumentIn(chooser, other(SITE_LOCALE));
   await expect(screen(chooser.page, "introduction").locator('[data-slot="introduction-info-box-title"]')).toHaveText(COURSE.introduction.title[other(SITE_LOCALE)]);
-  await expect(chooser.page.locator(`header button[lang="${other(SITE_LOCALE)}"]`)).toHaveAttribute("aria-pressed", "true");
+  await expect(chooser.page.locator(`nav button[lang="${other(SITE_LOCALE)}"]`)).toHaveAttribute("aria-pressed", "true");
 });

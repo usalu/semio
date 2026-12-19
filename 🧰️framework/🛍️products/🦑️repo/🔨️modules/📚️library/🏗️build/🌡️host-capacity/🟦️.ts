@@ -34,6 +34,7 @@ import {sealedCurrentReadV1} from "../🕸️graph/🚦️current/🟦️.ts";
 export {sealedCurrentReadV1} from "../🕸️graph/🚦️current/🟦️.ts";
 import {followAbort,withDeadline} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
+import {reprieveScriptProcessTerminationsV1} from "../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 
 export {BUILD_HOST_CAPACITY_POLICY_V1,createCapacityControlV1} from "./🎛️control/🟦️.ts";
 
@@ -528,15 +529,24 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
 /** ⛓️ How many times one invocation is run again after the gate preempted it to break a memory hold-and-wait before the preemption is raised to the caller. */
 export const PREEMPTED_RERUNS_V1=5;
 
-/** 🔁️ Runs `attempt` again at once while the gate preempts it (its grant was released, the units it finished stay in the unit cache, so a rerun loses no compile work), at most `reruns` times; every other outcome and every other error passes through. */
-export async function rerunPreemptedV1<T>(attempt:(number:number)=>Promise<T>,ports:Readonly<{write?:(line:string)=>void;environment?:NodeJS.ProcessEnv;reruns?:number}>={}):Promise<T>{
- const reruns=ports.reruns??PREEMPTED_RERUNS_V1;
+/** ⏱️ How long a preempted attempt must have run to count as progress (the preemption grace of the gate): such an attempt finished work that stays cached, so it does not use up one of the `reruns`. */
+export const PREEMPTED_PROGRESS_MILLISECONDS_V1=30000;
+
+/** 🧱️ The most attempts one invocation gets, progress or not, as a multiple of `reruns`, so a run that is preempted for ever still ends. */
+export const PREEMPTED_ATTEMPTS_FACTOR_V1=4;
+
+/** 🔁️ Runs `attempt` again at once while the gate preempts it (its grant was released, the units it finished stay in the unit cache, so a rerun loses no compile work), at most `reruns` times that made no progress (an attempt that ran at least `PREEMPTED_PROGRESS_MILLISECONDS_V1` is progress and is free, within `PREEMPTED_ATTEMPTS_FACTOR_V1` times `reruns` attempts in all); every other outcome and every other error passes through. The preemption reached this process as a termination signal whose grace exit is cancelled before the rerun starts, so the exit armed by the preemption never ends the run that replaced it. */
+export async function rerunPreemptedV1<T>(attempt:(number:number)=>Promise<T>,ports:Readonly<{write?:(line:string)=>void;environment?:NodeJS.ProcessEnv;reruns?:number;reprieve?:()=>number;now?:()=>number}>={}):Promise<T>{
+ const reruns=ports.reruns??PREEMPTED_RERUNS_V1,now=ports.now??Date.now;let wasted=0;
  for(let number=0;;number++){
+  const started=now();
   try{return await attempt(number);}
   catch(error){
-   if((error as {code?:unknown}|null)?.code!=="capacity-preempted"||number>=reruns)throw error;
+   if((error as {code?:unknown}|null)?.code!=="capacity-preempted"||wasted>=reruns||number>=reruns*PREEMPTED_ATTEMPTS_FACTOR_V1)throw error;
+   if(now()-started<PREEMPTED_PROGRESS_MILLISECONDS_V1)wasted++;
+   (ports.reprieve??reprieveScriptProcessTerminationsV1)();
    const environment=ports.environment??process.env;
-   (ports.write??(line=>process.stderr.write(line+"\n")))(resolveHostCapacityLanguageV1(environment)==="de"?`[capacity] Lauf nach Verdrängung erneut gestartet (${number+1}/${reruns}): fertige Einheiten kommen aus dem Cache`:`[capacity] running again after preemption (${number+1}/${reruns}): finished units come from the cache`);
+   (ports.write??(line=>process.stderr.write(line+"\n")))(resolveHostCapacityLanguageV1(environment)==="de"?`[capacity] Lauf nach Verdrängung erneut gestartet (${wasted}/${reruns}): fertige Einheiten kommen aus dem Cache`:`[capacity] running again after preemption (${wasted}/${reruns}): finished units come from the cache`);
   }
  }
 }

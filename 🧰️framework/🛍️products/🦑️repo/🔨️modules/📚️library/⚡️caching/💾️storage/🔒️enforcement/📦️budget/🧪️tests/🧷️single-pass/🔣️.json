@@ -1,7 +1,0 @@
-{
- "hosts": [
-  {"name": "disk shrinks during a long build", "firstFreeBytes": 107374182400, "laterFreeBytes": 24159191040},
-  {"name": "disk grows after a cache collection", "firstFreeBytes": 24159191040, "laterFreeBytes": 200000000000},
-  {"name": "disk unchanged", "firstFreeBytes": 60129542144, "laterFreeBytes": 60129542144}
- ]
-}

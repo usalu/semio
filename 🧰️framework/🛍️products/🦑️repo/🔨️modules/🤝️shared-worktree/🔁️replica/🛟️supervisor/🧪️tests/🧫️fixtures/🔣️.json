@@ -65,6 +65,22 @@
    }
   }
  ],
+ "blockKill": [
+  {"name": "no record: plain limit", "record": null, "nowMs": 1000000, "killMs": 120000, "readyMs": 900000, "expectedStreak": 0, "expectedLimitMs": 120000},
+  {"name": "one end in the window: doubled", "record": {"streak": 1, "wallMs": 900000}, "nowMs": 1000000, "killMs": 120000, "readyMs": 900000, "expectedStreak": 1, "expectedLimitMs": 240000},
+  {"name": "two ends: four times", "record": {"streak": 2, "wallMs": 900000}, "nowMs": 1000000, "killMs": 120000, "readyMs": 900000, "expectedStreak": 2, "expectedLimitMs": 480000},
+  {"name": "three ends: capped at the ready limit", "record": {"streak": 3, "wallMs": 900000}, "nowMs": 1000000, "killMs": 120000, "readyMs": 900000, "expectedStreak": 3, "expectedLimitMs": 900000},
+  {"name": "a record of an older generation without a streak counts one", "record": {"wallMs": 900000}, "nowMs": 1000000, "killMs": 120000, "readyMs": 900000, "expectedStreak": 1, "expectedLimitMs": 240000},
+  {"name": "record exactly at the window end is history", "record": {"streak": 4, "wallMs": 6400000}, "nowMs": 10000000, "killMs": 120000, "readyMs": 900000, "expectedStreak": 0, "expectedLimitMs": 120000},
+  {"name": "record just inside the window counts", "record": {"streak": 4, "wallMs": 6400001}, "nowMs": 10000000, "killMs": 120000, "readyMs": 900000, "expectedStreak": 4, "expectedLimitMs": 900000},
+  {"name": "a record from the future is ignored", "record": {"streak": 2, "wallMs": 2000000}, "nowMs": 1000000, "killMs": 120000, "readyMs": 900000, "expectedStreak": 0, "expectedLimitMs": 120000},
+  {"name": "a text streak counts one", "record": {"streak": "7", "wallMs": 900000}, "nowMs": 1000000, "killMs": 120000, "readyMs": 900000, "expectedStreak": 1, "expectedLimitMs": 240000},
+  {"name": "a fractional streak counts one", "record": {"streak": 2.5, "wallMs": 900000}, "nowMs": 1000000, "killMs": 120000, "readyMs": 900000, "expectedStreak": 1, "expectedLimitMs": 240000},
+  {"name": "a missing wall time is no record", "record": {"streak": 3}, "nowMs": 1000000, "killMs": 120000, "readyMs": 900000, "expectedStreak": 0, "expectedLimitMs": 120000},
+  {"name": "kill limit above the ready limit is never lowered", "record": {"streak": 5, "wallMs": 900000}, "nowMs": 1000000, "killMs": 1200000, "readyMs": 900000, "expectedStreak": 5, "expectedLimitMs": 1200000},
+  {"name": "kill limit zero stays zero", "record": {"streak": 5, "wallMs": 900000}, "nowMs": 1000000, "killMs": 0, "readyMs": 900000, "expectedStreak": 5, "expectedLimitMs": 0},
+  {"name": "the doublings stop at the maximum", "record": {"streak": 40, "wallMs": 900000}, "nowMs": 1000000, "killMs": 1000, "readyMs": 10000000, "expectedStreak": 40, "expectedLimitMs": 64000}
+ ],
  "stall": [
   {
    "phase": "run",

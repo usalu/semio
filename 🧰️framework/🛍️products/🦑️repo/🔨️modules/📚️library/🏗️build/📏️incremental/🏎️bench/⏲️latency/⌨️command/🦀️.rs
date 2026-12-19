@@ -89,7 +89,7 @@ fn language(args: &[String]) -> Result<bool, String> {
 
 fn root(argument: Option<&str>) -> Result<PathBuf, String> {
     let cwd = std::env::current_dir().map_err(|error| error.to_string())?;
-    let selected = argument.map(PathBuf::from).or_else(|| super::version::selected_repository().map(Path::to_path_buf))
+    let selected = argument.map(PathBuf::from).or_else(|| version::selected_repository().map(Path::to_path_buf))
         .or_else(|| ["SEMIO_WORKSPACE_ROOT", "REPO_ROOT"].into_iter().find_map(|name| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from)));
     semio_framework_repo_workspace::select_repo_root(&cwd, selected.as_deref())
 }

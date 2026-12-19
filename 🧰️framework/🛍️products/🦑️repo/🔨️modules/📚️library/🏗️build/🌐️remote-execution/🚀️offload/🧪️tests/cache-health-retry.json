@@ -36,6 +36,42 @@
       "abortMs": 50,
       "expected": "cancelled",
       "requests": 1
+    },
+    {
+      "id": "busy-no-hint-then-healthy",
+      "responses": [
+        503,
+        503,
+        200
+      ],
+      "retryAfter": null,
+      "deadlineMs": 3500,
+      "abortMs": null,
+      "expected": "healthy",
+      "requests": 3
+    },
+    {
+      "id": "busy-no-hint-until-deadline",
+      "responses": [
+        503
+      ],
+      "retryAfter": null,
+      "deadlineMs": 1500,
+      "abortMs": null,
+      "expected": "http-bare",
+      "requests": 2
+    },
+    {
+      "id": "abort-during-no-hint-delay",
+      "responses": [
+        503,
+        200
+      ],
+      "retryAfter": null,
+      "deadlineMs": 3500,
+      "abortMs": 50,
+      "expected": "cancelled",
+      "requests": 1
     }
   ]
 }

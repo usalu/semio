@@ -1138,8 +1138,8 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
-   "verdict": "admit"
+   "spareMegabytes": 0,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -1148,8 +1148,8 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
-   "verdict": "admit"
+   "spareMegabytes": 0,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -1158,7 +1158,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -1168,7 +1168,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -1178,8 +1178,8 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
-   "verdict": "admit"
+   "spareMegabytes": 0,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -1188,8 +1188,8 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
-   "verdict": "admit"
+   "spareMegabytes": 0,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -1198,7 +1198,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -1208,7 +1208,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -1218,7 +1218,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -1228,7 +1228,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -1238,7 +1238,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -1248,7 +1248,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -1258,7 +1258,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -1268,7 +1268,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -1278,7 +1278,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -1288,7 +1288,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -1298,7 +1298,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -1308,7 +1308,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -1318,7 +1318,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -1328,7 +1328,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 952,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -1947,8 +1947,8 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
-   "verdict": "admit"
+   "spareMegabytes": 0,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -1966,8 +1966,8 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
-   "verdict": "admit"
+   "spareMegabytes": 0,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -1985,7 +1985,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -2004,7 +2004,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -2023,8 +2023,8 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
-   "verdict": "admit"
+   "spareMegabytes": 0,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -2042,8 +2042,8 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
-   "verdict": "admit"
+   "spareMegabytes": 0,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -2061,7 +2061,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -2080,7 +2080,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -2099,7 +2099,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -2118,7 +2118,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -2137,7 +2137,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -2156,7 +2156,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -2175,7 +2175,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -2194,7 +2194,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -2213,7 +2213,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -2232,7 +2232,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -2251,7 +2251,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -2270,7 +2270,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -2289,7 +2289,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -2308,7 +2308,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 540,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -3078,7 +3078,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "admit"
   },
   {
@@ -3088,7 +3088,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "admit"
   },
   {
@@ -3098,7 +3098,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "pressure-warn"
   },
   {
@@ -3108,7 +3108,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "pressure-critical"
   },
   {
@@ -3118,7 +3118,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "admit"
   },
   {
@@ -3128,7 +3128,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "admit"
   },
   {
@@ -3138,7 +3138,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "pressure-warn"
   },
   {
@@ -3148,7 +3148,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "pressure-critical"
   },
   {
@@ -3158,7 +3158,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "admit"
   },
   {
@@ -3168,7 +3168,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "admit"
   },
   {
@@ -3178,7 +3178,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "pressure-warn"
   },
   {
@@ -3188,7 +3188,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "pressure-critical"
   },
   {
@@ -3198,8 +3198,8 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
-   "verdict": "admit"
+   "spareMegabytes": 1024,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -3208,7 +3208,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "pressure-warn"
   },
   {
@@ -3218,7 +3218,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "pressure-warn"
   },
   {
@@ -3228,7 +3228,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "pressure-critical"
   },
   {
@@ -3238,7 +3238,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "memory"
   },
   {
@@ -3248,7 +3248,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "pressure-warn"
   },
   {
@@ -3258,7 +3258,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "pressure-warn"
   },
   {
@@ -3268,7 +3268,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2252,
+   "spareMegabytes": 1024,
    "verdict": "pressure-critical"
   },
   {
@@ -3283,7 +3283,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -3298,7 +3298,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -3313,7 +3313,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -3328,7 +3328,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -3343,7 +3343,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -3358,7 +3358,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -3373,7 +3373,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -3388,7 +3388,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -3403,7 +3403,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -3418,7 +3418,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -3433,7 +3433,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -3448,7 +3448,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -3463,7 +3463,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -3478,7 +3478,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -3493,7 +3493,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -3508,7 +3508,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -3523,7 +3523,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -3538,7 +3538,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -3553,7 +3553,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -3568,7 +3568,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -3887,7 +3887,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "admit"
   },
   {
@@ -3906,7 +3906,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "admit"
   },
   {
@@ -3925,7 +3925,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "pressure-warn"
   },
   {
@@ -3944,7 +3944,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "pressure-critical"
   },
   {
@@ -3963,7 +3963,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "admit"
   },
   {
@@ -3982,7 +3982,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "admit"
   },
   {
@@ -4001,7 +4001,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "pressure-warn"
   },
   {
@@ -4020,7 +4020,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "pressure-critical"
   },
   {
@@ -4039,8 +4039,8 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
-   "verdict": "admit"
+   "spareMegabytes": 612,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -4058,8 +4058,8 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
-   "verdict": "admit"
+   "spareMegabytes": 612,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -4077,7 +4077,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "pressure-warn"
   },
   {
@@ -4096,7 +4096,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "pressure-critical"
   },
   {
@@ -4115,7 +4115,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "memory"
   },
   {
@@ -4134,7 +4134,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "pressure-warn"
   },
   {
@@ -4153,7 +4153,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "pressure-warn"
   },
   {
@@ -4172,7 +4172,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "pressure-critical"
   },
   {
@@ -4191,7 +4191,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "memory"
   },
   {
@@ -4210,7 +4210,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "pressure-warn"
   },
   {
@@ -4229,7 +4229,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "pressure-warn"
   },
   {
@@ -4248,7 +4248,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1840,
+   "spareMegabytes": 612,
    "verdict": "pressure-critical"
   },
   {
@@ -4271,7 +4271,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -4294,7 +4294,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -4317,7 +4317,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -4340,7 +4340,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -4363,7 +4363,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -4386,7 +4386,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -4409,7 +4409,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -4432,7 +4432,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -4455,7 +4455,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -4478,7 +4478,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -4501,7 +4501,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -4524,7 +4524,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -4547,7 +4547,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -4570,7 +4570,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -4593,7 +4593,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -4616,7 +4616,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -4639,7 +4639,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -4662,7 +4662,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -4685,7 +4685,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -4708,7 +4708,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 204,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -5018,7 +5018,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "admit"
   },
   {
@@ -5028,7 +5028,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "admit"
   },
   {
@@ -5038,7 +5038,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "pressure-warn"
   },
   {
@@ -5048,7 +5048,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "pressure-critical"
   },
   {
@@ -5058,7 +5058,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "admit"
   },
   {
@@ -5068,7 +5068,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "admit"
   },
   {
@@ -5078,7 +5078,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "pressure-warn"
   },
   {
@@ -5088,7 +5088,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "pressure-critical"
   },
   {
@@ -5098,7 +5098,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "admit"
   },
   {
@@ -5108,7 +5108,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "admit"
   },
   {
@@ -5118,7 +5118,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "pressure-warn"
   },
   {
@@ -5128,7 +5128,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "pressure-critical"
   },
   {
@@ -5138,7 +5138,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "admit"
   },
   {
@@ -5148,7 +5148,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "pressure-warn"
   },
   {
@@ -5158,7 +5158,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "pressure-warn"
   },
   {
@@ -5168,7 +5168,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "pressure-critical"
   },
   {
@@ -5178,7 +5178,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "memory"
   },
   {
@@ -5188,7 +5188,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "pressure-warn"
   },
   {
@@ -5198,7 +5198,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "pressure-warn"
   },
   {
@@ -5208,7 +5208,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3952,
+   "spareMegabytes": 2724,
    "verdict": "pressure-critical"
   },
   {
@@ -5223,7 +5223,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "admit"
   },
   {
@@ -5238,7 +5238,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "admit"
   },
   {
@@ -5253,7 +5253,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -5268,7 +5268,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-critical"
   },
   {
@@ -5283,7 +5283,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "admit"
   },
   {
@@ -5298,7 +5298,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "admit"
   },
   {
@@ -5313,7 +5313,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -5328,7 +5328,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-critical"
   },
   {
@@ -5343,8 +5343,8 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
-   "verdict": "admit"
+   "spareMegabytes": 676,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -5358,8 +5358,8 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
-   "verdict": "admit"
+   "spareMegabytes": 676,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -5373,7 +5373,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -5388,7 +5388,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-critical"
   },
   {
@@ -5403,7 +5403,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "memory"
   },
   {
@@ -5418,7 +5418,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -5433,7 +5433,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -5448,7 +5448,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-critical"
   },
   {
@@ -5463,7 +5463,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "memory"
   },
   {
@@ -5478,7 +5478,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -5493,7 +5493,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -5508,7 +5508,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-critical"
   },
   {
@@ -5523,8 +5523,8 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
-   "verdict": "admit"
+   "spareMegabytes": 0,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -5538,8 +5538,8 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
-   "verdict": "admit"
+   "spareMegabytes": 0,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -5553,7 +5553,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -5568,7 +5568,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -5583,8 +5583,8 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
-   "verdict": "admit"
+   "spareMegabytes": 0,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -5598,8 +5598,8 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
-   "verdict": "admit"
+   "spareMegabytes": 0,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -5613,7 +5613,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -5628,7 +5628,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -5643,7 +5643,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -5658,7 +5658,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -5673,7 +5673,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -5688,7 +5688,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -5703,7 +5703,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -5718,7 +5718,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -5733,7 +5733,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -5748,7 +5748,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -5763,7 +5763,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -5778,7 +5778,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -5793,7 +5793,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -5808,7 +5808,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 808,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -5827,7 +5827,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "admit"
   },
   {
@@ -5846,7 +5846,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "admit"
   },
   {
@@ -5865,7 +5865,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "pressure-warn"
   },
   {
@@ -5884,7 +5884,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "pressure-critical"
   },
   {
@@ -5903,7 +5903,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "admit"
   },
   {
@@ -5922,7 +5922,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "admit"
   },
   {
@@ -5941,7 +5941,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "pressure-warn"
   },
   {
@@ -5960,7 +5960,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "pressure-critical"
   },
   {
@@ -5979,7 +5979,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "admit"
   },
   {
@@ -5998,7 +5998,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "admit"
   },
   {
@@ -6017,7 +6017,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "pressure-warn"
   },
   {
@@ -6036,7 +6036,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "pressure-critical"
   },
   {
@@ -6055,7 +6055,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "admit"
   },
   {
@@ -6074,7 +6074,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "pressure-warn"
   },
   {
@@ -6093,7 +6093,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "pressure-warn"
   },
   {
@@ -6112,7 +6112,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "pressure-critical"
   },
   {
@@ -6131,7 +6131,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "memory"
   },
   {
@@ -6150,7 +6150,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "pressure-warn"
   },
   {
@@ -6169,7 +6169,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "pressure-warn"
   },
   {
@@ -6188,7 +6188,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3540,
+   "spareMegabytes": 2312,
    "verdict": "pressure-critical"
   },
   {
@@ -6211,7 +6211,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "admit"
   },
   {
@@ -6234,7 +6234,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "admit"
   },
   {
@@ -6257,7 +6257,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -6280,7 +6280,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-critical"
   },
   {
@@ -6303,7 +6303,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "admit"
   },
   {
@@ -6326,7 +6326,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "admit"
   },
   {
@@ -6349,7 +6349,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -6372,7 +6372,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-critical"
   },
   {
@@ -6395,8 +6395,8 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
-   "verdict": "admit"
+   "spareMegabytes": 676,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -6418,8 +6418,8 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
-   "verdict": "admit"
+   "spareMegabytes": 676,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -6441,7 +6441,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -6464,7 +6464,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-critical"
   },
   {
@@ -6487,7 +6487,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "memory"
   },
   {
@@ -6510,7 +6510,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -6533,7 +6533,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -6556,7 +6556,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-critical"
   },
   {
@@ -6579,7 +6579,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "memory"
   },
   {
@@ -6602,7 +6602,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -6625,7 +6625,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-warn"
   },
   {
@@ -6648,7 +6648,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 1904,
+   "spareMegabytes": 676,
    "verdict": "pressure-critical"
   },
   {
@@ -6663,7 +6663,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -6678,7 +6678,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -6693,7 +6693,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -6708,7 +6708,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -6723,7 +6723,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -6738,7 +6738,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -6753,7 +6753,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -6768,7 +6768,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -6783,7 +6783,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -6798,7 +6798,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -6813,7 +6813,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -6828,7 +6828,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -6843,7 +6843,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -6858,7 +6858,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -6873,7 +6873,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -6888,7 +6888,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -6903,7 +6903,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "memory"
   },
   {
@@ -6918,7 +6918,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -6933,7 +6933,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "pressure-warn"
   },
   {
@@ -6948,7 +6948,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 138,
+   "spareMegabytes": 0,
    "verdict": "pressure-critical"
   },
   {
@@ -6958,7 +6958,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "admit"
   },
   {
@@ -6968,7 +6968,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "admit"
   },
   {
@@ -6978,7 +6978,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "pressure-warn"
   },
   {
@@ -6988,7 +6988,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "pressure-critical"
   },
   {
@@ -6998,7 +6998,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "admit"
   },
   {
@@ -7008,7 +7008,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "admit"
   },
   {
@@ -7018,7 +7018,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "pressure-warn"
   },
   {
@@ -7028,7 +7028,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "pressure-critical"
   },
   {
@@ -7038,7 +7038,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "admit"
   },
   {
@@ -7048,7 +7048,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "admit"
   },
   {
@@ -7058,7 +7058,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "pressure-warn"
   },
   {
@@ -7068,7 +7068,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "pressure-critical"
   },
   {
@@ -7078,7 +7078,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "admit"
   },
   {
@@ -7088,7 +7088,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "pressure-warn"
   },
   {
@@ -7098,7 +7098,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "pressure-warn"
   },
   {
@@ -7108,7 +7108,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "pressure-critical"
   },
   {
@@ -7118,7 +7118,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "memory"
   },
   {
@@ -7128,7 +7128,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "pressure-warn"
   },
   {
@@ -7138,7 +7138,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "pressure-warn"
   },
   {
@@ -7148,7 +7148,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5952,
+   "spareMegabytes": 4724,
    "verdict": "pressure-critical"
   },
   {
@@ -7163,7 +7163,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "admit"
   },
   {
@@ -7178,7 +7178,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "admit"
   },
   {
@@ -7193,7 +7193,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "pressure-warn"
   },
   {
@@ -7208,7 +7208,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "pressure-critical"
   },
   {
@@ -7223,7 +7223,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "admit"
   },
   {
@@ -7238,7 +7238,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "admit"
   },
   {
@@ -7253,7 +7253,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "pressure-warn"
   },
   {
@@ -7268,7 +7268,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "pressure-critical"
   },
   {
@@ -7283,7 +7283,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "admit"
   },
   {
@@ -7298,7 +7298,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "admit"
   },
   {
@@ -7313,7 +7313,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "pressure-warn"
   },
   {
@@ -7328,7 +7328,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "pressure-critical"
   },
   {
@@ -7343,7 +7343,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "admit"
   },
   {
@@ -7358,7 +7358,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "pressure-warn"
   },
   {
@@ -7373,7 +7373,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "pressure-warn"
   },
   {
@@ -7388,7 +7388,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "pressure-critical"
   },
   {
@@ -7403,7 +7403,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "memory"
   },
   {
@@ -7418,7 +7418,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "pressure-warn"
   },
   {
@@ -7433,7 +7433,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "pressure-warn"
   },
   {
@@ -7448,7 +7448,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 3904,
+   "spareMegabytes": 2676,
    "verdict": "pressure-critical"
   },
   {
@@ -7463,7 +7463,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "admit"
   },
   {
@@ -7478,7 +7478,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "admit"
   },
   {
@@ -7493,7 +7493,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "pressure-warn"
   },
   {
@@ -7508,7 +7508,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "pressure-critical"
   },
   {
@@ -7523,7 +7523,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "admit"
   },
   {
@@ -7538,7 +7538,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "admit"
   },
   {
@@ -7553,7 +7553,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "pressure-warn"
   },
   {
@@ -7568,7 +7568,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "pressure-critical"
   },
   {
@@ -7583,7 +7583,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "admit"
   },
   {
@@ -7598,7 +7598,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "admit"
   },
   {
@@ -7613,7 +7613,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "pressure-warn"
   },
   {
@@ -7628,7 +7628,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "pressure-critical"
   },
   {
@@ -7643,8 +7643,8 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
-   "verdict": "admit"
+   "spareMegabytes": 1580,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -7658,7 +7658,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "pressure-warn"
   },
   {
@@ -7673,7 +7673,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "pressure-warn"
   },
   {
@@ -7688,7 +7688,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "pressure-critical"
   },
   {
@@ -7703,7 +7703,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "memory"
   },
   {
@@ -7718,7 +7718,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "pressure-warn"
   },
   {
@@ -7733,7 +7733,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "pressure-warn"
   },
   {
@@ -7748,7 +7748,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2808,
+   "spareMegabytes": 1580,
    "verdict": "pressure-critical"
   },
   {
@@ -7767,7 +7767,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "admit"
   },
   {
@@ -7786,7 +7786,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "admit"
   },
   {
@@ -7805,7 +7805,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "pressure-warn"
   },
   {
@@ -7824,7 +7824,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "pressure-critical"
   },
   {
@@ -7843,7 +7843,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "admit"
   },
   {
@@ -7862,7 +7862,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "admit"
   },
   {
@@ -7881,7 +7881,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "pressure-warn"
   },
   {
@@ -7900,7 +7900,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "pressure-critical"
   },
   {
@@ -7919,7 +7919,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "admit"
   },
   {
@@ -7938,7 +7938,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "admit"
   },
   {
@@ -7957,7 +7957,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "pressure-warn"
   },
   {
@@ -7976,7 +7976,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "pressure-critical"
   },
   {
@@ -7995,7 +7995,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "admit"
   },
   {
@@ -8014,7 +8014,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "pressure-warn"
   },
   {
@@ -8033,7 +8033,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "pressure-warn"
   },
   {
@@ -8052,7 +8052,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "pressure-critical"
   },
   {
@@ -8071,7 +8071,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "memory"
   },
   {
@@ -8090,7 +8090,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "pressure-warn"
   },
   {
@@ -8109,7 +8109,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "pressure-warn"
   },
   {
@@ -8128,7 +8128,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5540,
+   "spareMegabytes": 4312,
    "verdict": "pressure-critical"
   },
   {
@@ -8151,7 +8151,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "admit"
   },
   {
@@ -8174,7 +8174,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "admit"
   },
   {
@@ -8197,7 +8197,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -8220,7 +8220,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-critical"
   },
   {
@@ -8243,7 +8243,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "admit"
   },
   {
@@ -8266,7 +8266,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "admit"
   },
   {
@@ -8289,7 +8289,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -8312,7 +8312,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-critical"
   },
   {
@@ -8335,8 +8335,8 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
-   "verdict": "admit"
+   "spareMegabytes": 916,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -8358,8 +8358,8 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
-   "verdict": "admit"
+   "spareMegabytes": 916,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -8381,7 +8381,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -8404,7 +8404,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-critical"
   },
   {
@@ -8427,8 +8427,8 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
-   "verdict": "admit"
+   "spareMegabytes": 916,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -8450,7 +8450,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -8473,7 +8473,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -8496,7 +8496,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-critical"
   },
   {
@@ -8519,7 +8519,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "memory"
   },
   {
@@ -8542,7 +8542,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -8565,7 +8565,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -8588,7 +8588,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-critical"
   },
   {
@@ -8603,7 +8603,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "admit"
   },
   {
@@ -8618,7 +8618,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "admit"
   },
   {
@@ -8633,7 +8633,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "pressure-warn"
   },
   {
@@ -8648,7 +8648,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "pressure-critical"
   },
   {
@@ -8663,7 +8663,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "admit"
   },
   {
@@ -8678,7 +8678,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "admit"
   },
   {
@@ -8693,7 +8693,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "pressure-warn"
   },
   {
@@ -8708,7 +8708,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "pressure-critical"
   },
   {
@@ -8723,8 +8723,8 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
-   "verdict": "admit"
+   "spareMegabytes": 910,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -8738,8 +8738,8 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
-   "verdict": "admit"
+   "spareMegabytes": 910,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -8753,7 +8753,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "pressure-warn"
   },
   {
@@ -8768,7 +8768,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "pressure-critical"
   },
   {
@@ -8783,8 +8783,8 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
-   "verdict": "admit"
+   "spareMegabytes": 910,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -8798,7 +8798,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "pressure-warn"
   },
   {
@@ -8813,7 +8813,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "pressure-warn"
   },
   {
@@ -8828,7 +8828,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "pressure-critical"
   },
   {
@@ -8843,7 +8843,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "memory"
   },
   {
@@ -8858,7 +8858,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "pressure-warn"
   },
   {
@@ -8873,7 +8873,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "pressure-warn"
   },
   {
@@ -8888,7 +8888,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2138,
+   "spareMegabytes": 910,
    "verdict": "pressure-critical"
   },
   {
@@ -8898,7 +8898,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "admit"
   },
   {
@@ -8908,7 +8908,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "admit"
   },
   {
@@ -8918,7 +8918,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "pressure-warn"
   },
   {
@@ -8928,7 +8928,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "pressure-critical"
   },
   {
@@ -8938,7 +8938,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "admit"
   },
   {
@@ -8948,7 +8948,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "admit"
   },
   {
@@ -8958,7 +8958,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "pressure-warn"
   },
   {
@@ -8968,7 +8968,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "pressure-critical"
   },
   {
@@ -8978,7 +8978,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "admit"
   },
   {
@@ -8988,7 +8988,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "admit"
   },
   {
@@ -8998,7 +8998,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "pressure-warn"
   },
   {
@@ -9008,7 +9008,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "pressure-critical"
   },
   {
@@ -9018,7 +9018,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "admit"
   },
   {
@@ -9028,7 +9028,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "pressure-warn"
   },
   {
@@ -9038,7 +9038,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "pressure-warn"
   },
   {
@@ -9048,7 +9048,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "pressure-critical"
   },
   {
@@ -9058,7 +9058,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "admit"
   },
   {
@@ -9068,7 +9068,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "pressure-warn"
   },
   {
@@ -9078,7 +9078,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "pressure-warn"
   },
   {
@@ -9088,7 +9088,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9952,
+   "spareMegabytes": 8724,
    "verdict": "pressure-critical"
   },
   {
@@ -9103,7 +9103,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "admit"
   },
   {
@@ -9118,7 +9118,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "admit"
   },
   {
@@ -9133,7 +9133,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "pressure-warn"
   },
   {
@@ -9148,7 +9148,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "pressure-critical"
   },
   {
@@ -9163,7 +9163,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "admit"
   },
   {
@@ -9178,7 +9178,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "admit"
   },
   {
@@ -9193,7 +9193,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "pressure-warn"
   },
   {
@@ -9208,7 +9208,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "pressure-critical"
   },
   {
@@ -9223,7 +9223,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "admit"
   },
   {
@@ -9238,7 +9238,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "admit"
   },
   {
@@ -9253,7 +9253,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "pressure-warn"
   },
   {
@@ -9268,7 +9268,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "pressure-critical"
   },
   {
@@ -9283,7 +9283,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "admit"
   },
   {
@@ -9298,7 +9298,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "pressure-warn"
   },
   {
@@ -9313,7 +9313,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "pressure-warn"
   },
   {
@@ -9328,7 +9328,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "pressure-critical"
   },
   {
@@ -9343,7 +9343,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "admit"
   },
   {
@@ -9358,7 +9358,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "pressure-warn"
   },
   {
@@ -9373,7 +9373,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "pressure-warn"
   },
   {
@@ -9388,7 +9388,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 7904,
+   "spareMegabytes": 6676,
    "verdict": "pressure-critical"
   },
   {
@@ -9403,7 +9403,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "admit"
   },
   {
@@ -9418,7 +9418,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "admit"
   },
   {
@@ -9433,7 +9433,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "pressure-warn"
   },
   {
@@ -9448,7 +9448,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "pressure-critical"
   },
   {
@@ -9463,7 +9463,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "admit"
   },
   {
@@ -9478,7 +9478,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "admit"
   },
   {
@@ -9493,7 +9493,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "pressure-warn"
   },
   {
@@ -9508,7 +9508,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "pressure-critical"
   },
   {
@@ -9523,7 +9523,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "admit"
   },
   {
@@ -9538,7 +9538,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "admit"
   },
   {
@@ -9553,7 +9553,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "pressure-warn"
   },
   {
@@ -9568,7 +9568,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "pressure-critical"
   },
   {
@@ -9583,7 +9583,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "admit"
   },
   {
@@ -9598,7 +9598,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "pressure-warn"
   },
   {
@@ -9613,7 +9613,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "pressure-warn"
   },
   {
@@ -9628,7 +9628,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "pressure-critical"
   },
   {
@@ -9643,7 +9643,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "memory"
   },
   {
@@ -9658,7 +9658,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "pressure-warn"
   },
   {
@@ -9673,7 +9673,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "pressure-warn"
   },
   {
@@ -9688,7 +9688,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 4096,
+   "spareMegabytes": 2868,
    "verdict": "pressure-critical"
   },
   {
@@ -9707,7 +9707,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "admit"
   },
   {
@@ -9726,7 +9726,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "admit"
   },
   {
@@ -9745,7 +9745,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "pressure-warn"
   },
   {
@@ -9764,7 +9764,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "pressure-critical"
   },
   {
@@ -9783,7 +9783,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "admit"
   },
   {
@@ -9802,7 +9802,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "admit"
   },
   {
@@ -9821,7 +9821,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "pressure-warn"
   },
   {
@@ -9840,7 +9840,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "pressure-critical"
   },
   {
@@ -9859,7 +9859,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "admit"
   },
   {
@@ -9878,7 +9878,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "admit"
   },
   {
@@ -9897,7 +9897,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "pressure-warn"
   },
   {
@@ -9916,7 +9916,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "pressure-critical"
   },
   {
@@ -9935,7 +9935,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "admit"
   },
   {
@@ -9954,7 +9954,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "pressure-warn"
   },
   {
@@ -9973,7 +9973,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "pressure-warn"
   },
   {
@@ -9992,7 +9992,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "pressure-critical"
   },
   {
@@ -10011,7 +10011,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "admit"
   },
   {
@@ -10030,7 +10030,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "pressure-warn"
   },
   {
@@ -10049,7 +10049,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "pressure-warn"
   },
   {
@@ -10068,7 +10068,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 9216,
+   "spareMegabytes": 7988,
    "verdict": "pressure-critical"
   },
   {
@@ -10091,7 +10091,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "admit"
   },
   {
@@ -10114,7 +10114,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "admit"
   },
   {
@@ -10137,7 +10137,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -10160,7 +10160,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-critical"
   },
   {
@@ -10183,7 +10183,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "admit"
   },
   {
@@ -10206,7 +10206,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "admit"
   },
   {
@@ -10229,7 +10229,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -10252,7 +10252,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-critical"
   },
   {
@@ -10275,8 +10275,8 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
-   "verdict": "admit"
+   "spareMegabytes": 916,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -10298,8 +10298,8 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
-   "verdict": "admit"
+   "spareMegabytes": 916,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -10321,7 +10321,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -10344,7 +10344,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-critical"
   },
   {
@@ -10367,8 +10367,8 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
-   "verdict": "admit"
+   "spareMegabytes": 916,
+   "verdict": "memory"
   },
   {
    "totalMegabytes": 16384,
@@ -10390,7 +10390,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -10413,7 +10413,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -10436,7 +10436,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-critical"
   },
   {
@@ -10459,7 +10459,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "memory"
   },
   {
@@ -10482,7 +10482,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -10505,7 +10505,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-warn"
   },
   {
@@ -10528,7 +10528,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 2144,
+   "spareMegabytes": 916,
    "verdict": "pressure-critical"
   },
   {
@@ -10543,7 +10543,7 @@
    "megabytes": 256,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "admit"
   },
   {
@@ -10558,7 +10558,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "admit"
   },
   {
@@ -10573,7 +10573,7 @@
    "megabytes": 256,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "pressure-warn"
   },
   {
@@ -10588,7 +10588,7 @@
    "megabytes": 256,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "pressure-critical"
   },
   {
@@ -10603,7 +10603,7 @@
    "megabytes": 512,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "admit"
   },
   {
@@ -10618,7 +10618,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "admit"
   },
   {
@@ -10633,7 +10633,7 @@
    "megabytes": 512,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "pressure-warn"
   },
   {
@@ -10648,7 +10648,7 @@
    "megabytes": 512,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "pressure-critical"
   },
   {
@@ -10663,7 +10663,7 @@
    "megabytes": 1024,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "admit"
   },
   {
@@ -10678,7 +10678,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "admit"
   },
   {
@@ -10693,7 +10693,7 @@
    "megabytes": 1024,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "pressure-warn"
   },
   {
@@ -10708,7 +10708,7 @@
    "megabytes": 1024,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "pressure-critical"
   },
   {
@@ -10723,7 +10723,7 @@
    "megabytes": 2048,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "admit"
   },
   {
@@ -10738,7 +10738,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "pressure-warn"
   },
   {
@@ -10753,7 +10753,7 @@
    "megabytes": 2048,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "pressure-warn"
   },
   {
@@ -10768,7 +10768,7 @@
    "megabytes": 2048,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "pressure-critical"
   },
   {
@@ -10783,7 +10783,7 @@
    "megabytes": 6144,
    "pressure": "normal",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "memory"
   },
   {
@@ -10798,7 +10798,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "pressure-warn"
   },
   {
@@ -10813,7 +10813,7 @@
    "megabytes": 6144,
    "pressure": "warn",
    "swapOutMegabytesPerSecond": 52,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "pressure-warn"
   },
   {
@@ -10828,7 +10828,7 @@
    "megabytes": 6144,
    "pressure": "critical",
    "swapOutMegabytesPerSecond": 0,
-   "spareMegabytes": 5226,
+   "spareMegabytes": 3998,
    "verdict": "pressure-critical"
   }
  ],
@@ -10836,7 +10836,7 @@
   {
    "learned": null,
    "wasmLinked": false,
-   "placed": 2048
+   "placed": 768
   },
   {
    "learned": null,
@@ -10846,7 +10846,7 @@
   {
    "learned": 0,
    "wasmLinked": false,
-   "placed": 2048
+   "placed": 768
   },
   {
    "learned": 0,
@@ -11273,7 +11273,7 @@
    "samples": [],
    "family": null,
    "unseen": 6144,
-   "unseenNative": 2048,
+   "unseenNative": 768,
    "learned": 3750
   },
   {
@@ -11282,7 +11282,7 @@
    ],
    "family": null,
    "unseen": 6144,
-   "unseenNative": 2048,
+   "unseenNative": 768,
    "learned": 3750
   },
   {
@@ -11292,7 +11292,7 @@
    ],
    "family": null,
    "unseen": 6144,
-   "unseenNative": 2048,
+   "unseenNative": 768,
    "learned": 3750
   },
   {
@@ -11303,7 +11303,7 @@
    ],
    "family": 280,
    "unseen": 350,
-   "unseenNative": 2048,
+   "unseenNative": 768,
    "learned": 3750
   },
   {
@@ -11315,7 +11315,7 @@
    ],
    "family": 3901,
    "unseen": 4877,
-   "unseenNative": 2048,
+   "unseenNative": 768,
    "learned": 3750
   },
   {
@@ -11329,7 +11329,7 @@
    ],
    "family": 6349,
    "unseen": 7937,
-   "unseenNative": 2048,
+   "unseenNative": 768,
    "learned": 3750
   },
   {
@@ -11341,7 +11341,7 @@
    ],
    "family": 6430,
    "unseen": 8038,
-   "unseenNative": 2048,
+   "unseenNative": 768,
    "learned": 3750
   },
   {
@@ -11353,7 +11353,7 @@
    ],
    "family": 1000,
    "unseen": 1250,
-   "unseenNative": 2048,
+   "unseenNative": 768,
    "learned": 3750
   },
   {
@@ -11367,7 +11367,7 @@
    ],
    "family": 6500,
    "unseen": 8125,
-   "unseenNative": 2048,
+   "unseenNative": 768,
    "learned": 3750
   },
   {
@@ -11380,7 +11380,7 @@
    ],
    "family": 1120,
    "unseen": 1400,
-   "unseenNative": 2048,
+   "unseenNative": 768,
    "learned": 3750
   }
  ],

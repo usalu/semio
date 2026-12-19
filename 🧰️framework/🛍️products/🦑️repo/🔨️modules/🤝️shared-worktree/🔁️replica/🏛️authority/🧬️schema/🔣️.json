@@ -1,0 +1,60 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:shared-worktree-replica-authority:v1",
+ "title": "Authority Republish",
+ "description": "EN: A held, refused or stale put of an old, probation or retired publisher is applied by some peers while the authority (the coordinator) keeps its own file. Because that file does not change, its daemon emits no event and the peers keep the stale bytes for ever. The healer therefore drops a request (batch file under `.cache/f/authority/`, one JSON row per line) and the daemon of the authority answers it with a proper put (`reassert-authority`): the content of its own file with the stale content as `base`. A base that is the head of a receiver is causal proof that the writer saw it, so every receiver applies the put, whether it applied the stale put or not, and a receiver that never applied it sees the content it already has. The verdict below decides per request, from what the daemon sees now, whether the put is written. Rate limited (`perTurn` per daemon turn, at most one turn per `intervalMilliseconds`), bounded (`maximumBatchBytes`, requests older than `maximumAgeMilliseconds` are dropped) and reported as progress. DE: Ein gehaltenes, abgelehntes oder veraltetes Put eines alten Publishers, eines Publishers in Bewährung oder eines stillgelegten wird von manchen Peers angewendet, während die Autorität (der Koordinator) ihre eigene Datei behält. Weil sich diese Datei nicht ändert, sendet ihr Daemon kein Ereignis und die Peers behalten die veralteten Bytes für immer. Der Heiler legt deshalb eine Anfrage ab (Stapeldatei unter `.cache/f/authority/`, eine JSON-Zeile je Anfrage) und der Daemon der Autorität beantwortet sie mit einem ordentlichen Put (`reassert-authority`): dem Inhalt der eigenen Datei mit dem veralteten Inhalt als `base`. Eine Basis, die der Kopf eines Empfängers ist, belegt kausal, dass der Schreiber ihn sah; deshalb wendet jeder Empfänger das Put an, ob er das veraltete Put angewendet hat oder nicht. Das folgende Urteil entscheidet je Anfrage, ob das Put geschrieben wird. Begrenzt in Takt (`perTurn`, höchstens ein Durchgang je `intervalMilliseconds`) und Größe, Fortschritt wird gemeldet.",
+ "$ref": "#/definitions/Fixture",
+ "definitions": {
+  "Sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "Policy": {
+   "const": {
+    "version": 1,
+    "action": "reassert-authority",
+    "directory": ".cache/f/authority",
+    "suffix": ".batch",
+    "perTurn": 50,
+    "intervalMilliseconds": 1000,
+    "maximumBatchBytes": 8388608,
+    "maximumBatches": 64,
+    "maximumAgeMilliseconds": 86400000,
+    "excludedPrefixes": [".git/", ".cache/f/"]
+   }
+  },
+  "Verdict": {"enum": ["republish", "excluded", "same-base", "gone", "not-file", "moved", "unregistered"]},
+  "Case": {
+   "description": "EN: One request as the daemon sees it: the `path`, the content `sha256` that the authority keeps, the stale content `base` a peer applied, what the file holds now (`file`: its sha256, null when absent, `other` when not a regular file) and the content of the register head of the path (`head`: null when it is no put). DE: Eine Anfrage, wie der Daemon sie sieht.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["path", "sha256", "base", "file", "head", "expected"],
+   "properties": {
+    "path": {"type": "string"},
+    "sha256": {"$ref": "#/definitions/Sha256"},
+    "base": {"$ref": "#/definitions/Sha256"},
+    "file": {"oneOf": [{"$ref": "#/definitions/Sha256"}, {"type": "null"}, {"const": "other"}]},
+    "head": {"oneOf": [{"$ref": "#/definitions/Sha256"}, {"type": "null"}]},
+    "expected": {"$ref": "#/definitions/Verdict"}
+   }
+  },
+  "Request": {
+   "description": "EN: One row of a batch file: the path, the content the authority keeps (`sha256`), the stale content to write the put on (`base`), the hlc and the origin of the stale event and the wall time of the request. DE: Eine Zeile einer Stapeldatei.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "path", "sha256", "base", "hlc", "origin", "atMs"],
+   "properties": {
+    "version": {"const": 1},
+    "path": {"type": "string", "minLength": 1},
+    "sha256": {"$ref": "#/definitions/Sha256"},
+    "base": {"$ref": "#/definitions/Sha256"},
+    "hlc": {"type": "string", "minLength": 1},
+    "origin": {"type": "string", "minLength": 1},
+    "atMs": {"type": "integer", "minimum": 0}
+   }
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "cases"],
+   "properties": {"version": {"const": 1}, "cases": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Case"}}}
+  }
+ }
+}

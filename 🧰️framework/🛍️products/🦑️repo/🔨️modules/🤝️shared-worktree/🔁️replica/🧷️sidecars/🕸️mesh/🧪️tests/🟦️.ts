@@ -1,4 +1,5 @@
 import {afterEach,expect,setDefaultTimeout,test} from "bun:test";
+import {holderReadV1} from "../🫀️holder/🟨️.mjs";
 import {createHash} from "node:crypto";
 setDefaultTimeout(120_000);
 import {spawn,spawnSync,type ChildProcess} from "node:child_process";
@@ -196,25 +197,76 @@ test("a launchctl that the time bound killed names its signal and error, and a r
 });
 
 
-test("restart-replica on Windows ends the logon task, ends the daemon tree that outlives it, runs the task again and only then reads the new pid; Linux ends the daemon and confirms the change",async()=>{
- const mesh=await import("../🟨️.mjs"),pids:(number|null)[]=[7,7,7,11],commands:string[]=[];
- const ports={run:(command:string,args:string[])=>{commands.push([command,...args].join(" "));return {status:0,stdout:"",stderr:""};},pidOf:()=>pids.length>1?pids.shift()!:pids[0]!,sleep:()=>{},kill:(pid:number,signal:string)=>{commands.push(`kill ${pid} ${signal}`);}};
- expect(mesh.meshRestartReplicaV1("windows",ports)).toEqual({before:7,after:11});
+test("restart-replica on Windows ends the logon task, ends the daemon tree and the boot stage tree that outlive it, waits until they are gone, runs the task again and answers ok only with the pid of a live daemon that is not the old one; Linux ends the daemon, or the boot stage when no daemon lives, and confirms the change",async()=>{
+ const mesh=await import("../🟨️.mjs"),pids:(number|null)[]=[7,7,7,11],commands:string[]=[],stage:{pid:number|null}={pid:null},living=new Set<number>();
+ const ports={run:(command:string,args:string[])=>{commands.push([command,...args].join(" "));return {status:0,stdout:"",stderr:""};},pidOf:()=>pids.length>1?pids.shift()!:pids[0]!,stageOf:()=>stage.pid,alive:(pid:number)=>living.has(pid),sleep:()=>{},kill:(pid:number,signal:string)=>{commands.push(`kill ${pid} ${signal}`);}};
+ expect(mesh.meshRestartReplicaV1("windows",ports)).toEqual({before:7,after:11,restarted:true});
  expect(commands).toEqual(["schtasks /End /TN semio-fleet-replica","taskkill /PID 7 /T /F","schtasks /Run /TN semio-fleet-replica"]);
  commands.length=0;pids.splice(0,pids.length,null,null,13);
- expect(mesh.meshRestartReplicaV1("windows",ports)).toEqual({before:null,after:13});
+ expect(mesh.meshRestartReplicaV1("windows",ports)).toEqual({before:null,after:13,restarted:true});
  expect(commands).toEqual(["schtasks /End /TN semio-fleet-replica","schtasks /Run /TN semio-fleet-replica"]);
  commands.length=0;pids.splice(0,pids.length,5,5,8);
- expect(mesh.meshRestartReplicaV1("linux",ports)).toEqual({before:5,after:8});
+ expect(mesh.meshRestartReplicaV1("linux",ports)).toEqual({before:5,after:8,restarted:true});
  expect(commands).toEqual(["kill 5 SIGTERM"]);
- commands.length=0;pids.splice(0,pids.length,null);
- expect(()=>mesh.meshRestartReplicaV1("linux",ports)).toThrow("no replica daemon pid");
+ commands.length=0;pids.splice(0,pids.length,null,null,23);stage.pid=null;
+ expect(mesh.meshRestartReplicaV1("linux",ports),"neither a daemon nor a stage: the user manager starts a fresh daemon").toEqual({before:null,after:23,restarted:true});
+ expect(commands).toEqual(["systemctl --user restart semio-fleet-replica"]);
+ pids.splice(0,pids.length,null);
+ expect(()=>mesh.meshRestartReplicaV1("linux",{...ports,run:()=>({status:1,stdout:"",stderr:"no user manager"})})).toThrow("no user manager");
+ commands.length=0;pids.splice(0,pids.length,null,null,21);stage.pid=40;
+ expect(mesh.meshRestartReplicaV1("linux",ports)).toEqual({before:null,after:21,restarted:true});
+ expect(commands,"without a daemon the boot stage is what a restart ends").toEqual(["kill 40 SIGTERM"]);
+ commands.length=0;pids.splice(0,pids.length,7,7,7,11);stage.pid=42;living.add(7).add(42);
+ let probes=0;
+ expect(mesh.meshRestartReplicaV1("windows",{...ports,alive:(pid:number)=>{probes++;return probes>3?false:living.has(pid);}})).toEqual({before:7,after:11,restarted:true});
+ expect(commands).toEqual(["schtasks /End /TN semio-fleet-replica","taskkill /PID 7 /T /F","taskkill /PID 42 /T /F","schtasks /Run /TN semio-fleet-replica"]);
+ expect(probes,"the run of the task waits until the ended trees are gone").toBeGreaterThan(1);
+ stage.pid=null;
  pids.splice(0,pids.length,6);
  expect(()=>mesh.meshRestartReplicaV1("windows",{...ports,run:(command:string)=>command==="schtasks"?{status:1,stdout:"",stderr:"denied"}:{status:0,stdout:"",stderr:""}})).toThrow("denied");
 });
 
+test("restart-ready ends the process tree of the build agent and the readiness process that outlived it, escalates to SIGKILL after the grace time, answers restarted only with a live agent of another pid, names the age of ready.json, and leaves a machine without a live agent alone",async()=>{
+ const mesh=await import("../🟨️.mjs"),worktree=temporary(),store=temporary(),origin="g1-m01",sent:string[]=[],living=new Set<number>([100,200]);
+ mkdirSync(join(worktree,".cache","f","sidecars"),{recursive:true});mkdirSync(join(store,"v1","origins",origin),{recursive:true});
+ writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({version:1,originId:origin,storeRoot:store}));
+ writeFileSync(join(store,"v1","origins",origin,"ready.json"),JSON.stringify({pid:200,updatedMs:1_000_000}));
+ const agent=(pid:number)=>writeFileSync(join(worktree,".cache","f","sidecars","build-agent.json"),JSON.stringify({version:1,name:"build-agent",pid,startMs:1,startedMs:1,wallMs:1,entrySha256:"0".repeat(64)}));
+ agent(100);
+ let sleeps=0;
+ const ports={worktree,alive:(pid:number)=>living.has(pid),now:()=>1_000_000+7_200_000,sleep:()=>{sleeps++;if(sleeps===1)agent(300),living.add(300);},signal:(pid:number,name:string)=>{sent.push(`${pid} ${name}`);if(name==="SIGKILL")living.delete(pid);else if(pid===100)living.delete(pid);}};
+ expect(mesh.meshRestartReadyV1("macos",ports)).toEqual({before:100,after:300,ended:[100,200],recordAgeMs:7_200_000,restarted:true,readyStarted:false});
+ expect(sent,"the agent ends with the term, the stubborn readiness process needs the kill after the grace time").toEqual(["100 SIGTERM","200 SIGTERM","200 SIGKILL"]);
+ const log=join(worktree,".cache","f","sidecars","build-agent.log");
+ writeFileSync(log,"2026-12-18T22:19:28.590Z agent scheduling: class standard, nice 0, applied\n2026-12-18T22:19:29.147Z spool scheduling: class standard\n");
+ expect(mesh.meshReadyStartedV1(log,Date.parse("2026-12-18T22:19:00Z")),"an agent whose roles are switched off logs no ready line").toBe(false);
+ writeFileSync(log,"2026-12-18T22:12:14.934Z ready scheduling: class background, nice 10, applied\n2026-12-18T22:19:28.590Z agent scheduling: class standard\n");
+ expect(mesh.meshReadyStartedV1(log,Date.parse("2026-12-18T22:19:00Z")),"a ready line of before the restart is not the start").toBe(false);
+ writeFileSync(log,"2026-12-18T22:19:30.934Z ready scheduling: class background, nice 10, applied\n");
+ expect(mesh.meshReadyStartedV1(log,Date.parse("2026-12-18T22:19:00Z"))).toBe(true);
+ expect(mesh.meshReadyStartedV1(join(worktree,"missing.log"),0)).toBe(false);
+ living.clear();agent(400);rmSync(join(store,"v1","origins",origin,"ready.json"));
+ expect(mesh.meshRestartReadyV1("macos",ports)).toEqual({before:null,after:null,ended:[],recordAgeMs:null,restarted:false,reason:"no-agent"});
+ living.add(500);agent(500);
+ expect(()=>mesh.meshRestartReadyV1("macos",{...ports,signal:()=>{},sleep:()=>{}}),"an agent that does not come back is no ok").toThrow("kein neuer Build-Agent");
+});
+
+test("a restart after which no live daemon appears is no ok: the pid of the killed daemon stays in its lock, so the answer fails and names the phase and the last outcome of the boot stage in both languages",async()=>{
+ const mesh=await import("../🟨️.mjs"),entry=temporary(),before=process.env.SEMIO_FLEET_ENTRY_DIR;
+ writeFileSync(join(entry,"state.json"),JSON.stringify({phase:"exhausted",reason:"exit 70: Cannot find module x",attempts:[{outcome:"early: exit 70"}],wallMs:Date.now()}));
+ process.env.SEMIO_FLEET_ENTRY_DIR=entry;
+ try{
+  const ports={run:()=>({status:0,stdout:"",stderr:""}),pidOf:()=>23432,stageOf:()=>null,alive:()=>false,sleep:()=>{},kill:()=>{}};
+  let message="";
+  try{mesh.meshRestartReplicaV1("windows",ports);}catch(error){message=(error as Error).message;}
+  expect(message).toContain("no replica daemon lives");expect(message).toContain("pid before 23432, after 23432");expect(message).toContain("boot phase exhausted");expect(message).toContain("last outcome early: exit 70");expect(message).toContain("Cannot find module x");
+  expect(message).toContain("kein Replika-Daemon läuft");expect(message).toContain("Boot-Phase exhausted");
+  expect(()=>mesh.meshRestartReplicaV1("linux",{...ports,pidOf:()=>null,stageOf:()=>41})).toThrow("no replica daemon lives");
+ }finally{if(before===undefined)delete process.env.SEMIO_FLEET_ENTRY_DIR;else process.env.SEMIO_FLEET_ENTRY_DIR=before;rmSync(entry,{recursive:true,force:true});}
+});
+
 test("the status of the gate carries the boot of the machine as structured fields only, with the step it is in, the gate of the native binary and the daemon child with its age",()=>{
- const entry=temporary(),before=process.env.SEMIO_FLEET_ENTRY_DIR,now=1_800_000_000_000;
+ const entry=temporary(),before=process.env.SEMIO_FLEET_ENTRY_DIR,now=(holderReadV1(process.pid) as {startMs:number}).startMs+900_000;
  mkdirSync(join(entry,"native"),{recursive:true});
  writeFileSync(join(entry,"state.json"),JSON.stringify({version:1,pid:1,startedMs:now-600_000,bootVersion:26,phase:"starting",source:"worktree",digest:null,base:null,reason:"r".repeat(500),attempts:[{source:"worktree",digest:null,outcome:"exit 1",atMs:now-100_000}],nextMs:null,step:"adopt-native",stepSinceMs:now-90_000,child:{pid:process.pid,startedMs:now-80_000,native:true},wallMs:now-5_000}));
  writeFileSync(join(entry,"native","gate.json"),JSON.stringify({version:1,ok:true,sha256:"a".repeat(64),reason:"",atMs:now-70_000}));
@@ -257,13 +309,15 @@ test("the read-only verb log answers the last whole lines of a closed list of fi
  writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree}));writeFileSync(join(entry,"shim.txt"),"one\ntwo\n");
  writeFileSync(join(cache,"sync.json"),JSON.stringify({enabled:false}));writeFileSync(join(cache,"secret.json"),"never read");
  const lines=Array.from({length:400},(_,index)=>`line ${index} ${"x".repeat(700)}`);
- writeFileSync(join(home,"Library","Logs","semio-fleet-replica.log"),`${lines.join("\n")}\n`);
+ writeFileSync(join(home,"Library","Logs","semio-fleet-replica.log"),`${lines.join("\n")}\n`);writeFileSync(join(home,"Library","Logs","semio-fleet-worker-status.log"),"listens\n");
  process.env.SEMIO_FLEET_ENTRY_DIR=entry;
  try{
   const answer=meshLogV1("macos",now,meshPolicyV1.log,home),named=Object.fromEntries(answer.files.map(file=>[file.name,file]));
   expect(validate("GateLog",answer)).toBe(true);
-  expect(answer.files.map(file=>file.name)).toEqual(["service","shim.txt",...meshPolicyV1.log.meshFiles,...meshPolicyV1.log.worktreeFiles]);
+  expect(answer.files.map(file=>file.name)).toEqual(["service","worker-status",...meshPolicyV1.log.entryFiles,...meshPolicyV1.log.meshFiles,...meshPolicyV1.log.worktreeFiles]);
+  expect(meshPolicyV1.log.entryFiles).toEqual(["shim.txt","attempts.txt","notes.txt","stall.json"]);expect(meshPolicyV1.log.worktreeFiles).toEqual(expect.arrayContaining(["boot/loop-blocked-restart.json","boot/start-failure.json","newer-code.json"]));
   expect(named["shim.txt"]!.tail).toEqual(["one","two"]);
+  expect(named["worker-status"]!.tail).toEqual(["listens"]);
   expect(named["sync.json"]!.tail).toEqual(['{"enabled":false}']);
   expect(named["health.json"]).toEqual({name:"health.json",bytes:null,ageMs:null,tail:null});
   expect(named.service!.tail!.length).toBeLessThanOrEqual(meshPolicyV1.log.tailLines);
@@ -936,4 +990,21 @@ test("a retired build image leaves no half folder: only the remnant of a retired
  const mounted=join(temporary(),"wt");mkdirSync(join(mounted,".cache","b","o","m"),{recursive:true});
  expect(meshRemoveImageRemnantsV1(mounted,()=>true)).toEqual([]);expect(existsSync(join(mounted,".cache","b","o"))).toBe(true);
  expect(meshNoticeV1("mesh.image-remnant-removed",{name:"o"}).en).toContain("remnant");
+});
+
+
+test("the restart of a Windows replica whose lock names a pid that another process took over starts a fresh daemon: the lock holder is judged by pid and creation time, never by the bare pid",async()=>{
+ const mesh=await import("../🟨️.mjs"),entry=temporary(),worktree=temporary(),cache=join(worktree,".cache","f"),before=process.env.SEMIO_FLEET_ENTRY_DIR,own=holderReadV1(process.pid) as {startMs:number};
+ mkdirSync(cache,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree}));
+ process.env.SEMIO_FLEET_ENTRY_DIR=entry;
+ try{
+  writeFileSync(join(cache,"daemon.lock"),JSON.stringify({version:1,pid:process.pid,startMs:own.startMs-3_600_000}));
+  const commands:string[]=[],pids:(number|null)[]=[];
+  const ports={run:(command:string,args:string[])=>{commands.push([command,...args].join(" "));return {status:0,stdout:"",stderr:""};},stageOf:()=>null,alive:()=>false,sleep:()=>{},kill:()=>{},pidOf:(platform:string)=>{const pid=(mesh as any).meshGateStatusV1(entry,platform).replicaPid;pids.push(pid);return pids.length<2?pid:23;}};
+  expect(mesh.meshRestartReplicaV1("windows",ports)).toEqual({before:null,after:23,restarted:true});
+  expect(commands,"nothing to kill: the holder is no daemon").toEqual(["schtasks /End /TN semio-fleet-replica","schtasks /Run /TN semio-fleet-replica"]);
+  expect(pids[0]).toBeNull();
+  writeFileSync(join(cache,"daemon.lock"),JSON.stringify({version:1,pid:process.pid,startMs:own.startMs}));
+  expect((mesh as any).meshGateStatusV1(entry,"windows").replicaPid).toBe(process.pid);
+ }finally{if(before===undefined)delete process.env.SEMIO_FLEET_ENTRY_DIR;else process.env.SEMIO_FLEET_ENTRY_DIR=before;rmSync(entry,{recursive:true,force:true});rmSync(worktree,{recursive:true,force:true});}
 });

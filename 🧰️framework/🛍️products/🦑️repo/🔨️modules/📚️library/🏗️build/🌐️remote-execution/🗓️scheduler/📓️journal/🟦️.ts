@@ -31,3 +31,22 @@ export function schedulerJournalSupersededV1(path:string,self:Readonly<{pid:numb
   return typeof row.writer==="number"&&row.writer!==self.pid&&typeof row.savedAtMs==="number"&&row.savedAtMs>self.startedMs&&alive(row.writer);
  }catch{return false;}
 }
+
+/** 🤝️ Where the process that is being replaced leaves its final operation table for its successor: next to the journal, named by the writer. */
+export const schedulerHandoffPathV1=(journalPath:string,pid:number):string=>journalPath.replace(/\.json$/u,"")+`.handoff.${pid}.json`;
+
+/** 📤️ Leaves the final operation table of a process that was handed over (`writer` is its pid): written atomically like the journal, whole or not there at all. Never throws. */
+export function writeSchedulerHandoffV1(path:string,operations:readonly SchedulerJournalRowV1[],nowMs:number,writer:number):void{writeSchedulerJournalV1(path,operations,nowMs,writer);}
+
+/** 📥️ The rows of the final table of the replaced process: the rows, then the file is removed so that nobody takes it twice; none when the file is missing, damaged or older than `maximumAgeMilliseconds`. */
+export function takeSchedulerHandoffV1(path:string,nowMs:number,maximumAgeMilliseconds:number):readonly SchedulerJournalRowV1[]|undefined{
+ try{readFileSync(path);}catch{return undefined;}
+ const rows=readSchedulerJournalV1(path,nowMs,maximumAgeMilliseconds);
+ try{rmSync(path,{force:true});}catch{}
+ return rows;
+}
+
+/** 🤝️ The pid that wrote the journal (the process this one replaces), `undefined` when there is no journal or no writer in it. */
+export function readSchedulerJournalWriterV1(path:string):number|undefined{
+ try{const row=JSON.parse(readFileSync(path,"utf8")) as Partial<SchedulerJournalV1>;return typeof row.writer==="number"?row.writer:undefined;}catch{return undefined;}
+}

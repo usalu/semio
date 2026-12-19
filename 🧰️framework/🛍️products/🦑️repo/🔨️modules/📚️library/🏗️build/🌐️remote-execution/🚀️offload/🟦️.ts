@@ -12,14 +12,15 @@ import {executeOffloadV1,offloadExecuteBudgetMillisecondsV1,readOffloadOutputsV1
 import {classifyOffloadExitV1,classifyOffloadInfrastructureV1,offloadIncompleteDetailV1,offloadPinRelocatableV1,offloadReasonOfErrorV1,OFFLOAD_RETRY_V1} from "./🩺️failure/🟦️.ts";
 import {explainRemoteExecutionEndpointAbsenceV1,resolveRemoteExecutionEndpointV1} from "../🧭️endpoint/🟦️.ts";
 import {offloadRealTextV1} from "./🗺️paths/🟦️.ts";
-import {OFFLOAD_POLICY_V1,offloadOfferBudgetV1,offloadActionSecondsV1,offloadDeadlineMillisecondsV1,offloadEmitKindsV1,offloadUnitLongDeadlineV1,offloadQueueWaitMillisecondsV1,offloadCrateTypesOfV1,offloadLinksNativelyV1,offloadKilledPeakMegabytesV1,offloadPeakMegabytesV1,offloadPinV1,offloadTextV1,offloadTextsV1,type OffloadReasonV1} from "./📐️policy/🟦️.ts";
+import {availableParallelism,loadavg} from "node:os";
+import {OFFLOAD_POLICY_V1,offloadProbeMillisecondsV1,offloadOfferBudgetV1,offloadActionSecondsV1,offloadDeadlineMillisecondsV1,offloadEmitKindsV1,offloadUnitLongDeadlineV1,offloadQueueWaitMillisecondsV1,offloadCrateTypesOfV1,offloadLinksNativelyV1,offloadKilledPeakMegabytesV1,offloadPeakMegabytesV1,offloadPinV1,offloadTextV1,offloadTextsV1,type OffloadReasonV1} from "./📐️policy/🟦️.ts";
 import {remoteExecutionOriginV1} from "../🌡️load/🟦️.ts";
 import {bumpOffloadCountersV1,offloadCountersDirectoryV1} from "./📊️counters/🟦️.ts";
 import {countOffloadMemoisedV1,planOffloadMemoisedV1,recallOffloadVerdictV1} from "./🧠️verdicts/🟦️.ts";
 import {awaitBeyondHostV1} from "./🚛️beyond-host/🟦️.ts";
 export {expectedLocalWaitMillisecondsV1} from "./🚛️beyond-host/🟦️.ts";
 import {unitPeakKeyV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
-import {eligibleFleetWorkersV1,workspaceRootFromV1,fleetQueueV1,fleetWorkersV1,offloadDeclaredThreadsV1,offloadOverheadSampleV1,readOffloadMemoV1,readUnitCostV1,readUnitExpenseV1,readUnitPeakV1,writeOffloadMemoV1,writeOffloadOverheadV1,writeUnitPeakV1} from "./🚦️admission/🟦️.ts";
+import {eligibleFleetWorkersV1,workspaceRootFromV1,fleetQueueV1,fleetWorkersV1,offloadDeclaredThreadsV1,offloadOverheadSampleV1,readOffloadMemoV1,readUnitCostV1,readUnitExpenseV1,readUnitPeakV1,writeOffloadMemoV1,writeOffloadOverheadV1,writeUnitCostV1,writeUnitPeakV1} from "./🚦️admission/🟦️.ts";
 import type {FleetQueueWaitV1,FleetWorkerV1} from "./🚦️admission/🟦️.ts";
 import {offloadLinkerIdentityV1,offloadSdkIdentityV1,offloadSysrootV1,rustcVersionTextV1} from "./🧰️toolchain/🟦️.ts";
 import {COMMAND_POLICY_V1,commandProgramV1,commandTextsV1,commandToolPeakMegabytesV1,commandToolPropertyV1,commandToolSourceV1} from "./🧰️command/📐️policy/🟦️.ts";
@@ -133,8 +134,8 @@ export function cacheHealthTextV1(language:"en"|"de",refusal:CacheHealthRefusalV
  return refusal.kind==="http"&&refusal.retryAfterSeconds!==undefined?text+"; "+offloadTextV1(language,"cache-health.retry",{seconds:refusal.retryAfterSeconds}):text;
 }
 
-/** 🩺️ Probes the physical cache health route without buffering its body. */
-export async function probeCacheHealthV1(endpoint:string,signal:AbortSignal,milliseconds:number,transport:typeof fetch=fetch):Promise<"healthy"|"cancelled"|CacheHealthRefusalV1>{
+/** 🩺️ Probes the physical cache health route without buffering its body; a 503 means the cache answers but is busy, so the probe asks again after the retry-after it names (else `cacheHealthRetryMilliseconds`) until its deadline, and only then reports it. With `retryUnreachable` (the cache answered lately, so a refused or silent connection is a restart in progress and not a dead host) it asks again the same way after a refused connection or a silent one, until the deadline. */
+export async function probeCacheHealthV1(endpoint:string,signal:AbortSignal,milliseconds:number,transport:typeof fetch=fetch,options:Readonly<{retryUnreachable?:boolean;retryMilliseconds?:number}>={}):Promise<"healthy"|"cancelled"|CacheHealthRefusalV1>{
  const deadline=performance.now()+milliseconds;
  const checked=await runBoundedOffloadPhaseV1(async probe=>{
   const request=async()=>{
@@ -145,12 +146,15 @@ export async function probeCacheHealthV1(endpoint:string,signal:AbortSignal,mill
     return {status:response.status,...seconds>=1&&seconds*1000<=policy.limits.contentRetryAfterCapMilliseconds?{retryAfterSeconds:seconds}:{},...sealedFailure===undefined?{}:{sealedFailure}};
    }catch{return undefined;}
   };
-  const first=await request();
-  if(first?.status!==503||first.retryAfterSeconds===undefined)return first;
-  const delay=first.retryAfterSeconds*1000;
-  if(probe.aborted||performance.now()+delay>=deadline)return first;
-  await sleepUnlessAborted(delay,probe);
-  return probe.aborted||performance.now()>=deadline?first:request();
+  let last=await request();
+  for(;;){
+   if(last?.status!==503&&!(last===undefined&&options.retryUnreachable===true))return last;
+   const delay=last?.retryAfterSeconds===undefined?options.retryMilliseconds??policy.limits.cacheHealthRetryMilliseconds:last.retryAfterSeconds*1000;
+   if(probe.aborted||performance.now()+delay>=deadline)return last;
+   await sleepUnlessAborted(delay,probe);
+   if(probe.aborted||performance.now()>=deadline)return last;
+   last=await request();
+  }
  },{cancelled:signal,milliseconds});
  if(signal.aborted||checked.kind==="cancelled")return "cancelled";
  if(checked.kind==="timeout")return {kind:"timeout"};
@@ -182,8 +186,12 @@ export async function openOffloadSessionV1(input:Readonly<{root:string;workspace
  }else if(declined)return{decline:declined.reason??"no-idle-machine",detail:`memo${declined.detail?` ${declined.detail}`:""}`};
  const transport=cache===undefined?fetch:remoteCacheFetchV1({...environment,...cache.environment,...workspace===undefined?{}:{SEMIO_WORKSPACE_ROOT:workspace}},workspace===undefined?{}:{root:workspace});
  if(!ports?.content&&readOffloadMemoV1<{atMs:number;endpoint:string}>(input.root,"reachable",Date.now(),policy.limits.reachableMemoMilliseconds)?.endpoint!==cacheEndpoint){
-  const probing=cache===undefined?fetch:remoteCacheFetchV1({...environment,...cache.environment,...workspace===undefined?{}:{SEMIO_WORKSPACE_ROOT:workspace}},{retryRefused:false,maximumResponseBytes:policy.limits.cacheHealthMaximumBytes,...workspace===undefined?{}:{root:workspace}});
-  const health=await probeCacheHealthV1(cacheEndpoint!,signal??new AbortController().signal,policy.timeouts.probeMilliseconds,probing);
+  const probe=()=>probeCacheHealthV1(cacheEndpoint!,signal??new AbortController().signal,offloadProbeMillisecondsV1(loadavg()[0]!/Math.max(1,availableParallelism())),cache===undefined?fetch:remoteCacheFetchV1({...environment,...cache.environment,...workspace===undefined?{}:{SEMIO_WORKSPACE_ROOT:workspace}},{retryRefused:false,maximumResponseBytes:policy.limits.cacheHealthMaximumBytes,...workspace===undefined?{}:{root:workspace}}),{retryUnreachable:readOffloadMemoV1<{atMs:number;endpoint:string}>(input.root,"reachable",Date.now(),policy.limits.cacheRestartKnownMilliseconds)?.endpoint===cacheEndpoint});
+  let health=await probe();
+  if(typeof health==="object"&&health.kind==="http"&&health.status===401&&workspace!==undefined&&!ports?.content){
+   await refreshFleetCacheFactsV1({root:workspace,force:true});({cache,token,cacheEndpoint,instance}=readCache());
+   if(cacheEndpoint!==undefined)health=await probe();
+  }
   if(health==="cancelled")return{decline:"cancelled",detail:""};
   if(health!=="healthy"){
    const detail=cacheHealthTextV1("en",health);
@@ -334,6 +342,7 @@ async function offloadRustcAttemptOnceV1(input:Parameters<typeof offloadRustcUni
   if(input.acceptOutputs&&!input.acceptOutputs([...outputs.directory.keys()],stdout,stderr))return settle(local("infrastructure","incomplete remote output"));
   if(outputs.peakMegabytes!==undefined)writeUnitPeakV1(input.root,evidence,outputs.peakMegabytes,outputs.threads??1);
   if(phases!==undefined)writeOffloadOverheadV1(input.root,offloadOverheadSampleV1({totalMilliseconds:Date.now()-started,executeMilliseconds:phases.executeMilliseconds,queuedMilliseconds}));
+  if(phases!==undefined&&phases.executeMilliseconds>0)writeUnitCostV1(input.root,input.crate,phases.executeMilliseconds);
   const outDir=resolve(cwd,plan.outDir),marker=root_===undefined?undefined:Buffer.from(root_);
   try{
    await writeOffloadOutputsV1(fetched,instance,outputs,outDir,(name,bytes)=>{

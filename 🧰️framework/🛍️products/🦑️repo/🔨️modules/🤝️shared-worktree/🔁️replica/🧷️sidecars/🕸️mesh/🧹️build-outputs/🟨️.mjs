@@ -16,7 +16,7 @@ export const buildOutputsLocalNameV1=(name,policy)=>policy.generatedNames.some(k
 
 /** 🔎️ Walks the worktree for candidates, depth first and bounded by `deadline`: a directory named like a declared output (`names`, `pkg` beside its manifest, `.lake/build`) is a candidate and is not entered; `pruned` directories and links are never entered; a file is a candidate when it is larger than `logBytes` and is called like a log (`logNames`) or lies below a ticket output folder. Answers `{rows:[{rel,path,kind,local}],partial}` sorted by `rel`; `rel` has `/` separators, `local` says the path lies below a ticket output folder. */
 export function buildOutputsDiscoverV1(worktree,policy,options={}){
- const {deadline=Date.now()+policy.discoverMilliseconds,cancelled=()=>false}=options,names=policy.names.map(glob),logs=policy.logNames.map(glob),pruned=new Set(policy.pruned),rows=[],stack=[{rel:"",local:false}];
+ const {deadline=Date.now()+policy.discoverMilliseconds,cancelled=()=>false}=options,names=policy.names.map(glob),logs=policy.logNames.map(glob),images=(policy.imageNames??[]).map(glob),pruned=new Set(policy.pruned),rows=[],stack=[{rel:"",local:false}];
  let partial=false;
  while(stack.length>0){
   if(cancelled()||Date.now()>=deadline){partial=true;break;}
@@ -29,10 +29,11 @@ export function buildOutputsDiscoverV1(worktree,policy,options={}){
     if(pruned.has(name))continue;
     const nested=policy.nested.find(path=>path[0]===name),beside=policy.besideManifest.find(row=>row.name===name&&here.has(row.manifest));
     if(nested!==undefined){const target=`${next}/${nested.slice(1).join("/")}`;try{if(lstatSync(join(worktree,...target.split("/"))).isDirectory())rows.push({rel:target,path:join(worktree,...target.split("/")),kind:"directory",local});}catch{}continue;}
+    if(images.some(expression=>expression.test(name))){rows.push({rel:next,path:join(worktree,...next.split("/")),kind:"image",local});continue;}
     if(beside!==undefined||names.some(expression=>expression.test(name))){rows.push({rel:next,path:join(worktree,...next.split("/")),kind:"directory",local});continue;}
     stack.push({rel:next,local:local||buildOutputsLocalNameV1(name,policy)});
-   }else if(item.isFile()&&(local||logs.some(expression=>expression.test(name)))){
-    try{if(lstatSync(join(worktree,...next.split("/"))).size>policy.logBytes)rows.push({rel:next,path:join(worktree,...next.split("/")),kind:"log",local});}catch{}
+   }else if(item.isFile()&&(local||logs.some(expression=>expression.test(name))||images.some(expression=>expression.test(name)))){
+    try{if(lstatSync(join(worktree,...next.split("/"))).size>policy.logBytes)rows.push({rel:next,path:join(worktree,...next.split("/")),kind:images.some(expression=>expression.test(name))?"image":"log",local});}catch{}
    }
   }
  }
@@ -167,22 +168,35 @@ export function buildOutputsListV1(worktree,policy,ports,options={}){
  return {rows:found.rows.filter(row=>reason(row)===undefined),excluded:found.rows.filter(row=>reason(row)!==undefined).map(row=>({rel:row.rel,kind:row.kind,reason:reason(row)})),partial:found.partial,unverified:false};
 }
 
-/** 🧹️ Removes, or with `dryRun` only lists, the eligible build outputs that are old enough and unheld, oldest first, until `until()` says enough: every row is `removed`, `would-remove`, `failed` or `kept` with its bytes, and a kept row names why: `young` (something inside was written within `ageMilliseconds`), `held` (a process holds it, `holders` names the pids), `holders-unknown` (the machine cannot tell), `link` (the path is a link now), `remove-failed` (the removal failed). Stops between rows when `cancelled()` or `deadline` says so (`note` `cancelled` or `timed out`), reports each row to `progress({done,total,row})`, never touches anything outside `eligible`. */
+/** 🧹️ Removes, or with `dryRun` only lists, the eligible build outputs that are old enough and unheld, oldest first, until `until()` says enough: every row is `removed`, `would-remove`, `failed` or `kept` with its bytes, and a kept row names why: `young` (something inside was written within `ageMilliseconds`), `held` (a process holds it, `holders` names the pids), `holders-unknown` (the machine cannot tell), `link` (the path is a link now), `remove-failed` (the removal failed), `attached` (a disk image that is mounted: kept above the floor, below it kept while `ports.release` names a holder in `error`), `attachment-unknown` (the machine cannot tell whether a disk image is mounted). A mounted disk image is judged by its holders, never by its write time, because a mounted volume rewrites its image all the time: below the floor (`pressure`) `ports.release` lets go of it (a plain detach, only when no process has a file open on the volume) and then it is removed like any output. Under `pressure` the newest outputs up to `budgetBytes` keep the full age, every older output beyond that budget needs only `budgetAgeMilliseconds` of quiet, so a host below its floor gives back least-recently-used outputs first. Stops between rows when `cancelled()` or `deadline` says so (`note` `cancelled` or `timed out`), reports each row to `progress({done,total,row})`, never touches anything outside `eligible`. */
 export function buildOutputsCollectV1(worktree,policy,nowMs,ports,options){
- const {eligible,dryRun=false,until=()=>false,cancelled=()=>false,deadline=Date.now()+policy.collectMilliseconds,progress=()=>{}}=options,cutoff=nowMs-policy.ageMilliseconds,rows=[];
+ const {eligible,dryRun=false,pressure=false,until=()=>false,cancelled=()=>false,deadline=Date.now()+policy.collectMilliseconds,progress=()=>{}}=options,rows=[];
  const order=eligible.map(row=>{try{return {row,time:lstatSync(row.path).mtimeMs};}catch{return undefined;}}).filter(entry=>entry!==undefined).sort((left,right)=>left.time-right.time||(left.row.rel<right.row.rel?-1:1)).map(entry=>entry.row);
  const holders=order.length===0?new Map():ports.open(order.map(row=>row.path));
  let bytes=0,files=0,note,done=0;
- const sized=path=>buildOutputsSizeV1(path,Math.min(deadline,Date.now()+policy.sizeMilliseconds));
+ const sizes=new Map(),sized=path=>{if(!sizes.has(path))sizes.set(path,buildOutputsSizeV1(path,Math.min(deadline,Date.now()+policy.sizeMilliseconds)));return sizes.get(path);};
+ const beyond=new Set();
+ if(pressure&&policy.budgetBytes>0){let total=0;for(const row of [...order].reverse()){total+=sized(row.path).bytes;if(total>policy.budgetBytes)beyond.add(row);}}
+ const ageOf=row=>beyond.has(row)?Math.min(policy.ageMilliseconds,policy.budgetAgeMilliseconds??policy.ageMilliseconds):policy.ageMilliseconds;
  for(const row of order){
   if(cancelled()){note="cancelled";break;}
   if(Date.now()>=deadline){note="timed out";break;}
   if(until())break;
   let info;try{info=lstatSync(row.path);}catch{continue;}
-  const size=sized(row.path),keep=(reason,extra={})=>({rel:row.rel,kind:row.kind,bytes:size.bytes,files:size.files,state:"kept",reason,...extra});
+  const size=sized(row.path),keep=(reason,extra={})=>({rel:row.rel,kind:row.kind,bytes:size.bytes,files:size.files,state:"kept",reason,...extra}),cutoff=nowMs-ageOf(row);
+  const erase=()=>{
+   let failure;try{ports.remove(row.path);}catch(error){failure=String(error?.code??error?.message??error);}
+   return existsSync(row.path)?keep("remove-failed",{state:"failed",error:failure??"the path is still there"}):{rel:row.rel,kind:row.kind,bytes:size.bytes,files:size.files,state:"removed"};
+  };
+  const attachment=row.kind!=="image"||ports.attachment===undefined?"detached":ports.attachment(row.path);
   let outcome;
   if(info.isSymbolicLink())outcome=keep("link");
-  else if(row.kind==="log"?info.mtimeMs>cutoff:buildOutputsTouchedV1(row.path,cutoff,Math.min(deadline,Date.now()+policy.sizeMilliseconds)))outcome=keep("young");
+  else if(attachment===null)outcome=keep("attachment-unknown");
+  else if(attachment==="attached"){
+   const why=pressure&&ports.release!==undefined?ports.release(row.path,dryRun):"the disk image is mounted and the free space is above its floor";
+   outcome=why!==null&&why!==undefined?keep("attached",{error:why}):dryRun?{rel:row.rel,kind:row.kind,bytes:size.bytes,files:size.files,state:"would-remove"}:erase();
+  }
+  else if(info.isDirectory()?buildOutputsTouchedV1(row.path,cutoff,Math.min(deadline,Date.now()+policy.sizeMilliseconds)):info.mtimeMs>cutoff)outcome=keep("young");
   else if(holders===null&&ports.tryRemove===undefined)outcome=keep("holders-unknown");
   else if(holders===null&&dryRun)outcome={rel:row.rel,kind:row.kind,bytes:size.bytes,files:size.files,state:"would-remove"};
   else if(holders===null){
@@ -193,10 +207,7 @@ export function buildOutputsCollectV1(worktree,policy,nowMs,ports,options){
   }
   else if((holders.get(row.path)??[]).length>0)outcome=keep("held",{holders:holders.get(row.path)});
   else if(dryRun)outcome={rel:row.rel,kind:row.kind,bytes:size.bytes,files:size.files,state:"would-remove"};
-  else{
-   let failure;try{ports.remove(row.path);}catch(error){failure=String(error?.code??error?.message??error);}
-   outcome=existsSync(row.path)?keep("remove-failed",{state:"failed",error:failure??"the path is still there"}):{rel:row.rel,kind:row.kind,bytes:size.bytes,files:size.files,state:"removed"};
-  }
+  else outcome=erase();
   if(outcome.state==="removed"||outcome.state==="would-remove"){bytes+=outcome.bytes;files+=outcome.files;}
   rows.push(outcome);done++;progress({done,total:order.length,row:outcome});
  }

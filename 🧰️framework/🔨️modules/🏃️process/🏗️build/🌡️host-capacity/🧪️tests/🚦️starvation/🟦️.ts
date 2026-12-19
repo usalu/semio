@@ -25,7 +25,7 @@ const scenario=(wait:Partial<typeof base.policy.wait>,headOfLine=true)=>{
   const now=origin+second*1000;
   ledger=ledger.filter(row=>!(ends.has(row.id)&&ends.get(row.id)!<=second));
   if(second>=light.firstArrivalSecond&&(second-light.firstArrivalSecond)%light.arrivalEverySeconds===0)queue.push({request:request(`light${arrivals++}`,light.requestMegabytes),arrivedAtMs:now,pid:1,startMs:1,session:light.session});
-  const used=ledger.reduce((sum,row)=>sum+row.reservedMegabytes,0),host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760} as never;
+  const used=ledger.reduce((sum,row)=>sum+row.reservedMegabytes,0),host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null} as never;
   const evaluation=evaluateHostCapacityV1(tuned,host,ledger,queue,now);
   for(const row of evaluation.decisions.filter(decision=>decision.verdict==="admit")){
    const waiter=queue.find(candidate=>candidate.request.id===row.id)!;
@@ -56,7 +56,7 @@ test("the shipped times keep the head of the line between aging and the reduced 
 
 const keyed=(id:string,megabytes:number,session:string):HostWaiterV1=>({request:{...request(id,megabytes),exclusiveKey:"competitor"},arrivedAtMs:origin,pid:1,startMs:1,session}),occupant=():HostGrantV1=>({...grant("occupant","light",100),exclusiveKey:"competitor"}) as never;
 const verdict=(rows:readonly HostGrantV1[],queue:readonly HostWaiterV1[],id:string)=>{
- const used=rows.reduce((sum,row)=>sum+(row.observedMegabytes??row.reservedMegabytes),0),host:HostSampleV1={version:1,atMs:origin,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760} as never;
+ const used=rows.reduce((sum,row)=>sum+(row.observedMegabytes??row.reservedMegabytes),0),host:HostSampleV1={version:1,atMs:origin,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null} as never;
  return evaluateHostCapacityV1(policy,host,rows,queue,origin).decisions.find(row=>row.id===id)!;
 };
 
@@ -87,7 +87,7 @@ const foreignScenario=(tuned:typeof policy,withBig:boolean)=>{
   ledger=ledger.filter(row=>!(ends.has(row.id)&&ends.get(row.id)!<=second));
   if(second%foreign.arrivalEverySeconds===0)queue.push({...small(`light${arrivals++}`),arrivedAtMs:now});
   const used=ledger.reduce((sum,row)=>sum+row.reservedMegabytes,0),held=second%foreign.periodSeconds===foreign.lowAtSecond?foreign.lowMegabytes:foreign.highMegabytes;
-  const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-held-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760} as never;
+  const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-held-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null} as never;
   const evaluation=evaluateHostCapacityV1(tuned,host,ledger,queue,now);
   for(const row of evaluation.decisions.filter(decision=>decision.verdict==="admit")){
    const waiter=queue.find(candidate=>candidate.request.id===row.id)!;
@@ -116,7 +116,7 @@ test("small requests still flow while no large request waits",()=>{
 
 test("a head that is feasible on this host is never refused as starved, however long it waits, while a request that can never fit still is",()=>{
  const bounded=readHostCapacityPolicyV1({...base.policy,wait:{...base.policy.wait,starvedMilliseconds:1800000},memory:{...base.policy.memory,...fixture.memory}} as never),late=origin+bounded.wait.starvedMilliseconds!*3,held=Array.from({length:6},(_,at)=>({...grant(`h${at}`,"light",1500),session:undefined,admittedAtMs:late-1000}) as HostGrantV1);
- const sample=(used:number)=>({version:1,atMs:late,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760}) as never;
+ const sample=(used:number)=>({version:1,atMs:late,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null}) as never;
  const feasible:HostWaiterV1={request:request("big",7680),arrivedAtMs:origin,pid:1,startMs:1},never:HostWaiterV1={request:request("huge",fixture.totalMegabytes),arrivedAtMs:origin,pid:1,startMs:1};
  expect(evaluateHostCapacityV1(bounded,sample(9000),held,[feasible],late).decisions[0]).toMatchObject({verdict:"wait",reason:"memory"});
  expect(evaluateHostCapacityV1(bounded,sample(9000),held,[never],late).decisions[0]).toMatchObject({verdict:"wait",reason:"starved"});
@@ -126,7 +126,7 @@ test("the session share never blocks the head of a session behind its own small 
  const own=[...[1,2,3,4].map(at=>grant(`own${at}`,"heavy",1000)),occupant()],big:HostWaiterV1={request:request("big",7680),arrivedAtMs:origin,pid:1,startMs:1,session:"heavy"},other:HostWaiterV1=keyed("other",2000,"light");
  const small:HostWaiterV1={request:request("small",300),arrivedAtMs:origin+1000,pid:1,startMs:1,session:"heavy"};
  expect(verdict(own,[big,other],"big"),"young: the cap holds the heavy session").toMatchObject({verdict:"wait",reason:"session-cap"});
- const lined=readHostCapacityPolicyV1({...base.policy,wait:{...base.policy.wait,headOfLineMilliseconds:fixture.headOfLineSeconds*1000},memory:{...base.policy.memory,...fixture.memory}} as never),later=origin+lined.wait.headOfLineMilliseconds!+1000,at=(rows:readonly HostGrantV1[],queue:readonly HostWaiterV1[])=>{const used=rows.reduce((sum,row)=>sum+row.reservedMegabytes,0);return evaluateHostCapacityV1(lined,{version:1,atMs:later,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760} as never,rows,queue,later).decisions;};
+ const lined=readHostCapacityPolicyV1({...base.policy,wait:{...base.policy.wait,headOfLineMilliseconds:fixture.headOfLineSeconds*1000},memory:{...base.policy.memory,...fixture.memory}} as never),later=origin+lined.wait.headOfLineMilliseconds!+1000,at=(rows:readonly HostGrantV1[],queue:readonly HostWaiterV1[])=>{const used=rows.reduce((sum,row)=>sum+row.reservedMegabytes,0);return evaluateHostCapacityV1(lined,{version:1,atMs:later,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null} as never,rows,queue,later).decisions;};
  expect(at(own,[big,other]).find(row=>row.id==="big")).not.toMatchObject({reason:"session-cap"});
  const rows=at(own,[big,{...small,arrivedAtMs:later-1000}]);
  expect(rows.find(row=>row.id==="big")).toMatchObject({verdict:"wait",reason:"memory"});

@@ -69,7 +69,7 @@ impl PluginArtifactChannel {
     }
 
     /// 🧵️ Binds this guest instance's DOCUMENT BACKBONE to this channel's own actor uri, once. [Design notes](README.md#source-notes-65).
-    pub fn ensure_document_backbone(&mut self, instance: u32) -> Result<(), Fault> {
+    pub fn ensure_document_backbone(&mut self, instance: u32, scope: &ActivationScope) -> Result<(), Fault> {
         if self.backbone_bindings.contains(&instance) {
             return Ok(());
         }
@@ -84,9 +84,8 @@ impl PluginArtifactChannel {
         let instance_name = instance.to_string();
         let event = semio_framework::kernel::Event::Message { source: semio_framework::kernel::MessageEndpoint::Shell { instance: semio_framework::kernel::PluginInstanceId(instance_name.clone()) }, payload };
         let deadline = std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET;
-        let scope = ActivationScope::detached();
         loop {
-            let (receipt, admitted) = self.with_native_turn_scoped_disposition(instance, std::slice::from_ref(&event), &scope, |channel, turn| {
+            let (receipt, admitted) = self.with_native_turn_scoped_disposition(instance, std::slice::from_ref(&event), scope, |channel, turn| {
                 let mut receipts = turn.effects.iter().filter_map(|effect| match effect {
                     semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Shell { instance: target }, payload } if target.0 == instance_name => Some(payload),
                     _ => None,
@@ -250,7 +249,7 @@ pub(crate) fn load_progress_note(polls: u64, elapsed: std::time::Duration, last:
     }
 }
 
-fn checked_archive_carrier(bytes: &[u8], pack: &[u8], spr: &[u8]) -> Result<store::DocumentArchivePack, Fault> {
+pub(crate) fn checked_archive_carrier(bytes: &[u8], pack: &[u8], spr: &[u8]) -> Result<store::DocumentArchivePack, Fault> {
     let carrier = semio_framework_async::block_on(store::decode_document_archive_bytes(bytes)).map_err(|error| Fault { code: "document.loading".into(), message: error.to_string() })?;
     if carrier.parent_pack != pack || carrier.parent_spr != spr { return Err(Fault { code: "document.loading".into(), message: "archive root differs from the selected canonical pair".into() }); }
     Ok(carrier)

@@ -156,6 +156,8 @@
         "latencies",
         "liftResyncVerdicts",
         "registerLagVerdicts",
+        "driftAudits",
+        "driftAuditDues",
         "newPathPuts",
         "paths",
         "percentiles",
@@ -178,6 +180,7 @@
         "retirementWatch",
         "ringVerdicts",
         "scanOrders",
+        "staleWriters",
         "staleBases",
         "staleContents",
         "tierClocks",
@@ -262,6 +265,12 @@
             "$ref": "#/definitions/RingCase"
           }
         },
+        "staleWriters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/StaleWriterCase"
+          }
+        },
         "ancestorPuts": {
           "type": "array",
           "items": {
@@ -329,6 +338,18 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/RegisterLagCase"
+          }
+        },
+        "driftAudits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DriftAuditCase"
+          }
+        },
+        "driftAuditDues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DriftAuditDueCase"
           }
         },
         "liftResyncVerdicts": {
@@ -1108,6 +1129,107 @@
         }
       }
     },
+    "DriftAuditPolicy": {
+      "description": "EN: the rolling drift audit of an idle replica: a replica whose apply queue is empty can still hold a file whose bytes are not the fleet head (g1-m15 on 17 Dec 2026 held `lanes.rs` as 107961 B while the head was 109206 B, queue 0, so nothing reconciled it and its release build failed for hours). In an idle turn (queue empty, not receive-only, no walk running) the replica looks at a bounded slice of its register rows behind a cursor that survives a restart: at most `sliceFiles` rows, `sliceBytes` bytes hashed and `sliceMilliseconds` of time per turn; a row whose file still carries the stamp of its last verification is not hashed. A full cycle over the register starts at most every `cycleSeconds`. A file that differs from the head and is no pending local edit (`DriftAuditCase`) is queued for the apply of the head, its bytes kept under `lost/`. `quietSeconds` is how long a file must have been left alone before its difference counts as drift. DE: die rollende Abweichungsprüfung einer untätigen Replik: auch bei leerer Anwendungswarteschlange kann eine Datei andere Bytes als der Netzkopf halten. In einem untätigen Zug (Warteschlange leer, nicht nur empfangend, kein Durchlauf) prüft die Replik hinter einem Neustart-festen Cursor höchstens `sliceFiles` Zeilen, `sliceBytes` gehashte Bytes und `sliceMilliseconds` Zeit je Zug; ein voller Zyklus beginnt höchstens alle `cycleSeconds`. Eine vom Kopf abweichende Datei, die keine ausstehende lokale Änderung ist, wird zur Anwendung des Kopfes eingereiht, ihre Bytes bleiben unter `lost/`; `quietSeconds` ist die Ruhezeit, ab der eine Abweichung als Drift zählt.",
+      "const": {
+        "sliceFiles": 512,
+        "sliceBytes": 67108864,
+        "sliceMilliseconds": 250,
+        "cycleSeconds": 3600,
+        "quietSeconds": 900
+      }
+    },
+    "DriftAuditCase": {
+      "description": "EN: the verdict on one register row the drift audit looked at (`DriftAuditPolicy`): `same` whether the bytes on disk are the head (a file with the stamp of its last verification counts as same without a hash), `pending` whether the path is a local edit on its way (queued for the apply, in the touched or hot set of the publisher, an edit kept over an inbound entry, a hold of the echo-revert guard, or a file that is missing, whose delete the publisher decides), `held` whether this replica cannot publish at all (`publishGround` is not `ok`), so any local bytes stay unpublished by design, `ageSeconds` the time since the file was last written and `quietSeconds` the declared quiet time. Verdicts in this order: `match` (same), `pending`, `held`, `recent` (written less than `quietSeconds` ago), else `drift`: the head is applied and the local bytes are kept under `lost/`. DE: das Urteil über eine geprüfte Registerzeile: `match` gleich dem Kopf, `pending` eine lokale Änderung ist unterwegs, `held` die Replik kann gar nicht veröffentlichen, `recent` jünger als die Ruhezeit, sonst `drift`: der Kopf wird angewendet, die lokalen Bytes bleiben unter `lost/`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ageSeconds",
+        "held",
+        "name",
+        "pending",
+        "quietSeconds",
+        "same",
+        "verdict"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "same": {
+          "type": "boolean"
+        },
+        "pending": {
+          "type": "boolean"
+        },
+        "held": {
+          "type": "boolean"
+        },
+        "ageSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "quietSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verdict": {
+          "enum": [
+            "match",
+            "pending",
+            "held",
+            "recent",
+            "drift"
+          ]
+        }
+      }
+    },
+    "DriftAuditDueCase": {
+      "description": "EN: whether the drift audit looks at a slice now (`DriftAuditPolicy`): `startedMs` when the current or last cycle began (null for none yet), `running` whether that cycle has not reached the end of the register, `nowMs` the wall clock and `cycleSeconds` the declared cadence. `run` while a cycle is running, or when none was ever started, or when `cycleSeconds` passed since the last start; else `wait`. DE: ob die Abweichungsprüfung jetzt eine Scheibe prüft: `run` solange ein Zyklus läuft, bei noch keinem Zyklus oder wenn seit dem letzten Start `cycleSeconds` vergangen sind, sonst `wait`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cycleSeconds",
+        "name",
+        "nowMs",
+        "running",
+        "startedMs",
+        "verdict"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "startedMs": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        },
+        "running": {
+          "type": "boolean"
+        },
+        "nowMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cycleSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verdict": {
+          "enum": [
+            "run",
+            "wait"
+          ]
+        }
+      }
+    },
     "RegisterLagPolicy": {
       "description": "EN: the register-lag guard of a replica: the applied register (`files`, what the replica believes the tree holds) must keep up with the fleet head it folded (the manifest). From `minimumTracked` live head entries on, a register below `survivorBasisPoints` of them is lagging unless the apply queue still holds more than `queueBasisPoints` of the head (applying in flight); the figures are read at most every `checkEveryMilliseconds`. A lagging replica publishes nothing, raises the finding `register-lag` and resyncs receive-only once (`RebaselinePolicy`). DE: die Registerabweichungswache einer Replik: das angewendete Register muss mit dem gefalteten Netz-Stand Schritt halten; ein Register unter `survivorBasisPoints` der Einträge gilt als zurückliegend, solange nicht die Warteschlange mehr als `queueBasisPoints` hält; zurückliegend veröffentlicht nichts, meldet `register-lag` und gleicht einmal im Empfangsmodus ab.",
       "const": {
@@ -1306,6 +1428,19 @@
           ]
         }
       }
+    },
+    "StaleWriterPolicy": {
+      "description": "EN: the stale-writer guard. A put whose base is a content its path held before (the ring) and not the head was written by a replica that never applied the head, whatever its own content is: new content on a superseded base is a lost update of the head, not an edit of it (replay `lanes` 2026-12-17: a worker ten hours behind put new content on the base the head had replaced, the older bytes became the head of the fleet and every release build failed). Only an edit written within `graceSeconds` after the head was published may still be concurrent (its writer cannot have seen the head), so a put on a superseded base is held, never applied, never published, only when the head is at least `graceSeconds` older than the put. The put is judged by its own hlc against the hlc of the head, so the publisher and every receiver reach the same verdict. DE: Die Sperre gegen veraltete Schreiber. Ein Put, dessen Basis ein früherer Inhalt seines Pfads (der Ring) und nicht der Stand ist, stammt von einer Replika, die den Stand nie angewendet hat, gleich welchen Inhalt er trägt: neuer Inhalt auf überholter Basis ist ein verlorenes Update des Stands, keine Änderung daran (Wiederholung `lanes` 2026-12-17: ein Worker, zehn Stunden im Rückstand, schrieb neuen Inhalt auf die Basis, die der Stand ersetzt hatte, die älteren Bytes wurden der Stand der Flotte und jeder Release-Build scheiterte). Nur eine Änderung, die innerhalb von `graceSeconds` nach der Veröffentlichung des Stands geschrieben wurde, kann noch nebenläufig sein (ihr Schreiber konnte den Stand nicht sehen); ein Put auf überholter Basis wird also nur gehalten, nie angewendet, nie veröffentlicht, wenn der Stand mindestens `graceSeconds` älter ist als der Put. Der Put wird mit seiner eigenen HLC gegen die HLC des Stands beurteilt, so kommen Veröffentlicher und jeder Empfänger zum selben Urteil.",
+      "const": {
+        "graceSeconds": 900
+      }
+    },
+    "StaleWriterCase": {
+      "description": "EN: the verdict on one put by its writer's base (`staleWriterVerdictV1`): `ring` the replaced contents oldest first, `head` the content the replica holds, `sha256` the content of the put, `base` the content it was written on (null without), `headAgeSeconds` the hlc time of the put minus the hlc time of the head. hold: the base is an older content of the ring, differs from the head, the content differs from the head and the head is at least `graceSeconds` older than the put; apply: anything else (no base, the head as base, a base outside the ring, a concurrent edit within the grace, the content of the head). DE: Das Urteil über einen Put nach der Basis seines Schreibers: hold: die Basis ist ein älterer Inhalt des Rings, weicht vom Stand ab, der Inhalt weicht vom Stand ab und der Stand ist mindestens `graceSeconds` älter als der Put; apply: alles andere (keine Basis, der Stand als Basis, eine Basis außerhalb des Rings, eine nebenläufige Änderung innerhalb der Frist, der Inhalt des Stands).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "graceSeconds", "head", "headAgeSeconds", "name", "ring", "sha256", "verdict"],
+      "properties": {"name": {"type": "string"}, "ring": {"type": "array", "items": {"type": "string"}}, "head": {"type": "string"}, "sha256": {"type": "string"}, "base": {"anyOf": [{"type": "null"}, {"type": "string"}]}, "headAgeSeconds": {"type": "integer"}, "graceSeconds": {"type": "integer", "minimum": 0}, "verdict": {"enum": ["apply", "hold"]}}
     },
     "StaleBasePolicy": {
       "description": "EN: the stale-base guard. A local write is published on top of a base: the content the replica holds for the path, created by the event with the base hlc. A file whose last write (mtime) lies more than `slackSeconds` before that event cannot be an edit on that base: it is a stale copy that the machine kept or wrote back (a snapshot jump, an adopted half-applied tree, an old checkout). The evidence does not age: a stale copy stays stale however long ago it was written, so a replica never publishes a put that is older than the head it applied (an old checkout of 31 days is as stale as one of a minute). Only a stamp before `floorMilliseconds` (the first commit of the repository, 2026-04-07) is no evidence: no copy of this repository can have been written before it existed, so it is a synthetic or restored time (epoch zero, archive formats, fixtures), not the trace of a stale copy. Such a write is never published, whether or not the fleet published its bytes before; the bytes are kept under `lost/`, the fleet head is applied over the disk and a `stale-base-write` finding names path, the hash of the stale content and the base. DE: Die Sperre gegen veraltete Basis. Ein lokaler Schreibvorgang wird auf einer Basis veröffentlicht: dem Inhalt, den die Replika für den Pfad hält, erzeugt vom Ereignis mit der Basis-HLC. Eine Datei, deren letzter Schreibzeitpunkt (mtime) mehr als `slackSeconds` vor diesem Ereignis liegt, kann keine Änderung auf dieser Basis sein: sie ist eine veraltete Kopie, die die Maschine behalten oder zurückgeschrieben hat (Snapshot-Sprung, übernommener halb angewendeter Baum, alter Checkout). Der Beleg altert nicht: eine veraltete Kopie bleibt veraltet, egal wie lange sie zurückliegt, eine Replika veröffentlicht also nie ein Put, das älter ist als der Kopf, den sie angewendet hat (ein 31 Tage alter Checkout ist so veraltet wie einer von einer Minute). Nur ein Zeitstempel vor `floorMilliseconds` (dem ersten Commit des Repositorys, 2026-04-07) ist kein Beleg: keine Kopie dieses Repositorys kann vor dessen Entstehen geschrieben worden sein, er ist also eine künstliche oder wiederhergestellte Zeit (Epoche null, Archivformate, Testdaten), keine Spur einer veralteten Kopie. Ein solcher Schreibvorgang wird nie veröffentlicht, ob die Flotte seine Bytes früher veröffentlicht hat oder nicht; die Bytes bleiben unter `lost/`, der Stand der Flotte wird über die Platte angewendet und der Befund `stale-base-write` nennt Pfad, Hash des veralteten Inhalts und Basis.",
@@ -2985,7 +3120,7 @@
       "additionalProperties": false
     },
     "UnprovenRevertCase": {
-      "description": "♻️ Whether a local write of content the path held before is stale (`unprovenRevertIsStaleV1`): the head differs from the content, the history holds the content, and no write after the last sync proves it (the register row was never verified, or the file is not newer than its `seenMs`; no row proves nothing). Ein unbewiesener Rückfall auf bekannten Inhalt ist veraltet.",
+      "description": "♻️ Whether a local write of content the path held before is stale (`unprovenRevertIsStaleV1`): the head differs from the content, the history holds the content, and no write after the last sync proves it (the replica has just resumed, the register row was never verified, or the file is not newer than its `seenMs`; no row proves nothing). Ein unbewiesener Rückfall auf bekannten Inhalt ist veraltet.",
       "type": "object",
       "required": [
         "name",
@@ -2994,6 +3129,7 @@
         "known",
         "row",
         "fileMtimeMs",
+        "resumed",
         "stale"
       ],
       "properties": {
@@ -3036,6 +3172,10 @@
         },
         "fileMtimeMs": {
           "type": "integer"
+        },
+        "resumed": {
+          "description": "EN: the replica has just resumed (boot or the end of a stall), so a file stamp proves no write after the last sync. DE: das Replikat hat gerade wieder aufgesetzt, ein Dateistempel beweist keinen Schreibvorgang nach dem letzten Abgleich.",
+          "type": "boolean"
         },
         "stale": {
           "type": "boolean"

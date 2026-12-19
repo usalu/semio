@@ -436,6 +436,13 @@
     "tables-A-B",
     "complete-graph-20-selected-changes-reflection"
   ],
+  "cover": {
+    "content": "\\AssignmentCoverShapes",
+    "shapes": [1, 2, 3],
+    "logo": "assets/logo/luh/logo.png",
+    "facts": 3,
+    "titles": { "en": "Parameters and Transformations", "de": "Parameter und Transformationen" }
+  },
   "content": {
     "en": {
       "exerciseHeading": "Dwelling Capsules",

@@ -352,7 +352,7 @@ export async function setupToolsV1(rows: readonly ToolRowV1[], context: ToolCont
       reports.push(Object.freeze({...before, status: "deferred" as const, message}));
       continue;
     }
-    if (row.setup.kind === "bootstrap" || row.setup.kind === "bootstrap-node" && context.platform !== "win32") {
+    if (row.setup.kind === "bootstrap") {
       log(toolSetupMessageV1("manual", {tool: row.id, pin: before.pin}, context.environment));
       for (const line of toolSetupRefusalLinesV1([before])) log(line);
       reports.push(before);

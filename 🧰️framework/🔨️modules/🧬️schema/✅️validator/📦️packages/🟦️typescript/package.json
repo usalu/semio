@@ -8,6 +8,7 @@
   "exports": {
     ".": "./🟦️.ts",
     "./format-policy": "./🏷️format-policy/🟦️.ts",
+    "./source-closure": "./🔗️source-closure/🟦️.ts",
     "./testing": "./🧪️testing/🟦️.ts"
   },
   "devDependencies": {

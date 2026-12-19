@@ -9,7 +9,7 @@ if(mode==="queue-real"){
  const base=process.cwd(),module=join(base,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
  const {withRootCommandCapacityV1,BUILD_HOST_CAPACITY_POLICY_V1}=await import(module),directory=process.argv[3]!,environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"};
  const policy={...BUILD_HOST_CAPACITY_POLICY_V1,wait:{...BUILD_HOST_CAPACITY_POLICY_V1.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0}};
- const sample=async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:512,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:245760},swappedOutMegabytes:0});
+ const sample=async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:512,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:245760,attachedImages:null},swappedOutMegabytes:0});
  try{await withRootCommandCapacityV1("root:dev mcp stdio os",async()=>{throw Error("unadmitted body ran")},{environment,directory,policy,signal:early.signal,megabytes:2048,write:(line:string)=>{if(line.includes("waiting"))writeFileSync(join(directory,"queued"),"yes")},sample});process.exitCode=2}catch{process.stdout.write(early.signal.aborted?"cancelled\n":"failed\n")}early.dispose();
 }else if(mode==="provision-real"){
  const base=process.cwd(),processModule=join(base,"🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript"),library=join(base,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library");

@@ -180,6 +180,13 @@ pub fn stale_note(input: &StaleInput<'_>) -> Option<String> {
     Some(format!("heartbeat-stale {} {} s old, bound {} s", found.0, (found.1 + 500) / 1000, (input.stale_ms + 500) / 1000))
 }
 
+/// ⌛️ The verdict on a child whose required record expired (the twin of `sidecarRecordExpiredNoteV1`): `record-expired <file> <n> s old, bound <n> s` when the child runs for the bound and the record is as old as the bound, however alive its own process looks.
+pub fn expired_note(started_ms: u64, now_ms: u64, expire_ms: u64, record: Option<(&str, u64)>) -> Option<String> {
+    let (file, age) = record?;
+    if now_ms.saturating_sub(started_ms) < expire_ms || age < expire_ms { return None; }
+    Some(format!("record-expired {} {} s old, bound {} s", file, (age + 500) / 1000, (expire_ms + 500) / 1000))
+}
+
 /// 🪪️ What a daemon does with the record of a living sidecar process (the twin of `sidecarClaimVerdictV1`): `free`, `adopted`, `retire-stale` or `retire`.
 pub fn claim_verdict(silent_ms: u64, entry_matches: bool, alive_ms: u64, stale_ms: u64) -> &'static str {
     if silent_ms > alive_ms && silent_ms < stale_ms { "free" }

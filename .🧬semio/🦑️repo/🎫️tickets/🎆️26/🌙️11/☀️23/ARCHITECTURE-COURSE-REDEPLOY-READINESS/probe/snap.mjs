@@ -1,0 +1,11 @@
+import { createRequire } from "node:module";
+const require = createRequire(process.argv[2]);
+const { chromium } = require("@playwright/test");
+const [, , , out, w = "1440", h = "900"] = process.argv;
+const b = await chromium.launch();
+const p = await (await b.newContext({ viewport: { width: +w, height: +h } })).newPage();
+await p.goto("http://127.0.0.1:6063/");
+await p.waitForTimeout(3000);
+await p.screenshot({ path: out + "-0.png" });
+console.log((await p.locator("body").ariaSnapshot()).slice(0, 4000));
+await b.close();

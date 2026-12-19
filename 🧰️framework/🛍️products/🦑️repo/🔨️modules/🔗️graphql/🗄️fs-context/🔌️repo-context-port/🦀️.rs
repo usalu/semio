@@ -398,7 +398,7 @@ impl RepoContext for FsRepoContext {
 
     fn folder_create(&self, path: &str) -> Result<Folder, ContextError> {
         let workspace = self.workspace(&[], &[]);
-        self.apply(semio_framework_repo_move::plan_folder_create(&workspace, path))?;
+        self.apply(&workspace, semio_framework_repo_move::plan_folder_create(&workspace, path))?;
         Ok(Folder {
             id: self.codebase.build_folder_id(path),
             path: path.to_string(),
@@ -415,7 +415,7 @@ impl RepoContext for FsRepoContext {
 
     fn folder_move(&self, source: &str, destination: &str) -> Result<Folder, ContextError> {
         let workspace = self.workspace(&[], &[source, destination]);
-        self.apply(semio_framework_repo_move::plan_folder_move(&workspace, source, destination))?;
+        self.apply(&workspace, semio_framework_repo_move::plan_folder_move(&workspace, source, destination))?;
         let mut folder = self.folder_create_record(destination);
         folder.id = self.codebase.build_folder_id(destination);
         Ok(folder)
@@ -423,26 +423,26 @@ impl RepoContext for FsRepoContext {
 
     fn folder_delete(&self, path: &str) -> Result<(), ContextError> {
         let workspace = self.workspace(&[], &[path]);
-        self.apply(semio_framework_repo_move::plan_folder_delete(&workspace, path))?;
+        self.apply(&workspace, semio_framework_repo_move::plan_folder_delete(&workspace, path))?;
         Ok(())
     }
 
     fn file_create(&self, path: &str) -> Result<File, ContextError> {
         let workspace = self.workspace(&[path], &[]);
         let header = self.file_header(path);
-        self.apply(semio_framework_repo_move::plan_file_create(&workspace, path, &header))?;
+        self.apply(&workspace, semio_framework_repo_move::plan_file_create(&workspace, path, &header))?;
         Ok(self.file_record(path))
     }
 
     fn file_move(&self, source: &str, destination: &str) -> Result<File, ContextError> {
         let workspace = self.workspace(&[source, destination], &[]);
-        self.apply(semio_framework_repo_move::plan_file_move(&workspace, source, destination))?;
+        self.apply(&workspace, semio_framework_repo_move::plan_file_move(&workspace, source, destination))?;
         Ok(self.file_record(destination))
     }
 
     fn file_delete(&self, path: &str) -> Result<(), ContextError> {
         let workspace = self.workspace(&[path], &[]);
-        self.apply(semio_framework_repo_move::plan_file_delete(&workspace, path))?;
+        self.apply(&workspace, semio_framework_repo_move::plan_file_delete(&workspace, path))?;
         Ok(())
     }
 
@@ -452,7 +452,7 @@ impl RepoContext for FsRepoContext {
             None => name.to_string(),
         };
         let workspace = self.workspace(&[file], &[]);
-        self.apply(semio_framework_repo_move::plan_section_create(&workspace, file, &path))?;
+        self.apply(&workspace, semio_framework_repo_move::plan_section_create(&workspace, file, &path))?;
         let id = semio_framework_repo_model::build_section_id(&self.codebase.build_file_id(file), &path.split('/').map(str::to_string).collect::<Vec<String>>());
         Ok(section_record(id, name, &path, file))
     }
@@ -465,7 +465,7 @@ impl RepoContext for FsRepoContext {
 
     fn section_delete(&self, file: &str, name: &str) -> Result<(), ContextError> {
         let workspace = self.workspace(&[file], &[]);
-        self.apply(semio_framework_repo_move::plan_section_delete(&workspace, file, name))?;
+        self.apply(&workspace, semio_framework_repo_move::plan_section_delete(&workspace, file, name))?;
         Ok(())
     }
 

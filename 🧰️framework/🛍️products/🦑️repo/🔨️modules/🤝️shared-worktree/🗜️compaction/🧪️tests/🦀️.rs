@@ -337,3 +337,41 @@ fn a_blob_that_a_fresh_attestation_still_names_as_queued_survives_the_reclaim() 
         assert!(blob_path(&store, referenced).unwrap().exists());
     }
 }
+
+#[test]
+fn the_lag_snapshot_rules_get_the_verdicts_of_the_fixture() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧲️lag-snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for case in fixture["verdict"].as_array().unwrap() {
+        let (behind, rate, saves) = (case["behindEvents"].as_u64().unwrap(), case["ratePerMinute"].as_f64(), case["newestSavesEvents"].as_i64());
+        assert_eq!(lag_snapshot::verdict(behind, rate, saves), case["expected"].as_str().unwrap(), "{}", case["name"]);
+        match (lag_snapshot::minutes(behind, rate), case["expectedMinutes"].as_f64()) { (None, None) => {}, (Some(left), Some(right)) => assert!((left - right).abs() < 1e-9, "{}", case["name"]), other => panic!("{}: {other:?}", case["name"]) }
+    }
+    for case in fixture["rate"].as_array().unwrap() {
+        let samples: Vec<(u64, u64)> = case["samples"].as_array().unwrap().iter().map(|row| (row["atMs"].as_u64().unwrap(), row["behind"].as_u64().unwrap())).collect();
+        match (lag_snapshot::rate(&samples, case["nowMs"].as_u64().unwrap()), case["expected"].as_f64()) { (None, None) => {}, (Some(left), Some(right)) => assert!((left - right).abs() < 1e-9, "{}", case["name"]), other => panic!("{}: {other:?}", case["name"]) }
+    }
+    for case in fixture["rank"].as_array().unwrap() { assert!((lag_snapshot::rank(case["number"].as_u64().unwrap(), case["origin"].as_str().unwrap(), case["failures"].as_u64().unwrap()) - case["expected"].as_f64().unwrap()).abs() < 1e-12, "{}", case["name"]); }
+    for case in fixture["jump"].as_array().unwrap() {
+        let got = lag_snapshot::joiner_jump(case["automatic"].as_bool().unwrap(), case["nowMs"].as_u64().unwrap(), case["triedMs"].as_u64(), case["behindEvents"].as_u64().unwrap(), case["savesEvents"].as_i64(), case["catchUpEvents"].as_u64().unwrap());
+        assert_eq!(got, case["expected"].as_str().unwrap(), "{}", case["name"]);
+    }
+    for case in fixture["decision"].as_array().unwrap() { assert_eq!(lag_snapshot::decide(&case["input"]), (case["expected"].as_str().unwrap(), case["expectedWaitMs"].as_u64().unwrap(), case["expectedNumber"].as_u64()), "{}", case["name"]); }
+}
+
+#[test]
+fn a_replica_far_behind_jumps_to_the_newest_snapshot_that_saves_it_the_bound_and_looks_again_only_after_the_retry() {
+    let store = scratch("far-jump");
+    bulk(&store, "x", 9000, "bulk");
+    let made = snapshot_ref(&store);
+    let (empty, at_snapshot) = (BTreeMap::new(), made.cursors.clone());
+    let wall = now();
+    assert_eq!(joiner_jump_of(&store, "w", &empty, None, wall, &settings()), (true, true));
+    assert_eq!(joiner_jump_of(&store, "w", &at_snapshot, None, wall, &settings()), (false, false));
+    assert_eq!(joiner_jump_of(&store, "w", &empty, Some(wall - 1000), wall, &settings()), (false, false));
+    assert_eq!(joiner_jump_of(&store, "w", &empty, Some(wall - 31_000), wall, &settings()), (true, true));
+    assert_eq!(joiner_jump_of(&store, "w", &empty, None, wall, &Settings { automatic: false, ..settings() }), (false, false));
+    assert_eq!(joiner_jump_of(&store, "x", &empty, None, wall, &settings()), (false, false));
+    assert_eq!(joiner_jump_of(&store, "w", &empty, None, wall, &Settings { catch_up_events: 1_000_000, ..settings() }), (false, false));
+    fs::remove_file(&made.file).unwrap();
+    assert_eq!(joiner_jump_of(&store, "w", &empty, None, wall, &settings()), (true, false));
+}

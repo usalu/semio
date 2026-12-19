@@ -2,7 +2,7 @@ import {createHash,randomBytes} from "node:crypto";
 import {chmod,mkdir,open,readdir,readFile,rename,rm,stat,writeFile} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {codeDirectoryV1,companionsCurrentV1,executableBitV1,sealCodeV1,verifyCodeSnapshotV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
+import {codeSnapshotDirectoryV1,companionsCurrentV1,executableBitV1,sealCodeV1,verifyCodeSnapshotV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
@@ -127,10 +127,10 @@ export async function pruneKitLitterV1(store:string,now:number=Date.now()):Promi
  return removed;
 }
 
-/** 🔄️ Keeps the kit of the store equal to the sealed code that runs on the group server: reads the local sealed snapshot of `digest` (`.cache/f/code/<digest>`), seals it again when it is missing, damaged or carries other companions than the disk (a companion, a provision script, can change without a new digest), and publishes the kit from it. Never throws; a failure comes back as `skipped` with its reason. */
+/** 🔄️ Keeps the kit of the store equal to the sealed code that runs on the group server: reads the local sealed snapshot of `digest` (`.cache/f/k/<first 12 hex of the digest>`), seals it again when it is missing, damaged or carries other companions than the disk (a companion, a provision script, can change without a new digest), and publishes the kit from it. Never throws; a failure comes back as `skipped` with its reason. */
 export async function maintainKitV1(options:Readonly<{root:string;moduleRoot:string;store:string;originId:string;digest:string;digestOf:(moduleRoot:string)=>Promise<string>;signal?:AbortSignal;now?:()=>number}>):Promise<KitResultV1>{
  try{
-  const snapshot=join(codeDirectoryV1(options.root),options.digest);
+  const snapshot=codeSnapshotDirectoryV1(options.root,options.digest);
   let current=false;
   try{const seal=JSON.parse(await readFile(join(snapshot,"sealed.json"),"utf8")) as SealedCodeV1;current=seal.digest===options.digest&&await companionsCurrentV1(options.root,options.moduleRoot,seal)&&await verifyCodeSnapshotV1(snapshot)===null;}catch{}
   if(!current){

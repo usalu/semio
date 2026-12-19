@@ -1,5 +1,6 @@
 {
   "schema": "semio.framework.process.test-command/v1",
+  "childBudgetMs": 20000,
   "cases": [
     {
       "id": "success",

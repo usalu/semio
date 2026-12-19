@@ -145,6 +145,8 @@
             "directory",
             "manifestFile",
             "lockSuffix",
+            "readersDirectory",
+            "retiringMarker",
             "keepHours",
             "maximumLanes"
           ],
@@ -157,6 +159,14 @@
             },
             "lockSuffix": {
               "type": "string"
+            },
+            "readersDirectory": {
+              "type": "string",
+              "pattern": "^\\."
+            },
+            "retiringMarker": {
+              "type": "string",
+              "pattern": "^\\."
             },
             "keepHours": {
               "type": "integer",

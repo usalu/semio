@@ -11012,8 +11012,7 @@
           "iconsChosen": true,
           "petsChosen": true,
           "petsLiveliness": "calm",
-          "petsPlay": false,
-          "petsMischief": true
+          "petsPlay": false
         }
       }
     },
@@ -11037,8 +11036,7 @@
           "iconsChosen": false,
           "petsChosen": false,
           "petsLiveliness": "still",
-          "petsPlay": true,
-          "petsMischief": false
+          "petsPlay": true
         }
       }
     },
@@ -11082,8 +11080,7 @@
           "iconsChosen": true,
           "petsChosen": true,
           "petsLiveliness": "calm",
-          "petsPlay": false,
-          "petsMischief": true
+          "petsPlay": false
         }
       }
     },
@@ -11107,8 +11104,7 @@
           "iconsChosen": true,
           "petsChosen": true,
           "petsLiveliness": "calm",
-          "petsPlay": false,
-          "petsMischief": true
+          "petsPlay": false
         }
       }
     },
@@ -11132,8 +11128,7 @@
           "iconsChosen": "true",
           "petsChosen": true,
           "petsLiveliness": "calm",
-          "petsPlay": false,
-          "petsMischief": true
+          "petsPlay": false
         }
       }
     },
@@ -11157,8 +11152,7 @@
           "iconsChosen": null,
           "petsChosen": true,
           "petsLiveliness": "calm",
-          "petsPlay": false,
-          "petsMischief": true
+          "petsPlay": false
         }
       }
     },
@@ -11182,8 +11176,7 @@
           "iconsChosen": true,
           "petsChosen": 1,
           "petsLiveliness": "calm",
-          "petsPlay": false,
-          "petsMischief": true
+          "petsPlay": false
         }
       }
     },
@@ -11207,8 +11200,7 @@
           "iconsChosen": true,
           "petsChosen": null,
           "petsLiveliness": "calm",
-          "petsPlay": false,
-          "petsMischief": true
+          "petsPlay": false
         }
       }
     },
@@ -11232,8 +11224,7 @@
           "iconsChosen": true,
           "petsChosen": true,
           "petsLiveliness": "active",
-          "petsPlay": false,
-          "petsMischief": true
+          "petsPlay": false
         }
       }
     },
@@ -11257,8 +11248,7 @@
           "iconsChosen": true,
           "petsChosen": true,
           "petsLiveliness": null,
-          "petsPlay": false,
-          "petsMischief": true
+          "petsPlay": false
         }
       }
     },
@@ -11282,8 +11272,7 @@
           "iconsChosen": true,
           "petsChosen": true,
           "petsLiveliness": "calm",
-          "petsPlay": 0,
-          "petsMischief": true
+          "petsPlay": 0
         }
       }
     },
@@ -11307,58 +11296,7 @@
           "iconsChosen": true,
           "petsChosen": true,
           "petsLiveliness": "calm",
-          "petsPlay": null,
-          "petsMischief": true
-        }
-      }
-    },
-    "valid": false
-  },
-  {
-    "id": "public-preference-petsMischief-invalid",
-    "definition": "PresenceState",
-    "state": {
-      "tag": "0a1b2c3d",
-      "identity": {
-        "kind": "anonymous"
-      },
-      "place": {
-        "screen": "preferences"
-      },
-      "active": true,
-      "view": {
-        "preferences": {
-          "device": "tablet",
-          "iconsChosen": true,
-          "petsChosen": true,
-          "petsLiveliness": "calm",
-          "petsPlay": false,
-          "petsMischief": "false"
-        }
-      }
-    },
-    "valid": false
-  },
-  {
-    "id": "public-preference-petsMischief-null",
-    "definition": "PresenceState",
-    "state": {
-      "tag": "0a1b2c3d",
-      "identity": {
-        "kind": "anonymous"
-      },
-      "place": {
-        "screen": "preferences"
-      },
-      "active": true,
-      "view": {
-        "preferences": {
-          "device": "tablet",
-          "iconsChosen": true,
-          "petsChosen": true,
-          "petsLiveliness": "calm",
-          "petsPlay": false,
-          "petsMischief": null
+          "petsPlay": null
         }
       }
     },
@@ -11657,6 +11595,822 @@
       "active": true,
       "view": {
         "layout": null
+      }
+    },
+    "valid": false
+  },
+  {
+    "id": "public-run-with-excel-mockup-columns",
+    "definition": "PresenceState",
+    "state": {
+      "tag": "0a1b2c3d",
+      "identity": {
+        "kind": "anonymous"
+      },
+      "place": {
+        "screen": "run",
+        "quiz": "tiny",
+        "task": "powers"
+      },
+      "active": true,
+      "view": {
+        "locale": "de",
+        "home": "quiz",
+        "taskPage": 1,
+        "viewport": {
+          "x": 0,
+          "y": 0.75
+        },
+        "camera": {
+          "x": 0.2,
+          "y": 0.8
+        },
+        "preferences": {
+          "theme": "dark",
+          "textSize": "larger",
+          "showCursors": true,
+          "others": "always",
+          "animateIcons": false,
+          "pets": "calm"
+        },
+        "run": {
+          "quiz": "tiny",
+          "status": "open",
+          "sheet": {
+            "quiz": "tiny",
+            "seed": 7,
+            "challenge": "easy",
+            "title": {
+              "en": "Text",
+              "de": "Text"
+            },
+            "description": {
+              "en": "Text",
+              "de": "Text"
+            },
+            "tasks": [
+              {
+                "kind": "sorting",
+                "id": "powers",
+                "title": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "prompt": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "quantity": {
+                  "label": {
+                    "en": "Power",
+                    "de": "Leistung"
+                  },
+                  "unit": "W",
+                  "scale": "logarithmic",
+                  "prefixed": true,
+                  "additive": true
+                },
+                "keys": [
+                  9,
+                  2200
+                ],
+                "items": [
+                  {
+                    "id": "kettle",
+                    "label": {
+                      "en": "Kettle",
+                      "de": "Wasserkocher"
+                    },
+                    "mockup": {
+                      "kind": "excel",
+                      "caption": {
+                        "en": "Workbook",
+                        "de": "Workbook"
+                      },
+                      "workbook": {
+                        "en": "budget.xlsx",
+                        "de": "budget.xlsx"
+                      },
+                      "sheets": [
+                        {
+                          "en": "Sheet1",
+                          "de": "Sheet1"
+                        }
+                      ],
+                      "activeSheet": 0,
+                      "columns": [
+                        "A",
+                        "AB"
+                      ],
+                      "rows": [
+                        [
+                          {
+                            "en": "1",
+                            "de": "1"
+                          },
+                          {
+                            "en": "2",
+                            "de": "2"
+                          }
+                        ]
+                      ],
+                      "selection": {
+                        "row": 0,
+                        "column": 0
+                      },
+                      "formula": {
+                        "en": "=A1",
+                        "de": "=A1"
+                      },
+                      "target": "cell"
+                    }
+                  },
+                  {
+                    "id": "led",
+                    "label": {
+                      "en": "Text",
+                      "de": "Text"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "matching",
+                "id": "appliances",
+                "title": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "prompt": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "dimensions": [
+                  {
+                    "id": "power",
+                    "quantity": {
+                      "label": {
+                        "en": "Power",
+                        "de": "Leistung"
+                      },
+                      "unit": "W",
+                      "scale": "logarithmic",
+                      "prefixed": true,
+                      "additive": true
+                    },
+                    "cards": [
+                      2200,
+                      9
+                    ]
+                  }
+                ],
+                "items": [
+                  {
+                    "id": "kettle",
+                    "label": {
+                      "en": "Kettle",
+                      "de": "Wasserkocher"
+                    }
+                  },
+                  {
+                    "id": "led",
+                    "label": {
+                      "en": "Text",
+                      "de": "Text"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "classification",
+                "id": "systems",
+                "title": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "prompt": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "axes": [
+                  {
+                    "id": "investment",
+                    "label": {
+                      "en": "Investment",
+                      "de": "Investition"
+                    },
+                    "unit": "CHF",
+                    "min": 0,
+                    "max": 40000
+                  }
+                ],
+                "categories": [
+                  {
+                    "id": "heat-pump",
+                    "label": {
+                      "en": "Text",
+                      "de": "Text"
+                    },
+                    "description": {
+                      "en": "Text",
+                      "de": "Text"
+                    },
+                    "profile": {
+                      "investment": 30000
+                    }
+                  },
+                  {
+                    "id": "gas-boiler",
+                    "label": {
+                      "en": "Text",
+                      "de": "Text"
+                    }
+                  }
+                ],
+                "items": [
+                  {
+                    "id": "kettle",
+                    "label": {
+                      "en": "Kettle",
+                      "de": "Wasserkocher"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "answers": {},
+          "startedAt": 1790000000000,
+          "hints": {
+            "powers": [
+              {
+                "kind": "compare",
+                "item": "kettle",
+                "other": "led",
+                "factor": 244.44444444444446,
+                "verdict": "under"
+              }
+            ],
+            "appliances": [
+              {
+                "kind": "compare",
+                "item": "kettle",
+                "other": "led",
+                "dimension": "power",
+                "difference": -2191,
+                "verdict": "reversed"
+              }
+            ],
+            "systems": [
+              {
+                "kind": "profile",
+                "item": "kettle",
+                "category": "heat-pump",
+                "axis": "investment"
+              },
+              {
+                "kind": "group",
+                "item": "kettle",
+                "other": "led",
+                "together": true
+              },
+              {
+                "kind": "category",
+                "item": "kettle",
+                "category": "gas-boiler"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "valid": true
+  },
+  {
+    "id": "public-run-with-grasshopper-tree-path",
+    "definition": "PresenceState",
+    "state": {
+      "tag": "0a1b2c3d",
+      "identity": {
+        "kind": "anonymous"
+      },
+      "place": {
+        "screen": "run",
+        "quiz": "tiny",
+        "task": "powers"
+      },
+      "active": true,
+      "view": {
+        "locale": "de",
+        "home": "quiz",
+        "taskPage": 1,
+        "viewport": {
+          "x": 0,
+          "y": 0.75
+        },
+        "camera": {
+          "x": 0.2,
+          "y": 0.8
+        },
+        "preferences": {
+          "theme": "dark",
+          "textSize": "larger",
+          "showCursors": true,
+          "others": "always",
+          "animateIcons": false,
+          "pets": "calm"
+        },
+        "run": {
+          "quiz": "tiny",
+          "status": "open",
+          "sheet": {
+            "quiz": "tiny",
+            "seed": 7,
+            "challenge": "easy",
+            "title": {
+              "en": "Text",
+              "de": "Text"
+            },
+            "description": {
+              "en": "Text",
+              "de": "Text"
+            },
+            "tasks": [
+              {
+                "kind": "sorting",
+                "id": "powers",
+                "title": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "prompt": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "quantity": {
+                  "label": {
+                    "en": "Power",
+                    "de": "Leistung"
+                  },
+                  "unit": "W",
+                  "scale": "logarithmic",
+                  "prefixed": true,
+                  "additive": true
+                },
+                "keys": [
+                  9,
+                  2200
+                ],
+                "items": [
+                  {
+                    "id": "kettle",
+                    "label": {
+                      "en": "Kettle",
+                      "de": "Wasserkocher"
+                    },
+                    "mockup": {
+                      "kind": "grasshopper",
+                      "caption": {
+                        "en": "Definition",
+                        "de": "Definition"
+                      },
+                      "nodes": [
+                        {
+                          "id": "slider",
+                          "label": {
+                            "en": "Slider",
+                            "de": "Slider"
+                          },
+                          "inputs": [],
+                          "outputs": [
+                            {
+                              "id": "out",
+                              "label": {
+                                "en": "Out",
+                                "de": "Out"
+                              }
+                            }
+                          ]
+                        }
+                      ],
+                      "wires": [],
+                      "tree": [
+                        {
+                          "path": "{0;0}",
+                          "values": [
+                            {
+                              "en": "1",
+                              "de": "1"
+                            }
+                          ]
+                        }
+                      ],
+                      "target": {
+                        "kind": "tree",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "led",
+                    "label": {
+                      "en": "Text",
+                      "de": "Text"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "matching",
+                "id": "appliances",
+                "title": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "prompt": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "dimensions": [
+                  {
+                    "id": "power",
+                    "quantity": {
+                      "label": {
+                        "en": "Power",
+                        "de": "Leistung"
+                      },
+                      "unit": "W",
+                      "scale": "logarithmic",
+                      "prefixed": true,
+                      "additive": true
+                    },
+                    "cards": [
+                      2200,
+                      9
+                    ]
+                  }
+                ],
+                "items": [
+                  {
+                    "id": "kettle",
+                    "label": {
+                      "en": "Kettle",
+                      "de": "Wasserkocher"
+                    }
+                  },
+                  {
+                    "id": "led",
+                    "label": {
+                      "en": "Text",
+                      "de": "Text"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "classification",
+                "id": "systems",
+                "title": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "prompt": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "axes": [
+                  {
+                    "id": "investment",
+                    "label": {
+                      "en": "Investment",
+                      "de": "Investition"
+                    },
+                    "unit": "CHF",
+                    "min": 0,
+                    "max": 40000
+                  }
+                ],
+                "categories": [
+                  {
+                    "id": "heat-pump",
+                    "label": {
+                      "en": "Text",
+                      "de": "Text"
+                    },
+                    "description": {
+                      "en": "Text",
+                      "de": "Text"
+                    },
+                    "profile": {
+                      "investment": 30000
+                    }
+                  },
+                  {
+                    "id": "gas-boiler",
+                    "label": {
+                      "en": "Text",
+                      "de": "Text"
+                    }
+                  }
+                ],
+                "items": [
+                  {
+                    "id": "kettle",
+                    "label": {
+                      "en": "Kettle",
+                      "de": "Wasserkocher"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "answers": {},
+          "startedAt": 1790000000000,
+          "hints": {
+            "powers": [
+              {
+                "kind": "compare",
+                "item": "kettle",
+                "other": "led",
+                "factor": 244.44444444444446,
+                "verdict": "under"
+              }
+            ],
+            "appliances": [
+              {
+                "kind": "compare",
+                "item": "kettle",
+                "other": "led",
+                "dimension": "power",
+                "difference": -2191,
+                "verdict": "reversed"
+              }
+            ],
+            "systems": [
+              {
+                "kind": "profile",
+                "item": "kettle",
+                "category": "heat-pump",
+                "axis": "investment"
+              },
+              {
+                "kind": "group",
+                "item": "kettle",
+                "other": "led",
+                "together": true
+              },
+              {
+                "kind": "category",
+                "item": "kettle",
+                "category": "gas-boiler"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "valid": true
+  },
+  {
+    "id": "public-run-with-one-language-only-refused",
+    "definition": "PresenceState",
+    "state": {
+      "tag": "0a1b2c3d",
+      "identity": {
+        "kind": "anonymous"
+      },
+      "place": {
+        "screen": "run",
+        "quiz": "tiny",
+        "task": "powers"
+      },
+      "active": true,
+      "view": {
+        "locale": "de",
+        "home": "quiz",
+        "taskPage": 1,
+        "viewport": {
+          "x": 0,
+          "y": 0.75
+        },
+        "camera": {
+          "x": 0.2,
+          "y": 0.8
+        },
+        "preferences": {
+          "theme": "dark",
+          "textSize": "larger",
+          "showCursors": true,
+          "others": "always",
+          "animateIcons": false,
+          "pets": "calm"
+        },
+        "run": {
+          "quiz": "tiny",
+          "status": "open",
+          "sheet": {
+            "quiz": "tiny",
+            "seed": 7,
+            "challenge": "easy",
+            "title": {
+              "en": "Text"
+            },
+            "description": {
+              "en": "Text",
+              "de": "Text"
+            },
+            "tasks": [
+              {
+                "kind": "sorting",
+                "id": "powers",
+                "title": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "prompt": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "quantity": {
+                  "label": {
+                    "en": "Power",
+                    "de": "Leistung"
+                  },
+                  "unit": "W",
+                  "scale": "logarithmic",
+                  "prefixed": true,
+                  "additive": true
+                },
+                "keys": [
+                  9,
+                  2200
+                ],
+                "items": [
+                  {
+                    "id": "kettle",
+                    "label": {
+                      "en": "Kettle",
+                      "de": "Wasserkocher"
+                    }
+                  },
+                  {
+                    "id": "led",
+                    "label": {
+                      "en": "Text",
+                      "de": "Text"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "matching",
+                "id": "appliances",
+                "title": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "prompt": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "dimensions": [
+                  {
+                    "id": "power",
+                    "quantity": {
+                      "label": {
+                        "en": "Power",
+                        "de": "Leistung"
+                      },
+                      "unit": "W",
+                      "scale": "logarithmic",
+                      "prefixed": true,
+                      "additive": true
+                    },
+                    "cards": [
+                      2200,
+                      9
+                    ]
+                  }
+                ],
+                "items": [
+                  {
+                    "id": "kettle",
+                    "label": {
+                      "en": "Kettle",
+                      "de": "Wasserkocher"
+                    }
+                  },
+                  {
+                    "id": "led",
+                    "label": {
+                      "en": "Text",
+                      "de": "Text"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "classification",
+                "id": "systems",
+                "title": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "prompt": {
+                  "en": "Text",
+                  "de": "Text"
+                },
+                "axes": [
+                  {
+                    "id": "investment",
+                    "label": {
+                      "en": "Investment",
+                      "de": "Investition"
+                    },
+                    "unit": "CHF",
+                    "min": 0,
+                    "max": 40000
+                  }
+                ],
+                "categories": [
+                  {
+                    "id": "heat-pump",
+                    "label": {
+                      "en": "Text",
+                      "de": "Text"
+                    },
+                    "description": {
+                      "en": "Text",
+                      "de": "Text"
+                    },
+                    "profile": {
+                      "investment": 30000
+                    }
+                  },
+                  {
+                    "id": "gas-boiler",
+                    "label": {
+                      "en": "Text",
+                      "de": "Text"
+                    }
+                  }
+                ],
+                "items": [
+                  {
+                    "id": "kettle",
+                    "label": {
+                      "en": "Kettle",
+                      "de": "Wasserkocher"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "answers": {},
+          "startedAt": 1790000000000,
+          "hints": {
+            "powers": [
+              {
+                "kind": "compare",
+                "item": "kettle",
+                "other": "led",
+                "factor": 244.44444444444446,
+                "verdict": "under"
+              }
+            ],
+            "appliances": [
+              {
+                "kind": "compare",
+                "item": "kettle",
+                "other": "led",
+                "dimension": "power",
+                "difference": -2191,
+                "verdict": "reversed"
+              }
+            ],
+            "systems": [
+              {
+                "kind": "profile",
+                "item": "kettle",
+                "category": "heat-pump",
+                "axis": "investment"
+              },
+              {
+                "kind": "group",
+                "item": "kettle",
+                "other": "led",
+                "together": true
+              },
+              {
+                "kind": "category",
+                "item": "kettle",
+                "category": "gas-boiler"
+              }
+            ]
+          }
+        }
       }
     },
     "valid": false

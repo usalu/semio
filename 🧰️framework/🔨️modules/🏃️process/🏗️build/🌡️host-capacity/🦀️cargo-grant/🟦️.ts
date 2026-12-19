@@ -77,6 +77,48 @@ export function cargoGrantJobsV1(args:readonly string[],environment:Readonly<Rec
  return Number.isSafeInteger(parsed)&&parsed>0?parsed:Math.max(1,cores);
 }
 
+/** 🛰️ What a Cargo invocation books while the fleet takes its compiler units: the orchestrating process (`fixedMegabytes`), a wrapper footprint per job (`perJobMegabytes`), the jobs the fleet carries and how many units may compile here at once. */
+export type CargoOffloadGrantV1=Readonly<{jobs:number;fixedMegabytes:number;perJobMegabytes:number;localSlots:number}>;
+
+/** 🧮️ The jobs a command line names itself with `-j`/`--jobs` (never the environment: the fleet decides the width of an offloaded build); `undefined` when it names none. */
+export function cargoExplicitJobsV1(args:readonly string[]):number|undefined{
+ const own=head(args);let value:string|undefined;
+ for(let index=0;index<own.length;index++){
+  const argument=own[index]!;
+  if(policy.jobsFlags.includes(argument)){value=own[index+1];index++;}
+  else if(argument.startsWith("--jobs="))value=argument.slice(7);
+  else if(/^-j\d+$/u.test(argument))value=argument.slice(2);
+ }
+ const parsed=Number(value);return Number.isSafeInteger(parsed)&&parsed>0?parsed:undefined;
+}
+
+/** 🛰️ The free fleet slots a probe exported (`offload.fleetSlotsEnvironment`); `undefined` for an absent, malformed or empty answer, which keeps the local formula. */
+export function cargoFleetSlotsV1(environment:Readonly<Record<string,string|undefined>>):number|undefined{
+ const parsed=Number(environment[policy.offload.fleetSlotsEnvironment]);return Number.isSafeInteger(parsed)&&parsed>0?parsed:undefined;
+}
+
+/** 🛰️ Sizes an invocation whose compiler units the fleet can take: its jobs follow the fleet (cores plus the free slots, at most `offload.jobsMaximum`, at most an explicit `-j`), and it books `fixedMegabytes` for the orchestrator plus `offload.wrapperMegabytes` per job instead of a compiler unit per job. `undefined` (the local formula applies) for a subcommand that runs a binary here or when no free fleet slot is known. Pure.
+ * @see ./🧪️tests/🛰️offload-grant/🟦️.ts
+ * @see ./🦀️.rs (`offload_grant`) */
+export function cargoOffloadGrantV1(args:readonly string[],environment:Readonly<Record<string,string|undefined>>,cores:number,fixedMegabytes:number):CargoOffloadGrantV1|undefined{
+ const rule=policy.offload,slots=cargoFleetSlotsV1(environment);
+ if(slots===undefined||!rule.subcommands.includes(cargoSubcommandV1(args)??""))return undefined;
+ const own=Math.max(1,cores),carried=Math.min(rule.jobsMaximum,own+slots),asked=cargoExplicitJobsV1(args),jobs=asked===undefined?carried:Math.min(asked,carried);
+ return Object.freeze({jobs,fixedMegabytes,perJobMegabytes:rule.wrapperMegabytes,localSlots:Math.max(1,Math.min(jobs,Math.floor(own*rule.localSlotShareBasisPoints/10000)))});
+}
+
+/** 🛰️ The jobs an offloaded launch carries for the memory it was granted: one per wrapper above the orchestrator, at least one, at most the `asked` jobs of the whole booking (a host that gave less than the whole carries fewer jobs).
+ * @see ./🦀️.rs (`offload_jobs`) */
+export function cargoOffloadJobsV1(asked:number,orchestrationMegabytes:number,wrapperMegabytes:number,reservedMegabytes:number):number{
+ return Math.max(1,Math.min(Math.max(1,asked),Math.floor(Math.max(0,reservedMegabytes-orchestrationMegabytes)/Math.max(1,wrapperMegabytes))));
+}
+
+/** 🛰️ The whole memory an offloaded grant asks for and the least it starts with: the orchestrator plus a wrapper for every job, and the orchestrator plus the wrappers of `offload.minimumJobs`.
+ * @see ./🦀️.rs (`offloaded_cargo`) */
+export function cargoOffloadBookingV1(grant:CargoOffloadGrantV1):Readonly<{wholeMegabytes:number;leastMegabytes:number}>{
+ return Object.freeze({wholeMegabytes:grant.fixedMegabytes+grant.jobs*grant.perJobMegabytes,leastMegabytes:grant.fixedMegabytes+Math.min(grant.jobs,policy.offload.minimumJobs)*grant.perJobMegabytes});
+}
+
 /** 🔒️ Caps the jobs a command line names itself at the granted jobs, so an explicit flag can never exceed the grant; a line without such a flag is limited through the environment alone. */
 export function capCargoGrantJobsV1(args:readonly string[],jobs:number):string[]{
  const result=[...args],end=head(args).length,cap=(text:string|undefined):string=>String(Math.min(jobs,Number.isSafeInteger(Number(text))&&Number(text)>0?Number(text):jobs));

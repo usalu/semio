@@ -26,6 +26,9 @@
     "https://semio.tech/schemas/flow/evaluation/reply/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation-source/🔎️read/📨️response/🧬️schema/🔣️.json",
     "https://semio.tech/schemas/flow/preview-tessellation/complete/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧬️schema/📐️tessellation/📤️complete/🔣️.json",
     "https://semio.tech/schemas/flow/preview-tessellation/progress/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧬️schema/📐️tessellation/📈️progress/🔣️.json",
+    "semio.flow.drawing.text-scene-read.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/📝️text/🧬️schema/🔣️.json",
+    "semio.flow.drawing.text-scene-transport.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/📝️text/🧬️schema/📡️transport.json",
+    "semio://os/flow/drawing/rectangle-projection": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🧬️schema/🔣️.json",
     "semio:flow-extension-sdk:normal-step-receipt": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧬️schema/🎟️normal/🔣️.json"
   }
 }

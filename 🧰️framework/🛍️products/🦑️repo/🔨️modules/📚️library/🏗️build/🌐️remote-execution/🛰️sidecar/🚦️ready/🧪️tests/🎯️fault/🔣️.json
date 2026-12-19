@@ -1,27 +1,69 @@
 {
-  "cases": [
-    {
-      "name": "the internal error stays first although stack frames and progress rows follow it",
-      "lines": [
-        "[script] build:neutral-child · Running the neutral build child",
-        "[DATA] Fault detail / Fehlerdetail 7cf1d461 [{\"name\":\"Error\"}]",
-        "Internal error: Native Cargo owner preparation failed: Cargo workspace member has a duplicate name",
-        "      at membersPlan (/repo/a.ts:200:64)",
-        "      at async run (/repo/b.ts:54:9)",
-        "Bun v1.4.2 (macOS arm64)",
-        "repository:command failed with exit code 1"
-      ],
-      "fault": "Internal error: Native Cargo owner preparation failed: Cargo workspace member has a duplicate name"
-    },
-    {
-      "name": "a fault detail row ranks above a bare failed row",
-      "lines": ["build failed somewhere", "[DATA] Fault detail / Fehlerdetail 1 []"],
-      "fault": "[DATA] Fault detail / Fehlerdetail 1 []"
-    },
-    {
-      "name": "a log without any error row names no fault",
-      "lines": ["[script] build:neutral-child · Running", "all fine"],
-      "fault": null
-    }
-  ]
+ "cases": [
+  {
+   "name": "the internal error stays first although stack frames and progress rows follow it",
+   "lines": [
+    "[script] build:neutral-child · Running the neutral build child",
+    "[DATA] Fault detail / Fehlerdetail 7cf1d461 [{\"name\":\"Error\"}]",
+    "Internal error: Native Cargo owner preparation failed: Cargo workspace member has a duplicate name",
+    "      at membersPlan (/repo/a.ts:200:64)",
+    "      at async run (/repo/b.ts:54:9)",
+    "Bun v1.4.2 (macOS arm64)",
+    "repository:command failed with exit code 1"
+   ],
+   "fault": "Internal error: Native Cargo owner preparation failed: Cargo workspace member has a duplicate name"
+  },
+  {
+   "name": "a fault detail row ranks above a bare failed row",
+   "lines": [
+    "build failed somewhere",
+    "[DATA] Fault detail / Fehlerdetail 1 []"
+   ],
+   "fault": "[DATA] Fault detail / Fehlerdetail 1 []"
+  },
+  {
+   "name": "the cause line of a failed stage ranks above a bare failed row, and a sealed refusal to promote ranks above its cause line",
+   "lines": [
+    "[implementation] The promotion of the live tree failed (the reservation is gone); running the last sealed snapshot.",
+    "No coherent authenticated partition group is available",
+    "Run 1 ended with exit code 1",
+    "Cause: No coherent authenticated partition group is available"
+   ],
+   "fault": "Cause: No coherent authenticated partition group is available"
+  },
+  {
+   "name": "a stage without any sealed snapshot names the file that did not promote",
+   "lines": [
+    "[implementation] No sealed snapshot exists yet and the live tree cannot be promoted: a/b.ts:1:1 [implementation] The module c.ts has no export `x` that this file imports (a file was cut short or is half written)..",
+    "No coherent authenticated partition group is available",
+    "Cause: No coherent authenticated partition group is available"
+   ],
+   "fault": "[implementation] No sealed snapshot exists yet and the live tree cannot be promoted: a/b.ts:1:1 [implementation] The module c.ts has no export `x` that this file imports (a file was cut short or is half written).."
+  },
+  {
+   "name": "a deferred tooling publication is named as the fault, not the bare failed row",
+   "lines": [
+    "Run 1 ended with exit code 75",
+    "The tooling publication did not get 3220 MB in 300 s and is deferred. / Die Veröffentlichung der Werkzeuge hat in 300 s keine 3220 MB erhalten und wird zurückgestellt.",
+    "stage failed"
+   ],
+   "fault": "The tooling publication did not get 3220 MB in 300 s and is deferred. / Die Veröffentlichung der Werkzeuge hat in 300 s keine 3220 MB erhalten und wird zurückgestellt."
+  },
+  {
+   "name": "an unserved group is named as the fault",
+   "lines": [
+    "[implementation] repo install cannot run: no sealed group covers its kernels (task/🟦️.ts) and the promotion that would build one did not finish (deferred); nothing ran (exit 75), the command starts again.",
+    "stage failed"
+   ],
+   "fault": "[implementation] repo install cannot run: no sealed group covers its kernels (task/🟦️.ts) and the promotion that would build one did not finish (deferred); nothing ran (exit 75), the command starts again."
+  },
+  {
+   "name": "a log without any error row names no fault",
+   "lines": [
+    "[script] build:neutral-child · Running",
+    "all fine"
+   ],
+   "fault": null
+  }
+ ]
 }

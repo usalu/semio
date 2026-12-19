@@ -124,16 +124,18 @@ test("a snapshot upgrade waits for a quiet candidate and a daemon that has run f
  expect(snapshotUpgradeVerdictV1({digest:"c",sinceMs:0},"c",uptime,started).verdict).toBe("upgrade");
 });
 
+const slot=(base:string,digest:string):string=>base.endsWith(join("f","k"))?digest.slice(0,12):digest;
 function sealIn(base:string,digest:string,createdMs:number):void{
+ const at=join(base,slot(base,digest));
  const script="module/🔁️replica/📜️script.ts",body=`// ${digest}`;
- mkdirSync(join(base,digest,"files","module","🔁️replica"),{recursive:true});writeFileSync(join(base,digest,"files",script),body);
- writeFileSync(join(base,digest,"sealed.json"),JSON.stringify({version:1,digest,createdMs,moduleRoot:"module",files:[{path:script,bytes:Buffer.byteLength(body),sha256:createHash("sha256").update(body).digest("hex"),executable:false}]}));
+ mkdirSync(join(at,"files","module","🔁️replica"),{recursive:true});writeFileSync(join(at,"files",script),body);
+ writeFileSync(join(at,"sealed.json"),JSON.stringify({version:1,digest,createdMs,moduleRoot:"module",files:[{path:script,bytes:Buffer.byteLength(body),sha256:createHash("sha256").update(body).digest("hex"),executable:false}]}));
 }
 
 test("a daemon of a lagging machine on old sealed code finds the store generation sealed before it started, a daemon on worktree code does not",async()=>{
  const worktree=mkdtempSync(join(tmpdir(),"upgrade-wt-")),store=mkdtempSync(join(tmpdir(),"upgrade-store-")),old="a".repeat(64),green="b".repeat(64);
  try{
-  sealIn(join(worktree,".cache","f","code"),old,100);sealIn(join(store,"v1","bootstrap","code"),green,500);
+  sealIn(join(worktree,".cache","f","k"),old,100);sealIn(join(store,"v1","bootstrap","code"),green,500);
   expect(await runningSealedMsV1(worktree,store,old)).toBe(100);
   expect(await runningSealedMsV1(worktree,store,green)).toBe(500);
   expect(await runningSealedMsV1(worktree,store,"c".repeat(64))).toBeUndefined();

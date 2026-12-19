@@ -12,6 +12,7 @@ use std::sync::{LazyLock, mpsc};
 
 static JOURNAL: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../📒️journal/🧬️schema/🔣️.json")).expect("journal schema"));
 static ATTEST: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../🩺️attest/🧬️schema/🔣️.json")).expect("attestation schema"));
+static TOPOLOGY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../🗺️topology/🔣️.json")).expect("fleet topology"));
 static SCHEMA: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
     let mut schema = ATTEST.clone();
     schema["$ref"] = "#/definitions/Attestation".into();
@@ -24,7 +25,19 @@ struct Head { source: String, position: Position, events: u64 }
 
 fn integer(value: &JsonValue) -> u64 { value.as_f64().expect("validated attestation count") as u64 }
 
-struct Attestation { cursors: Cursors, document: String, older: bool }
+struct Attestation { cursors: Cursors, document: String, older: bool, wall: u64, sync: bool }
+
+/// 🗳️ Whether an origin still holds its backlog against the fleet: its attestation is fresh (`stale_ms`, the `replica.compaction.staleHours` of the topology the compaction retires the journal by) and has synchronisation on, so a machine that left the roster and is offline presses nobody, exactly as `readHoldersV1` of the compaction decides it.
+fn holds(wall: u64, sync: bool, now: u64, stale_ms: f64) -> bool { sync && (now as f64 - wall as f64) <= stale_ms }
+
+fn stale_ms() -> f64 { TOPOLOGY["replica"]["compaction"]["staleHours"].as_f64().expect("compaction stale hours") * 3_600_000.0 }
+
+fn wall_clock() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |span| span.as_millis() as u64) }
+
+fn facts(document: &str) -> (u64, bool) {
+    let value: Value = serde_json::from_str(document).unwrap_or(Value::Null);
+    (value["wallMs"].as_u64().unwrap_or(0), value["sync"].as_bool().unwrap_or(true))
+}
 
 fn bounds() -> &'static Value { &super::super::SCHEMA["definitions"]["NativeReplicaLagPolicy"]["const"] }
 
@@ -49,13 +62,13 @@ fn attestation(path: &Path, origin: &str) -> io::Result<Option<Attestation>> {
     let key = format!("attestation\u{1f}{}", file.display());
     if let Some(known) = stamp.and_then(|(size, modified)| model::blob(&key, size, modified)).and_then(|row| recalled(&row)) { return Ok(Some(known)); }
     let found = read_attestation(&file, origin, limit)?;
-    if let (Some((size, modified)), Some(found)) = (stamp, &found) { model::remember_blob(&key, size, modified, json!({"cursors": found.cursors.iter().map(|(origin, (segment, bytes))| (origin.clone(), json!([segment, bytes]))).collect::<serde_json::Map<_, _>>(), "document": found.document, "older": found.older})); }
+    if let (Some((size, modified)), Some(found)) = (stamp, &found) { model::remember_blob(&key, size, modified, json!({"wall": found.wall, "sync": found.sync, "cursors": found.cursors.iter().map(|(origin, (segment, bytes))| (origin.clone(), json!([segment, bytes]))).collect::<serde_json::Map<_, _>>(), "document": found.document, "older": found.older})); }
     Ok(found)
 }
 
 fn recalled(row: &Value) -> Option<Attestation> {
     let cursors = row["cursors"].as_object()?.iter().map(|(origin, cursor)| Some((origin.clone(), (cursor[0].as_u64()?, cursor[1].as_u64()?)))).collect::<Option<Cursors>>()?;
-    Some(Attestation { cursors, document: row["document"].as_str()?.to_owned(), older: row["older"].as_bool()? })
+    Some(Attestation { cursors, document: row["document"].as_str()?.to_owned(), older: row["older"].as_bool()?, wall: row["wall"].as_u64()?, sync: row["sync"].as_bool()? })
 }
 
 fn read_attestation(file: &Path, origin: &str, limit: u64) -> io::Result<Option<Attestation>> {
@@ -68,7 +81,8 @@ fn read_attestation(file: &Path, origin: &str, limit: u64) -> io::Result<Option<
     if bytes.len() as u64 > limit { return Ok(None); }
     let Ok(raw) = String::from_utf8(bytes) else { return Ok(None) };
     if let Some(cursors) = closed_cursors(&raw, origin) {
-        return Ok(Some(Attestation { cursors, document: raw, older: false }));
+        let (wall, sync) = facts(&raw);
+        return Ok(Some(Attestation { cursors, document: raw, older: false, wall, sync }));
     }
     let Ok(mut doc) = serde_json::from_str::<Value>(&raw) else { return Ok(None) };
     if doc["originId"] != origin || doc.get("guards").is_some() { return Ok(None); }
@@ -76,7 +90,8 @@ fn read_attestation(file: &Path, origin: &str, limit: u64) -> io::Result<Option<
     record.insert("guards".into(), Value::Null);
     record.entry("latency").or_insert_with(|| ATTEST["definitions"]["UnobservedLatency"]["const"].clone());
     let document = doc.to_string();
-    Ok(closed_cursors(&document, origin).map(|cursors| Attestation { cursors, document, older: true }))
+    let (wall, sync) = facts(&document);
+    Ok(closed_cursors(&document, origin).map(|cursors| Attestation { cursors, document, older: true, wall, sync }))
 }
 
 fn physical_head(store: &semio_framework_filesystem_workspace::Workspace, origin: &str) -> io::Result<Option<Value>> {
@@ -197,7 +212,7 @@ fn observe(base: &Path, share: bool, workspace: Option<&Path>, send: &mpsc::Send
     let mut budget = bounds()["maximumSharedAttestationBytes"].as_u64().expect("shared attestation limit") as usize;
     let maximum_document = bounds()["maximumAttestationBytes"].as_u64().expect("attestation limit") as usize;
     let mut sharing = share;
-    let mut rows = Vec::new();
+    let (mut rows, now, stale) = (Vec::new(), wall_clock(), stale_ms());
     for result in super::super::read_parallel(origins, super::limit("parallelism"), move |origin| {
         attestation(&directory, origin).map(|row| row.map(|row| (origin.clone(), row)))
     }) {
@@ -210,7 +225,7 @@ fn observe(base: &Path, share: bool, workspace: Option<&Path>, send: &mpsc::Send
                 send.send(json!({"type":"attestation","origin":origin,"document":doc.document,"digest":digest,"older":doc.older})).map_err(|_| disconnected())?;
             }
         }
-        rows.push((origin,doc.cursors));
+        if holds(doc.wall, doc.sync, now, stale) { rows.push((origin,doc.cursors)); }
     }
     if share { send.send(json!({"type":"attestations-complete","complete":sharing})).map_err(|_| disconnected())?; }
     let heads = reading.join().map_err(|_| io::Error::other("flat head reader stopped"))??;
@@ -233,6 +248,22 @@ pub(crate) fn collect(base: PathBuf, share: bool, workspace: Option<PathBuf>, se
     if let Err(error) = &result { let _ = send.send(json!({"type":"error","message":error.to_string()})); }
     let _ = send.send(json!({"type":"complete","complete":result.is_ok()}));
     Ok(())
+}
+
+#[cfg(test)]
+mod holder_tests {
+    use super::*;
+
+    #[test]
+    fn holders_follow_the_shared_fixture_and_the_topology() {
+        let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/🫀️holders.json")).unwrap();
+        assert_eq!(fixture["staleHours"].as_f64().unwrap() * 3_600_000.0, stale_ms());
+        let now = fixture["nowMs"].as_u64().unwrap();
+        for row in fixture["attestations"].as_array().unwrap() {
+            let wall = (now as i64 - row["ageMs"].as_i64().unwrap()) as u64;
+            assert_eq!(holds(wall, row["sync"].as_bool().unwrap(), now, stale_ms()), row["holds"].as_bool().unwrap(), "{}", row["origin"]);
+        }
+    }
 }
 
 #[cfg(test)]

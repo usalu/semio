@@ -1,0 +1,29 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/promotion-deferred.json",
+ "title": "Ready Promotion Deferred",
+ "description": "EN: A start that ends with exit 75 because its tooling promotion was deferred (the publication did not get its memory within the wait, or no sealed group covers the kernels of the command) lacked memory of this machine for a moment, not a fault of the stage. It is the ready class `promotion-deferred`: it never counts as an attempt (so it never degrades or un-readies the worker, which keeps its newest green generation), it starts again `retryMilliseconds` later (the next memory window of the host) and only when it persists for `persistMilliseconds` it becomes one fleet-wide `friction` blocker. DE: Ein Start, der mit Exit 75 endet, weil die Beförderung der Werkzeuge zurückgestellt wurde (die Veröffentlichung erhielt ihren Speicher nicht innerhalb der Wartezeit oder keine versiegelte Gruppe deckt die Kerne des Befehls ab), litt kurz unter fehlendem Speicher dieser Maschine, nicht an einem Fehler der Stufe. Das ist die Bereitschaftsklasse `promotion-deferred`: sie zählt nie als Versuch (der Worker wird weder eingeschränkt noch unbereit und behält seine neueste grüne Generation), startet `retryMilliseconds` später neu (das nächste Speicherfenster des Hosts) und wird erst nach `persistMilliseconds` zu genau einer flottenweiten Blocker-Meldung der Schwere `friction`.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "exit": 75,
+    "patterns": [
+     "^\\[implementation\\] .{1,200} cannot run: no sealed group covers its kernels ",
+     "^\\[implementation\\] .{1,200} kann nicht laufen: keine versiegelte Gruppe deckt seine Kerne ab",
+     "The tooling publication did not get \\d+ MB in \\d+ s and is deferred",
+     "Die Veröffentlichung der Werkzeuge hat in \\d+ s keine \\d+ MB erhalten und wird zurückgestellt",
+     "SEMIO_PUBLICATION_DEFERRED"
+    ],
+    "retryMilliseconds": 120000,
+    "persistMilliseconds": 1800000,
+    "texts": {
+     "deferred": {
+      "en": "stage {stage} ended with exit 75 because its tooling promotion was deferred for memory: this is no failed attempt; the worker keeps its newest green generation and the stage starts again in {seconds} s",
+      "de": "Stufe {stage} endete mit Exit 75, weil ihre Beförderung der Werkzeuge wegen Speicher zurückgestellt wurde: das ist kein fehlgeschlagener Versuch; der Worker behält seine neueste grüne Generation und die Stufe startet in {seconds} s neu"
+     }
+    }
+   }
+  }
+ }
+}

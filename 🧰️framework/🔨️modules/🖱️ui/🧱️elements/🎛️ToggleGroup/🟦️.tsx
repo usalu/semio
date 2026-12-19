@@ -227,7 +227,7 @@ function ToggleGroupItem({ className, id, icon, text, action, value, disabled = 
         data-shared-border-cell={action ? "" : undefined}
         className={cn(
           toggleVariants(),
-          inlineText ? "w-auto shrink-0 focus:z-panel focus-visible:z-panel" : "min-w-medium flex-1 shrink-0 focus:z-panel focus-visible:z-panel",
+          inlineText ? "w-auto shrink-0 grow focus:z-panel focus-visible:z-panel" : "min-w-medium flex-1 shrink-0 focus:z-panel focus-visible:z-panel",
           (inlineText || action) && "flex items-center gap-single py-single px-double aspect-auto",
           inlineText && "w-auto",
           className,

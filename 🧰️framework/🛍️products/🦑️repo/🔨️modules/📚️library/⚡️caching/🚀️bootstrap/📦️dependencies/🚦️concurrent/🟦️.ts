@@ -111,6 +111,43 @@ export function concurrentWaitStepV1(state:Readonly<{elapsedMs:number;sinceReche
  return Object.freeze({expired:state.elapsedMs>=state.maximumMs,recheck:state.canRecheck&&state.sinceRecheckMs>=wait.recheckMilliseconds,progress:state.sinceProgressMs>=wait.progressMilliseconds});
 }
 
+/** 🧟️ Is why a holder that is still alive counts as stuck: it has not renewed its registration for the declared bound, or it renews it but moved no progress (no output, no CPU of its tree) for the declared bound. */
+export type ConcurrentHolderVerdictV1="silent"|"no-progress";
+/** 🔎️ Judges one live holder by the schema-owned bounds alone: a holder that keeps renewing its registration and moves progress is never stuck however long it holds, so the long wait limit stays for it; a pid that is gone or reused is not judged here, the registry look removes it.
+ * @see ./🧪️tests/holder-stuck.test.ts */
+export function concurrentHolderVerdictV1(holder:Readonly<{silentMs:number;progressSilentMs?:number}>,bound:Readonly<{silentMilliseconds:number;holderSilentMilliseconds:number;holderNoProgressMilliseconds:number}>=protocol.wait):ConcurrentHolderVerdictV1|null{
+ if(holder.silentMs>=bound.holderSilentMilliseconds)return"silent";
+ return holder.progressSilentMs!==undefined&&holder.progressSilentMs>=bound.holderNoProgressMilliseconds&&holder.silentMs>=bound.silentMilliseconds?"no-progress":null;
+}
+
+/** ⏲️ Is the closed breach of the lock bound: the run lasted too long, or no progress line moved for too long. */
+export type ConcurrentLockBreachV1="wall-time"|"no-progress";
+/** 🧮️ Judges one moment of a `dependencies lock` run against the schema-owned bound: the wall time since its start first, then the time since its last moved progress line (CPU time is never progress, because a run that spins is exactly what the bound ends).
+ * @see ./🧪️tests/⏲️lock-bound/🟦️.ts */
+export function concurrentLockBreachV1(state:Readonly<{startedMs:number;progressMs:number;nowMs:number}>,bound:Readonly<{maximumMilliseconds:number;noProgressMilliseconds:number}>=protocol.lock):ConcurrentLockBreachV1|null{
+ if(state.nowMs-state.startedMs>=bound.maximumMilliseconds)return"wall-time";
+ return state.nowMs-Math.max(state.progressMs,state.startedMs)>=bound.noProgressMilliseconds?"no-progress":null;
+}
+/** 🔌️ What bounding a lock run touches: the clock, the stream of moved progress lines, a repeating timer and a pause, replaceable by a law that never sleeps. */
+export type ConcurrentLockBoundPortsV1=Readonly<{now:()=>number;tap:(listener:(nowMs:number)=>void)=>()=>void;every:(milliseconds:number,tick:()=>void)=>()=>void;sleep:(milliseconds:number)=>Promise<void>}>;
+/** 🛑️ Runs a lock under its bound: on a breach it calls `abort` with the bilingual refusal (so the run unwinds and its leases are released by their owners), gives the run the declared grace to settle, then fails with that refusal; a run that ends first is returned untouched. The report runs once on a breach. */
+export async function boundConcurrentLockV1<T>(run:()=>Promise<T>,abort:(reason:Error)=>void,ports:ConcurrentLockBoundPortsV1,report?:(breach:Readonly<{breach:ConcurrentLockBreachV1;seconds:number;limitSeconds:number;message:string}>)=>void):Promise<T>{
+ const policy=protocol.lock,startedMs=ports.now();let progressMs=startedMs,breached:Error|undefined,fail:((error:Error)=>void)|undefined;
+ const stopTap=ports.tap(at=>{progressMs=at;}),guard=new Promise<never>((_,reject)=>{fail=reject;});
+ const stopTimer=ports.every(policy.pollMilliseconds,()=>{
+  if(breached!==undefined)return;
+  const nowMs=ports.now(),breach=concurrentLockBreachV1({startedMs,progressMs,nowMs},policy);
+  if(breach===null)return;
+  const seconds=Math.round((breach==="wall-time"?nowMs-startedMs:nowMs-Math.max(progressMs,startedMs))/1000),limitSeconds=Math.round((breach==="wall-time"?policy.maximumMilliseconds:policy.noProgressMilliseconds)/1000),name=breach==="wall-time"?"lockWallTime":"lockNoProgress",message=["en","de"].map(language=>concurrentTextV1(language,name,{seconds,limit:limitSeconds})).join(" | ");
+  breached=Error(message);report?.({breach,seconds,limitSeconds,message});abort(breached);fail!(breached);
+ });
+ const work=run();
+ try{return await Promise.race([work,guard]);}
+ catch(error){
+  if(breached!==undefined){await Promise.race([work.then(()=>undefined,()=>undefined),ports.sleep(policy.abortGraceMilliseconds)]);throw breached;}
+  throw error;
+ }finally{stopTap();stopTimer();}
+}
 /** 🗣️ Renders one closed message in an explicit language; there is no hidden default language. */
 export function concurrentTextV1(language:string,name:string,values:Readonly<Record<string,string|number>>={}):string{
  const table=texts[language],template=table?.[name];
@@ -119,7 +156,7 @@ export function concurrentTextV1(language:string,name:string,values:Readonly<Rec
 }
 /** 📣️ Is one language-neutral concurrency event. */
 /** 🪪️ Is one process the lease registry names as holder of a dependency lease: who, since when, how long it has not renewed its registration, in which mode. */
-export type ConcurrentHolderV1=Readonly<{pid:number;command:string;sinceMs:number;silentMs:number;mode:"shared"|"exclusive"}>;
+export type ConcurrentHolderV1=Readonly<{pid:number;command:string;sinceMs:number;silentMs:number;progressSilentMs?:number;mode:"shared"|"exclusive"}>;
 export type ConcurrentEventV1=Readonly<{version:1;purpose:"dependency-concurrency-event";event:(typeof protocol.events)[number];resource?:ConcurrentLeaseKindV1;elapsedMs?:number;scope?:string;generation?:string;epoch?:number;count?:number;neededBytes?:number;freeBytes?:number;reason?:string;limitMs?:number;holder?:ConcurrentHolderV1}>;
 /** 📗️ Admits only a schema-valid event. */
 export function concurrentEventV1(body:Omit<ConcurrentEventV1,"version"|"purpose">):ConcurrentEventV1{

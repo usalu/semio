@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { signedPagedImageFixtureV1 } from "./paged-fixture.mjs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import outputSchema from "./output.schema.json" with { type: "json" };
 import { HUB_SESSION_CAPABILITY_STORAGE_KEY_V1, parseHubOriginV1, parseHubSessionCapabilityV1, writeHubSessionCapabilityV1 } from "@semio-tech/framework/directory/sign-in";
@@ -31,7 +31,7 @@ export function signedLayoutBrowserOutputV1(diagnosticsRoot: string, outDir: str
   assert.ok(isAbsolute(diagnosticsRoot) && isAbsolute(outDir));
   const root = resolve(diagnosticsRoot), output = resolve(outDir), child = relative(root, output);
   assert.ok(child && !isAbsolute(child) && child !== ".." && !child.startsWith(".." + sep));
-  const paths = [output, join(output, "report.json"), join(output, "failure.png"), join(output, "package.zip"), join(output, "downloads"), join(output, "downloads", "a".repeat(36))];
+  const paths = [output, join(output, "report.json"), join(output, "failure.png"), join(output, "original.svg"), join(output, "package.zip"), join(output, "downloads"), join(output, "downloads", "a".repeat(36))];
   assert.ok(paths.every(path => path.length <= outputSchema.maxUtf16Units), "browser output path exceeds 256 UTF-16 units");
   return output;
 }
@@ -45,7 +45,7 @@ export function signedLayoutBrowserContinuationV1(options: Readonly<{ appOrigin:
     scope.control.signal.throwIfAborted();
     const outDir = signedLayoutBrowserOutputV1(scope.diagnosticsRoot, options.outDir);
     const session = signedLayoutBrowserSessionV1(scope);
-    const fixture = JSON.parse(readFileSync(new URL("./fixture.json", import.meta.url), "utf8"));
+    const fixture = signedPagedImageFixtureV1();
     await runSignedLayoutOriginalJourneyV1({ appOrigin: options.appOrigin, outDir, fixture, session, spaceId: scope.spaceId, documentId: scope.documentId, signal: scope.control.signal });
     scope.control.signal.throwIfAborted();
   };

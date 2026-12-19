@@ -7,7 +7,8 @@
     "deadlineMilliseconds",
     "observationMilliseconds",
     "cases",
-    "drainCases"
+    "drainCases",
+    "waitBudget"
   ],
   "properties": {
     "version": {
@@ -98,6 +99,33 @@
           "drained": {
             "type": "boolean"
           }
+        }
+      }
+    },
+    "waitBudget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controlRemainingMilliseconds",
+        "holderReleasesAfterMilliseconds",
+        "declaredBudgetMilliseconds",
+        "acquired"
+      ],
+      "properties": {
+        "controlRemainingMilliseconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "holderReleasesAfterMilliseconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "declaredBudgetMilliseconds": {
+          "type": "integer",
+          "minimum": 1000
+        },
+        "acquired": {
+          "const": true
         }
       }
     }

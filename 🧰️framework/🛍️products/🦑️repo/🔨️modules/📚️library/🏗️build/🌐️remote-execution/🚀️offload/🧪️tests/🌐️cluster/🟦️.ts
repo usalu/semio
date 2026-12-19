@@ -30,7 +30,7 @@ const compilerPids=(directory:string,crate:string):number[]=>{try{return(readdir
 const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch{return false;}};
 
 const idleHost=join(scratch,"idle-host.json");
-writeFileSync(idleHost,JSON.stringify({host:{version:1,atMs:Date.now()+86400000,platform:process.platform==="darwin"?"darwin":"linux",cores:16,totalMegabytes:65536,availableMegabytes:48000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:null,openFilesMaximum:null},grants:[],waiters:[]}));
+writeFileSync(idleHost,JSON.stringify({host:{version:1,atMs:Date.now()+86400000,platform:process.platform==="darwin"?"darwin":"linux",cores:16,totalMegabytes:65536,availableMegabytes:48000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:null,openFilesMaximum:null,attachedImages:null},grants:[],waiters:[]}));
 
 function startWorker(name:string,directory:string):{child:ChildProcess;lines:string[];directory:string}{
  mkdirSync(directory,{recursive:true});

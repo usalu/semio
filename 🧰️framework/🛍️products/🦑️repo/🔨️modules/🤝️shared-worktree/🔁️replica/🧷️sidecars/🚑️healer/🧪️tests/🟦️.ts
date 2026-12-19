@@ -150,6 +150,7 @@ test("a round adopts the pinned snapshot on a retired peer whose upgrade waits a
   writeFileSync(join(origin(name),"retired.json"),retired.replace('"x"',`"${name}"`));
   if(name==="g1-m02")writeFileSync(join(origin(name),"newer-code.json"),JSON.stringify({state:"waiting",atMs:now-2*3_600_000}));
  }
+ const snapshot=join(store,"v1","bootstrap","code",pinned);mkdirSync(join(snapshot,"files"),{recursive:true});writeFileSync(join(snapshot,"files","a.txt"),"a");writeFileSync(join(snapshot,"sealed.json"),JSON.stringify({version:1,digest:pinned,createdMs:now,moduleRoot:"m",files:[{path:"a.txt",bytes:1,sha256:"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"}]}));
  const before=["g1-m02","g1-m03"].map(name=>readFileSync(join(origin(name),"retired.json"),"utf8")),calls:string[]=[];
  const call=async(input:{peer:{originId:string};verb:string;args:string[]})=>{calls.push(`${input.peer.originId} ${input.verb} ${input.args.map(arg=>arg.slice(0,4)).join(" ")}`.trim());if(input.verb==="status")return {status:0,answer:{ok:true,result:{version:1,platform:"macos",wallMs:now,uptimeSeconds:1,load:1,diskFreeBytes:200*1073741824,bootVersion:input.peer.originId==="g1-m02"?25:18,replicaPid:1,stopped:[],zombies:[]}}};return {status:0,answer:{ok:true,result:{verb:input.verb}}};};
  const round=await healRoundV1({storeRoot:store,self:"g1-server",directory,roster:[entry("g1-server"),entry("g1-m02"),entry("g1-m03")],revocations:{version:1,entries:[]},pinned,pinnedBootVersion:25,call,settleMs:10,nowMs:now});

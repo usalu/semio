@@ -13,7 +13,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 export type CompactionSettingsV1=Readonly<{automatic:boolean;snapshotEvents:number;safetyHours:number;staleHours:number;catchUpEvents:number}>;
 
 /** 🧽️ The committed defaults: automatic operation off, a new snapshot after 100,000 events, segments and blobs removed after 24 hours, an origin silent for 12 hours stops holding segments back, a replica 20,000 events behind jumps to a snapshot. */
-export const compactionDefaultsV1:CompactionSettingsV1=Object.freeze({automatic:false,snapshotEvents:100_000,safetyHours:3,staleHours:168,catchUpEvents:20_000});
+export const compactionDefaultsV1:CompactionSettingsV1=Object.freeze({automatic:false,snapshotEvents:100_000,safetyHours:3,staleHours:12,catchUpEvents:20_000});
 
 /** 🧺️ A snapshot file of the store with the cursors it covers, read from its tail, so that choosing one costs a few kilobytes and not the manifest. */
 export type SnapshotRefV1=Readonly<{origin:string;hlc:string;file:string;bytes:number;mtimeMs:number;cursors:Readonly<Record<string,FleetCursorV1>>}>;

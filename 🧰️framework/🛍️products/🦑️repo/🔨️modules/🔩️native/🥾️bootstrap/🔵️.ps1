@@ -562,7 +562,15 @@ function Invoke-PinnedRustupToolchain {
             }
         }
     }
-    Invoke-RustupCommandUnderLock -Lock $Lock -FilePath $FilePath -repoRoot $repoRoot
+    $attempts = [Math]::Max(1, [int]$policy.downloadAttempts)
+    for ($attempt = 1; $attempt -le $attempts; $attempt++) {
+        try { Invoke-RustupCommandUnderLock -Lock $Lock -FilePath $FilePath -repoRoot $repoRoot; break } catch {
+            if ($attempt -ge $attempts) { throw }
+            $delay = [int]$policy.downloadBackoffSeconds * $attempt
+            Write-Step "The toolchain install failed (attempt $attempt of $attempts); retrying in $delay s. / Die Installation der Werkzeugkette ist fehlgeschlagen (Versuch $attempt von $attempts); neuer Versuch in $delay s."
+            Start-Sleep -Seconds $delay
+        }
+    }
     if ($owned -and (Test-RustupAttemptReceipt -Receipt $receipt -Toolchain $toolchain)) {
         [IO.File]::Delete($receipt)
     }
@@ -806,6 +814,45 @@ function Write-WindowsReadinessFacts {
     Write-Step ("[readiness] LongPathsEnabled={0} core.longpaths={1} elevated={2} rootLength={3}" -f (Test-WindowsLongPathsEnabled), $gitLongPaths, (Test-ElevatedSession), $RepoRoot.Length)
 }
 
+function Remove-DanglingDependencyLinks {
+    param([string]$RepoRoot)
+
+    $probes = @((Join-Path $RepoRoot "node_modules"), (Join-Path $RepoRoot "🧰️framework\🛍️products\🦑️repo\node_modules"))
+    $isDangling = {
+        param($Item)
+        $Item -and $Item.LinkType -and -not (Test-Path -LiteralPath $Item.FullName)
+    }
+    $anyDangling = $false
+    foreach ($probe in $probes) {
+        $item = Get-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
+        if (& $isDangling $item) { $anyDangling = $true }
+    }
+    if (-not $anyDangling) { return }
+    $storePrefix = (Join-Path $RepoRoot ".cache\b\d\m\j") + [System.IO.Path]::DirectorySeparatorChar
+    $removed = 0
+    $skipped = @((Join-Path $RepoRoot ".cache"), (Join-Path $RepoRoot ".git"), (Join-Path $RepoRoot ".🧬semio"))
+    $pending = New-Object System.Collections.Generic.Stack[string]
+    $pending.Push($RepoRoot)
+    while ($pending.Count -gt 0) {
+        $directory = $pending.Pop()
+        foreach ($entry in (Get-ChildItem -LiteralPath $directory -Force -Directory -ErrorAction SilentlyContinue)) {
+            if ($skipped -contains $entry.FullName) { continue }
+            if ($entry.LinkType) {
+                if ($entry.Name -ne "node_modules" -or (Test-Path -LiteralPath $entry.FullName)) { continue }
+                $target = [string](@($entry.Target)[0])
+                if (-not [System.IO.Path]::IsPathRooted($target)) { $target = [System.IO.Path]::GetFullPath((Join-Path $directory $target)) }
+                if (-not $target.StartsWith($storePrefix, [System.StringComparison]::OrdinalIgnoreCase) -or -not $target.EndsWith("node_modules", [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+                try { $entry.Delete(); $removed += 1 } catch { }
+                continue
+            }
+            $pending.Push($entry.FullName)
+        }
+    }
+    if ($removed -gt 0) {
+        Write-Step "Removed $removed dangling node_modules links into a dependency store generation that no longer exists; the dependencies stage links them again. / $removed verwaiste node_modules-Verknüpfungen in eine nicht mehr vorhandene Generation des Abhängigkeitsspeichers entfernt; die Stufe dependencies verknüpft sie neu."
+    }
+}
+
 function Stop-RepoPythonProcesses {
     param([string]$RepoRoot, [switch]$Consent)
 
@@ -950,6 +997,7 @@ if (-not $SkipGlobalCliInstall) {
 #region 🧱️RepoBootstrap
 if (-not $SkipRepoBootstrap -and $env:SKIP_REPO_BOOTSTRAP -ne "1") {
     Refresh-CurrentProcessPath
+    Remove-DanglingDependencyLinks -RepoRoot $repoRoot
     $nodePath = Get-CommandPathOrThrow -Label "Node.js" -Candidates @("node.exe")
     $verifier = Join-Path $repoRoot "🧰️framework\🛍️products\🦑️repo\🔨️modules\💻️client\🔌️mcp\📥️installation\✅️verification\🟨️.mjs"
     $bootstrapRepo = & $nodePath $verifier

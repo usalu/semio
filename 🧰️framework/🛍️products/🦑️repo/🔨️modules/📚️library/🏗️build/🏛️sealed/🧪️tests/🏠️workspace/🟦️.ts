@@ -21,7 +21,8 @@ test("the named checkout is taken when it is an existing absolute directory, els
 });
 
 test("the sealed front door resolves against the named checkout and the trampoline names its own root for the door it starts",()=>{
- const entry=readFileSync(new URL("../../🚪️entry/🟦️.ts",import.meta.url),"utf8"),trampoline=readFileSync(new URL("../../🚦️trampoline/🚀️launch/🟦️.ts",import.meta.url),"utf8");
- expect(entry.includes("runBuildDoorMainV1(sealedWorkspaceRootV1(proof.root,process.env),argv,process.env)")).toBe(true);
+ const entry=readFileSync(new URL("../../🚪️entry/🟦️.ts",import.meta.url),"utf8"),role=readFileSync(new URL("../../../🚪️door/🎭️kernel/🟦️.ts",import.meta.url),"utf8"),trampoline=readFileSync(new URL("../../🚦️trampoline/🚀️launch/🟦️.ts",import.meta.url),"utf8");
+ expect(entry.includes("runDoorKernelV1(sealedWorkspaceRootV1(proof.root,process.env),argv,process.env)")).toBe(true);
+ expect(role.includes("runBuildDoorMainV1(sealedWorkspaceRootV1(proof.root,process.env),argv,process.env)")).toBe(true);
  expect(trampoline.includes("[SEALED_WORKSPACE_ROOT_VARIABLE_V1]:input.root")).toBe(true);
 });

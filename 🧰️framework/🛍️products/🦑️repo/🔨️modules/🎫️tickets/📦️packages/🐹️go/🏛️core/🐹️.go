@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 	"github.com/usalu/semio/repo/identity"
 	"github.com/usalu/semio/repo/providers"
 
@@ -331,7 +332,22 @@ func TicketSlugFromTitle(title string) (string, error) {
 	if slug == "" {
 		return "", errInvalid("ticket title must contain at least one alphanumeric character")
 	}
+	if err := EnsureTicketSlugBound(slug); err != nil {
+		return "", err
+	}
 	return slug, nil
+}
+
+// 📏️TicketSlugMaximumCharacters is the most UTF-16 code units a whole ticket slug may take, as declared by TicketPathPolicy of the tickets schema.
+const TicketSlugMaximumCharacters = 80
+
+// 🚧️EnsureTicketSlugBound refuses a whole slug, parent chain included, that would push a ticket path past the 256 character envelope; the refusal is English then German.
+func EnsureTicketSlugBound(slug string) error {
+	length := len(utf16.Encode([]rune(slug)))
+	if length <= TicketSlugMaximumCharacters {
+		return nil
+	}
+	return errInvalid(fmt.Sprintf("ticket slug %s has %d characters, at most %d are allowed (path budget of 256 characters): shorten the title or the parent chain / Ticket-Slug %s hat %d Zeichen, höchstens %d sind erlaubt (Pfadbudget von 256 Zeichen): Titel oder Elternkette kürzen", slug, length, TicketSlugMaximumCharacters, slug, length, TicketSlugMaximumCharacters))
 }
 
 // 🎫️ValidateTicketEmojiTitle validates the emoji and title pair and returns the derived slug.

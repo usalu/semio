@@ -14,6 +14,15 @@
 #[allow(dead_code)]
 #[path = "../../../🪓️termination/🎟️admitted/🦀️.rs"]
 mod admitted;
+
+/// 🧬️ Session ownership inside the rustc wrapper: rustc inherits the owner token Cargo's owning `repo` session tagged, and that session's sentinel and sweep already cover it.
+/// @see ../../../🪓️termination/🧹️session/🦀️.rs
+mod session {
+    pub fn tag(_command: &mut std::process::Command) {}
+    pub fn sweep_before(_command: &std::process::Command) {}
+    pub struct Sentinel;
+    impl Sentinel { pub fn arm(_group: i32) -> Self { Self } }
+}
 #[cfg(windows)]
 #[path = "../../../../⚙️runtime/🚀️process/🪟️windows-child/🦀️.rs"]
 mod windows_child;

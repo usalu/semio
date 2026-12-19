@@ -13,7 +13,7 @@ const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),now=1_000_000_00
 const modeled=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as {verdict:string;reason:string;reservedMegabytes?:number}[];})();
 
 const decide=(row:typeof fixture.cases[number])=>{
- const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:hostFloorMegabytesV1(policy,{totalMegabytes:fixture.totalMegabytes})+row.roomMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:100000} as never;
+ const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:hostFloorMegabytesV1(policy,{totalMegabytes:fixture.totalMegabytes})+row.roomMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:100000,attachedImages:null} as never;
  const waiter:HostWaiterV1={arrivedAtMs:now-1000,pid:500,startMs:1,request:{id:"cargo-1234",operation:"cargo",priority:"batch",...fixture.request,..."minimumMegabytes" in row?{minimumMegabytes:row.minimumMegabytes,floorMegabytes:row.floorMegabytes}:{}}} as never;
  const own=decideHostCapacityV1(policy,host,[],[waiter],now).decisions.find(each=>each.id==="cargo-1234")!;
  return {verdict:own.verdict,reason:own.reason,...own.verdict==="admit"?{reservedMegabytes:own.reservedMegabytes}:{}};

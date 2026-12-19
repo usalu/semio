@@ -1,0 +1,52 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/source-in-flux.json",
+ "title": "Ready Source In Flux",
+ "description": "EN: A peer's edit that spans several files reaches every worker file by file through the replica, so a worker that cuts its live source snapshot in that moment compiles an inconsistent tree. Two rules keep this out of the failure count. Quiet cut: a stage starts only after the replicated tree showed no write for `settleMilliseconds` (never held back longer than `settleMaximumMilliseconds`, so a tree that is never quiet cannot starve a stage). Source in flux: a stage that fails on a compile or resolve error (rustc `error[E...]`, cargo `failed to get ... as a dependency`, TypeScript or bun import and export errors) in a file of the checkout that changed within `recentMilliseconds` is classed `source-in-flux`: it does not count as a failed attempt, the worker keeps its newest green generation and the stage starts again after the next quiet window. DE: Die Änderung eines Peers über mehrere Dateien erreicht jeden Worker Datei für Datei durch die Replica; ein Worker, der in diesem Moment seinen lebenden Quellschnappschuss schneidet, übersetzt einen uneinheitlichen Baum. Zwei Regeln halten das aus der Fehlerzählung heraus. Ruhiger Schnitt: Eine Stufe startet erst, nachdem der replizierte Baum `settleMilliseconds` lang keinen Schreibvorgang zeigte (nie länger als `settleMaximumMilliseconds` zurückgehalten, damit ein nie ruhiger Baum keine Stufe aushungert). Quelle im Fluss: Scheitert eine Stufe an einem Übersetzungs- oder Auflösungsfehler (rustc `error[E...]`, cargo `failed to get ... as a dependency`, Import- und Exportfehler von TypeScript oder bun) in einer Datei des Arbeitsbaums, die sich innerhalb von `recentMilliseconds` geändert hat, gilt sie als `source-in-flux`: sie zählt nicht als fehlgeschlagener Versuch, der Worker behält seine neueste grüne Generation, und die Stufe startet nach dem nächsten ruhigen Fenster neu.",
+ "definitions": {
+  "Rule": {
+   "description": "EN: `pattern` is matched per evidence line (colour codes stripped). Kind `code` remembers an error code (`code` or capture group `codeGroup`) for the next `file` line, kind `file` names the file (`fileGroup`) of the remembered code and clears it, kind `pair` carries both (`code` and `fileGroup`; `fileSuffix` is appended to the captured path). Only numbered groups are used, so the same rules run in every regular expression dialect. DE: Die Regel eines Beleglinienmusters.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["kind", "pattern"],
+   "properties": {
+    "kind": {"enum": ["code", "file", "pair"]},
+    "pattern": {"type": "string"},
+    "code": {"type": "string"},
+    "codeGroup": {"type": "integer", "minimum": 1},
+    "fileGroup": {"type": "integer", "minimum": 1},
+    "fileSuffix": {"type": "string"}
+   }
+  },
+  "Policy": {
+   "const": {
+    "version": 1,
+    "settleMilliseconds": 20000,
+    "settleMaximumMilliseconds": 300000,
+    "settlePollMilliseconds": 5000,
+    "recentMilliseconds": 600000,
+    "ignoredSegments": ["node_modules", ".git", ".cache"],
+    "rules": [
+     {"kind": "code", "pattern": "^\\s*error\\[(E\\d{4})\\]", "codeGroup": 1},
+     {"kind": "file", "pattern": "^\\s*--> (.+?):\\d+:\\d+\\s*$", "fileGroup": 1},
+     {"kind": "pair", "pattern": "^\\s*error: failed to get `[^`]+` as a dependency of package `[^`]* \\(([^)]+)\\)`", "code": "cargo-dependency", "fileGroup": 1, "fileSuffix": "/Cargo.toml"},
+     {"kind": "code", "pattern": "^\\s*error: failed to get `[^`]+` as a dependency", "code": "cargo-dependency"},
+     {"kind": "file", "pattern": "failed to (?:read|parse manifest at) `([^`]+)`", "fileGroup": 1},
+     {"kind": "pair", "pattern": "Cannot find module [\"']([^\"']+)[\"'] from [\"']([^\"']+)[\"']", "code": "ts-import", "fileGroup": 2},
+     {"kind": "pair", "pattern": "Export named '[^']+' not found in module '([^']+)'", "code": "ts-export", "fileGroup": 1},
+     {"kind": "pair", "pattern": "No matching export in \"(?:semio-captured-source:)?([^\"]+)\" for import", "code": "ts-export", "fileGroup": 1}
+    ],
+    "texts": {
+     "settle": {
+      "en": "the replicated tree changed {seconds} s ago; the next stage waits for {quiet} s without a write (at most {maximum} s) before it cuts its source",
+      "de": "der replizierte Baum änderte sich vor {seconds} s; die nächste Stufe wartet auf {quiet} s ohne Schreibvorgang (höchstens {maximum} s), bevor sie ihre Quelle schneidet"
+     },
+     "flux": {
+      "en": "stage {stage} failed on {code} in {file}, which changed {minutes} min ago: the source is in flux, this is no failed attempt; the worker keeps its newest green generation and the stage starts again after the tree was quiet for {quiet} s",
+      "de": "Stufe {stage} scheiterte an {code} in {file}, die sich vor {minutes} Min. änderte: die Quelle ist im Fluss, das ist kein fehlgeschlagener Versuch; der Worker behält seine neueste grüne Generation und die Stufe startet neu, nachdem der Baum {quiet} s ruhig war"
+     }
+    }
+   }
+  }
+ }
+}

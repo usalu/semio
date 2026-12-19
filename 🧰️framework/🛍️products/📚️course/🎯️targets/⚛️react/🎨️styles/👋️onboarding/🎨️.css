@@ -162,16 +162,25 @@
 }
 
 [data-slot="introduction-coachmark"] button[data-kind="primary"] {
-  background: var(--active-base);
-  color: var(--course-on-accent, #001117);
+  background: var(--course-primary);
+  color: var(--course-on-primary);
 }
 
-[data-slot="introduction-coachmark"] button[data-kind="primary"]:hover {
-  background: color-mix(in srgb, var(--active-base) 88%, var(--foreground));
+[data-slot="introduction-coachmark"] button[data-kind="primary"]:hover:not(:disabled) {
+  background: var(--course-primary-hover);
+}
+
+[data-slot="introduction-coachmark"] button[data-kind="primary"]:active:not(:disabled) {
+  background: var(--course-primary-active);
+}
+
+[data-slot="introduction-coachmark"] button[data-kind="primary"]:disabled {
+  background: var(--course-well);
+  color: var(--course-ink-3);
 }
 
 [data-slot="introduction-coachmark"] button:focus-visible {
-  outline: 3px solid var(--foreground);
+  outline: 3px solid var(--course-focus);
   outline-offset: -3px;
 }
 
@@ -224,8 +233,14 @@
   }
 
   [data-slot="introduction-coachmark"] button[data-kind="primary"] {
+    forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+
+  [data-slot="introduction-coachmark"] button[data-kind="primary"]:disabled {
+    background: Canvas;
+    color: GrayText;
   }
 }
 
@@ -285,19 +300,28 @@
   flex: 1 1 auto;
 }
 
-/* 🧑‍🎓️ The avatar plate: initials on the palette colour of the learner's place in the room, a square filling its cell. */
+/* 🧑‍🎓️ The avatar plate: initials on the palette colour of the learner's place in the room, a small square (1.75 rem) in the title row. */
 .course-avatar {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  inline-size: 100%;
-  block-size: 100%;
-  min-block-size: 2rem;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
   background: var(--course-peer, var(--panel));
   color: var(--course-peer-ink-light, var(--foreground));
   font-size: var(--text-base);
   line-height: 1;
+}
+
+/* 🏷️ A name in a title chip or a cell: one line, the code never broken, an ellipsis when it does not fit. */
+.course-name-line {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dark .course-avatar,

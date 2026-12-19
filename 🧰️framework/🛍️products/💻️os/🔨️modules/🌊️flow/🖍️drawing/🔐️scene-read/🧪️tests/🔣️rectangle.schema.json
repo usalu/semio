@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "node",
+    "transform",
+    "fill",
+    "stroke",
+    "clip",
+    "opacity",
+    "refusedStrokeGeometry",
+    "refusedKinds"
+  ],
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "kind",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "kind": {
+          "const": "rect"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        }
+      }
+    },
+    "transform": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "number"
+      }
+    },
+    "fill": {
+      "type": "null"
+    },
+    "stroke": {
+      "type": "object",
+      "required": [
+        "color",
+        "width",
+        "cap",
+        "join",
+        "dash"
+      ]
+    },
+    "clip": {
+      "type": "null"
+    },
+    "opacity": {
+      "type": "number"
+    },
+    "refusedStrokeGeometry": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "cap",
+          "join"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "cap": {
+            "enum": [
+              "butt",
+              "round",
+              "square"
+            ]
+          },
+          "join": {
+            "enum": [
+              "miter",
+              "round",
+              "bevel"
+            ]
+          }
+        }
+      }
+    },
+    "refusedKinds": {
+      "type": "array",
+      "items": {
+        "const": "circle"
+      },
+      "minItems": 1
+    }
+  }
+}

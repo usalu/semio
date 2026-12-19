@@ -60,7 +60,16 @@
           "maximumPublishMilliseconds": 900000,
           "maximumWriterMilliseconds": 600000,
           "ancestorGraceMilliseconds": 15000,
-          "silentMilliseconds": 300000
+          "silentMilliseconds": 300000,
+          "holderSilentMilliseconds": 900000,
+          "holderNoProgressMilliseconds": 900000,
+          "holderStuckWaitMilliseconds": 600000
+        },
+        "lock": {
+          "maximumMilliseconds": 1800000,
+          "noProgressMilliseconds": 600000,
+          "pollMilliseconds": 5000,
+          "abortGraceMilliseconds": 15000
         },
         "pointer": {
           "directory": "pointer",
@@ -90,7 +99,8 @@
           "kept",
           "reclaiming",
           "refused",
-          "holder-gone"
+          "holder-gone",
+          "holder-stuck"
         ],
         "admission": {
           "marginPercent": 115,
@@ -234,7 +244,8 @@
             "kept",
             "reclaiming",
             "refused",
-            "holder-gone"
+            "holder-gone",
+            "holder-stuck"
           ]
         },
         "resource": {
@@ -286,6 +297,7 @@
             "command": {"type": "string", "maxLength": 160},
             "sinceMs": {"type": "integer", "minimum": 0},
             "silentMs": {"type": "integer", "minimum": 0},
+            "progressSilentMs": {"type": "integer", "minimum": 0},
             "mode": {"enum": ["shared", "exclusive"]}
           }
         }
@@ -298,7 +310,11 @@
           "waitingHolder": "Process {pid} ({command}) holds the dependency store since {since}; waiting for it ({seconds} s of at most {limit} s)",
           "waitingSilentHolder": "Process {pid} ({command}) holds the dependency store since {since} and has not renewed its registration for {silent} s, so it may be blocked; waiting for it ({seconds} s of at most {limit} s)",
           "holder-gone": "Process {pid} ({command}) held the dependency {resource} lease but is gone (its pid is free or was reused by another process); its registration was removed.",
+          "holder-stuck": "Process {pid} ({command}) holds the dependency {resource} lease and is stuck (no registration for {silent} s, no progress for {progress} s); asking it to give the lease up and stopping it when its identity is verified.",
+          "holderStuck": "Process {pid} ({command}) holds the dependency {resource} lease and is stuck (no registration for {silent} s, no progress for {progress} s) and could not be reclaimed within {limit} s; stop it yourself, then run the command again. Gave up after {seconds} s instead of waiting for it.",
           "ancestorHolds": "Process {pid} ({command}) holds the dependency {resource} lease and is an ancestor of this process, which can never wait for its release; refusing after {seconds} s.",
+          "lockWallTime": "dependencies lock ran for {seconds} s, past its bound of {limit} s; it was aborted and released the dependency store. Run it again: the ownership listings it settled are kept, so the next run walks only what changed.",
+          "lockNoProgress": "dependencies lock reported no progress for {seconds} s, past its bound of {limit} s; it was aborted and released the dependency store. Run it again: the ownership listings it settled are kept, so the next run walks only what changed.",
           "waitingPublish": "The dependencies are built. Waiting for running readers to finish before switching to the new generation ({seconds} s).",
           "waitingWriter": "Waiting for another process to finish writing a dependency receipt ({seconds} s).",
           "freeSpaceUnreadable": "The free space of the dependencies volume could not be read ({path}): {reason}. Nothing is installed without knowing how much space is left.",
@@ -315,7 +331,11 @@
           "waitingHolder": "Der Prozess {pid} ({command}) hält den Abhängigkeitsspeicher seit {since}; es wird darauf gewartet ({seconds} s von höchstens {limit} s)",
           "waitingSilentHolder": "Der Prozess {pid} ({command}) hält den Abhängigkeitsspeicher seit {since} und hat seine Anmeldung seit {silent} s nicht erneuert, er ist womöglich blockiert; es wird darauf gewartet ({seconds} s von höchstens {limit} s)",
           "holder-gone": "Der Prozess {pid} ({command}) hielt die Abhängigkeits-Lease {resource}, ist aber weg (seine pid ist frei oder wurde von einem anderen Prozess wiederverwendet); seine Anmeldung wurde entfernt.",
+          "holder-stuck": "Der Prozess {pid} ({command}) hält die Abhängigkeits-Lease {resource} und steckt fest (seit {silent} s keine Anmeldung, seit {progress} s kein Fortschritt); er wird gebeten, die Lease abzugeben, und beendet, sobald seine Identität verifiziert ist.",
+          "holderStuck": "Der Prozess {pid} ({command}) hält die Abhängigkeits-Lease {resource} und steckt fest (seit {silent} s keine Anmeldung, seit {progress} s kein Fortschritt) und ließ sich innerhalb von {limit} s nicht zurückfordern; beende ihn selbst und führe den Befehl erneut aus. Nach {seconds} s aufgegeben, statt auf ihn zu warten.",
           "ancestorHolds": "Der Prozess {pid} ({command}) hält die Abhängigkeits-Lease {resource} und ist ein Vorfahre dieses Prozesses, der nie auf dessen Freigabe warten kann; Abbruch nach {seconds} s.",
+          "lockWallTime": "dependencies lock lief {seconds} s und damit über seine Grenze von {limit} s; es wurde abgebrochen und hat den Abhängigkeitsspeicher freigegeben. Erneut ausführen: die abgeschlossenen Besitzlisten bleiben erhalten, der nächste Lauf prüft nur Geändertes.",
+          "lockNoProgress": "dependencies lock meldete {seconds} s lang keinen Fortschritt und damit über seiner Grenze von {limit} s; es wurde abgebrochen und hat den Abhängigkeitsspeicher freigegeben. Erneut ausführen: die abgeschlossenen Besitzlisten bleiben erhalten, der nächste Lauf prüft nur Geändertes.",
           "waitingPublish": "Die Abhängigkeiten sind gebaut. Es wird auf laufende Leser gewartet, bevor auf die neue Generation umgeschaltet wird ({seconds} s).",
           "waitingWriter": "Es wird gewartet, bis ein anderer Prozess eine Abhängigkeits-Quittung fertig geschrieben hat ({seconds} s).",
           "freeSpaceUnreadable": "Der freie Platz des Abhängigkeits-Volumes konnte nicht gelesen werden ({path}): {reason}. Es wird nichts installiert, ohne zu wissen, wie viel Platz noch frei ist.",

@@ -10,7 +10,7 @@ import schema from "./🧬️resources.json";
 const ajv = new Ajv2020({allErrors: true, allowUnionTypes: true}).addSchema(schema, "resources");
 const validate = ajv.getSchema("resources")!;
 const validateMachine = ajv.getSchema("resources#/$defs/machine")!;
-const LIVE = "/Users/Shared/semio-store";
+const LIVE = process.env.SEMIO_WORKER_STATUS_TEST_STORE ?? "/Users/Shared/semio-store";
 type Ring = {stepMs: number; slots: number; samples: {atMs: number; series: Record<string, number[]>}[]};
 
 const writeRing = (file: string, ring: Ring, names: readonly string[]) => {

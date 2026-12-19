@@ -1,0 +1,8 @@
+{"bound":{"maximumMilliseconds":1800000,"noProgressMilliseconds":600000},"cases":[
+ {"id":"fresh","startedMs":0,"progressMs":0,"nowMs":1000,"breach":null},
+ {"id":"progress-keeps-the-run","startedMs":0,"progressMs":1500000,"nowMs":1700000,"breach":null},
+ {"id":"silent-for-the-bound","startedMs":0,"progressMs":100000,"nowMs":700000,"breach":"no-progress"},
+ {"id":"silent-since-start","startedMs":0,"progressMs":0,"nowMs":600000,"breach":"no-progress"},
+ {"id":"wall-time-wins-over-progress","startedMs":0,"progressMs":1790000,"nowMs":1800000,"breach":"wall-time"},
+ {"id":"wall-time-and-silent","startedMs":0,"progressMs":0,"nowMs":2000000,"breach":"wall-time"}
+]}

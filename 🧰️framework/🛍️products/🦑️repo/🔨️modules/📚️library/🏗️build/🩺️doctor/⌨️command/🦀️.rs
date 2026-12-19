@@ -14,7 +14,7 @@ use std::{collections::HashSet, path::Path, sync::{mpsc, Arc, Mutex, atomic::{At
 const SUPPORT: [(&str, &[&str]); 2] = [("processes", &["leases", "capacity"]), ("host", &["capacity"])];
 
 /// ✋️ Marks a run the person or the host cancelled.
-struct Cancelled;
+pub(crate) struct Cancelled;
 
 fn first_line(error: &str) -> String { error.lines().next().unwrap_or("").chars().take(300).collect() }
 

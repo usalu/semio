@@ -18,6 +18,7 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+#[cfg(test)]
 const STORE: &str = ".cache/b/r/m";
 
 /// 🏠 The Cargo home of the repository's Rust backing, `<store>/cargo/home`: the carried registry every Cargo of the repository resolves offline against, as the TypeScript compiler layout names it (`homeDirectory`).
@@ -42,6 +43,8 @@ pub(super) mod hooks;
 pub(super) mod store;
 #[path = "🔗️unit-cache/🦀️.rs"]
 mod unit_cache;
+#[path = "🛰️fleet-grant/🦀️.rs"]
+pub(super) mod fleet_grant;
 #[path = "⏳️temporary/🦀️.rs"]
 mod temporary;
 #[path = "🛡️scheduler/🦀️.rs"]
@@ -74,15 +77,15 @@ fn child_environment(child: &Command, name: &str) -> Option<String> {
 /// 🌱️ The growth wiring of a launch: the native port over the registered `repo` executable and the environment the child will run in, so a unit above the grant grows it through the capacity gate. The policy is the one of the bound checkout, else the one this binary was built with: a launch from an unpaired root, a snapshot or a checkout whose policy this binary does not admit yet still has a port (the ledger-less one grows on this machine's free memory), never none. Only a missing executable is an internal fault (`no-executable`).
 fn growth_of(child: &Command) -> Result<broker::growth::Growth, &'static str> { growth_for(child, crate::repo_cli::capacity_observation::checkout::bound()) }
 
-fn growth_for(child: &Command, bound: Option<std::sync::Arc<serde_json::Value>>) -> Result<broker::growth::Growth, &'static str> {
+fn growth_for(child: &Command, bound: Option<Arc<serde_json::Value>>) -> Result<broker::growth::Growth, &'static str> {
     let raw = |name: &str| child_environment(child, name);
     let environment = |name: &str| launch_environment(&raw, name);
     let policy = bound.unwrap_or_else(crate::repo_cli::capacity_observation::checkout::embedded);
     let executable = std::env::current_exe().map_err(|_| "no-executable")?;
-    let facts: broker::growth::native::Facts = std::sync::Arc::new(|| (broker::host_total_bytes(), broker::host_available_bytes()));
+    let facts: broker::growth::native::Facts = Arc::new(|| (broker::host_total_bytes(), broker::host_available_bytes()));
     Ok(match broker::growth::native::Native::from_environment(&*policy, executable, &environment, facts.clone()) {
-        Some(port) => broker::growth::Growth::new(std::sync::Arc::new(port)),
-        None => broker::growth::Growth::new(std::sync::Arc::new(broker::growth::native::Unbooked::new(&policy, facts))),
+        Some(port) => broker::growth::Growth::new(Arc::new(port)),
+        None => broker::growth::Growth::new(Arc::new(broker::growth::native::Unbooked::new(&policy, facts))),
     })
 }
 
@@ -324,10 +327,6 @@ impl LaneHold {
         Placed { target: self.lane.paths.target.clone(), build: self.lane.paths.build.clone(), temporaries }
     }
 
-    pub(super) fn root(&self) -> &Path { &self.root }
-
-    pub(super) fn is_fresh(&self) -> bool { self.fresh }
-
     /// 🔓️ Records the size of the lane, gives it back and removes it when it was built for one run only; `retire` removes it as well.
     pub(super) fn release(self, retire: bool) {
         let (root, id, fresh) = (self.root, self.lane.paths.id.clone(), self.fresh);
@@ -367,7 +366,6 @@ pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, co
         lanes::Report::Waiting { holders } => eprintln!("{}", message("laneWaiting", &[("holders", holders.to_owned())])),
         lanes::Report::Pool { text } => eprintln!("{text}"),
     };
-    let platform = if cfg!(windows) { "win32" } else if cfg!(target_os = "macos") { "darwin" } else { "linux" };
     let (mut waited, mut reported): (Option<Instant>, Option<Instant>) = (None, None);
     loop {
         match lanes::acquire_pooled_lane(&cache, &request, cancelled, &mut report) {
@@ -406,6 +404,7 @@ pub(super) fn with_compiler_custody(root: &Path, body: impl FnOnce(CompilerCusto
         match (held, pending.take()) {
             (Ok(code), _) => code,
             (Err(error), Some(body)) if !stop() && native_fallback::applies(true, &error.reason(), &|key| std::env::var(key).ok()) => {
+                if let Some(refusal) = native_fallback::root_refusal(root).filter(|_| machine_state_placement::path(root, [".cache", "b", "r"], &|key| std::env::var(key).ok()).starts_with(root)) { eprintln!("{refusal}"); return 2; }
                 eprintln!("{}", native_fallback::notice());
                 body(CompilerCustody { root: None, native: true, stop: &stop })
             }
@@ -667,7 +666,8 @@ impl Launch {
         let Some(lane) = lane_root.file_name().map(|name| name.to_string_lossy().into_owned()) else { return Vec::new() };
         let (compiler, toolchain) = (environment("RUSTC").unwrap_or_else(|| "rustc".to_owned()), environment("RUSTUP_TOOLCHAIN").unwrap_or_else(|| "native".to_owned()));
         let (cache_root, entry) = (self.store.join("u"), self.root.join(unit_cache::ENTRY));
-        let chain = unit_cache::Chain { cache_root: &cache_root, lane: &lane, lane_root, scheduler, compiler: &compiler, toolchain: &toolchain, focus: &[], slots: tokens as u64, workspace_root: &self.root };
+        let slots = child_environment(child, semio_framework_capacity_run_request::cargo::local_slots_variable()).and_then(|text| text.parse::<u64>().ok()).filter(|slots| *slots > 0).map_or(tokens as u64, |slots| slots.min(tokens as u64));
+        let chain = unit_cache::Chain { cache_root: &cache_root, lane: &lane, lane_root, scheduler, compiler: &compiler, toolchain: &toolchain, focus: &[], slots, workspace_root: &self.root };
         unit_cache::block(&chain, &entry).unwrap_or_default()
     }
 }

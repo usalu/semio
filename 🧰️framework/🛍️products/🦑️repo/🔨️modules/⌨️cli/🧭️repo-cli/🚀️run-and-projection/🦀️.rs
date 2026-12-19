@@ -187,6 +187,7 @@ pub fn run_selected(argv: &[String], selected: Option<&std::path::Path>) -> i32 
 }
 
 /// 🏃️ Runs one repo CLI invocation on the given streams and answers its exit code.
+#[cfg(test)]
 pub fn run_with(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tty: bool) -> i32 {
     run_on_root(argv, out, err, is_tty, None, false)
 }
@@ -259,7 +260,8 @@ fn run_on_root(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tty
     let selection = selected_root.or(explicit);
     let repo_root = match semio_framework_repo_workspace::select_repo_root(&current, selection) { Ok(path) => path, Err(error) => { let _ = writeln!(err, "{error}"); return EXIT_ERROR; } };
     let repo_root = if selection.is_some() { InvocationRoot::Selected(repo_root) } else { InvocationRoot::Discovered(repo_root) };
-    let control = if process && parsed.chain.len() == 2 && matches!(selected.name(), "export" | "os" | "semio" | "cpp" | "stdio" | "examples" | "generate" | "scale-fixture" | "setup" | "new" | "build" | "lint" | "format" | "schema" | "publish" | "components" | "release") {
+    let blocker_table = process && parsed.chain.len() == 3 && parsed.chain[1].name() == "blocker" && !matches!(config.format, Format::Json);
+    let control = if blocker_table || process && parsed.chain.len() == 2 && matches!(selected.name(), "export" | "os" | "semio" | "cpp" | "stdio" | "examples" | "generate" | "scale-fixture" | "setup" | "new" | "build" | "lint" | "format" | "schema" | "publish" | "components" | "release") {
         let language = match super::help::domain_language(parsed.explicit_language()) {
             Ok(language) => language,
             Err(error) => { let _ = writeln!(err, "{error}"); return EXIT_ERROR; }

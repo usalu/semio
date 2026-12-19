@@ -187,6 +187,7 @@ impl ArtifactEditor for DrawingPlayApp {
         let controller = registry.controller_id().to_string();
         registry.register(DrawingGestureOperationJobFactory::new(&controller))?;
         registry.register(DrawingBoundedCommandJobFactory::new(&controller))?;
+        registry.register(DrawingAddLayerCommandJobFactory::new(&controller))?;
         registry.register(DrawingPathCommandJobFactory::new(&controller))?;
         registry.register(DrawingImageCommandJobFactory::new(&controller))?;
         registry.register(DrawingSvgCommandJobFactory::new(&controller))?;
@@ -200,7 +201,7 @@ impl ArtifactEditor for DrawingPlayApp {
         if DRAWING_IMAGE_TOOL_IDS.contains(&tool_id) {return image_job::build(request, output, cx);}
         if DRAWING_SVG_TOOL_IDS.contains(&tool_id) {return svg_job::build(request, output, cx);}
         if DRAWING_PATH_TOOL_IDS.contains(&tool_id) {return path_job::build(request, output, cx);}
-        if DRAWING_BOUNDED_TOOL_IDS.contains(&tool_id) {return drawing_bounded_tool_job(request, output, cx);}
+        if DRAWING_BOUNDED_TOOL_IDS.contains(&tool_id) || DRAWING_ADD_LAYER_TOOL_IDS.contains(&tool_id) {return drawing_bounded_tool_job(request, output, cx);}
         if DRAWING_GESTURE_TOOL_IDS.contains(&tool_id) {return drawing_gesture_tool_job(request, output, cx);}
         Ok(false)
     }

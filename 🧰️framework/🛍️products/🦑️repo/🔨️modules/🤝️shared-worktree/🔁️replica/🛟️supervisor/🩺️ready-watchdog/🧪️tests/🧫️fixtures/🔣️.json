@@ -1,0 +1,334 @@
+{
+ "version": 1,
+ "verdict": [
+  {
+   "name": "a fresh record is fine",
+   "record": {
+    "updatedMs": 999940000
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "fresh"
+  },
+  {
+   "name": "a record one millisecond below the bound is fresh",
+   "record": {
+    "updatedMs": 998200001
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "fresh"
+  },
+  {
+   "name": "a record at the bound with a live old agent is expired",
+   "record": {
+    "updatedMs": 998200000
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "expired"
+  },
+  {
+   "name": "a record 41 hours old with a live old agent is expired",
+   "record": {
+    "updatedMs": 852400000
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "expired"
+  },
+  {
+   "name": "a missing record is unknown",
+   "record": null,
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "unknown"
+  },
+  {
+   "name": "a record without the field is unknown",
+   "record": {},
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "unknown"
+  },
+  {
+   "name": "a text time is unknown",
+   "record": {
+    "updatedMs": "yesterday"
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "unknown"
+  },
+  {
+   "name": "a negative time is unknown",
+   "record": {
+    "updatedMs": -1
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "unknown"
+  },
+  {
+   "name": "a fractional time is unknown",
+   "record": {
+    "updatedMs": 1.5
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "unknown"
+  },
+  {
+   "name": "a daemon younger than the bound is not judged",
+   "record": {
+    "updatedMs": 852400000
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 998200001,
+   "expected": "young"
+  },
+  {
+   "name": "a daemon exactly as old as the bound is judged",
+   "record": {
+    "updatedMs": 852400000
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 998200000,
+   "expected": "expired"
+  },
+  {
+   "name": "an agent that is not alive is left to the daemon",
+   "record": {
+    "updatedMs": 852400000
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": false,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "agent-down"
+  },
+  {
+   "name": "no agent record is left to the daemon",
+   "record": {
+    "updatedMs": 852400000
+   },
+   "agent": null,
+   "agentAlive": false,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "agent-down"
+  },
+  {
+   "name": "an agent record without a pid is left to the daemon",
+   "record": {
+    "updatedMs": 852400000
+   },
+   "agent": {
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "agent-down"
+  },
+  {
+   "name": "an agent that started within the bound gets the time to write",
+   "record": {
+    "updatedMs": 852400000
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 998200001
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "agent-young"
+  },
+  {
+   "name": "an agent exactly as old as the bound is judged",
+   "record": {
+    "updatedMs": 852400000
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 998200000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "expired"
+  },
+  {
+   "name": "an agent without a start time is judged",
+   "record": {
+    "updatedMs": 852400000
+   },
+   "agent": {
+    "pid": 4242
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "expired"
+  },
+  {
+   "name": "a young daemon is not judged even when the record is fresh",
+   "record": {
+    "updatedMs": 999999000
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 999999000,
+   "expected": "young"
+  },
+  {
+   "name": "a record from the future is fresh",
+   "record": {
+    "updatedMs": 1000005000
+   },
+   "agent": {
+    "pid": 4242,
+    "startedMs": 992800000
+   },
+   "agentAlive": true,
+   "nowMs": 1000000000,
+   "spawnMs": 992800000,
+   "expected": "fresh"
+  }
+ ],
+ "restart": [
+  {
+   "name": "no earlier restart",
+   "history": [],
+   "nowMs": 1000000000,
+   "expected": "allowed"
+  },
+  {
+   "name": "a restart inside the cool-down",
+   "history": [
+    998200001
+   ],
+   "nowMs": 1000000000,
+   "expected": "cooldown"
+  },
+  {
+   "name": "a restart exactly one cool-down ago",
+   "history": [
+    998200000
+   ],
+   "nowMs": 1000000000,
+   "expected": "allowed"
+  },
+  {
+   "name": "six restarts within a day",
+   "history": [
+    920000000,
+    930000000,
+    940000000,
+    950000000,
+    960000000,
+    990000000
+   ],
+   "nowMs": 1000000000,
+   "expected": "budget"
+  },
+  {
+   "name": "five restarts within a day leave one",
+   "history": [
+    920000000,
+    930000000,
+    940000000,
+    950000000,
+    960000000
+   ],
+   "nowMs": 1000000000,
+   "expected": "allowed"
+  },
+  {
+   "name": "old restarts do not count",
+   "history": [
+    910000000,
+    905000000
+   ],
+   "nowMs": 1000000000,
+   "expected": "allowed"
+  }
+ ],
+ "report": [
+  {
+   "name": "restarted",
+   "state": "restarted",
+   "expectedSeverity": "degrading",
+   "expectedSummary": "readiness record expired while the build agent lived and was restarted by the boot stage"
+  },
+  {
+   "name": "limited",
+   "state": "limited",
+   "expectedSeverity": "blocking",
+   "expectedSummary": "readiness record keeps expiring while the build agent lives and the restart limit refused another restart"
+  }
+ ]
+}

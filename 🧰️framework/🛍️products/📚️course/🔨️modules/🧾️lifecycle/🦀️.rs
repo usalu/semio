@@ -91,7 +91,8 @@ pub fn evolve_handle(state: &mut HandleState, event: &Event) {
 }
 
 /// 🏃️ One run of a learner as the learner actor remembers it: its challenge, `recorded` counting every
-/// answer recorded, also the replaced ones, and `opened` holding when each opened task of a timed run
+/// answer recorded, also the replaced ones, `answered` the instant of the answer each task holds (a
+/// command older than it is superseded, see [`record_answer`]), and `opened` holding when each opened task of a timed run
 /// was opened (empty on an untimed run).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -104,6 +105,7 @@ pub struct RunState {
     pub status: RunStatus,
     pub answers: BTreeMap<Slug, Answer>,
     pub recorded: u64,
+    pub answered: BTreeMap<Slug, Timestamp>,
     pub opened: BTreeMap<Slug, Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<RunResult>,
@@ -246,6 +248,12 @@ fn open_task(state: &LearnerState, run: &Id, task: &Slug, at: Timestamp, context
     Ok(vec![Event::TaskOpened { learner: state.learner.clone(), run: run.clone(), task: task.clone(), at: acted(at, found.started_at, context.now) }])
 }
 
+/// ✍️ Records an answer at the instant the learner made it. The instant orders the answers of one task: a
+/// command older than the answer the task holds, or the same answer again at the same instant, is
+/// superseded: it is accepted, changes nothing and records no event, so a retry, a request that hung and
+/// lands late, or another device of the learner never overwrites a newer answer. A different answer at the
+/// very same instant (only reachable when both claims were raised to the same floor or lowered to the same
+/// lead) is the later arrival.
 fn record_answer(state: &LearnerState, run: &Id, task: &Slug, answer: &Answer, at: Timestamp, context: &LearnerContext<'_>) -> Result<Vec<Event>, Rejection> {
     let found = open_run(state, run)?;
     let quiz = current_quiz(found, context).ok_or(Rejection::QuizRevised)?;
@@ -256,6 +264,9 @@ fn record_answer(state: &LearnerState, run: &Id, task: &Slug, answer: &Answer, a
     let sheet_task = sheet.tasks.iter().find(|candidate| candidate.id() == task).ok_or(Rejection::UnknownTask)?;
     let opened = if challenge_rules(found.challenge).timed { *found.opened.get(task).ok_or(Rejection::TaskUnopened)? } else { found.started_at };
     let at = acted(at, opened, context.now);
+    if found.answered.get(task).is_some_and(|held| *held > at || (*held == at && found.answers.get(task) == Some(answer))) {
+        return Ok(Vec::new());
+    }
     if sheet_task.seconds().is_some_and(|seconds| at.saturating_sub(opened) > seconds.saturating_mul(1000)) {
         return Err(Rejection::TimeUp);
     }
@@ -290,7 +301,7 @@ pub fn evolve_learner(state: &mut LearnerState, event: &Event) {
     match event {
         Event::LearnerRegistered { identity, .. } => state.identity = Some(identity.clone()),
         Event::RunStarted { run, quiz, challenge, revision, seed, at, .. } => {
-            state.runs.push(RunState { run: run.clone(), quiz: quiz.clone(), challenge: *challenge, revision: revision.clone(), seed: *seed, status: RunStatus::Open, answers: BTreeMap::new(), recorded: 0, opened: BTreeMap::new(), result: None, started_at: *at, submitted_at: None });
+            state.runs.push(RunState { run: run.clone(), quiz: quiz.clone(), challenge: *challenge, revision: revision.clone(), seed: *seed, status: RunStatus::Open, answers: BTreeMap::new(), recorded: 0, answered: BTreeMap::new(), opened: BTreeMap::new(), result: None, started_at: *at, submitted_at: None });
         }
         Event::RunVoided { run, .. } => {
             if let Some(found) = state.run_mut(run) {
@@ -302,9 +313,10 @@ pub fn evolve_learner(state: &mut LearnerState, event: &Event) {
                 found.opened.insert(task.clone(), *at);
             }
         }
-        Event::AnswerRecorded { run, task, answer, .. } => {
+        Event::AnswerRecorded { run, task, answer, at, .. } => {
             if let Some(found) = state.run_mut(run) {
                 found.answers.insert(task.clone(), answer.clone());
+                found.answered.insert(task.clone(), *at);
                 found.recorded += 1;
             }
         }

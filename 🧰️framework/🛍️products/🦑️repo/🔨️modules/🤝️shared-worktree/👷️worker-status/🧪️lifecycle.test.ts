@@ -1,18 +1,19 @@
 import {expect, test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import {readTopologyV1} from "../🗺️topology/🟦️.ts";
-import {drainWorkerStatusV1, installWorkerStatusV1, renderWorkerStatusAgentV1, rollbackWorkerStatusV1, startWorkerStatusV1, stopWorkerStatusV1, workerStatusStateV1, type WorkerStatusPortsV1} from "./🍎️macos/🟦️.ts";
+import {drainWorkerStatusV1, installWorkerStatusV1, pickWorkerStatusProgramV1, renderWorkerStatusAgentV1, rollbackWorkerStatusV1, startWorkerStatusV1, stopWorkerStatusV1, withWorkerStatusProgramV1, workerStatusProgramsV1, workerStatusStateV1, type WorkerStatusPortsV1} from "./🍎️macos/🟦️.ts";
 import {workerStatusImplementationV1} from "./🟨️status.mjs";
 
-type Fake = {ports: WorkerStatusPortsV1; calls: string[]; launchd: {loaded: boolean; running: boolean; startedAtMs: number}; options: {buildFails?: boolean; selfTestFails?: boolean; neverAnswers?: boolean; staleAnswers?: boolean}; dispose: () => void};
+type Fake = {ports: WorkerStatusPortsV1; calls: string[]; launchd: {loaded: boolean; running: boolean; startedAtMs: number}; options: {buildFails?: boolean; selfTestFails?: boolean; neverAnswers?: boolean; staleAnswers?: boolean; refused?: string[]; agentLog?: string}; dispose: () => void};
 
 const fake = (options: Fake["options"] = {}): Fake => {
   const root = mkdtempSync(join(tmpdir(), "worker-status-lifecycle-")), calls: string[] = [], launchd = {loaded: false, running: false, startedAtMs: 0};
   const run: WorkerStatusPortsV1["run"] = (command, args) => {
     calls.push(`${command} ${args[0] ?? ""}`);
+    if (args[0] === "--version" && command.endsWith("/repo")) return options.refused?.includes(command) ? {status: 2, stdout: "", stderr: "Repository installation unavailable: Managed repository installation required\n"} : {status: 0, stdout: "repo launcher\n", stderr: ""};
     if (command === "xcrun") {
       if (options.buildFails) return {status: 1, stdout: "", stderr: "error: no compiler"};
       const output = args[args.indexOf("-o") + 1]!;
@@ -24,8 +25,8 @@ const fake = (options: Fake["options"] = {}): Fake => {
     if (command === "codesign") return {status: 0, stdout: "", stderr: ""};
     if (command === "ditto") {const out = spawnSync("cp", ["-R", args[0]!, args[1]!], {encoding: "utf8"}); return {status: out.status ?? 1, stdout: "", stderr: out.stderr};}
     if (command === "launchctl") {
-      if (args[0] === "print") return launchd.loaded ? {status: 0, stdout: launchd.running ? "\tstate = running\n\tpid = 4242\n" : "\tstate = not running\n", stderr: ""} : {status: 113, stdout: "", stderr: "Could not find service"};
-      if (args[0] === "bootstrap") {launchd.loaded = true; launchd.running = true; launchd.startedAtMs = Date.now(); return {status: 0, stdout: "", stderr: ""};}
+      if (args[0] === "print") return launchd.loaded ? {status: 0, stdout: launchd.running ? `\tstate = running\n\tpid = 4242\n${options.agentLog === undefined ? "" : "\truns = 7\n\tlast exit code = 2\n"}` : "\tstate = not running\n", stderr: ""} : {status: 113, stdout: "", stderr: "Could not find service"};
+      if (args[0] === "bootstrap") {if (options.agentLog !== undefined) {mkdirSync(join(ports.home, "Library", "Logs"), {recursive: true}); appendFileSync(join(ports.home, "Library", "Logs", "semio-fleet-worker-status.log"), `${options.agentLog}\n`);} launchd.loaded = true; launchd.running = true; launchd.startedAtMs = Date.now(); return {status: 0, stdout: "", stderr: ""};}
       if (args[0] === "kickstart") {if (!launchd.running && launchd.loaded) launchd.startedAtMs = Date.now(); launchd.running = launchd.loaded; return {status: launchd.loaded ? 0 : 113, stdout: "", stderr: ""};}
       if (args[0] === "bootout") {launchd.loaded = false; launchd.running = false; return {status: 0, stdout: "", stderr: ""};}
     }
@@ -35,6 +36,7 @@ const fake = (options: Fake["options"] = {}): Fake => {
   const ports: WorkerStatusPortsV1 = {uid: 501, user: "worker", home: join(root, "home"), directory: join(root, "home", "status"), run,
     identity: async () => launchd.running && !options.neverAnswers ? {pid: 4242, startedAtMs: options.staleAnswers ? 0 : launchd.startedAtMs, implementation: workerStatusImplementationV1(), client: {state: "running", pid: 4343, restarts: 0}, draining: false} : undefined,
     drain: async () => {if (!launchd.running) return false; launchd.running = false; return true;},
+    probe: async () => `${join(root, "home", "status", "status.sock")} probe failed: ENOENT`,
     sleep: async () => {}};
   return {ports, calls, launchd, options, dispose: () => rmSync(root, {recursive: true, force: true})};
 };
@@ -82,7 +84,7 @@ test("install proves the client, boots the agent, is idempotent when repeated, a
   } finally {machine.dispose();}
 });
 
-test("a service that does not answer after install is replaced by the previous one, or removed when there is none", async () => {
+test("a service that does not answer after install is replaced by the previous one, or kept loaded and retried when there is none", async () => {
   const machine = fake();
   try {
     expect((await installWorkerStatusV1(machine.ports, plist("en"), "en")).action).toBe("installed");
@@ -96,9 +98,28 @@ test("a service that does not answer after install is replaced by the previous o
   try {
     const failed = await installWorkerStatusV1(fresh.ports, plist("en"), "en");
     expect(failed.action).toBe("failed");
-    expect(existsSync(target(fresh.ports))).toBe(false);
-    expect(fresh.launchd.loaded).toBe(false);
+    expect(existsSync(target(fresh.ports))).toBe(true);
+    expect(fresh.launchd.loaded).toBe(true);
+    expect(failed.notice.en).toContain("stays loaded");
   } finally {fresh.dispose();}
+});
+
+test("a first start that answers late is started again with a doubling backoff and a refused launchctl call is named", async () => {
+  const machine = fake(), asked: number[] = [];
+  machine.ports = {...machine.ports, sleep: async milliseconds => {asked.push(milliseconds);}, identity: (() => {let silent = 400; return async () => machine.launchd.running && --silent < 0 ? {pid: 4242, startedAtMs: machine.launchd.startedAtMs, implementation: workerStatusImplementationV1(), client: {state: "running", pid: 4343, restarts: 0}, draining: false} : undefined;})()};
+  try {
+    expect((await installWorkerStatusV1(machine.ports, plist("en"), "en")).action).toBe("installed");
+    expect(asked.filter(milliseconds => milliseconds >= 10000)).toEqual([10000]);
+  } finally {machine.dispose();}
+  const refused = fake({neverAnswers: true}), sleeps: number[] = [], original = refused.ports.run;
+  refused.ports = {...refused.ports, sleep: async milliseconds => {sleeps.push(milliseconds);}, run: (command, args, environment) => command === "launchctl" && args[0] === "bootstrap" ? {status: 5, stdout: "", stderr: "Bootstrap failed: 5: Input/output error"} : original(command, args, environment)};
+  try {
+    const failed = await installWorkerStatusV1(refused.ports, plist("en"), "en");
+    expect(failed.action).toBe("failed");
+    expect(failed.notice.en).toContain("launchctl bootstrap 5: Bootstrap failed");
+    expect(failed.notice.de).toContain("launchctl bootstrap 5: Bootstrap failed");
+    expect(sleeps.filter(milliseconds => milliseconds >= 10000)).toEqual([10000, 20000]);
+  } finally {refused.dispose();}
 });
 
 test("an instance that answered before the boot is not taken for the new service, whatever implementation it reports", async () => {
@@ -124,4 +145,67 @@ test("a client that fails to build or to prove itself changes nothing, and rollb
       expect((await startWorkerStatusV1(machine.ports)).action).toBe("refused");
     } finally {machine.dispose();}
   }
+});
+
+const vectors = JSON.parse(readFileSync(join(import.meta.dir, "🧪️program.json"), "utf8")) as {pick: {name: string; statuses: Record<string, number>; expected: string | null}[]; replace: {plist: string; program: string; expected: string}[]};
+
+test("the program of the agent is the first candidate that runs, by the shared vectors and an independent shell oracle", () => {
+  const root = mkdtempSync(join(tmpdir(), "worker-status-program-"));
+  try {
+    for (const row of vectors.pick) {
+      const names = Object.keys(row.statuses), candidates = names.map(name => join(root, row.name.replaceAll(" ", "-"), name, "repo"));
+      names.forEach((name, index) => {mkdirSync(dirname(candidates[index]!), {recursive: true}); writeFileSync(candidates[index]!, `#!/bin/sh\nexit ${row.statuses[name]}\n`); chmodSync(candidates[index]!, 0o755);});
+      const run: WorkerStatusPortsV1["run"] = (command, args) => {const out = spawnSync(command, [...args], {encoding: "utf8"}); return {status: out.status ?? 1, stdout: out.stdout ?? "", stderr: out.stderr ?? String(out.error ?? "")};};
+      const picked = pickWorkerStatusProgramV1(run, candidates), oracle = spawnSync("/bin/sh", ["-c", 'for c in "$@"; do if "$c" --version >/dev/null 2>&1; then echo "$c"; exit 0; fi; done'], {encoding: "utf8"});
+      const expected = row.expected === null ? undefined : candidates[names.indexOf(row.expected)];
+      expect("program" in picked ? picked.program : undefined).toBe(expected);
+      expect(spawnSync("/bin/sh", ["-c", 'for c in "$@"; do if "$c" --version >/dev/null 2>&1; then echo "$c"; exit 0; fi; done', "sh", ...candidates], {encoding: "utf8"}).stdout.trim() || undefined).toBe(expected);
+      if (oracle.error !== undefined) throw oracle.error;
+      if (row.expected === null) expect("error" in picked ? candidates.every(candidate => picked.error.includes(candidate)) : false).toBe(true);
+    }
+    for (const row of vectors.replace) {
+      expect(withWorkerStatusProgramV1(row.plist, row.program)).toBe(row.expected);
+      const other = spawnSync("python3", ["-I", "-c", "import re,sys\nplist,program=sys.argv[1:3]\nprint(re.sub(r'(<key>ProgramArguments</key><array><string>)[^<]*(</string>)',lambda m:m.group(1)+program.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')+m.group(2),plist,count=1),end='')", row.plist, row.program], {encoding: "utf8"});
+      if (other.error === undefined) expect(other.stdout).toBe(row.expected);
+    }
+  } finally {rmSync(root, {recursive: true, force: true});}
+});
+
+test("a link to the native dispatcher that refuses to run through it is replaced by the launcher of the account before anything is swapped", async () => {
+  const machine = fake({refused: ["/usr/local/bin/repo"]});
+  try {
+    const launcher = workerStatusProgramsV1(machine.ports.home)[1]!;
+    const installed = await installWorkerStatusV1(machine.ports, plist("en"), "en");
+    expect(installed.action).toBe("installed");
+    expect(readFileSync(target(machine.ports), "utf8")).toBe(withWorkerStatusProgramV1(plist("en"), launcher));
+    expect((await installWorkerStatusV1(machine.ports, plist("en"), "en")).action).toBe("unchanged");
+  } finally {machine.dispose();}
+  const none = fake(), original = none.ports.run;
+  try {
+    none.ports = {...none.ports, run: (command, args, environment) => args[0] === "--version" ? {status: 2, stdout: "", stderr: `refused ${command}\nsecond line`} : original(command, args, environment)};
+    const outcome = await installWorkerStatusV1(none.ports, plist("en"), "en");
+    expect(outcome.action).toBe("failed");
+    for (const candidate of workerStatusProgramsV1(none.ports.home)) expect(outcome.notice.en).toContain(`${candidate}: 2 refused ${candidate}`);
+    expect(outcome.notice.de).toContain("Kein repo-Programm");
+    expect(existsSync(target(none.ports))).toBe(false);
+    expect(none.calls.some(call => call.startsWith("launchctl bootstrap") || call.startsWith("launchctl bootout"))).toBe(false);
+  } finally {none.dispose();}
+});
+
+test("a silent service always carries its concrete trouble: the launchd state, the socket probe and the last lines of the agent log", async () => {
+  const machine = fake({neverAnswers: true, agentLog: "Repository installation unavailable / Repository-Installation nicht verfügbar: Managed repository installation required"});
+  try {
+    const failed = await installWorkerStatusV1(machine.ports, plist("en"), "en");
+    expect(failed.action).toBe("failed");
+    for (const text of [failed.notice.en, failed.notice.de]) {
+      expect(text).toContain("launchd state=running pid=4242 runs=7 last exit code=2");
+      expect(text).toContain("probe failed: ENOENT");
+      expect(text).toContain("agent log: Repository installation unavailable");
+    }
+  } finally {machine.dispose();}
+  const quiet = fake({neverAnswers: true});
+  try {
+    expect((await installWorkerStatusV1(quiet.ports, plist("en"), "en")).notice.en).toContain("agent log: nothing written since the start");
+    expect((await installWorkerStatusV1(quiet.ports, plist("de"), "de")).notice.en).toMatch(/previous one was put back but does not answer either: .*launchd state=running/u);
+  } finally {quiet.dispose();}
 });

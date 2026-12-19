@@ -6,7 +6,7 @@ import {pathToFileURL} from "node:url";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {eventVersionV1} from "../📒️journal/🟦️.ts";
-import {importClosureV1,moduleSourcesV1,walkSourcesV1,StoreStalledV1,type FailureSummaryV1} from "./🧱️attestation-support/🟦️.ts";
+import {importClosureV1,missingStaticImportsV1,moduleSourcesV1,walkSourcesV1,StoreStalledV1,type FailureSummaryV1} from "./🧱️attestation-support/🟦️.ts";
 import type {SidecarStateV1} from "../🔁️replica/🧷️sidecars/🟦️.ts";
 import type {TrustV1} from "../🔏️trust/🟦️.ts";
 import {processHolderAliveV1} from "../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -48,15 +48,18 @@ const gone=(error:unknown):boolean=>(error as {code?:string}).code==="ENOENT";
 const sha=(data:Uint8Array|string):string=>createHash("sha256").update(data).digest("hex");
 
 /** 🛡️ Validates a value against one definition of the resilience schema. */
-export function requireResilienceShapeV1(definition:"SealedCode"|"SelfCheck"|"Health"|"Failure"|"History"|"RefusedPaths"|"Beat"|"BlockedRestart"|"Fallback"|"BootStage"|"Fixture",value:unknown,message:string):void{
+export function requireResilienceShapeV1(definition:"SealedCode"|"CodeLease"|"SelfCheck"|"Health"|"Failure"|"History"|"RefusedPaths"|"Beat"|"BlockedRestart"|"Fallback"|"BootStage"|"Fixture",value:unknown,message:string):void{
  let validator=validators.get(definition);
  if(validator===undefined){validator=compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},schema);validators.set(definition,validator);}
  const errors=validator.validate(value);
  if(errors.length)throw Error(`${message}: ${errors[0]}`);
 }
 
-/** 🧰️ The companions of the code: files that no module imports but that provisioning runs from a checkout (the two provision scripts and the three files of the boot program), as `/` paths relative to the module directory. A seal carries them next to the imported code (they are part of the seal and its hashes, not of the code digest), so the kit and a machine with an old checkout get them from the same sealed files. */
-export const sealCompanionsV1:readonly string[]=Object.freeze(["🗺️topology/🥾️provision/🐚️.sh","🗺️topology/🥾️provision/🔵️.ps1","🔁️replica/🥾️entry/🟨️.mjs","🔁️replica/🥾️entry/🐚️.sh","🔁️replica/🥾️entry/🔵️.ps1"]);
+/** 🧰️ The companions of the code: files that no module imports but that provisioning runs from a checkout (the provision scripts, the watchdog scripts they install and the shell and PowerShell entries of the boot program), as `/` paths relative to the module directory, read from `SealCompanionsPolicy` of the resilience schema. A seal carries them next to the imported code (they are part of the seal and its hashes, not of the code digest), so the kit and a machine with an old checkout get them from the same sealed files. */
+export const sealCompanionsV1:readonly string[]=Object.freeze([...schema.definitions.SealCompanionsPolicy.const.paths]);
+
+/** 🔑️ The companions that carry the execute bit (`executable` of `SealCompanionsPolicy`). */
+export const sealCompanionsExecutableV1:readonly string[]=Object.freeze([...schema.definitions.SealCompanionsPolicy.const.executable]);
 
 /** 🧰️ The companions that exist below `moduleRoot`, sorted, as `/` paths relative to it. */
 export async function existingCompanionsV1(moduleRoot:string):Promise<string[]>{
@@ -161,18 +164,27 @@ export function runSelfCheckV1(options:Readonly<{command:string;args:readonly st
  });
 }
 
+/** 🔑️ The layout of the local sealed code snapshots (`CodeSnapshotLayoutPolicy` of the resilience schema). */
+export const CODE_SNAPSHOT_LAYOUT_V1=schema.definitions.CodeSnapshotLayoutPolicy.const;
+
 /** 📁️ The directory below the worktree that holds the sealed code snapshots. */
-export function codeDirectoryV1(root:string):string{return join(root,".cache","f","code");}
+export function codeDirectoryV1(root:string):string{return join(root,...CODE_SNAPSHOT_LAYOUT_V1.directory);}
+
+/** 🔑️ The name of the local directory of a snapshot: the leading hex characters of its digest. */
+export const codeSnapshotKeyV1=(digest:string):string=>digest.slice(0,CODE_SNAPSHOT_LAYOUT_V1.keyCharacters);
+
+/** 📂️ The local directory of the sealed snapshot with `digest`. */
+export const codeSnapshotDirectoryV1=(root:string,digest:string):string=>join(codeDirectoryV1(root),codeSnapshotKeyV1(digest));
 
 /** 📚️ Lists the sealed snapshots of a worktree, newest first; a directory without a readable seal is not listed. */
 export async function listCodeSnapshotsV1(root:string):Promise<CodeSnapshotV1[]>{
  const base=codeDirectoryV1(root),found:CodeSnapshotV1[]=[];
  for(const name of await readdir(base).catch(()=>[] as string[])){
-  if(!/^[0-9a-f]{64}$/u.test(name))continue;
+  if(!new RegExp(`^[0-9a-f]{${CODE_SNAPSHOT_LAYOUT_V1.keyCharacters}}$`,"u").test(name))continue;
   try{
    const seal=JSON.parse(await readFile(join(base,name,"sealed.json"),"utf8")) as unknown;
    requireResilienceShapeV1("SealedCode",seal,"Closed sealed code required");
-   if((seal as SealedCodeV1).digest===name)found.push({digest:name,createdMs:(seal as SealedCodeV1).createdMs,directory:join(base,name)});
+   if(codeSnapshotKeyV1((seal as SealedCodeV1).digest)===name)found.push({digest:(seal as SealedCodeV1).digest,createdMs:(seal as SealedCodeV1).createdMs,directory:join(base,name)});
   }catch{}
  }
  return found.sort((left,right)=>right.createdMs-left.createdMs||(left.digest<right.digest?-1:1));
@@ -189,6 +201,9 @@ export async function pruneCodeSnapshotsV1(root:string,keep:number,now:number=Da
  }
  return removed;
 }
+
+/** 🚪️ The sources that start the daemon, relative to the module: the supervisor (its static imports are the boot), the replica command it loads by a computed path, the self-check module and the digest module. A seal whose static imports from them have a hole is refused. */
+export const sealEntriesV1:readonly string[]=Object.freeze(["🔁️replica/🛟️supervisor/🟦️.ts","🔁️replica/⌨️command/🟦️.ts","🛡️resilience/🟦️.ts","🩺️attest/🟦️.ts"]);
 
 /** 🔒️ The inputs of a seal: the worktree root, the module root inside it, the digest the checked code has, how to compute that digest of a copy, the clock, how many snapshots to keep (2) and cancellation. */
 export type SealOptionsV1=Readonly<{root:string;moduleRoot:string;digest:string;digestOf:(moduleRoot:string)=>Promise<string>;now?:()=>number;keep?:number;signal?:AbortSignal}>;
@@ -207,9 +222,9 @@ export async function companionsCurrentV1(root:string,moduleRoot:string,seal:Sea
  return true;
 }
 
-/** 🔒️ Seals a copy of the code that was just checked into `.cache/f/code/<digest>/`: the module sources and every file they import, mirrored below `files/` at their repository-relative paths, then `sealed.json` with the hashes, written last into a private `.tmp-` directory that is renamed into place, so a snapshot either is complete or does not exist. The digest of the copy must equal `digest` (else the code changed while it was copied and nothing is sealed). An existing seal of the same digest is only refreshed to be the newest. Afterwards only the newest `keep` snapshots stay. */
+/** 🔒️ Seals a copy of the code that was just checked into `.cache/f/k/<first 12 hex of the digest>/`: the module sources and every file they import, mirrored below `files/` at their repository-relative paths, then `sealed.json` with the hashes, written last into a private `.tmp-` directory that is renamed into place, so a snapshot either is complete or does not exist. The digest of the copy must equal `digest` (else the code changed while it was copied and nothing is sealed). An existing seal of the same digest is only refreshed to be the newest. Afterwards only the newest `keep` snapshots stay. */
 export async function sealCodeV1(options:SealOptionsV1):Promise<Readonly<{created:boolean;directory:string|null;reason:string|null}>>{
- const {root,moduleRoot,digest,signal}=options,now=options.now??Date.now,base=codeDirectoryV1(root),target=join(base,digest),moduleRelative=posix(relative(root,moduleRoot));
+ const {root,moduleRoot,digest,signal}=options,now=options.now??Date.now,base=codeDirectoryV1(root),target=codeSnapshotDirectoryV1(root,digest),moduleRelative=posix(relative(root,moduleRoot));
  if(moduleRelative.startsWith("..")||moduleRelative==="")return {created:false,directory:null,reason:"module-outside-root"};
  const existing=await readFile(join(target,"sealed.json"),"utf8").catch(()=>undefined);
  if(existing!==undefined){
@@ -223,7 +238,9 @@ export async function sealCodeV1(options:SealOptionsV1):Promise<Readonly<{create
    return {created:false,directory:target,reason:null};
   }catch{await rm(target,{recursive:true,force:true});}
  }
- const sources=await moduleSourcesV1(moduleRoot),all=[...new Set([...sources,...await importClosureV1(moduleRoot,sources),...await existingCompanionsV1(moduleRoot)])].map(path=>resolve(moduleRoot,...path.split("/")));
+ const sources=await moduleSourcesV1(moduleRoot),lacking=await missingStaticImportsV1(moduleRoot,sealEntriesV1.filter(path=>sources.includes(path)));
+ if(lacking.length>0)return {created:false,directory:null,reason:`incomplete-tree:${lacking[0]!.path} imports ${lacking[0]!.target}`.slice(0,256)};
+ const all=[...new Set([...sources,...await importClosureV1(moduleRoot,sources),...await existingCompanionsV1(moduleRoot)])].map(path=>resolve(moduleRoot,...path.split("/")));
  const temporary=join(base,`.tmp-${tokenOf()}`),copied=join(temporary,"files"),files:{path:string;bytes:number;sha256:string;executable:boolean}[]=[];
  try{
   for(const file of all){
@@ -544,7 +561,7 @@ export async function readRefusedPathsV1(root:string):Promise<RefusedPathsV1|und
  }catch{return undefined;}
 }
 
-/** 🕰️ The code this machine has run: digest and the time it was first run successfully, and the digests it refused. Kept in `.cache/f/code/history.json` (at most 64 runs, 64 refusals). */
+/** 🕰️ The code this machine has run: digest and the time it was first run successfully, and the digests it refused. Kept in `.cache/f/k/history.json` (at most 64 runs, 64 refusals). */
 export type RunHistoryV1=Readonly<{version:1;runs:readonly Readonly<{digest:string;firstMs:number}>[];refused:readonly string[]}>;
 
 const historyPath=(root:string):string=>join(codeDirectoryV1(root),"history.json");
@@ -680,7 +697,7 @@ export async function readBlockedRestartV1(root:string):Promise<BlockedRestartV1
 }
 
 /** 🪦️ What the boot stage records before it ends a daemon whose event loop stayed blocked (or whose watchdog fell silent) in the run phase: the running count on this machine, the process, the lag, what the main thread declared it was doing, the longest block the watchdog measured (`longestMs` and the activity it sat in), and the stack sample taken from outside (`sample`, a file name below `.cache/f/boot`, null where the platform has no sampler). */
-export type BlockedRestartV1=Readonly<{version:1;count:number;pid:number;wallMs:number;lagMs:number;phase:"boot"|"open"|"run";reason:"blocked"|"silent"|"stalled";diagnostics?:string;judge?:string;activity:string|null;sample:string|null;longestMs?:number;longestActivity?:string|null}>;
+export type BlockedRestartV1=Readonly<{version:1;count:number;streak?:number;pid:number;wallMs:number;lagMs:number;phase:"boot"|"open"|"run";reason:"blocked"|"silent"|"stalled";diagnostics?:string;judge?:string;activity:string|null;sample:string|null;longestMs?:number;longestActivity?:string|null}>;
 
 /** 🗄️ The directory of the code snapshots below a store root: `<store>/v1/bootstrap/code/<digest>/{sealed.json,files/}`, the layout of a local sealed snapshot, so one verification reads both. */
 export function storeCodeDirectoryV1(store:string):string{return join(store,"v1","bootstrap","code");}
@@ -748,7 +765,7 @@ export type CodeStoreProgressV1=Readonly<{signal?:AbortSignal;beat?:()=>void}>;
 
 /** 📤️ Publishes the sealed local snapshot of `digest` to the store so that a machine whose worktree code and local snapshots are all unusable can fetch working code: the files are re-verified against their seal, copied into a private `.tmp-` directory next to the target with `sealed.json` written last, and renamed into `<store>/v1/bootstrap/code/<digest>`, so a snapshot in the store either is complete or does not exist. A present intact snapshot is left alone, a damaged one is replaced. Every file read or written beats `progress`, and an aborted publication removes its `.tmp-` directory and returns `aborted`, so a caller under a store guard never has two publications of one machine copying at once. */
 export async function publishCodeSnapshotV1(options:Readonly<{root:string;store:string;digest:string;originId:string}>,progress:CodeStoreProgressV1={}):Promise<Readonly<{published:boolean;reason:string|null}>>{
- const local=join(codeDirectoryV1(options.root),options.digest),base=storeCodeDirectoryV1(options.store),target=join(base,options.digest),aborted=()=>progress.signal?.aborted===true;
+ const local=codeSnapshotDirectoryV1(options.root,options.digest),base=storeCodeDirectoryV1(options.store),target=join(base,options.digest),aborted=()=>progress.signal?.aborted===true;
  const broken=await verifyCodeSnapshotV1(local);
  if(broken!==null)return {published:false,reason:`local snapshot: ${broken}`};
  const present=await verifyCodeSnapshotV1(target,progress);
@@ -781,20 +798,36 @@ export function codeSharingQuietV1(failures:readonly Readonly<{kind:string;lastM
  return failures.every(item=>item.kind==="blocked"||item.kind.startsWith("blocked-")||item.kind==="publish-held"||wallMs-item.lastMs>=quietMs);
 }
 
-/** ✂️ Keeps the newest `keep` code snapshots of a store and every digest in `protect` (the digests that a live origin attests), removes the others and every unfinished `.tmp-` directory older than an hour; returns the removed digests. */
+/** 🔒️ The digests of the snapshots that a reader streams right now: the leases (`CodeLease`, `Policy` `CodeLeasePolicy` of the schema) that have not expired and do not claim more than the maximum ahead; a lease file that is expired, torn or of another shape is no pin. */
+export async function readCodeLeasesV1(store:string,now:number=Date.now()):Promise<ReadonlyMap<string,string[]>>{
+ const base=storeCodeDirectoryV1(store),policy=schema.definitions.CodeLeasePolicy.const,held=new Map<string,string[]>();
+ for(const name of await readdir(base).catch(()=>[] as string[])){
+  if(!name.startsWith(policy.prefix))continue;
+  try{
+   const lease=JSON.parse(await readFile(join(base,name),"utf8")) as unknown;
+   requireResilienceShapeV1("CodeLease",lease,"Closed code lease required");
+   const {digest,expiresMs}=lease as {digest:string;expiresMs:number};
+   if(expiresMs>now&&expiresMs-now<=policy.maximumMilliseconds)held.set(digest,[...held.get(digest)??[],name]);
+  }catch{}
+ }
+ return held;
+}
+
+/** ✂️ Keeps the newest `keep` code snapshots of a store and every digest in `protect` (the digests that a live origin attests), every pinned digest and every digest that a reader streams under a live lease (`readCodeLeasesV1`), removes the others and every unfinished `.tmp-` directory older than an hour; returns the removed digests. */
 export async function pruneStoreCodeV1(store:string,keep:number,protect:ReadonlySet<string>=new Set(),now:number=Date.now(),progress:CodeStoreProgressV1={}):Promise<string[]>{
  const base=storeCodeDirectoryV1(store),removed:string[]=[];
- const pinned=new Set(Object.values(await readEventPinsV1(store)));
+ const pinned=new Set(Object.values(await readEventPinsV1(store))),leased=await readCodeLeasesV1(store,now);
  for(const snapshot of (await listStoreCodeV1(store)).slice(Math.max(0,keep))){
-  if(protect.has(snapshot.digest)||pinned.has(snapshot.digest))continue;
+  if(protect.has(snapshot.digest)||pinned.has(snapshot.digest)||leased.has(snapshot.digest))continue;
   progress.signal?.throwIfAborted();
   await rm(snapshot.directory,{recursive:true,force:true});removed.push(snapshot.digest);progress.beat?.();
  }
  for(const name of await readdir(base).catch(()=>[] as string[])){
-  if(!name.startsWith(".tmp-")&&!name.startsWith("._"))continue;
+  const lease=name.startsWith(schema.definitions.CodeLeasePolicy.const.prefix);
+  if(!name.startsWith(".tmp-")&&!name.startsWith("._")&&!lease)continue;
   progress.signal?.throwIfAborted();
   const info=await stat(join(base,name)).catch(()=>undefined);
-  if(info!==undefined&&now-info.mtimeMs>3_600_000)await rm(join(base,name),{recursive:true,force:true});
+  if(info!==undefined&&now-info.mtimeMs>(lease?schema.definitions.CodeLeasePolicy.const.maximumMilliseconds:3_600_000)&&!(lease&&[...leased.values()].some(names=>names.includes(name))))await rm(join(base,name),{recursive:true,force:true});
   progress.beat?.();
  }
  return removed;

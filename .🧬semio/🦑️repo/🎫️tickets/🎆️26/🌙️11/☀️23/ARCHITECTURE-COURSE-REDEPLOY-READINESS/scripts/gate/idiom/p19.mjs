@@ -1,0 +1,12 @@
+import { launch, geometry, played, judged } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/🏃️run.mjs";
+import { audit } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/📐️audit.mjs";
+const [w,h,hash,scheme]=process.argv.slice(2);
+const b = await launch();
+const ctx = await b.newContext({ viewport:{width:+w,height:+h}, locale:"de-DE", colorScheme:scheme, storageState: await played(b), hasTouch:+w<1024, isMobile:+w<500 });
+await ctx.addInitScript(([k])=>localStorage.setItem(k,"true"),[geometry.introducedKey]);
+const p = await ctx.newPage();
+await p.goto("http://127.0.0.1:6061/#"+hash,{waitUntil:"domcontentloaded"});
+await p.waitForTimeout(6000);
+await p.evaluate(audit, judged);
+console.log(await p.evaluate(()=>[...document.querySelectorAll('[data-idiom-contrast=fail]')].map(e=>{const s=getComputedStyle(e);return e.outerHTML.slice(0,160)+" | "+s.color+" | "+e.parentElement.className.slice(0,80)+" | "+getComputedStyle(e.parentElement).backgroundColor}).join("\n")));
+await b.close();

@@ -1,0 +1,86 @@
+[
+ {
+  "name": "a roomy host is sized by its share above the floor",
+  "declared": 103079215104,
+  "percent": 40,
+  "hostFree": 107374182400,
+  "hostFloor": 18253611008,
+  "minimum": 8589934592,
+  "expected": {
+   "kind": "sized",
+   "bytes": 35647389696
+  }
+ },
+ {
+  "name": "a share exactly at the minimum is sized",
+  "declared": 103079215104,
+  "percent": 40,
+  "hostFree": 39728447488,
+  "hostFloor": 18253611008,
+  "minimum": 8589934592,
+  "expected": {
+   "kind": "sized",
+   "bytes": 8589934592
+  }
+ },
+ {
+  "name": "a share one MiB below the minimum degrades",
+  "declared": 103079215104,
+  "percent": 40,
+  "hostFree": 39725301760,
+  "hostFloor": 18253611008,
+  "minimum": 8589934592,
+  "expected": {
+   "kind": "degraded",
+   "bytes": 8589934592
+  }
+ },
+ {
+  "name": "a host below its floor degrades",
+  "declared": 103079215104,
+  "percent": 40,
+  "hostFree": 10737418240,
+  "hostFloor": 18253611008,
+  "minimum": 8589934592,
+  "expected": {
+   "kind": "degraded",
+   "bytes": 8589934592
+  }
+ },
+ {
+  "name": "the declaration bounds the share",
+  "declared": 10737418240,
+  "percent": 40,
+  "hostFree": 429496729600,
+  "hostFloor": 18253611008,
+  "minimum": 8589934592,
+  "expected": {
+   "kind": "sized",
+   "bytes": 10737418240
+  }
+ },
+ {
+  "name": "a degraded plan never exceeds the declaration",
+  "declared": 4294967296,
+  "percent": 40,
+  "hostFree": 21474836480,
+  "hostFloor": 18253611008,
+  "minimum": 8589934592,
+  "expected": {
+   "kind": "degraded",
+   "bytes": 4294967296
+  }
+ },
+ {
+  "name": "a fractional MiB share is aligned down",
+  "declared": 103079215104,
+  "percent": 33,
+  "hostFree": 53687103545,
+  "hostFloor": 18253611008,
+  "minimum": 8589934592,
+  "expected": {
+   "kind": "sized",
+   "bytes": 11692670976
+  }
+ }
+]

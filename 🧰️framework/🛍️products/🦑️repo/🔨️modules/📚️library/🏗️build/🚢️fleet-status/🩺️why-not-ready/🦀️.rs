@@ -36,7 +36,11 @@ pub(super) struct Blocker {
     en: String,
     de: String,
     observation: Observation,
+    binary: Binary,
 }
+
+#[derive(Serialize)]
+struct Binary { state: &'static str, generation: Option<String>, expected: Option<String> }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -67,6 +71,22 @@ fn clipped(value: &str) -> &str {
         }
     }
     value
+}
+
+fn generation_of(value: &Value) -> Option<String> {
+    value.as_str().filter(|text| text.len() == 64 && text.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))).map(str::to_owned)
+}
+
+fn binary(evidence: &Value) -> Binary {
+    let generation = generation_of(&evidence["ready"]["generation"]);
+    let expected = generation_of(&evidence["expectedGeneration"]);
+    let state = match (&generation, &expected) {
+        (_, None) => "unknown",
+        (None, _) => "unreported",
+        (Some(own), Some(server)) if own == server => "current",
+        _ => "behind",
+    };
+    Binary { state, generation, expected }
 }
 
 fn has_choice(key: &str, value: &Value) -> bool {
@@ -112,11 +132,14 @@ fn decide(evidence: &Value, observation: &Observation) -> (&'static str, String)
         ("unverified-record", format!("@detail-record-{}", observation.freshness))
     } else if ready["consentBlocked"] == true {
         ("credential", "@detail-consent".into())
-    } else if !text(&ready["refusal"]).is_empty() {
+    } else if !text(&ready["refusal"]).is_empty() && !(has_choice("retryRefusalCodes", &ready["refusal"]) && !fault.is_empty()) {
         ("refusal", clipped(text(&ready["refusal"])).into())
+    } else if ready["fallback"].is_object() {
+        ("sealed-fallback", clipped(text(&ready["fallback"]["reason"])).into())
     } else if ready["ready"] == true {
         if !ready["degraded"].is_null() { ("degraded", clipped(text(&ready["degraded"]["fault"])).into()) }
         else if ready["validatedSetup"] == false { ("unverified-record", "@detail-record-invalid".into()) }
+        else if binary(evidence).state == "behind" { ("binary-behind", String::new()) }
         else { ("ready", String::new()) }
     } else if DISK_PATTERN.is_match(fault) {
         ("disk", clipped(fault).into())
@@ -149,12 +172,15 @@ fn blocker(origin: &str, now: u64, evidence: &Value) -> Blocker {
     let ready = &evidence["ready"];
     let degraded = &ready["degraded"];
     let plain = format!("{kind}-plain");
-    let key = if (kind == "stage" || kind == "degraded") && detail.is_empty() { plain.as_str() } else { kind };
+    let key = if (kind == "stage" || kind == "degraded") && detail.is_empty() { plain.as_str() } else if kind == "stage" && text(&ready["fault"]).is_empty() { "stage-previous" } else { kind };
     let withheld = degraded["withheld"].as_array().map(|list| list.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ")).unwrap_or_default();
     let stage = clipped(if kind == "degraded" { text(&degraded["stage"]) } else { text(&ready["stage"]) });
     let minutes = evidence["retired"]["probationUntilMs"].as_u64().unwrap_or(0).saturating_sub(now).div_ceil(60_000).to_string();
     let index = ready["stageIndex"].as_i64().unwrap_or(0).to_string();
     let count = if ready["stageCount"].is_null() { String::new() } else { display_number(&ready["stageCount"]) };
+    let binary = binary(evidence);
+    let short = |value: &Option<String>| value.as_deref().map(|text| text[..12].to_owned()).unwrap_or_default();
+    let (generation, expected) = (short(&binary.generation), short(&binary.expected));
     let [en, de] = LANGUAGES.map(|language| {
         let messages = &SCHEMA["messages"][language];
         let detail = detail.strip_prefix('@').map(|key| text(&messages[key])).unwrap_or(&detail);
@@ -166,9 +192,11 @@ fn blocker(origin: &str, now: u64, evidence: &Value) -> Blocker {
             ("withheld", clipped(&withheld)),
             ("index", &index),
             ("count", &count),
+            ("generation", &generation),
+            ("expected", &expected),
         ])
     });
-    Blocker { origin: origin.into(), kind, en, de, observation }
+    Blocker { origin: origin.into(), kind, en, de, observation, binary }
 }
 
 pub(super) fn observe_scheduler(workers: &mut [Blocker], read: impl FnOnce() -> Result<Value, &'static str>, now: impl FnOnce() -> u64) {
@@ -239,6 +267,8 @@ fn evidence(directory: &Path) -> Value {
         "reasonCode": ready["reason"]["code"], "fault": ready["fault"],
         "lastFault": ready["lastFailure"]["fault"], "lastCode": ready["lastFailure"]["code"],
         "consentBlocked": !ready["consentBlocked"].is_null() && ready["consentBlocked"] != false,
+        "generation": ready["generation"],
+        "fallback": ready["fallback"]["reason"].as_str().map(|reason| json!({"reason": reason, "digest": ready["fallback"]["digest"]})),
         "degraded": ready["degraded"]["stage"].as_str().map(|stage| json!({
             "stage": stage, "withheld": ready["degraded"]["capabilitiesWithheld"], "fault": ready["degraded"]["fault"],
         })),
@@ -250,6 +280,23 @@ fn evidence(directory: &Path) -> Value {
         "retired": retirement, "ready": readiness, "memory": memory, "heartbeatUpdatedMs": heartbeat,
         "credential": record(&directory.join("fleet-auth.json")).is_object(),
     })
+}
+
+fn server_generation(directory: &Path) -> Option<String> {
+    let definitions = &READINESS_SCHEMA["definitions"];
+    let policy = &definitions["Policy"]["const"];
+    let suffix = policy["serverSuffix"].as_str().expect("server suffix");
+    let status_name = policy["statusName"].as_str().expect("readiness record name");
+    let maximum = definitions["WorkerReadPolicy"]["const"]["maximumStatusBytes"].as_u64().expect("readiness record budget");
+    let mut names: Vec<String> = fs::read_dir(directory).ok()?.filter_map(Result::ok)
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .filter_map(|entry| entry.file_name().into_string().ok()).filter(|name| name.ends_with(suffix)).collect();
+    names.sort_unstable();
+    names.iter().filter_map(|name| {
+        let record = bounded_record(&directory.join(name).join(status_name), maximum);
+        Some((timestamp(&record["updatedMs"]).unwrap_or(0), generation_of(&record["generation"])?))
+    }).fold(None, |best: Option<(u64, String)>, item| match best { Some(held) if held.0 >= item.0 => Some(held), _ => Some(item) })
+        .map(|(_, generation)| generation)
 }
 
 fn select_origin<'a>(name: &str, known: &'a [String]) -> Option<&'a str> {
@@ -271,8 +318,10 @@ fn valid_worker(name: &str) -> bool {
 
 pub(super) fn read(store: &Path, requested: Option<&str>, now: impl Fn() -> u64) -> Result<Vec<Blocker>, &'static str> {
     let directory = store.join("v1").join("origins");
+    let expected = server_generation(&directory);
     let row = |origin: &str| {
         let mut evidence = evidence(&directory.join(origin));
+        evidence["expectedGeneration"] = json!(expected);
         let now = now();
         let current = blocker(origin, now, &evidence);
         if current.kind != "ready" || semio_framework_repo_dashboard_fleet::workers::confirms_named_setup(

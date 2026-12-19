@@ -20,7 +20,7 @@ const entries=(directory:string,folder:string):number=>{try{return readdirSync(j
 const until=async(condition:()=>boolean,milliseconds=20000):Promise<void>=>{const limit=Date.now()+milliseconds;while(!condition()){if(Date.now()>limit)throw Error("condition not reached");await sleep(5);}};
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"hc-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
-const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,...over});
+const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null,...over});
 const sampler=(current:()=>Partial<HostSampleV1>)=>async()=>({host:host({...current()}),swappedOutMegabytes:0});
 const control=(signal=new AbortController().signal,remaining:()=>number|null=()=>null)=>{const published:unknown[]=[];return {published,value:{signal,remainingMilliseconds:remaining,publish:async(row:unknown)=>{published.push(row);},yieldContinuation:async()=>undefined}};};
 const request=(over:object={})=>({id:newHostCapacityIdV1(),operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:8000,perJobMegabytes:0,cpuPerJob:1,...over});
@@ -411,7 +411,7 @@ test("A waiting process whose process table cannot be read is never lent",async(
 function lendingChild(directory:string,mode:"waiting"|"working",authored:object):string{
  const script=join(directory,`lending-${mode}.ts`),gate=JSON.stringify(join(import.meta.dir,"../../🟦️.ts")),watchdog=JSON.stringify(join(import.meta.dir,"../../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts"));
  writeFileSync(script,`import {withHostCapacityV1} from ${gate};import {waitingDelayV1} from ${watchdog};
-const host={version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
+const host={version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null};
 const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
 const request={id:"${mode}-aaaaaaaa",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:1000,perJobMegabytes:0,cpuPerJob:1};
 await withHostCapacityV1({directory:${JSON.stringify(directory)},policy:${JSON.stringify(authored)},request,control,environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:{...host,atMs:Date.now()},swappedOutMegabytes:0}),observe:async()=>100},async()=>{const end=Date.now()+4000;while(Date.now()<end)${mode==="waiting"?"await waitingDelayV1(50);":"await new Promise(done=>setTimeout(done,50));"}});`);

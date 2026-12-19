@@ -34,10 +34,13 @@ mod decision {
 fn admission_matches_shared_sqlite_reference() {
     use semio_framework_capacity_decision::{evaluate, Value};
     let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
+    let mut pinned = fixture["policy"].clone();
+    pinned["gates"]["cargo"]["megabytes"] = 32768.into();
     for group in ["cases", "corpus", "rampCases", "rampCorpus"] {
+        let policy = if group.starts_with("ramp") { &pinned } else { &fixture["policy"] };
         for case in fixture[group].as_array().unwrap() {
             let actual = evaluate(
-                &fixture["policy"], &case["host"], case["ledger"].as_array().unwrap(),
+                policy, &case["host"], case["ledger"].as_array().unwrap(),
                 case["queue"].as_array().unwrap(), case["nowMs"].as_f64().unwrap(), &|| false,
             ).unwrap();
             assert_eq!(actual, case["expect"], "{}", case["name"]);

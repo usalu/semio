@@ -7,7 +7,7 @@ import {remoteExecutionWorkerWhyV1} from "../🌡️load/🔎️why/🟦️.ts";
 import {remoteExecutionNeedGateOfV1,remoteExecutionNeedMegabytesV1,remoteExecutionNeedMomentaryV1,REMOTE_EXECUTION_NEED_POLICY_V1} from "../🌡️load/🧮️need/🟦️.ts";
 import {REMOTE_EXECUTION_ADMISSION_POLICY_V1} from "../🌡️load/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../🌡️host-capacity/🎛️control/🟦️.ts";
-import {OFFLOAD_REFUSAL_PREFIX_V1,schedulerPreparationFailureV1,type OffloadFailurePhaseV1} from "../🚀️offload/🩺️failure/🟦️.ts";
+import {OFFLOAD_PREPARATION_FULL_V1,OFFLOAD_REFUSAL_PREFIX_V1,schedulerPreparationFailureV1,type OffloadFailurePhaseV1} from "../🚀️offload/🩺️failure/🟦️.ts";
 import {OFFLOAD_POLICY_V1} from "../🚀️offload/📐️policy/🟦️.ts";
 import type {SchedulerJournalRowV1} from "./📓️journal/🟦️.ts";
 import type {CounterGroupsV1,CounterLedgerV1} from "../../📈️counter-ledger/🟦️.ts";
@@ -279,7 +279,7 @@ export class RemoteExecutionSchedulerV1{
   if(existing&&existing.stage!=="COMPLETED"){this.counters.deduplicated++;return this.watch(existing,signal);}
   if(this.preparing.size>=this.maximumPreparing){
    this.counters.failed++;
-   return this.rejected(request,{code:8,message:"Execution preparation is full"});
+   return this.rejected(request,{code:8,message:OFFLOAD_PREPARATION_FULL_V1});
   }
   const operation:Operation={id:randomUUID(),instance:request.instance,action:request.action,key,platform:[],timeoutSeconds:this.options.defaultActionSeconds,stage:"CACHE_CHECK",version:0,createdAt:this.clock(),queuedAt:this.clock(),attempt:1,failures:0,tried:new Set(),offload:false,subscribers:new Set(),cancelRequested:false,...(request.submittedBy===undefined?{}:{submittedBy:request.submittedBy})};
   const preparation=new AbortController();
@@ -315,7 +315,18 @@ export class RemoteExecutionSchedulerV1{
   return rows;
  }
 
- /** ♻️ Takes the operation table of the process this scheduler replaces: every row is known again under its own name (a requester that re-attaches by name, or submits the same action again, joins it), an executing one waits for its worker (the worker registers again with the task it kept running; nothing is placed meanwhile, for at most `resumeGraceSeconds`, and an action whose worker never returns is queued then), a queued one waits for its requester (it is cancelled after the linger time when nobody comes back). */
+ private handoff:Promise<void>|undefined;
+
+ /** 🤝️ Tells the scheduler that the process it replaces is about to hand over its final operation table (see `📓️journal`): until `until` settles, a requester that asks for an operation by a name this scheduler does not know yet may wait for the table instead of being told that the operation is lost. */
+ expectHandoff(until:Promise<unknown>):void{
+  const mine=until.then(()=>undefined,()=>undefined).finally(()=>{if(this.handoff===mine)this.handoff=undefined;});
+  this.handoff=mine;
+ }
+
+ /** 🤝️ The wait for the final table of the replaced process, `undefined` when none is expected. */
+ handoffPending():Promise<void>|undefined{return this.handoff;}
+
+ /** ♻️ Takes the operation table of the process this scheduler replaces: every row is known again under its own name (a requester that re-attaches by name, or submits the same action again, joins it), an executing one waits for its worker (the worker registers again with the task it kept running; nothing is placed on that machine meanwhile, for at most `resumeGraceSeconds`; every other machine takes work at once, and a machine that returns without the task gives it back to the queue at once, and an action whose worker never returns is queued then), a queued one waits for its requester (it is cancelled after the linger time when nobody comes back). */
  restore(rows:readonly SchedulerJournalRowV1[]):number{
   const now=this.clock();let count=0;
   for(const row of rows){
@@ -358,6 +369,7 @@ export class RemoteExecutionSchedulerV1{
    operation.lingerTimer=setTimeout(()=>{this.cancel(operation);},this.options.lingerSeconds*1000);operation.lingerTimer.unref();
    this.emit("submitted",`${this.label(operation)} adopted from ${registration.name}`);
   }
+  for(const operation of [...this.pendingRestore])if(operation.restoredWorker?.name===registration.name&&operation.restoredWorker.origin===registration.origin){this.pendingRestore.delete(operation);delete operation.restored;delete operation.restoredWorker;this.requeue(operation,"Its worker returned without the task",false);}
   this.emit("worker-joined",`${registration.name} ${registration.platform} x${registration.concurrency} ${registration.confinement==="full"?registration.sandbox:"unconfined"}`);
   this.dispatch();
   return this.registered(id);
@@ -444,12 +456,18 @@ export class RemoteExecutionSchedulerV1{
   this.emit("retried",`${this.label(operation)}: ${reason}`);this.touch(operation);
  }
 
+ /** ♻️ Whether a machine still owes the restored table an answer: an executing operation of the replaced process was bound to it and has not come back (with its task) before the grace ended, so nothing else is placed on that machine meanwhile. Every other machine takes work at once: one action whose worker never returns must not freeze the placement of the whole fleet (it did: a hand-over with one missing worker left 30 requesters without an answer for a minute, and they compiled here). */
+ private holdsRestored(registration:Readonly<{name:string;origin:string}>):boolean{
+  if(this.pendingRestore.size===0||this.clock()>=this.holdUntil)return false;
+  for(const operation of this.pendingRestore)if(operation.restoredWorker?.name===registration.name&&operation.restoredWorker.origin===registration.origin)return true;
+  return false;
+ }
+
  private dispatch():void{
-  if(this.pendingRestore.size>0&&this.clock()<this.holdUntil)return;
   const plan=planDispatchV1(this.queue.filter(operation=>operation.lingerTimer===undefined).map(operation=>this.view(operation)),this.views(),this.load,this.clock());
   for(const step of plan){
    const operation=this.operations.get(step.operation),worker=this.workers.get(step.worker);
-   if(!operation||!worker||!worker.waiter)continue;
+   if(!operation||!worker||!worker.waiter||this.holdsRestored(worker.registration))continue;
    this.queue.splice(this.queue.indexOf(operation),1);
    const task:RemoteExecutionTaskV1={id:`${operation.id}.${operation.attempt}`,instance:operation.instance,action:operation.action,timeoutSeconds:operation.timeoutSeconds,attempt:operation.attempt,...operation.peakMegabytes?{peakMegabytes:operation.peakMegabytes}:{},...gateOf(operation)===undefined?{}:{needClass:gateOf(operation)!}};
    const waited=this.clock()-operation.queuedAt;this.waits.push(waited);if(this.waits.length>512)this.waits.shift();

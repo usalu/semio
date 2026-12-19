@@ -49,6 +49,8 @@ test("current retained funding reaches the published envelope before the produce
     retryWhileDependencyFundingMovesV1:(_phase:unknown,body:()=>Promise<unknown>)=>body(),
     retryWhileDependencyStoreBusyV1:(_phase:unknown,body:()=>Promise<unknown>)=>body(),
     dependencyStoreWaitPortsForV1:()=>undefined,sayCachingV1:()=>{},
+    refuseCachingV1:(_kind:string,key:string)=>Error(key==="storage.current-dependencies-reservation-did-not-reach-its"?"Current Dependencies reservation did not reach its published envelope":key),publishObservedNativePlatformImageV1:async()=>{events.push("publish");},
+    withDependencyStoreWaitBoundV1:(_milliseconds:number,body:()=>Promise<unknown>)=>body(),DEPENDENCY_STORE_WAIT_V1:{verifiedMaintenanceMilliseconds:1},isRepoErrorV1:()=>false,
     prepareRepositoryDependencyBootstrapV1:async(original:unknown,phase:unknown,request:Record<string,unknown>)=>{
      expect(original).toBe(invocation);expect(phase).toBe(control);expect(request.parent).toBe(parent);
      expect(bytes).toBe(36);events.push("prepare");return{acquired:true};
@@ -159,8 +161,8 @@ test("asset publication accepts the exact role-scoped readiness Original",()=>{
    requireIssuedResourceControlInvocationV1:(phase:unknown,invocation:unknown)=>{expect(phase).toBe(control);if(invocation!==issued)throw Error("Unissued");},
    checkResourceLeaseControl:(phase:unknown)=>expect(phase).toBe(control),
    readIssuedScriptProcessEnvelopeV1:()=>({capabilities:issued}),
-   readNativeCallerAuthorityV1:()=>({role:"build-orchestration",original:{arguments:row.args},repositoryRoot:"/repo"}),
-   resolve:(...parts:string[])=>parts.join("/"),nativeImageRootV1:(path:string)=>path,
+   readNativeCallerAuthorityV1:()=>({role:"build-orchestration",original:{arguments:row.args},repositoryRoot:"/repo",originalRoot:"/repo"}),
+   requireRepositoryCachePartitionV1:(budget:{partitions:Record<string,unknown>},id:string)=>budget.partitions[id],resolve:(...parts:string[])=>parts.join("/"),nativeImageRootV1:(path:string)=>path,
    repositoryCacheBudgetV1:()=>{budgetReads++;return {partitions:{dependencies:partition,leases:{directory:"/leases"}}};},
    isToolsSetupAllV1,
   };

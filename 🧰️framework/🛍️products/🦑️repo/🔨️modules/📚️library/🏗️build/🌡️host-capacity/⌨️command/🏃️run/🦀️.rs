@@ -444,6 +444,12 @@ fn write_unreachable_refusal(requested_megabytes:u64,grantable_megabytes:u64){
     let _=std::fs::write(path,row.to_string());
 }
 
+/// 🧶️ The bilingual line of a request that runs with what the host can give out instead of what it asked for: foreign applications kept its need out of reach for the unreachable time.
+fn degraded_text(operation:&str,asked:u64,possible:u64,de:bool)->String{
+    if de{format!("[capacity] {operation} läuft mit {possible} MB statt der angefragten {asked} MB: selbst wenn jeder Lauf von uns endete, könnte der Rechner nicht mehr geben, Warten hilft nicht")}
+    else{format!("[capacity] {operation} runs with {possible} MB instead of the {asked} MB it asked for: even if every run of ours ended the host could give out no more, so waiting cannot help")}
+}
+
 fn bounded_wait_text(operation:&str,limit:std::time::Duration,de:bool)->String{
     let seconds=limit.as_secs();
     if de{format!("{operation} erhielt nach {seconds} s keine Hostkapazität und wurde abgebrochen; erneut starten, sobald der Host frei ist")}
@@ -487,7 +493,11 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
     let relay=|row:&str|eprint!("{row}");
     let wait_relay=WaitRelay::open(&env,&relay);
     let session=match &launch{Launch::Scheduled{session,..}=>Some(*session),Launch::Capture{session,..}=>*session,Launch::Tool(..)|Launch::Cargo{..}=>None};
-    let mut granted=match profile::phase("capacity.native.admission",None,||{
+    let hard=gate.request_policy().document()["estimates"]["minimumMegabytes"].as_u64().unwrap_or_default();
+    let mut shaped=prepared.clone();
+    let reshapes=matches!(prepared.reservation,request::ReservationMode::Policy)&&!matches!(launch,Launch::Capture{..});
+    if let (true,Some(total))=(reshapes,total){shaped.request=gate.request_policy().shaped(shaped.request,total);}
+    let mut granted=loop{let prepared=&shaped;match profile::phase("capacity.native.admission",None,||{
         let ports=Ports{session,sample:&mut sample,holder:&admission::observe_holder,now:&session_store::now,
             warden:&||Ok(host_capacity::warden_state(directory,session_store::now())),cancelled:&cancelled,progress:&mut progress,deadline:bound.map(|limit|std::time::Instant::now()+limit)};
         match &launch{
@@ -497,10 +507,19 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
             _=>admission::wait_owned(directory,prepared,gate,ports),
         }
     }){
-        Ok(granted)=>{drop(wait_relay);granted}, Err(admission::Error::Cancelled)=>return Ok(130), Err(admission::Error::Refused(text))=>return Err(text),
-        Err(admission::Error::Unreachable{text,requested_megabytes,grantable_megabytes})=>{write_unreachable_refusal(requested_megabytes,grantable_megabytes);return Err(text)},
+        Ok(granted)=>{drop(wait_relay);break granted}, Err(admission::Error::Cancelled)=>return Ok(130), Err(admission::Error::Refused(text))=>return Err(text),
+        Err(admission::Error::Unreachable{text,requested_megabytes,grantable_megabytes})=>{
+            if !reshapes{write_unreachable_refusal(requested_megabytes,grantable_megabytes);return Err(text)}
+            if grantable_megabytes>=hard{
+                if let Some(smaller)=shaped.request.reshaped(grantable_megabytes,hard){
+                    eprintln!("{}",degraded_text(&shaped.request.operation,requested_megabytes,grantable_megabytes,de));
+                    shaped.request=smaller;
+                }
+            }
+        },
         Err(admission::Error::Deadline)=>return Err(bounded_wait_text(&prepared.request.operation,bound.unwrap_or_default(),de)), Err(error)=>return Err(format!("{error:?}")),
-    };
+    }};
+    let prepared=&shaped;
     let previous=std::sync::Mutex::new(previous);
     let pressure=||{
         let mut previous=previous.lock().ok()?;
@@ -513,7 +532,12 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
     if let Some(message)=granted.admission_message(&prepared.request.operation,language){eprintln!("{message}");}
     let command=match launch{
         Launch::Cargo{mut command,arguments,base,lineage}=>{
-            if let Err(error)=arguments.configure(&mut command,granted.plan.jobs,granted.compiler_megabytes()) {
+            let (jobs,compiler)=match (base.offload(),base.offload_jobs(granted.reserved_megabytes)) {
+                (Some(offload),Some(jobs))=>(jobs,granted.compiler_megabytes().saturating_sub(offload.orchestration_megabytes+jobs*offload.wrapper_megabytes).max(1)),
+                _=>(granted.plan.jobs,granted.compiler_megabytes()),
+            };
+            if base.offload().is_some(){command.env(request::cargo::local_slots_variable(),request::cargo::offload_local_slots(jobs,std::thread::available_parallelism().map_or(1,|value|value.get() as u64)).to_string());}
+            if let Err(error)=arguments.configure(&mut command,jobs,compiler) {
                 if !granted.receipt.retire(&monitor).map_err(|reason|reason.to_string())? {
                     return Err(format!("{error}; Cargo capacity ownership changed during retirement"));
                 }

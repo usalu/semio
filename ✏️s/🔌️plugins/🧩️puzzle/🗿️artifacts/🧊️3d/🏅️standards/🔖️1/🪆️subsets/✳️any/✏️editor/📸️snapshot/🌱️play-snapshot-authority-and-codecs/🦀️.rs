@@ -152,6 +152,19 @@ impl protocol::SemanticMutation<Puzzle3dPlaySnapshot> for Puzzle3dMutation {
         <Self as protocol::SemanticMutation<Puzzle3dSnapshot>>::target(self)
     }
 }
+/// 🔗️ The play root shares one typed authority and caches its host view, so it clones deep through the shared-root cursor and mounts the funded mutation and diff owners of the typed record.
+impl semio_framework_value::retained_clone::SharedTypedRoot for Puzzle3dPlaySnapshot {
+    type Typed = Puzzle3dSnapshot;
+    fn typed(&self) -> &Puzzle3dSnapshot { Puzzle3dPlaySnapshot::typed(self) }
+    fn typed_mut(&mut self) -> Option<&mut Puzzle3dSnapshot> {
+        if self.value.get().is_some() { return None; }
+        std::sync::Arc::get_mut(&mut self.typed)
+    }
+    fn from_shared_typed(typed: std::sync::Arc<Puzzle3dSnapshot>) -> Self { Self { typed, value: std::sync::OnceLock::new() } }
+    fn forget_derived(&mut self) { self.value = std::sync::OnceLock::new(); }
+}
+semio_framework_value::shared_typed_root_projection!(Puzzle3dPlaySnapshot);
+protocol::typed_root_retained!(Puzzle3dPlaySnapshot; diff Puzzle3dDiff; mutation Puzzle3dMutation);
 //#endregion 🔖️PlaySnapshot
 
 /// ♻️ The typed authority retires through its own owner, then the deferred first-party host view, each as its own bounded cursor turn.

@@ -83,6 +83,7 @@
         "logKeepBytes": 1048576,
         "logCheckMilliseconds": 60000,
         "staleMilliseconds": 900000,
+        "expireMilliseconds": 1800000,
         "heartbeatCheckMilliseconds": 30000,
         "healthPublishMilliseconds": 30000,
         "bootGraceMilliseconds": 120000,
@@ -150,6 +151,7 @@
                 "claim",
                 "gate",
                 "stalled",
+                "expired",
                 "tail",
                 "starts"
               ]
@@ -175,6 +177,15 @@
           "items": {
             "$ref": "#/definitions/Case"
           }
+        }
+      }
+    },
+    "Expiry": {
+      "description": "EN: per child of the topology, the one record that must stay fresh whatever else the child's own process proves: a running child whose record is older than Protocol.expireMilliseconds is ended and restarted (`record-expired <file> <n> s old, bound <n> s`) even while its own beat ticks, because a beating supervisor does not prove that the role it hosts still runs (the readiness record of `build-agent` expired for a day while the agent beat). DE: Je Kind die eine Aufzeichnung, die frisch bleiben muss, auch wenn der eigene Prozess lebt: ist sie älter als Protocol.expireMilliseconds, wird das Kind beendet und neu gestartet.",
+      "const": {
+        "build-agent": {
+          "file": "ready.json",
+          "field": "updatedMs"
         }
       }
     },

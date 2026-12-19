@@ -9,7 +9,7 @@
  * @see ../../🎭️e2e/🟦️.ts — the control endpoint
  * @see ../../🎭️e2e/🚶️learner/🟦️.ts — the learner these specs drive
  * @see ../../📚️course/🟦️.ts — the material the device decides with */
-import { activeOverview, PAR, answerRun, badgesFor, card, connection, enter, expect, expectFeedback, expectSaved, goHome, handle, learnerId, playQuiz, proctor, quizOf, screen, shownBest, shownName, submitRun, test, type Device, type Locale, type SourceQuiz } from "../../🎭️e2e/🚶️learner/🟦️.ts";
+import { activeOverview, PAR, answerRun, badgesFor, card, connection, enter, expect, expectFeedback, expectSaved, goHome, expectEarnedBadges, handle, learnerId, playQuiz, proctor, quizOf, screen, shownBest, shownName, submitRun, test, type Device, type Locale, type SourceQuiz } from "../../🎭️e2e/🚶️learner/🟦️.ts";
 
 /** 📶️ What the connection indicator says while everything stays on the device. */
 const ON_DEVICE: Readonly<Record<Locale, RegExp>> = { en: /Course server not reachable – (?:everything is )?saved on this device/u, de: /Kursserver nicht erreichbar – (?:alles wird )?auf diesem Gerät gespeichert/u };
@@ -37,7 +37,7 @@ test("a first visit while the proctor is away is decided on the device, survives
     await enter(learner, { kind: "pseudonym", handle: name });
     expect(await shownName(learner)).toBe(name);
     await expect(connection(learner)).toHaveAttribute("data-tone", "alert", { timeout: 30_000 });
-    await expect(connection(learner)).toContainText(ON_DEVICE.en);
+    await expect(connection(learner)).toHaveAttribute("title", ON_DEVICE.en);
     await expect(card(learner.page, "board").locator("[data-board-local]")).toBeVisible({ timeout: 30_000 });
 
     await playQuiz(learner, quiz.id);
@@ -48,15 +48,15 @@ test("a first visit while the proctor is away is decided on the device, survives
     expect(await earnedLabels(learner)).toEqual(badges.map((badge) => badge.label.en));
     await goHome(learner);
     expect(await bestPoints(learner, quiz)).toBe(PAR.medium);
-    await expect(card(learner.page, "badges").locator("li[data-earned]")).toHaveCount(badges.length);
+    await expectEarnedBadges(learner, badges.length);
     await expect(card(learner.page, "board")).toContainText(name);
 
     await learner.page.reload();
     await expect(activeOverview(learner.page)).toBeVisible();
     expect(await shownName(learner)).toBe(name);
     expect(await bestPoints(learner, quiz)).toBe(PAR.medium);
-    await expect(card(learner.page, "badges").locator("li[data-earned]")).toHaveCount(badges.length);
-    await expect(connection(learner)).toContainText(ON_DEVICE.en, { timeout: 30_000 });
+    await expectEarnedBadges(learner, badges.length);
+    await expect(connection(learner)).toHaveAttribute("title", ON_DEVICE.en, { timeout: 30_000 });
 
     await proctor("start");
     await expect(connection(learner)).toHaveAttribute("data-tone", "calm", { timeout: 90_000 });
@@ -72,7 +72,7 @@ test("a first visit while the proctor is away is decided on the device, survives
   await enter(elsewhere, { kind: "pseudonym", handle: name });
   expect(await learnerId(elsewhere)).toBe(await learnerId(learner));
   expect(await bestPoints(elsewhere, quiz)).toBe(PAR.medium);
-  await expect(card(elsewhere.page, "badges").locator("li[data-earned]")).toHaveCount(badges.length);
+  await expectEarnedBadges(elsewhere, badges.length);
 });
 
 test("a pseudonym the proctor already knows, taken while it is away, continues as its holder once it is back", async ({ device }) => {
@@ -100,7 +100,7 @@ test("a pseudonym the proctor already knows, taken while it is away, continues a
       await submitRun(away);
       expect((await expectFeedback(away, during, "perfect")).score).toBe(100);
       await goHome(away);
-      await expect(connection(away)).toContainText(ON_DEVICE.de, { timeout: 30_000 });
+      await expect(connection(away)).toHaveAttribute("title", ON_DEVICE.de, { timeout: 30_000 });
       await proctor("start");
       await expect(connection(away)).toHaveAttribute("data-tone", "calm", { timeout: 90_000 });
       await expect(connection(home)).toHaveAttribute("data-tone", "calm", { timeout: 90_000 });

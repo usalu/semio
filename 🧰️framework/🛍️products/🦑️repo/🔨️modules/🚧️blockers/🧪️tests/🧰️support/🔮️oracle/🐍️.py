@@ -74,3 +74,8 @@ def payload_cases(ctx):
     """📐️ The validity `jsonschema` assigns to every payload case."""
     cases = oracle().json.loads(oracle().SCENARIOS.read_text(encoding="utf8"))["schemaCases"]
     return Outcome({"cases": [{"def": case["def"], "accepted": oracle().validator(case["def"]).is_valid(case["value"])} for case in cases]})
+
+
+def tables(ctx):
+    """🗣️ The table of every query of the table script, in its language or refused."""
+    return Outcome({"tables": expected()["tables"]})

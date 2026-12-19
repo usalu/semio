@@ -85,6 +85,25 @@ test("tool caches: holders that cannot be read keep every cache, a link is never
  expect(linux.rows.map(row=>row.id)).not.toContain("homebrew");
 });
 
+test("the provisioning leftover of the home folder goes only for the origin of this joined machine, without a checkout, unheld and idle for the declared days",()=>{
+ expect(policy.setup).toEqual(vectors.closedList.setup);
+ for(const row of vectors.setup.cases){
+  const home=temporary(),worktree=join(home,"w"),path=join(home,row.folder);
+  mkdirSync(join(worktree,".cache","f"),{recursive:true});
+  if(row.joined)writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({origin:row.origin,group:"g1"}));
+  if(row.link){mkdirSync(join(home,"elsewhere"),{recursive:true});touch(join(home,"elsewhere","f"),row.ageDays*DAY);symlinkSync(join(home,"elsewhere"),path);}
+  else{touch(join(path,"bootstrap.tar"),row.ageDays*DAY);age(path,row.ageDays*DAY);if(row.git)mkdirSync(join(path,".git"),{recursive:true});}
+  const holders=row.held?[{pid:7,command:"tar",fd:"3",path:join(path,"bootstrap.tar")}]:[],rows:ReclaimRowV1[]=[];
+  reclaimLeftoversV1(request(home,{worktree}),ports({open:()=>holders}),entry=>rows.push(entry));
+  expect(existsSync(path)||row.link,row.name).toBe(row.expect!=="removed");
+  expect(rows.filter(entry=>entry.id==="setup").map(entry=>entry.state),row.name).toEqual(row.expect==="removed"?["removed"]:row.joined&&row.folder==="semio-g1-m02-setup"&&!row.link?["kept"]:[]);
+ }
+ const home=temporary(),worktree=join(home,"w");mkdirSync(join(worktree,".cache","f"),{recursive:true});writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({origin:"g1-m02"}));touch(join(home,"semio-g1-m02-setup","a"),9*DAY);age(join(home,"semio-g1-m02-setup"),9*DAY);
+ const rows:ReclaimRowV1[]=[];reclaimLeftoversV1(request(home,{worktree,dryRun:true}),ports(),row=>rows.push(row));
+ expect(existsSync(join(home,"semio-g1-m02-setup"))).toBe(true);expect(rows).toMatchObject([{id:"setup",state:"would-remove",key:"mesh.emergency-setup-would"}]);
+ expect(meshNoticeV1("mesh.emergency-setup-removed",{name:"n",size:"1 MiB",days:"3",origin:"g1-m02"}).de).toContain("beigetreten");
+});
+
 test("lost-and-found rounds and run records: old unheld entries go, young and held ones stay",()=>{
  const worktree=temporary(),root=join(worktree,".cache","f","lost");
  for(const row of vectors.leftovers.children){touch(join(root,row.name,"f"),row.ageDays*DAY);age(join(root,row.name),row.ageDays*DAY);}

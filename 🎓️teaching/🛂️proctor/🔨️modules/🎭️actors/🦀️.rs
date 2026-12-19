@@ -74,7 +74,7 @@ pub const RUN_SUBMITTED: &str = "course.run-submitted";
 pub const PROCTOR_SERVICE: &str = "proctor";
 /// 🧬️ The revision of the deciders' folds and of the encoding of their state bytes; a snapshot of
 /// another revision is ignored and the stream replayed.
-pub const STATE_FORMAT: u32 = 2;
+pub const STATE_FORMAT: u32 = 3;
 
 /// 🏷️ `course.<type>` of a quiz command.
 pub fn command_kind(command: &Command) -> String {

@@ -7,7 +7,7 @@ import {UNIT_CACHE_POLICY_V1} from "../../⚡️caching/🦀️cargo/🗃️unit
 import {crateKeyV1,laneAffinityV1,laneIdsV1,readLaneSizeV1,readLaneV1,workspaceKeyV1} from "../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🟦️.ts";
 import {laneIncrementalModeV1,type LanePurposeV1} from "../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🌱️incremental-mode/🟦️.ts";
 import {measurePhysicalVolumeV1} from "../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts";
-import {headroomFloorBytesV1,createHonestMeasureV1} from "../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🏦️headroom/🟦️.ts";
+import {headroomFloorBytesV1} from "../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🏦️headroom/🟦️.ts";
 import {readForecastV1} from "../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🔮️growth/🟦️forecast.ts";
 import {derivedImageRootV1,derivedReclaimPortV1} from "../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🔮️growth/♻️derived/🟦️.ts";
 import {growthReservationDirectoryV1,readGrowthReservationsV1,reservedByPeersV1} from "../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🔮️growth/🟦️reservation.ts";
@@ -38,7 +38,7 @@ export async function preflightBudgetMegabytesV1():Promise<number|null>{
 /** 🧺️ Collects what the plan declares and the ledgers already know, with no tree walk: the dependency closure of the plan, `resources` of every task, the learned lane sizes (forecast ledger), the recorded sizes of the lanes, the free bytes of the rust image (`statfs`), the reservations of running peers and the presence of required artifacts. An image that cannot be measured is left out, so it is never refused. */
 export async function gatherPreflightInputV1(options:Readonly<{root:string;graph:GraphV1;tasks:readonly string[];ports?:PreflightPortsV1}>):Promise<PreflightInputV1>{
  const ports=options.ports??{},closure=planPreflightClosureV1(options.graph,options.tasks),ids=[...closure.keys()].sort((left,right)=>(closure.get(left)!.after?.length??Infinity)-(closure.get(right)!.after?.length??Infinity)||(left<right?-1:left>right?1:0));
- const image=(ports.image??derivedImageRootV1)(options.root),cacheRoot=image===null?null:join(image,"u"),measure=ports.measure??createHonestMeasureV1(measurePhysicalVolumeV1),exists=ports.exists??existsSync,now=ports.nowMs??Date.now();
+ const image=(ports.image??derivedImageRootV1)(options.root),cacheRoot=image===null?null:join(image,"u"),measure=ports.measure??measurePhysicalVolumeV1,exists=ports.exists??existsSync,now=ports.nowMs??Date.now();
  const affinities=new Set<string>(),tasks:PreflightTaskV1[]=ids.map(id=>{
   const resources=declared(options.graph,id),lanes:PreflightLaneV1[]=[];
   for(const row of resources.lanes??[]){

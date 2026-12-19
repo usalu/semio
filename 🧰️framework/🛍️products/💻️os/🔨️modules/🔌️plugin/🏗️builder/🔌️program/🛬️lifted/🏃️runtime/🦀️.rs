@@ -61,6 +61,15 @@ pub struct PluginDescriptorExtras {
     pub window_selection_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
     pub picker_custody_receipts: Vec<semio_framework::MountedActionReceiptCapability>,
 }
+impl PluginDescriptorExtras {
+    /// 🪟️ Whether the descriptor declares a window-selection receipt for exactly this mounted action.
+    pub fn admits_window_selection(&self, address: &semio_framework::manifest::ActionAddress) -> bool { Self::admits(&self.window_selection_receipts, address) }
+    /// 🎟️ Whether the descriptor declares a picker-custody receipt for exactly this mounted action.
+    pub fn admits_picker_custody(&self, address: &semio_framework::manifest::ActionAddress) -> bool { Self::admits(&self.picker_custody_receipts, address) }
+    fn admits(rows: &[semio_framework::MountedActionReceiptCapability], address: &semio_framework::manifest::ActionAddress) -> bool {
+        rows.iter().any(|row| row.version == 1 && row.app_id == address.app_id && row.window_kind_id == address.window_kind_id && row.action_id == address.action_id)
+    }
+}
 /// 📖️ This plugin's deterministic `contributor.list-artifact-mutations` roster: every owner
 /// document app's `SemanticMutation::kinds()` (`"<document-schema>#<kebab-kind>"`, committed by
 /// `PluginBuilder::document_app`/`::try_build`) plus every resolved `ArtifactContribution`'s

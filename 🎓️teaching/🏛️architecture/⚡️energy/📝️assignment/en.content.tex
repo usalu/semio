@@ -1,8 +1,17 @@
 \title{Finger Exercise: Heating + Cooling}
 \author{Architecture and Technology}
 \date{}
-\SemioAssignmentSetup{course={Architecture and Technology},number={Finger Exercise},cover-content={\EnergyCoverAxonometry},cover-title={Tiny Home in Rhino and Grasshopper},submission={CSV file on Stud.IP by Friday, 10:00}}
+\SemioAssignmentSetup{course={Architecture \& Technology (A\&T)},number={Finger Exercise},institution={Leibniz University Hannover (LUH)},institution-label={LUH},faculty={Faculty of Architecture and Landscape Sciences (Archland)},faculty-label={Archland},logo={assets/logo/luh/logo.png},cover-content={\EnergyCoverAxonometry},cover-title={Tiny Home in Rhino and Grasshopper},submission={CSV file on Stud.IP by Friday, 10:00}}
+\SemioAssignmentCoverFact{Module}{Compulsory module}
+\SemioAssignmentCoverFact{Programme}{5th semester BSc Architecture}
+\SemioAssignmentCoverFact{Semester}{Winter semester 2026/27}
+\SemioAssignmentCoverFact{Submission}{Friday, 10:00}
+\SemioAssignmentCoverPartner{NGS}{%
+  \AddressOrg{Institute of Design and Construction (IEK)\\Sustainable Building Systems (NGS)}%
+  \AddressPeople{Prof. Dr.-Ing. Philipp Geyer\\Research associate: Ueli Saluz\\Tutors: Timon Jörns \& Niloufar Ghandeharioun}%
+}
 \SemioHeaderSetup{left={Architecture and Technology},center={Finger Exercise},right={Heating + Cooling}}
+\footerlogos{assets/logo/luh/logo.png}
 \newcommand{\EnergyDecimal}{.}
 \newcommand{\EnergyWordElement}{Element}
 \newcommand{\EnergyWordEnvelope}{Building envelope}
@@ -16,59 +25,65 @@
 \newcommand{\EnergyWordCanopy}{Canopy}
 \begin{document}
 \makeassignmentcover
-\section{Task}
-Determine the annual space-heating demand of this tiny home and the heating energy cost that goes with it, using a small Rhino and Grasshopper script. Also implement the cooling load for the glazed sliding door and the large south window, and determine the pipe diameter a ventilation system needs. We recommend doing the whole exercise directly in Grasshopper: geometry, calculation and export in one definition.
-
+\section{Brief}
+The annual space-heating demand of this tiny home and the heating energy cost that goes with it are to be determined with a small Rhino and Grasshopper script. In addition, the cooling load for the glazed sliding door and the large south window is to be implemented and the pipe diameter a ventilation system needs is to be determined. It is recommended to do the whole exercise directly in Grasshopper: geometry, calculation and export in one definition.
 \subsection{Given}
-Only two things must be matched exactly: the \textbf{geometry} (section 2) and the \textbf{structure of the CSV file} (section 4). The setting is also fixed: the house stands in Hannover, it is heated by an air-source heat pump, and it has ordinary insulating glazing, not solar-control glazing.
-
-\subsection{Not given}
-This sheet deliberately states no concrete energy values; finding them is part of the exercise. This covers every parameter of the balance: climate data for the location, U-values of the building elements, air change rate and air properties, the ratio of internal to external volume, solar irradiation and reduction factors, internal gains, seasonal performance factor, electricity price, total solar energy transmittance, design irradiance, supply-air temperature difference and permissible air speed. Take these values from the lecture, from the standards named there, or from your own research. Create every value as a named input and record its source in the definition.
-\section{Geometry}
-All values are coordinates in metres in the Rhino world coordinate system: $x$ points east, $y$ north and $z$ up. Model exactly this geometry.
+Only two things must be matched exactly: the \textbf{geometry} (section~\ref{sec:geometrie}) and the \textbf{structure of the CSV file} (section~\ref{sec:abgabe}). The setting is also fixed: the house stands in Hannover, it is heated by an air-source heat pump, and it has ordinary insulating glazing, not solar-control glazing.
+\subsection{Not Given}
+This sheet deliberately states no concrete energy values; finding them is part of the exercise. This covers every parameter of the balance: climate data for the location, U-values of the building elements, air change rate and air properties, the ratio of internal to external volume, solar irradiation and reduction factors, internal gains, seasonal performance factor, electricity price, total solar energy transmittance, design irradiance, supply-air temperature difference and permissible air speed. These values are to be taken from the lecture, from the standards named there or from own research. Every value is to be created as a named input; its source is to be recorded in the definition.
+\subsection{Geometry}\label{sec:geometrie}
+All values are coordinates in metres in the Rhino world coordinate system: $x$ points east, $y$ north and $z$ up. Exactly this geometry is to be modelled.
 \EnergyAxonometryFigure
 \EnergyElements
-The building envelope is a closed box with a flat roof. The south window and the east sliding door are planar rectangles in the facade plane; their dimensions are opening dimensions including the frame. The west and north facades, the roof and the floor have no openings. The usable floor area is simplified to the footprint.
+The building envelope is a closed box with a flat roof. The south window and the east sliding door are planar rectangles in the façade plane; their dimensions are opening dimensions including the frame. The west and north façades, the roof and the floor have no openings. The usable floor area is simplified to the footprint.
 
 The canopy is a planar, horizontal, opaque surface above the sliding door. It casts shade and is not part of the thermal envelope.
-\section{Calculation}
-Follow the calculation method of the lecture “Heizen + Kühlen”. Derive all areas and volumes from the geometry instead of typing them in, and keep intermediate results unrounded.
-\subsection{Heating}
+\subsection{Calculation}
+The calculation method of the lecture “Heizen + Kühlen” (heating + cooling) applies. All areas and volumes are to be derived from the geometry instead of typed in; intermediate results stay unrounded.
+\paragraph{Heating}
 \begin{enumerate}
-\item For each orientation, determine the opaque wall area and the glazed area, plus roof area, floor area, external volume and usable floor area.
-\item Calculate the transmission of every building element and the transmission losses $H_T$, the ventilation losses $H_V$ and, with the climate data, the heat losses $Q_{l,HP}$.
-\item Calculate the solar gains $Q_{s,HP}$ for each orientation and the internal gains $Q_{i,HP}$.
-\item Balance the annual space-heating demand $Q_h$ and the value per floor area $q_h$.
-\item For the air-source heat pump, determine the final energy demand $Q_E$ and the annual energy cost.
+\item For each orientation, the opaque wall area and the glazed area, plus roof area, floor area, external volume and usable floor area are to be determined.
+\item The transmission of every building element and the transmission losses $H_T$, the ventilation losses $H_V$ and, with the climate data, the heat losses $Q_{l,HP}$ are to be calculated.
+\item The solar gains $Q_{s,HP}$ for each orientation and the internal gains $Q_{i,HP}$ are to be calculated.
+\item The annual space-heating demand $Q_h$ and the value per floor area $q_h$ in kWh/(m²·a) are to be balanced.
+\item For the air-source heat pump, the final energy demand $Q_E$ and the annual energy cost are to be determined.
 \end{enumerate}
-\subsection{Cooling}
+\paragraph{Cooling}
 \begin{enumerate}
-\item Define the summer design case for the sliding door and the south window, and justify it. Decide how you set the sunlit area $A$ and whether the canopy reduces it.
-\item Calculate the cooling load $\dot Q_{S,tr}$ from area, total solar energy transmittance $g_{tot}$ and irradiance $I_S$.
-\item From the temperature difference $\Delta\Theta$, determine the required volume flow $q_{v,R}$, then the pipe cross-section $A_{Rohr}$ and the diameter $d$ of a circular pipe.
+\item The summer design case for the sliding door and the south window is to be defined and justified. It is to be decided how the sunlit area $A$ is set and whether the canopy reduces it.
+\item The cooling load $\dot Q_{S,tr}$ is to be calculated from area, total solar energy transmittance $g_{tot}$ and irradiance $I_S$.
+\item From the temperature difference $\Delta\Theta$, the required volume flow $q_{v,R}$, then the pipe cross-section $A_{Rohr}$ and the diameter $d$ of a circular pipe are to be determined.
 \end{enumerate}
-\subsection{Recommendations for Grasshopper}
+\paragraph{Recommendations for Grasshopper}
 \begin{enumerate}
-\item Build the geometry parametrically or reference it from Rhino, and measure areas and volumes with components such as \emph{Area}, \emph{Volume} and \emph{Deconstruct Brep}.
-\item Name inputs and results with quantity and unit. Do not enter results by hand; every output must react when an input changes.
-\item Group the definition into geometry, heating, cooling and export. Native components or a short script without an additional plug-in are enough for the export.
+\item The geometry is built parametrically or referenced from Rhino; areas and volumes are measured with components such as \emph{Area}, \emph{Volume} and \emph{Deconstruct Brep}.
+\item Inputs and results are to be named with quantity and unit. Results are not entered by hand; every output must react when an input changes.
+\item The definition is to be grouped into geometry, heating, cooling and export. Native components or a short script without an additional plug-in are enough for the export.
 \end{enumerate}
-\section{Submission}
-Upload exactly one file named \EnergySubmissionFile{} to the Stud.IP folder \emph{\EnergyStudIpUpload} by Friday, 10:00; replace NAME with your name.
+\subsection{Submission}\label{sec:abgabe}
+Exactly one file is to be uploaded to the Stud.IP folder \emph{\EnergyStudIpUpload} by Friday, 10:00. The file names are fixed in German: \emph{Fingerübung Heizen+Kühlen} means finger exercise heating + cooling, and NAME is replaced with the own name. The naming is to be followed exactly.
+\begin{Table}[title=Content of the Submission]
+\begin{SemioTable}{0.40,0.10,0.50}
+  \SemioTableHeaderRow{Content & Format & File name}
+  \SemioTableRow{\textbf{C\quad Models and data} & & }
+  \SemioTableRow{Completed template with the results of heating and cooling & CSV & \EnergySubmissionFile}
+\end{SemioTable}
+\end{Table}
+Available on Stud.IP:
 \begin{itemize}
-\item Template: \EnergyStudIpFiles{} / \EnergyTemplateFile
-\item Reference solution: \EnergyStudIpFiles{} / Referenz / \texttt{energiebilanz.csv}, created with the definition \texttt{entwurf.gh} in the same folder. The reference shows structure and approach for a different design; its numbers do not apply to this tiny home.
+\item \textbf{Template:} \EnergyStudIpFiles{} / \EnergyTemplateFile.
+\item \textbf{Reference solution:} \EnergyStudIpFiles{} / Referenz / \texttt{energiebilanz.csv} (energy balance), created with the definition \texttt{entwurf.gh} (design) in the same folder. The reference shows structure and approach for a different design; its numbers do not apply to this tiny home.
 \end{itemize}
-The structure of your file must match the template exactly: 60 rows of two fields each, label and value. The labels stay in German.
+The structure of the file must match the template exactly: 60 rows of two fields each, label and value. The labels stay in German.
 \EnergyCsvExample{value}
 \begin{enumerate}
 \item Encoding UTF-8 with BOM, CRLF line endings, semicolon separator, every field in double quotes.
-\item Labels, order and empty rows stay unchanged. Copy the labels from the template instead of typing them; some end with a space, and row 41 begins with the ellipsis character.
-\item Headings (for example rows 1, 5 and 18) and empty rows get an empty value.
-\item Numbers use a decimal comma, no thousands separator and no unit; the unit follows from the label. Round only on export, to at most four decimal places.
+\item Labels, order and empty rows stay unchanged. The labels are to be copied from the template instead of typed; some end with a space, and row 41 begins with the ellipsis character.
+\item Headings, for example rows 1, 5 and 18, and empty rows get an empty value.
+\item Numbers use a decimal comma, no thousands separator and no unit; the unit follows from the label. Rounding happens only on export, to at most four decimal places.
 \item Row 44 holds the type of heat pump as text. Building elements that do not exist get the value 0.
 \end{enumerate}
 \EnergyCsvTemplate
 
-\small\textit{Content basis: lecture “Heizen + Kühlen”, Nachhaltige Gebäudesysteme, Leibniz Universität Hannover.}
+\small\textit{Content basis: lecture “Heizen + Kühlen”, Nachhaltige Gebäudesysteme (Sustainable Building Systems), Leibniz University Hannover.}
 \end{document}

@@ -1,0 +1,6 @@
+[
+  {"name":"closed manifest","text":"{\"version\":1,\"open\":false,\"entries\":{\"a\":[\"f 1\",\"h\"]}}","wellFormed":true,"outcome":"accepted","entries":1},
+  {"name":"open manifest","text":"{\"version\":1,\"open\":true,\"entries\":{}}","wellFormed":true,"outcome":"snapshot.closed-snapshot-manifest-required"},
+  {"name":"entries cut off","text":"{\"version\":1,\"open\":false,\"entries\":{\"a\":[\"f 1\"","wellFormed":false,"outcome":"snapshot.invalid-snapshot-entry"},
+  {"name":"entry is a number","text":"{\"version\":1,\"open\":false,\"entries\":{\"a\":7}}","wellFormed":true,"outcome":"snapshot.invalid-snapshot-entry"}
+]

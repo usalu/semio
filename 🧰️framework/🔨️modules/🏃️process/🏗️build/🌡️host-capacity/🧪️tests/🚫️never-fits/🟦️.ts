@@ -17,8 +17,8 @@ const now=1000000000,policy=readHostCapacityPolicyV1(shipped.hostCapacity as nev
 test("a request beyond the memory a host can ever give one request is refused at once with `never`, one at the limit is admitted",()=>{
  expect(rows.length).toBe(vectors.hosts.length*2);
  for(const row of rows){
-  const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:row.total,availableMegabytes:row.total,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760} as HostSampleV1,[]);
-  const queue:HostWaiterV1[]=[{request:{id:"neverfitsxxxxxx",operation:vectors.operation,priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:row.megabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:now-1,pid:2,startMs:1}];
+  const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:row.total,availableMegabytes:row.total,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null} as HostSampleV1,[]);
+  const queue:HostWaiterV1[]=[{request:{id:"neverfitsxxxxxx",operation:vectors.operation,priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:row.megabytes,minimumMegabytes:row.megabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:now-1,pid:2,startMs:1}];
   const decision=evaluateHostCapacityV1(policy,host,[],queue,now).decisions[0]!;
   expect(decision.verdict,`${row.total} MB host, ${row.megabytes} MB`).toBe(row.verdict);
   if(row.reason!==null)expect(decision.reason,`${row.total} MB host`).toBe(row.reason);

@@ -7,9 +7,16 @@ request = json.load(sys.stdin)
 budget, policy, packages = request["budget"], request["policy"], request["packages"]
 zero = lambda count: "0" * count
 rows = []
+lanes = []
 for root in budget["roots"]:
+    lanes.append(root)
+    if root.get("fallbackCacheDirectory"):
+        lanes.append({**root, "id": root["id"] + "-fallback", "template": "/" + "a" * (root["fallbackRootCharacters"] - 1), "laneRoot": None, "cacheDirectory": root["fallbackCacheDirectory"]})
+for root in lanes:
     flavor = pathlib.PureWindowsPath if root["flavor"] == "win32" else pathlib.PurePosixPath
-    base = flavor(root["template"].replace("{account}", "a" * budget["accountCharacters"]), *budget["cacheDirectory"].split("/"), budget["laneDirectory"], "q" + zero(budget["laneCharacters"] - 1))
+    named = lambda text: text.replace("{account}", "a" * budget["accountCharacters"])
+    lane_root = named(root["laneRoot"]).replace("{hash}", zero(budget["shortRootHashCharacters"])) if root["laneRoot"] else named(root["template"])
+    base = flavor(lane_root, *root["cacheDirectory"].replace("{sibling}", zero(budget["siblingCharacters"])).split("/"), budget["laneDirectory"], "q" + zero(budget["laneCharacters"] - 1))
     for target in budget["targets"]:
         for profile in budget["profiles"]:
             worst = (0, "")

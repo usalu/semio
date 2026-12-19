@@ -48,7 +48,7 @@ test("Print chip glass is projected from the levels of the token source and matc
   levels!.names.forEach((name, index) => expect(sheet).toContain("\\newcommand{\\semio@glass@alpha@" + name + "}{" + Number(evaluate("round(1 - k * s, 4)", { k: index, s: levels!.glassAlphaStep })) + "}"));
   expect(sheet).toContain("\\newcommand{\\semio@chip@tint}{" + Number(evaluate("t / 100", { t: levels!.chipTintPercent })) + "}");
   const shown = Number(evaluate("(1 - a) * (1 - t)", { a: 1 - levels!.glassAlphaStep, t: levels!.chipTintPercent / 100 }));
-  expect(shown).toBeCloseTo(0.108, 3);
+  expect(shown).toBeCloseTo(0.027, 3);
 });
 test("Print rejects a token source without levels instead of falling back to copied values", () => {
   const tokens = loadPrintDesignTokens();

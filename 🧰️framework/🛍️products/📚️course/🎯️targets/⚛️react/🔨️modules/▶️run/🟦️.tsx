@@ -26,7 +26,7 @@
  * @see https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html
  */
 
-import { AccessGate, clientAccess, useReleaseClock } from "../🔓️access/🟦️.tsx";
+import { AccessGate, clientAccess, taskListed, useReleaseClock } from "../🔓️access/🟦️.tsx";
 import { memo, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { answerComplete, challengeRules, thinkingScope, type Answer, type Hint, type Id, type RunView, type SheetTask, type Slug } from "@semio-tech/course";
 import { TASK_KIND_LABELS, localized, type CourseLabelKey, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
@@ -45,7 +45,7 @@ import { usePresenceFollow } from "../👀️follow/🟦️.tsx";
 import { CrowdDoor, TaskFigures, crowdGate, crowdShown, keysHidden, type OthersChoice } from "../🗳️crowd/🟦️.tsx";
 import { CHALLENGE_LABELS } from "../⛰️challenge/🏷️labels/🟦️.ts";
 import { formatCountdown, formatDuration } from "../📏️quantity/🟦️.ts";
-import { PetTopic, petProp, usePetQuestion } from "../🐾️pets/🟦️.tsx";
+import { usePetQuestion } from "../🐾️pets/🟦️.tsx";
 
 /** 🧩️ The interaction of one presented task, whatever its kind, with the `hints` of its recorded answer, `locked` once
  * its time is up and `onDropped` told when an entry not yet committed is lost to the lock. */
@@ -305,8 +305,7 @@ type Submission = { readonly stage: "confirming" } | { readonly stage: "working"
  * its clock, and locked once its time is up or the run is closed. It renders again only when the time is up, not with
  * every tick of its clock. An answer after the deadline by `now` is not sent but lost, like an entry that does not read
  * as an answer when the lock comes; the polite status says that the time is up — after the clock's own announcements —
- * and whether something was lost, and the loss also shows under the clock. The interaction lies in the pets' topic of
- * the task (`<quiz>/<task>`), so its items mark themselves for the pets of their topic. */
+ * and whether something was lost, and the loss also shows under the clock. */
 function TaskBody(props: { readonly session: CourseSession; readonly view: RunView; readonly task: SheetTask; readonly now: () => number; readonly onStarted: () => void; readonly text: CourseText; readonly locale: CourseLocale; readonly readOnly?: boolean }): ReactElement {
   const { session, view, task, now, text, locale } = props;
   const opened = view.opened?.[task.id];
@@ -348,9 +347,7 @@ function TaskBody(props: { readonly session: CourseSession; readonly view: RunVi
         <>
           <p {...CELL} className="course-prose course-task-prompt">{localized(task.prompt, locale)}</p>
           <div {...GROUP} {...CELL} className="course-task">
-            <PetTopic topic={petProp(view.quiz, task.id)}>
-              <SteadyTaskView task={task} answer={view.answers[task.id]} onAnswer={answer} onDropped={drop} hints={view.hints?.[task.id]} locked={locked} text={text} locale={locale} />
-            </PetTopic>
+            <SteadyTaskView task={task} answer={view.answers[task.id]} onAnswer={answer} onDropped={drop} hints={view.hints?.[task.id]} locked={locked} text={text} locale={locale} />
           </div>
         </>
       )}
@@ -386,14 +383,15 @@ export function RunScreen(props: { readonly session: CourseSession; readonly sta
   }, [current]);
 
   const view = state.runs[run];
-  const remote = props.readOnly ? view?.sheet.tasks.findIndex((task) => task.id === followed.task) : undefined;
+  const listed = view === undefined ? [] : view.sheet.tasks.filter((entry) => taskListed(state.course, view.quiz, entry.id, at));
+  const remote = props.readOnly ? listed.findIndex((task) => task.id === followed.task) : undefined;
   const shownCurrent = remote === undefined || remote < 0 ? props.readOnly ? followed.presentation?.taskPage ?? current : current : remote;
-  usePetQuestion(run, view?.sheet.tasks[Math.min(shownCurrent, view.sheet.tasks.length - 1)]?.id);
-  usePresenceTask(props.readOnly ? undefined : view?.sheet.tasks[Math.min(shownCurrent, view.sheet.tasks.length - 1)]?.id);
+  usePetQuestion(run, listed[Math.min(shownCurrent, listed.length - 1)]?.id);
+  usePresenceTask(props.readOnly ? undefined : listed[Math.min(shownCurrent, listed.length - 1)]?.id);
   const { thinking } = usePresenceView();
   if (view === undefined) return null;
   const gate = crowdGate(props.others ?? "submitted", "run", { asked: state.asked.includes(view.quiz), submitted: false, hidden: keysHidden(view) });
-  const tasks = view.sheet.tasks;
+  const tasks = listed;
   const complete = tasks.map((task) => answerComplete(task, view.answers[task.id]));
   const done = complete.filter(Boolean).length;
   const timed = challengeRules(view.sheet.challenge).timed;
@@ -521,6 +519,7 @@ export function RunScreen(props: { readonly session: CourseSession; readonly sta
           <Dialog
             id={`${scope}-dialog`}
             role="alertdialog"
+            flush
             observed={props.readOnly}
             locale={locale}
             icon={<CardIcon icon="info" />}
@@ -546,11 +545,11 @@ export function RunScreen(props: { readonly session: CourseSession; readonly sta
             }
           >
             {submission.stage === "confirming" ? (
-              <div id={`${scope}-dialog-body`} className="course-confirm">
-                <p className="course-block-caption">{text("course.run.confirmBody")}</p>
+              <SharedBorderRow framed={false} orientation="vertical" id={`${scope}-dialog-body`} className="course-confirm">
+                <SharedBorderRowCell as="div" className="course-block-caption">{text("course.run.confirmBody")}</SharedBorderRowCell>
                 {open.length === 0 ? null : (
                   <>
-                    <p className="course-row-title">{text("course.run.confirmOpen")}</p>
+                    <SharedBorderRowCell as="div" className="course-row-title">{text("course.run.confirmOpen")}</SharedBorderRowCell>
                     <Rows>
                       {open.map(({ task: entry, position }) => (
                         <li key={entry.id} className="course-row">
@@ -562,7 +561,7 @@ export function RunScreen(props: { readonly session: CourseSession; readonly sta
                     </Rows>
                   </>
                 )}
-              </div>
+              </SharedBorderRow>
             ) : (
               <>
                 <SharedBorderRow framed={false} orientation="horizontal" id={`${scope}-dialog-body`} aria-live="off" className="course-pending">

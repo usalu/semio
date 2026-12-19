@@ -7,13 +7,16 @@ import {afterAll} from "bun:test";
 import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {withBuildTestInvocationV1} from "../../../../../../🔨️modules/🏃️process/🧪️testing/📥️invocation/🟦️.ts";
 import {withRepositoryCompilerRuntimeEntriesV1} from "../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts";
-import {releaseSandboxRootV1,sweepSandboxParentsV1,writeSandboxOwnerV1} from "../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/👤️owner/🟦️.ts";
+import {writeSandboxOwnerV1} from "../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/👤️owner/🟦️.ts";
+import {assertNoSandboxImagesAttachedV1,releaseSandboxRootV1,sweepSandboxParentsV1} from "../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts";
 import {adoptInstalledRustToolchainForV1,adoptInstalledNxToolkitIdentityV1,adoptAuthoredNxConfigurationForV1,adoptBuildOwnerRegistryForV1,adoptTestTaxonomyForV1,adoptAuthoredCargoConfigurationForV1,adoptCargoProfilePolicySourcesForV1} from "./🧰️adoption/🟦️.ts";
 import {privateRepositoryStartDirectoryV1,testCheckoutRootV1,requirePrivateRepositoryWorkspaceV1,privateRepositoryParentsV1,privateRepositoryDeepestV1,privateRepositoryInvocationV1,type PrivateRepositoryInvocationOptionsV1,withPrivateRepositoryWorkingDirectoryV1,type PrivateRepositoryProfileV1} from "./📥️invocation/🟦️.ts";
 export {testCheckoutRootV1,testToolchainDirectoryV1,testNxToolkitDirectoryV1,requirePrivateRepositoryWorkspaceV1,type PrivateRepositoryProfileV1,type PrivateRepositoryInvocationOptionsV1} from "./📥️invocation/🟦️.ts";
 export {adoptInstalledNxToolkitIdentityV1} from "./🧰️adoption/🟦️.ts";
 
 import {type RepositoryCachePartitionIdV1} from "../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
+import {withNativeStorageSelectionV1} from "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📋️contract/🟦️.ts";
+import {pinHostFreeBytesForSizingV1} from "../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts";
 import {openRepositoryCachePartitionV1} from "../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts";
 import {repositoryCheckoutRootV1} from "../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧭️root/🟦️.ts";
 import {createIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -35,6 +38,7 @@ function releasePrivateRootAtExitV1(root:string):void{
  for(const signal of["SIGINT","SIGTERM","SIGHUP"]as const)process.once(signal,()=>{release();process.kill(process.pid,signal);});
 }
 /** 🌡️ The host free bytes every image of a private repository is sized from (40 GiB: a graph image of 3 GiB funds the production optional headroom, a rust image of 13 GiB), fixed so that sizing never depends on the disk or load of the machine; images are sparse and only grow with what the test writes. */
+export const privateRepositoryHostFreeBytesV1=40*1073741824;
 /** 🏗️ Creates the private repository below the first scratch parent that leaves room for the deepest store path, or adopts the one a parent test process published in `SEMIO_PRIVATE_REPOSITORY`. */
 async function openPrivateRepositoryWorkspaceV1(profile:PrivateRepositoryProfileV1):Promise<PrivateRepositoryWorkspaceV1>{
  const adopted=process.env.SEMIO_PRIVATE_REPOSITORY;let root:string,owned:boolean;
@@ -42,13 +46,13 @@ async function openPrivateRepositoryWorkspaceV1(profile:PrivateRepositoryProfile
  else if(!testRunnerV1)throw Error("private-repository-needs-runner-or-parent");
  else{const parents=privateRepositoryParentsV1(repositoryCheckoutRootV1(privateRepositoryStartDirectoryV1)??testCheckoutRootV1(),profile),parent=parents.find(path=>privateRepositoryDeepestV1(join(path,"r000000"),profile)<=256);if(parent===undefined)throw Error("private-repository-parent-too-deep:"+parents.join(","));await mkdir(parent,{recursive:true});reapStalePrivateRootsV1(parent);root=realpathSync(await mkdtemp(join(parent,"r")));writeSandboxOwnerV1(root);releasePrivateRootAtExitV1(root);owned=true;process.env.SEMIO_PRIVATE_REPOSITORY=root;}
  delete process.env[MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment];
- requirePrivateRepositoryWorkspaceV1(root);adoptInstalledRustToolchainForV1(root,testCheckoutRootV1());adoptAuthoredNxConfigurationForV1(root,testCheckoutRootV1());adoptBuildOwnerRegistryForV1(root,testCheckoutRootV1());adoptTestTaxonomyForV1(root,testCheckoutRootV1());adoptCargoProfilePolicySourcesForV1(root,testCheckoutRootV1());adoptAuthoredCargoConfigurationForV1(root);adoptInstalledNxToolkitIdentityV1(testCheckoutRootV1());
+ requirePrivateRepositoryWorkspaceV1(root);pinHostFreeBytesForSizingV1(privateRepositoryHostFreeBytesV1);adoptInstalledRustToolchainForV1(root,testCheckoutRootV1());adoptAuthoredNxConfigurationForV1(root,testCheckoutRootV1());adoptBuildOwnerRegistryForV1(root,testCheckoutRootV1());adoptTestTaxonomyForV1(root,testCheckoutRootV1());adoptCargoProfilePolicySourcesForV1(root,testCheckoutRootV1());adoptAuthoredCargoConfigurationForV1(root);adoptInstalledNxToolkitIdentityV1(testCheckoutRootV1());
  const invoke=privateRepositoryInvocationV1(root);
  return Object.freeze({root,owned,invoke,within:<T,>(body:()=>Promise<T>)=>withPrivateRepositoryWorkingDirectoryV1(root,body),
   prepare:(...partitions:RepositoryCachePartitionIdV1[])=>invoke(async original=>{const control=createIssuedResourceControlV1(original,"repository:private-prepare",0);for(const id of partitions)await(await openRepositoryCachePartitionV1(root,id,control)).close();},{owner:"private-repository-provisioning",maximumElapsedMilliseconds:150000}),
   scratch:async(prefix:string)=>{await mkdir(join(root,".tmp"),{recursive:true});return realpathSync(await mkdtemp(join(root,".tmp",prefix)));},
   requireIsolated:async()=>requirePrivateRepositoryWorkspaceV1(root),
-  close:async()=>{if(owned)try{await retirePrivateRootV1(root);}finally{delete process.env.SEMIO_PRIVATE_REPOSITORY;}}});
+  close:async()=>{if(owned)try{await retirePrivateRootV1(root);assertNoSandboxImagesAttachedV1(root);}finally{delete process.env.SEMIO_PRIVATE_REPOSITORY;}}});
 }
 let privateWorkspaceV1:Promise<PrivateRepositoryWorkspaceV1>|undefined,privateProfileV1:PrivateRepositoryProfileV1|undefined,testRunnerV1=true;let privateCreationsV1=0;
 /** 🧪️ The one private repository of this test process, created on first use for its profile and retired after its last test; a later request for a deeper profile than the one it was created for is refused; a spawned child (test or script) adopts its parent's through `SEMIO_PRIVATE_REPOSITORY`. */
@@ -73,5 +77,5 @@ export function withPrivateRepositoryBuildTestInvocationV1<T>(body:(original:Scr
 }
 /** 🤫️ Like the build test invocation; the directory partition answers its free space from its own accounting (declared envelope minus the measured tree), so a test that funds a floor from the measured free space is deterministic whatever else writes to the host volume. @see ../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📁️directory-partition/📐️geometry/🟦️.ts */
 export function withQuietPrivateRepositoryBuildTestInvocationV1<T>(body:(original:ScriptInvocation)=>Promise<T>):Promise<T>{
- return withPrivateRepositoryBuildTestInvocationV1(body);
+ return withNativeStorageSelectionV1({backend:"directory-partition"},()=>withPrivateRepositoryBuildTestInvocationV1(body));
 }

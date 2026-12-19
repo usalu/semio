@@ -51,6 +51,7 @@ semio-framework-dsl-record = { path = "../../../../../../../🔨️modules/🗣�
 semio-framework-job-native-decode = { path = "../../../../../../../🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-replication = { path = "../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-os-history = { path = "../../../../📡️spr/📜️history/📦️packages/🦀️rust" }
 semio-os-store-document = { path = "../../../../🏪️store/🧾️document/📦️packages/🦀️rust" }
 semio-os-mcp-frame-projection = { path = "../../../🏠️workspace/🧩️artifact-app-frames/🔎️projection/📦️packages/🦀️rust" }

@@ -75,7 +75,9 @@ export class DecisionRouting {
         if (signal.aborted || !isTransient(error)) throw error;
       }
     }
-    return { verdict: this.deputising.deputise(command), by: "deputy" };
+    const verdict = await this.deputising.deputise(command, signal);
+    if (verdict === undefined) return { verdict: await this.link.retrying(() => this.link.proctor.command(command, signal), signal), by: "proctor" };
+    return { verdict, by: "deputy" };
   }
 
   /** 🔦️ Who holds `handle`: the proctor's answer — or, when it is not the proctor's to say right now, the deputy's,

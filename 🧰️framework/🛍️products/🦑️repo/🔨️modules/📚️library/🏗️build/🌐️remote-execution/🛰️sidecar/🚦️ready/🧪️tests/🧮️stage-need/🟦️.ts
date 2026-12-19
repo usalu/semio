@@ -41,7 +41,7 @@ test("the loop asks the memory gate about the stage it is about to start",async(
  expect(asked.length).toBeGreaterThan(0);expect(asked[0]).toBe("native");
 });
 
-test("a memory wait never launches a stage after either watchdog limit",async()=>{
+test("a warden hold never launches a stage and a worker whose memory stays below the learned need starts degraded after the ordinary limit",async()=>{
  const poll=P.memoryPollMilliseconds,ordinary=Math.floor(P.memoryWaitMaximumMilliseconds/poll),hold=Math.floor(P.memoryHoldWaitMaximumMilliseconds/poll);
  const held=world(()=>({availableMegabytes:8000,ok:false,floorMegabytes:1310,heldByWarden:true}),ordinary+10);
  await runReadyV1(held.ports,held.controller.signal);
@@ -51,7 +51,10 @@ test("a memory wait never launches a stage after either watchdog limit",async()=
  expect(long.calls,"the hold limit does not authorize launch").toEqual([]);
  const free=world(()=>({availableMegabytes:1377,ok:false,floorMegabytes:5944,needMegabytes:4634}),ordinary+10);
  await runReadyV1(free.ports,free.controller.signal);
- expect(free.calls,"the ordinary limit does not authorize launch").toEqual([]);
+ expect(free.calls[0],"a small worker is never refused for ever: after the ordinary limit it starts degraded").toBe("native");
+ const bare=world(()=>({availableMegabytes:1000,ok:false,floorMegabytes:5944,needMegabytes:4634}),ordinary+10);
+ await runReadyV1(bare.ports,bare.controller.signal);
+ expect(bare.calls,"below the bare floor even the degraded start waits").toEqual([]);
 });
 
 test("a stage starts when a sustained memory wait clears",async()=>{

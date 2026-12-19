@@ -3,6 +3,7 @@ import {mkdtempSync,rmSync} from "node:fs";
 import {join} from "node:path";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../🌡️host-capacity/🎛️control/🟦️.ts";
+import {hostFloorMegabytesV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {buildRemoteExecutionLoadReportV1,evaluateRemoteExecutionAdmissionV1,remoteExecutionPressureGateV1,REMOTE_EXECUTION_ADMISSION_POLICY_V1 as A,type RemoteExecutionHeldUnitV1,type RemoteExecutionHostViewV1} from "../../🌡️load/🟦️.ts";
 import {withReadyStageV1,type ReadyStageClaimV1} from "../../🌡️load/🪑️stage-claim/🟦️.ts";
 import {offloadFamilyPeakMegabytesV1,offloadKilledPeakMegabytesV1,offloadLearnPeakMegabytesV1,offloadUnitPeakMegabytesV1} from "../../🚀️offload/📐️policy/🟦️.ts";
@@ -14,9 +15,9 @@ import fixture from "./🔣️.json";
 
 const scratch:string[]=[];
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
-const NOW=1_800_000_000_000,SWAP=BUILD_HOST_CAPACITY_POLICY_V1.swap.activeBasisPointsPerSecond;
+const FLOOR=Math.round(hostFloorMegabytesV1(BUILD_HOST_CAPACITY_POLICY_V1,{totalMegabytes:16384} as never)),NOW=1_800_000_000_000,SWAP=BUILD_HOST_CAPACITY_POLICY_V1.swap.activeBasisPointsPerSecond;
 const F=readRemoteExecutionPolicyV1().worker.codegen.fairShareThreads,EXTRA=readRemoteExecutionPolicyV1().worker.codegen.extraMegabytesPerThread;
-const host=(total:number,available:number,pressure:"normal"|"warn"|"critical",swap:number|null)=>({version:1,atMs:NOW,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:swap,load:null,openFiles:1000,openFilesMaximum:200000});
+const host=(total:number,available:number,pressure:"normal"|"warn"|"critical",swap:number|null)=>({version:1,atMs:NOW,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:swap,load:null,openFiles:1000,openFilesMaximum:200000,attachedImages:null});
 const view=(total:number,available:number,pressure:"normal"|"warn"|"critical"="normal",swap:number|null=0):RemoteExecutionHostViewV1=>({host:host(total,available,pressure,swap),grants:[],waiters:[]} as never);
 
 test("The pressure gate equals the Python oracle: critical refuses every unit, warn alone refuses a large unit or growing swap only",()=>{
@@ -43,8 +44,8 @@ test("The load report of a machine under warn pressure with a running stage stil
  const warn={...view(16384,6000,"warn",0),host:{...view(16384,6000,"warn",0).host,atMs:now}} as RemoteExecutionHostViewV1,staged=withReadyStageV1(warn,stage,now);
  const row=report(staged);
  expect(row.headroom).toBe(true);
- expect(row.freeMegabytes,"6000 less the 650 the stage may still grow to, less the 2048 floor").toBe(6000-650-2048);
- expect(report(withReadyStageV1(warn,{...stage,waiting:true},now)).freeMegabytes,"a waiting stage holds nothing back").toBe(6000-2048);
+ expect(row.freeMegabytes,"6000 less the 650 the stage may still grow to, less the floor of 3276 and nothing for the idle light lane").toBe(6000-650-FLOOR);
+ expect(report(withReadyStageV1(warn,{...stage,waiting:true},now)).freeMegabytes,"a waiting stage holds nothing back").toBe(6000-FLOOR);
  expect(report({...staged,host:{...staged.host,pressure:"critical"}} as RemoteExecutionHostViewV1).headroom).toBe(false);
  expect(report({...staged,host:{...staged.host,swapOutMegabytesPerSecond:52}} as RemoteExecutionHostViewV1).headroom,"growing swap").toBe(false);
  expect(report(staged,[{megabytes:6144,usedMegabytes:0}]).freeMegabytes,"the growth a running unit has not taken yet is the scheduler's charge, not reported here (single charge)").toBe(row.freeMegabytes);
@@ -139,18 +140,18 @@ test("While the readiness stage runs a machine lends by measured memory: every s
  expect("stageConcurrency" in A,"no fixed count per stage").toBe(false);
  for(let running=0;running<4;running++)expect(ask(staged,running),"a running stage lends every slot that fits").toEqual({admit:true});
  expect(ask(staged,4)).toEqual({admit:false,reason:"slots"});
- const tight={...view(16384,7000),host:{...view(16384,7000).host,atMs:now}} as RemoteExecutionHostViewV1,tightStaged=withReadyStageV1(tight,stage,now);
- expect(ask(tightStaged,1,4000),"7000 - 650 stage reserve - 2048 floor = 4302 fits a 4000 MB final beside a unit at its peak").toEqual({admit:true});
+ const tight={...view(16384,8000),host:{...view(16384,8000).host,atMs:now}} as RemoteExecutionHostViewV1,tightStaged=withReadyStageV1(tight,stage,now);
+ expect(ask(tightStaged,1,4000),"8000 - 650 stage reserve - 3276 floor = 4074 fits a 4000 MB final beside a unit at its peak").toEqual({admit:true});
  expect(ask(tightStaged,1,4400),"4400 does not fit beside the stage's reserve").toEqual({admit:false,reason:"memory"});
 });
 
 test("A running unit is charged once by the worker: the part of its peak it has not grown into yet stays free, what it holds is already in the sample",()=>{
  const one=(held:readonly RemoteExecutionHeldUnitV1[],megabytes:number)=>evaluateRemoteExecutionAdmissionV1({view:view(16384,10000),running:held.length,concurrency:8,nowMs:NOW,megabytes,held});
- expect(one([],7000).admission,"10000 - 2048 floor leaves 7952").toEqual({admit:true});
+ expect(one([],6500).admission,"10000 - 3276 floor leaves 6724").toEqual({admit:true});
  expect(one([{megabytes:5000,usedMegabytes:1000}],7000).admission,"a final that will still grow by 4000 MB keeps them free").toEqual({admit:false,reason:"memory"});
- expect(one([{megabytes:5000,usedMegabytes:1000}],3900).admission,"7952 - 4000 = 3952 fits 3900").toEqual({admit:true});
- expect(one([{megabytes:5000,usedMegabytes:5000}],5000).admission,"a unit at its peak holds what the sample shows, nothing more (the interactive reserve of the policy leaves 5240 of the budget)").toEqual({admit:true});
- expect(one([{megabytes:5000,usedMegabytes:1000}],256).spareMegabytes).toBe(10000-2048-4000);
+ expect(one([{megabytes:5000,usedMegabytes:1000}],2700).admission,"6724 - 4000 = 2724 fits 2700").toEqual({admit:true});
+ expect(one([{megabytes:5000,usedMegabytes:5000}],4000).admission,"a unit at its peak holds what the sample shows, nothing more (the interactive reserve of the policy leaves 9012 of the budget, 5000 of it committed)").toEqual({admit:true});
+ expect(one([{megabytes:5000,usedMegabytes:1000}],256).spareMegabytes).toBe(10000-FLOOR-4000);
 });
 
 test("The host uses the managed serial compiler's measured peak of a final, the one-thread peak of a library unit, and preserves the independent fleet estimate",()=>{

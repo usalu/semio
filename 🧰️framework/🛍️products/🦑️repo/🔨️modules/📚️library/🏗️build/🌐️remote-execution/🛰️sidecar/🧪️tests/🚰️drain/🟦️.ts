@@ -49,7 +49,7 @@ test("the busy probe is asked again at every check, so work that starts during t
 test("an agent that is told to drain finishes the action in flight (a complete result reaches the requester), stops taking work and ends by itself, long before the grace is over",async()=>{
  cluster=await startClusterV1({workers:0,root:temporary("cluster"),scheduler:{refusalCooldownSeconds:1}});
  const root=temporary("agent"),controller=new AbortController(),drain=new AbortController();
- const host={version:1,atMs:Date.now()+86_400_000,platform:"darwin",cores:8,totalMegabytes:65536,availableMegabytes:60000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:1000,openFilesMaximum:200000};
+ const host={version:1,atMs:Date.now()+86_400_000,platform:"darwin",cores:8,totalMegabytes:65536,availableMegabytes:60000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:1000,openFilesMaximum:200000,attachedImages:null};
  let ended=false;
  const agent=runRemoteExecutionAgentV1({root,environment:{SEMIO_UNIT_CACHE_TOOLCHAIN:"rustc 1.0.0-nightly (abcdef 2026-07-20)\nhost: aarch64-apple-darwin\n",SEMIO_FLEET_ORIGIN:"g1-drain"},origin:"g1-drain",scheduler:cluster.server.workerUrl,concurrency:2,directory:join(root,"work"),sandbox:"isolated-root",materialize:"copy",maximumBlobBytes:1048576,inlineOutputBytes:0,loadIntervalSeconds:1,signal:controller.signal,drain:drain.signal,view:async()=>({host,grants:[],waiters:[]}) as never,admitRetryMilliseconds:300,actions:"any",unconfinedForTests:true,network:"deny",confinement:"best-effort"}).then(()=>{ended=true;});
  const load=async():Promise<any>=>(await fetch(cluster!.server.workerUrl+"/v1/fleet/load")).json();

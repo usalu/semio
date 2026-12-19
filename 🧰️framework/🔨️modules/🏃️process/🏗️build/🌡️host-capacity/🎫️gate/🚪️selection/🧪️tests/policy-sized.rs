@@ -18,7 +18,7 @@ fn shared_scheduler_books_the_policy_selected_jobs_and_actual_memory() {
         assert_eq!(pending.minimum_memory,n("minimum"));
         let host=json!({"version":1,"atMs":now,"platform":"darwin","cores":row["cores"],"totalMegabytes":row["total"],
             "availableMegabytes":row["available"],"pressure":"normal","swapUsedMegabytes":0,
-            "swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000});
+            "swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000,"attachedImages":null});
         let roster=Roster{grants:vec![],waiters:vec![pending.waiter.clone()]};
         let picked=policy::pick(&gate,&pending,&host,&roster,now,&||false).unwrap();
         let policy::Choice::Admit{jobs,memory,..}=picked else { panic!("policy should admit {}",row["name"]); };
@@ -96,7 +96,7 @@ fn supplemental_booking_charges_the_paid_amount_until_scope_exit() {
     let session = Session::new(text("session"), number("weight")).unwrap();
     let mut sample = || Some(Sample { host: json!({"version":1,"atMs":clock(),"platform":"linux","cores":1,
         "totalMegabytes":row["total"],"availableMegabytes":row["available"],"pressure":"normal",
-        "swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":0,"openFiles":100,"openFilesMaximum":250000}), swapped_out_megabytes:None });
+        "swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":0,"openFiles":100,"openFilesMaximum":250000,"attachedImages":null}), swapped_out_megabytes:None });
     let grant = wait_owned(&scratch.0, &prepared, &gate, Ports {
         session:Some(&session), sample:&mut sample, holder:&observe_holder, now:&clock, warden:&||Ok(None),
         cancelled:&||false, progress:&mut |_|{}, deadline:Some(Instant::now()+Duration::from_secs(4)),

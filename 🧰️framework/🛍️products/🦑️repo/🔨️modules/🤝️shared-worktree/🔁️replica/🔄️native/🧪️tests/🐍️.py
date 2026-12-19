@@ -31,12 +31,16 @@ def upgrade(case):
 
 POLICY = schema["definitions"]["Publication"]["const"]
 def hold(case):
-    if case["rebaselining"]: return "rebaseline"
+    if case["rebaselineAgeMs"] is not None and case["rebaselineAgeMs"]<POLICY["rebaselineHoldMaximumMilliseconds"]: return "rebaseline"
     if case["uptimeMs"]<POLICY["takeoverDwellMilliseconds"]: return "dwell"
     if max(0,case["nowMs"]-case["topPublishedAtMs"])<POLICY["takeoverQuietMilliseconds"]: return "quiet"
     return None
 for case in fixture["hold"]:
     assert hold(case)==case["expect"], case["name"]
+def due(case):
+    return (not case["promoted"] and case["running"] is not None and case["running"]==case["sha256"] and case["healthy"] and case["rebaselineAgeMs"] is None and case["uptimeMs"]>=POLICY["promotionDwellMilliseconds"])
+for case in fixture["verify"]:
+    assert due(case)==case["expect"], case["name"]
 def proof(case):
     text = "\0".join(["promotion/v1", case["target"], case["sha256"], case["sourceDigest"] or "", case["flight"], str(case["promotedAtMs"])])
     return hashlib.sha256(text.encode()).hexdigest()

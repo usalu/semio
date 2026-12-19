@@ -6,7 +6,7 @@ fn mandatory_plan_distinguishes_impossible_and_temporarily_unavailable(){
  let request=json!({"id":"mandatory1","operation":"run","priority":"batch","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":1536,"perJobMegabytes":6144,"minimumMegabytes":7680,"cpuPerJob":4,"mandatoryPlan":true,"retainReservation":true});
  let waiter=json!({"request":request,"arrivedAtMs":1000000,"pid":1});
  for (total,available,reason) in [(8192,8192,Some("never")),(16384,5000,None)] {
-  let host=json!({"version":1,"atMs":1000000,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":available,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":0,"openFiles":0,"openFilesMaximum":100000});
+  let host=json!({"version":1,"atMs":1000000,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":available,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":0,"openFiles":0,"openFilesMaximum":100000,"attachedImages":null});
   let result=super::evaluate(&fixture["policy"],&host,&[],&[waiter.clone()],1000000.,&||false).unwrap();
   let decision=&result["decisions"][0];assert_eq!(decision["verdict"],"wait");if let Some(reason)=reason {assert_eq!(decision["reason"],reason);}else{assert_ne!(decision["reason"],"never");}
  }

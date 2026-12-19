@@ -1,10 +1,49 @@
 /* 🏠 The overview and its pages in the semio idiom: tiles are `OverviewCard`s that touch in one grid, a page is one frame with a scrolling body, titles are title chips, actions are chips of one footer row. Only values and data-attribute variants live here: frames, hairlines, chips, hover and focus are the design system's. No radius, shadow, gap or margin between bordered siblings. */
 
-.course-pad-cell {
-  display: block;
+/* 📏️ The one cell padding: `--course-pad` across, half of it above and below, on every cell that holds text (a `SharedBorderRowCell` that does not opt out with `p-0`, a fact item, a padded cell). Nothing of text touches a hairline. */
+.course-pad-cell,
+:is(.course-app, [data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="menu-content"], [data-slot="select-content"]) [data-slot="shared-border-row-cell"]:not(.p-0),
+.course-app .course-fact-item,
+.course-app .course-quiz-task-item {
   box-sizing: border-box;
   min-inline-size: 0;
-  padding: var(--course-pad, calc(var(--ui-spacing) * 3));
+  padding-inline: var(--course-pad, calc(var(--ui-spacing) * 3));
+  padding-block: calc(var(--course-pad, calc(var(--ui-spacing) * 3)) / 2);
+}
+
+.course-pad-cell {
+  display: block;
+}
+
+/* 🏷️ A cell that holds a badge (a bordered chip of its own) keeps the full cell padding around it: the badge is a cell padding away from the hairlines, never a small gap. */
+.course-app :is([data-slot="shared-border-row-cell"], .course-fact-item, .course-quiz-task-item):has(> [data-slot="badge"], > :is(span, div, p) > [data-slot="badge"]) {
+  padding-block: var(--course-pad, calc(var(--ui-spacing) * 3));
+}
+
+.course-app :is(details[data-presence-list], details.course-profile-runs) > summary,
+.course-app :is(.course-button [data-slot="button-group-item"]),
+.course-app main :is([data-slot="radio"], [data-slot="progress"], [data-slot="toggle-group-item"]) {
+  box-sizing: border-box;
+  padding-inline: var(--course-pad, calc(var(--ui-spacing) * 3));
+}
+
+.course-app main :is([data-slot="radio"], [data-slot="progress"], [data-slot="toggle-group-item"]) {
+  padding-block: calc(var(--course-pad, calc(var(--ui-spacing) * 3)) / 2);
+}
+
+.course-app .course-button [data-slot="button-group-item"] {
+  padding-block: calc(var(--course-pad, calc(var(--ui-spacing) * 3)) / 2);
+  line-height: 1.25;
+}
+
+.course-app [data-slot="profile-facts"] {
+  display: grid;
+  align-items: stretch;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+
+.course-app :is(details[data-presence-list], details.course-profile-runs) > summary {
+  padding-block: calc(var(--course-pad, calc(var(--ui-spacing) * 3)) / 2);
 }
 
 .course-section {
@@ -73,7 +112,8 @@
 .course-page-caption {
   max-inline-size: var(--course-measure-text, 72ch);
   margin: 0;
-  padding: var(--course-pad, calc(var(--ui-spacing) * 3));
+  padding-inline: var(--course-pad, calc(var(--ui-spacing) * 3));
+  padding-block: calc(var(--course-pad, calc(var(--ui-spacing) * 3)) / 2);
   color: var(--muted-foreground);
   font-size: var(--text-base);
   line-height: 1.45;
@@ -81,6 +121,12 @@
 
 .course-page-column > .course-page-lead {
   flex: none;
+}
+
+@media (max-width: 767px) {
+  .course-page-header > .course-page-chip {
+    flex: 1 1 auto;
+  }
 }
 
 .course-page-actions {
@@ -118,6 +164,38 @@
   position: relative;
 }
 
+/* 🧱️ The last cell of a tile takes the height the grid row gives the tile, so no free strip is left between it and the footer chips or the bottom hairline. */
+/* 🏷️ The title chip of a tile and of a badge tile is a cell of its title row that spans the row, so no strip narrower than a cell padding is left between the chip and the right hairline. */
+:is(.course-tile, [data-slot="card-grid-cell"]) [data-slot="window-chrome-chip-cap"] {
+  flex: 1 1 auto;
+}
+
+.course-tile [data-slot="window-chrome-body"] {
+  display: flex;
+  flex-direction: column;
+}
+
+.course-tile [data-slot="course-card-content"] > :not(svg):last-child,
+.course-tile [data-slot="course-card-content"] > :not(svg):has(+ svg:last-child) {
+  flex: 1 1 auto;
+}
+
+.course-settings [data-slot="window-chrome-body"] {
+  display: flex;
+  flex-direction: column;
+}
+
+.course-settings [data-slot="course-settings-content"] {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.course-settings [data-slot="course-settings-content"] > :not(svg):last-child,
+.course-settings [data-slot="course-settings-content"] > :not(svg):has(+ svg:last-child) {
+  flex: 1 1 auto;
+}
+
 .course-tile[data-href] {
   cursor: pointer;
 }
@@ -138,6 +216,15 @@
   color: var(--muted-foreground);
   font-size: var(--text-xs);
   white-space: nowrap;
+}
+
+.course-app :is([data-slot$="title-chip"], .course-tile) > .course-card-status,
+.course-app [data-slot$="title-chip"] .course-card-status {
+  min-inline-size: min-content;
+  max-inline-size: 100%;
+  padding-inline-end: var(--course-pad);
+  white-space: normal;
+  text-align: end;
 }
 
 .course-tile-summary {
@@ -171,8 +258,26 @@
 }
 
 .course-action[data-variant="primary"] {
-  background: var(--active-base);
-  color: var(--course-on-accent, #001117);
+  background: var(--course-primary);
+  color: var(--course-on-primary);
+}
+
+.course-action[data-variant="primary"]:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--course-primary-hover);
+}
+
+.course-action[data-variant="primary"]:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--course-primary-active);
+}
+
+.course-action[data-variant="primary"]:focus-visible {
+  outline: 3px solid var(--course-focus);
+  outline-offset: -3px;
+}
+
+.course-action[data-variant="primary"]:is(:disabled, [aria-disabled="true"]) {
+  background: var(--course-well);
+  color: var(--course-ink-3);
 }
 
 .course-action:disabled,
@@ -181,11 +286,32 @@
   color: var(--muted-foreground);
 }
 
-/* 🧭️ The neighbours of a page: the footer chips of its frame. */
+/* 🧭️ The neighbours of a page: the last row of its column, one labelled cell each, 48 px on touch and as wide as half the row. */
+.course-page-pager {
+  align-items: stretch;
+}
+
 .course-page-next-link {
-  max-inline-size: 100%;
+  display: flex;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: var(--course-touch, 2rem);
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: var(--spacing-single);
+  padding-inline: var(--course-pad, calc(var(--ui-spacing) * 3));
   color: var(--foreground);
+  font-size: var(--course-body-size, var(--text-base));
   text-decoration: none;
+}
+
+.course-page-next-link[data-direction="next"] {
+  justify-content: flex-end;
+  text-align: end;
+}
+
+.course-page-next-link:hover {
+  background: var(--hover-interactive-fill, transparent);
 }
 
 .course-page-next-label {
@@ -202,7 +328,7 @@
   }
 }
 
-/* 🏠️ The overview: the card layer is one grid of tiles that touch, in 1 column on a phone, 2 on a tablet, 3 from laptops, 4 and 5 on large screens (by the layer's own width in rem, so larger text gets the layout of the narrower room); a tile is as tall as its content, the rest of the layer is the base surface. */
+/* 🏠️ The overview: the card layer is one grid of tiles that touch, in 1 column on a phone, 2 on a tablet, 3 from laptops, 4 and 5 on large screens (by the layer's own width in rem, so larger text gets the layout of the narrower room); a tile is as tall as its content and so is its row, the rest of the layer is the base surface. */
 [data-layered-overview] {
   container: course-home / inline-size;
 }
@@ -210,7 +336,7 @@
 .course-home-grid {
   grid-template-columns: repeat(var(--course-tile-cols, 1), minmax(0, 1fr));
   grid-template-rows: max-content;
-  grid-auto-rows: minmax(max-content, 1fr);
+  grid-auto-rows: max-content;
   grid-auto-flow: row dense;
   align-content: start;
   align-items: stretch;
@@ -246,14 +372,6 @@
   min-inline-size: 0;
 }
 
-.course-grid-label {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding: var(--course-pad, calc(var(--ui-spacing) * 3));
-  color: var(--muted-foreground);
-  font-size: var(--text-sm);
-}
-
 .course-home-cell {
   min-inline-size: 0;
 }
@@ -264,6 +382,11 @@
   flex: 1 1 auto;
   flex-direction: column;
   min-inline-size: 0;
+}
+
+/* 🍰️ A tile not mounted yet holds the room of an average tile, so the ones that follow it move little when it arrives. */
+.course-home-card[data-tile-pending] {
+  min-height: 14rem;
 }
 
 .course-home-card > .course-tile,
@@ -277,26 +400,61 @@
   }
 }
 
+/* 🧩️ A grid of fewer tiles than its row holds closes up instead of leaving holes: the last tile of a topic or collection stretches over the columns that remain in its row (the root overview keeps its own spans); each wider band first lifts the stretch of the narrower ones. */
 @container course-home (min-width: 40rem) {
-  .course-home-cell[data-span="last"]:last-child:nth-child(even) {
-    grid-column: 1 / -1;
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(2n + 2) > .course-home-cell:not([data-span]) {
+    grid-column: span 2;
   }
 }
 
 @container course-home (min-width: 64rem) {
-  .course-home-cell[data-span="last"]:last-child:nth-child(even) {
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(2n + 2) > .course-home-cell:not([data-span]) {
     grid-column: auto;
+  }
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(3n + 2) > .course-home-cell:not([data-span]) {
+    grid-column: span 3;
+  }
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(3n + 3) > .course-home-cell:not([data-span]) {
+    grid-column: span 2;
   }
 }
 
 @container course-home (min-width: 88rem) {
-  .course-home-cell[data-span="last"]:last-child {
-    grid-column: 1 / -1;
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(2n + 2) > .course-home-cell:not([data-span]),
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(3n + 2) > .course-home-cell:not([data-span]),
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(3n + 3) > .course-home-cell:not([data-span]) {
+    grid-column: auto;
+  }
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(4n + 2) > .course-home-cell:not([data-span]) {
+    grid-column: span 4;
+  }
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(4n + 3) > .course-home-cell:not([data-span]) {
+    grid-column: span 3;
+  }
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(4n + 4) > .course-home-cell:not([data-span]) {
+    grid-column: span 2;
   }
 }
 
 @container course-home (min-width: 112rem) {
-  .course-home-cell[data-span="last"]:last-child {
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(2n + 2) > .course-home-cell:not([data-span]),
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(3n + 2) > .course-home-cell:not([data-span]),
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(3n + 3) > .course-home-cell:not([data-span]),
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(4n + 2) > .course-home-cell:not([data-span]),
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(4n + 3) > .course-home-cell:not([data-span]),
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(4n + 4) > .course-home-cell:not([data-span]) {
+    grid-column: auto;
+  }
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(5n + 2) > .course-home-cell:not([data-span]) {
+    grid-column: span 5;
+  }
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(5n + 3) > .course-home-cell:not([data-span]) {
+    grid-column: span 4;
+  }
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(5n + 4) > .course-home-cell:not([data-span]) {
+    grid-column: span 3;
+  }
+  [data-course-grid]:not([data-course-grid="root"]) .course-home-grid > .contents:last-child:nth-child(5n + 5) > .course-home-cell:not([data-span]) {
     grid-column: span 2;
   }
 }
@@ -329,7 +487,8 @@
   max-width: 100%;
   align-items: center;
   gap: var(--spacing-single);
-  padding: 0 var(--spacing-single);
+  padding-block: calc(var(--course-pad, calc(var(--ui-spacing) * 3)) / 2);
+  padding-inline: var(--spacing-single);
   color: var(--foreground);
   font-size: var(--text-xs);
 }
@@ -341,6 +500,9 @@
 
 /* 📐️ Adaptive layouts: every part is laid out for the room it has (its own card, task or list), in rem so larger text gets the layout of the narrower room; touch devices get targets a finger hits. DOM order is reading order. */
 .course-app [data-slot="course-card-content"] {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   container: course-card / inline-size;
 }
 
@@ -379,7 +541,7 @@
   flex-direction: column;
   justify-content: center;
   gap: 0;
-  padding: var(--spacing-single) var(--course-pad, calc(var(--ui-spacing) * 3));
+  padding: calc(var(--course-pad, calc(var(--ui-spacing) * 3)) / 2) var(--course-pad, calc(var(--ui-spacing) * 3));
   color: inherit;
   text-decoration: none;
 }
@@ -545,7 +707,6 @@ a.course-preview-more:hover {
   display: block;
   box-sizing: border-box;
   min-inline-size: 0;
-  padding: var(--spacing-single) var(--course-pad, calc(var(--ui-spacing) * 3));
   color: var(--muted-foreground);
   font-size: var(--text-sm);
 }
@@ -575,4 +736,56 @@ a.course-preview-more:hover {
   min-inline-size: 0;
   overflow-wrap: break-word;
   hyphens: manual;
+}
+
+/* 🚀️ The start of a quiz page: the one primary cell, as wide as its card and at least 48 px (the finger size) tall. */
+.course-start {
+  inline-size: 100%;
+}
+
+.course-start [data-slot="button-group-item"] {
+  min-block-size: 3rem;
+  font-size: var(--course-body-size, var(--text-base));
+}
+
+/* 🏷️ A title chip keeps 60 % of the cell padding above and below its text, so a title of two lines never touches the hairline; the buttons of a footer chip keep half of it beside their text. */
+.course-app .course-page-chip {
+  padding-block: calc(var(--course-pad, calc(var(--ui-spacing) * 3)) * 0.6);
+}
+
+.course-app [data-slot$="title-chip"] {
+  padding-block: round(calc(var(--course-pad, calc(var(--ui-spacing) * 3)) * 0.6), 1px);
+  padding-inline: calc(var(--course-pad, calc(var(--ui-spacing) * 3)) / 2);
+}
+
+.course-app [data-slot$="title-chip"] :is(h1, h2) {
+  line-height: round(up, 1.15em, 1px);
+}
+
+.course-app .course-page-header[data-slot$="title-chip"] {
+  align-items: stretch;
+  padding: 0;
+}
+
+.course-app .course-page-header > .course-page-lead[data-slot="shared-border-row-cell"] {
+  padding: 0;
+}
+
+.course-app [data-slot="window-chrome-footer"] :is(button, a) {
+  padding-inline: calc(var(--course-pad, calc(var(--ui-spacing) * 3)) / 2);
+}
+
+/* 📦️ The body of a card that is not flush keeps the cell padding beside its content. */
+.course-app [data-slot="window-chrome-body"]:not(.p-0) {
+  padding-inline: var(--course-pad, calc(var(--ui-spacing) * 3));
+}
+
+/* 📏️ A cell of a shared-border row is never wider than its row: a wide content scrolls or wraps inside the cell. */
+.course-app :is([data-shared-border-cells], [data-shared-border-group]) > :is([data-shared-border-cell], [data-shared-border-frame]) {
+  max-inline-size: 100%;
+}
+
+/* 🏷️ A tag on glass reads at AA in both schemes: its muted text is mixed a fifth towards the foreground. */
+.course-app [data-slot="badge"].text-muted-foreground {
+  color: color-mix(in oklab, var(--muted-foreground) 80%, var(--foreground));
 }

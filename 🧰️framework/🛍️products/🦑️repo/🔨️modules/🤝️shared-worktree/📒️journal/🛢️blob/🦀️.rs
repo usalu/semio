@@ -26,8 +26,29 @@ pub fn blob_path(store: &Path, sha256: &str) -> Result<PathBuf, Error> {
     Ok(store_paths(store).blobs.join(&sha256[..2]).join(sha256))
 }
 
-/// 🔏️ Whether to fsync a copy: always, never, or decided from the sha256 of the copied bytes (a copy that is going to be dropped is not synced).
-pub enum Sync<'a> { No, Yes, Decide(&'a mut dyn FnMut(&str) -> bool) }
+/// 🔏️ Whether to fsync a copy: always, never, or decided from the sha256 of the copied bytes (a copy that is going to be dropped is not synced). `Data` hands the bytes to the device with the plain `fsync` (on Apple systems `sync_all` is a full drive-cache flush that costs about 7 ms a file and does not run in parallel) and leaves the drive-cache barrier to one `barrier` call that ends the whole batch.
+pub enum Sync<'a> { No, Yes, Data, Decide(&'a mut dyn FnMut(&str) -> bool) }
+
+/// 🧱️ Hands the written bytes of `file` to the device: the plain `fsync` where `sync_all` would flush the whole drive cache (Apple), else `sync_all`.
+/// @see https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/fsync.2.html
+#[cfg(target_vendor = "apple")]
+pub fn flush_data(file: &fs::File) -> io::Result<()> {
+    unsafe extern "C" { fn fsync(descriptor: i32) -> i32; }
+    use std::os::fd::AsRawFd;
+    match unsafe { fsync(file.as_raw_fd()) } { 0 => Ok(()), _ => Err(io::Error::last_os_error()) }
+}
+
+/// 🧱️ Hands the written bytes of `file` to the device (`sync_all` on this platform).
+#[cfg(not(target_vendor = "apple"))]
+pub fn flush_data(file: &fs::File) -> io::Result<()> { file.sync_all() }
+
+/// 🚧️ The drive-cache barrier that ends a batch of `Sync::Data` copies in `directory`: one full flush instead of one per file.
+#[cfg(unix)]
+pub fn barrier(directory: &Path) -> io::Result<()> { fs::File::open(directory)?.sync_all() }
+
+/// 🚧️ No barrier is left to take where every `Sync::Data` copy already flushed the whole file buffer of the volume (`sync_all` of Windows).
+#[cfg(not(unix))]
+pub fn barrier(_directory: &Path) -> io::Result<()> { Ok(()) }
 
 /// 🪛️ The options of one copy.
 pub struct CopyOptions<'a> {
@@ -120,8 +141,8 @@ fn pass(source: &Path, target: &Path, options: &mut CopyOptions<'_>, input: &mut
         }
     };
     let digest = hex_lower(&hash.finalize());
-    let wanted = match &mut options.sync { Sync::No => false, Sync::Yes => true, Sync::Decide(decide) => decide(&digest) };
-    if wanted { output.sync_all()?; }
+    let wanted = match &mut options.sync { Sync::No => false, Sync::Yes | Sync::Data => true, Sync::Decide(decide) => decide(&digest) };
+    if wanted { if matches!(options.sync, Sync::Data) { flush_data(&output)?; } else { output.sync_all()?; } }
     if was_cloned { let _ = output.set_modified(SystemTime::now()); }
     Ok((digest, bytes))
 }

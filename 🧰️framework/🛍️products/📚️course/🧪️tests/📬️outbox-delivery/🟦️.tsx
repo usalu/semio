@@ -12,11 +12,13 @@ import { TIMING, LEARNER, RUN, opening, reply } from "./🟢️harness/🟦️.t
 import { registerCoalescesQueuedAnswersPerTests } from "./🔶️coalesces-queued-answers-per/🟦️.tsx";
 import { registerCoalescesOneTaskAcrossTests } from "./🔸️coalesces-one-task-across/🟦️.tsx";
 import { registerReAddressesQueuedCommandsTests } from "./🟠️re-addresses-queued-commands/🟦️.tsx";
+import { registerLateArrivalsTests } from "./🧟️late-arrivals/🟦️.tsx";
 
 describe("📬️ answer outbox", () => {
   registerCoalescesQueuedAnswersPerTests();
   registerCoalescesOneTaskAcrossTests();
   registerReAddressesQueuedCommandsTests();
+  registerLateArrivalsTests();
 });
 
 describe("🛂️ proctor wire (design §9a)", () => {

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { type Menagerie } from "@semio-tech/pets";
 import { PET_KEEPOUTS } from "@semio-tech/pets-react";
 import type { SheetClassificationTask } from "@semio-tech/course";
-import { CardIcon, ClassificationTaskView, EMPTY_PRESENCE_VIEW, PresenceOverlay, COURSE_PET_CONTROLS, COURSE_PET_KEEPOUTS, COURSE_PET_PROPS, COURSE_PET_SURFACES, CourseCard, COURSE_PETS_TEMPO, peerGlances, petsTempo, courseText, type PeerCursor, type CoursePetsSource, type CoursePetsStage } from "@semio-tech/course-react";
+import { CardIcon, ClassificationTaskView, EMPTY_PRESENCE_VIEW, PresenceOverlay, COURSE_PET_CONTROLS, COURSE_PET_KEEPOUTS, COURSE_PET_SURFACES, CourseCard, COURSE_PETS_TEMPO, peerGlances, petsTempo, courseText, type PeerCursor, type CoursePetsSource, type CoursePetsStage } from "@semio-tech/course-react";
 import { MENAGERIE, Pets, fakeSource, fakeStage, layer, settle, text } from "../../🪛️pet-companions-kit/🟦️.tsx";
 import { boxed, quiet } from "../🟢️harness/🟦️.tsx";
 
@@ -25,12 +25,10 @@ export function registerLayerTests(): void {
         mode: "calm",
         quiet: false,
         play: true,
-        mischief: true,
         shiny: [],
         surfaces: COURSE_PET_SURFACES,
         keepouts: `button, p, ${COURSE_PET_KEEPOUTS}`,
         controls: COURSE_PET_CONTROLS,
-        props: COURSE_PET_PROPS,
         glances: peerGlances,
         onCast: expect.any(Function),
         tempo: 1,
@@ -188,7 +186,7 @@ export function registerLayerTests(): void {
       }
     });
 
-    it("glances at the tips of the other learners' cursors while they show", () => {
+    it("glances at the tips of the other learners' cursors while they show, never at the away lane", () => {
       expect(peerGlances()).toEqual([]);
       const peers: readonly PeerCursor[] = [
         { session: "w1", tag: "0badc0de", label: "Mira K.", colour: 3, place: { screen: "home" }, home: undefined, cursor: { anchor: "run", x: 0.5, y: 0.5 }, focus: undefined, drag: undefined },
@@ -201,7 +199,7 @@ export function registerLayerTests(): void {
         </>,
       );
       const marks = [...document.querySelectorAll<HTMLElement>("[data-presence-layer] .course-peer")];
-      expect(marks.map((mark) => mark.hidden)).toEqual([false, true]);
+      expect(marks.map((mark) => [mark.hidden, mark.dataset.edge])).toEqual([[false, undefined], [false, "away"]]);
       boxed(marks[0]!, 320, 180);
       boxed(marks[1]!, 0, 0);
       expect(peerGlances()).toEqual([{ x: 320, y: 180 }]);

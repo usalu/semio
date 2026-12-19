@@ -14,6 +14,7 @@ pub enum PublicationWire<'a>{
     Accepted(u64),
     Ui(&'a UiDirtyScope),
     Download{filename:&'a str,mime:&'a str,encoding:Option<&'a str>,bytes:u64},
+    WindowSelection(&'a selection::WindowSelectionPageSource<'a>),
     WitnessFragment(WitnessFragmentWire<'a>),
     WitnessTerminal(WitnessTerminalWire<'a>),
 }
@@ -74,6 +75,7 @@ impl JsonWriteSource for PublicationWire<'_>{
             (Self::Download{mime,..},[1])=>Ok(JsonWriteNode::String(mime)),
             (Self::Download{encoding,..},[2])=>Ok(encoding.map_or(JsonWriteNode::Null,JsonWriteNode::String)),
             (Self::Download{bytes,..},[3])=>Ok(number(*bytes)),
+            (Self::WindowSelection(page),path)=>page.node_at_path(path),
             (Self::WitnessFragment(page),path)=>page.node_at_path(path),
             (Self::WitnessTerminal(page),path)=>page.node_at_path(path),
             _=>Err(absent()),
@@ -84,6 +86,7 @@ impl JsonWriteSource for PublicationWire<'_>{
         match self{
             Self::LaneReceipt{..}=>["generationBefore","generationAfter"].get(index).copied().ok_or_else(absent),
             Self::Ui(scope)=>ui_key(scope,index).ok_or_else(absent),
+            Self::WindowSelection(page)=>page.object_key_at_path(path,index),
             Self::WitnessFragment(page)=>page.object_key_at_path(path,index),
             Self::WitnessTerminal(page)=>page.object_key_at_path(path,index),
             _=>Err(absent()),
@@ -104,6 +107,7 @@ impl PublicationWire<'_>{
                     bound.checked_add(key.len().checked_mul(6)?.checked_add(3)?)
                 }).filter(|bound| *bound <= 2048)
             }
+            Self::WindowSelection(page) => page.byte_bound(),
             Self::Download { .. } | Self::WitnessFragment(_) | Self::WitnessTerminal(_) => None,
         }
     }

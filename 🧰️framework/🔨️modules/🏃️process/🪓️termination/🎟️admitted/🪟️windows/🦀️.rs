@@ -9,6 +9,7 @@ pub(super) fn run<T>(mut command: Command, stop: &impl Fn() -> Option<Stop>,
     reaped: impl FnOnce(&mut std::process::Child) -> io::Result<T>) -> io::Result<Observed<T>>
 {
     configure_console(&mut command);
+    super::super::session::tag(&mut command);
     if let Some(reason) = stop() { return Ok(Observed::BeforeStart(reason)); }
     let (mut child, job) = ChildJob::spawn(&mut command, false)?;
     started(&mut child);

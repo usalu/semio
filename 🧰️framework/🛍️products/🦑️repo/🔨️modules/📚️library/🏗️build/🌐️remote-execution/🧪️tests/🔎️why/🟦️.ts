@@ -3,8 +3,9 @@ import {mkdtempSync,rmSync} from "node:fs";
 import {join} from "node:path";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import {ensureFleetIdentityV1} from "../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import {admitRemoteExecutionActionV1,buildRemoteExecutionLoadReportV1,type RemoteExecutionHostViewV1,type RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
-import {remoteExecutionWorkerWhyOfMessageV1,remoteExecutionWorkerWhyV1,type RemoteExecutionWorkerWhyCodeV1} from "../../🌡️load/🔎️why/🟦️.ts";
+import {refuseBuildV1} from "../../../📖️texts/🟦️.ts";
+import {admitRemoteExecutionActionV1,buildRemoteExecutionLoadReportV1,runRemoteExecutionReporterV1,type RemoteExecutionHostViewV1,type RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
+import {remoteExecutionWorkerWhyOfErrorV1,remoteExecutionWorkerWhyOfMessageV1,remoteExecutionWorkerWhyV1,type RemoteExecutionWorkerWhyCodeV1} from "../../🌡️load/🔎️why/🟦️.ts";
 import {RemoteExecutionSchedulerV1} from "../../🗓️scheduler/🟦️.ts";
 import {runRemoteExecutionAgentV1} from "../../🛰️agent/🟦️.ts";
 import {checkRemoteExecutionAgentReadinessV1} from "../../🛰️agent/🩺️readiness/🟦️.ts";
@@ -14,7 +15,7 @@ const scratch:string[]=[],servers:{stop:(force?:boolean)=>void}[]=[];
 afterEach(()=>{for(const server of servers.splice(0))server.stop(true);for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
 const temporary=():string=>{const path=mkdtempSync(join(testScratchRootV1("rexec-why"),"scratch-"));scratch.push(path);return path;};
 const CODES:readonly RemoteExecutionWorkerWhyCodeV1[]=["starting","no-scheduler","scheduler-unreachable","identity-unregistered","no-toolchain","provisioning","partition-detached","sandbox-unavailable","disk-full","policy-off","not-registered","no-headroom","failed"];
-const view:RemoteExecutionHostViewV1={host:{version:1,atMs:Date.now()+86_400_000,platform:"darwin",cores:8,totalMegabytes:65536,availableMegabytes:60000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:1000,openFilesMaximum:200000},grants:[],waiters:[]} as never;
+const view:RemoteExecutionHostViewV1={host:{version:1,atMs:Date.now()+86_400_000,platform:"darwin",cores:8,totalMegabytes:65536,availableMegabytes:60000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:1000,openFilesMaximum:200000,attachedImages:null},grants:[],waiters:[]} as never;
 const toolchain="rustc 1.0.0-nightly (abcdef 2026-07-20)\nhost: aarch64-apple-darwin\n";
 
 async function fakeScheduler(workerStatus:number){
@@ -46,10 +47,28 @@ test("what a worker says when it cannot join is classified: a refused signature,
  const code=(message:string)=>remoteExecutionWorkerWhyOfMessageV1(message).code;
  expect(code("Scheduler answered 403: Forbidden: this worker belongs to another origin")).toBe("identity-unregistered");
  expect(code("Scheduler answered 401: unauthorized")).toBe("identity-unregistered");
- expect(code("Confinement required but this host has no confining sandbox (only isolated-root)")).toBe("sandbox-unavailable");
  expect(code("Unable to connect. Is the computer able to access the url?")).toBe("scheduler-unreachable");
  expect(code("The socket connection was closed unexpectedly.")).toBe("scheduler-unreachable");
  expect(code("Scheduler answered 500: boom")).toBe("failed");
+});
+
+test("what a worker or its reporter fails with is classified by the catalog key of the real refusal, a plain failure by its text",()=>{
+ const why=(error:unknown)=>remoteExecutionWorkerWhyOfErrorV1(error);
+ expect(why(refuseBuildV1("invalid","remote-execution.confinement-required-but-this-host-has-no",{name:"isolated-root"}))).toMatchObject({code:"sandbox-unavailable"});
+ expect(why(refuseBuildV1("invalid","remote-execution.sandbox-strategy-not-available-on-this-host",{requested:"linux-sandbox"}))).toMatchObject({code:"sandbox-unavailable"});
+ for(const status of["401","403"])expect(why(refuseBuildV1("failed","remote-execution.scheduler-answered",{status}))).toMatchObject({code:"identity-unregistered"});
+ expect(why(refuseBuildV1("failed","remote-execution.scheduler-answered",{status:"500"})).code).toBe("failed");
+ expect(why(Error("Scheduler answered 403: Forbidden")).code).toBe("identity-unregistered");
+ expect(why(Error("Unable to connect. Is the computer able to access the url?")).code).toBe("scheduler-unreachable");
+ expect(why(Error("boom")).code).toBe("failed");
+});
+
+test("a scheduler that answers the load report with 401 or 403 is a refusal the reporter hands to its listener, which classifies it as an unaccepted identity",async()=>{
+ const controller=new AbortController(),events:{stage:string;detail:string;error?:unknown}[]=[];
+ const answer=async()=>new Response("no",{status:403});
+ await runRemoteExecutionReporterV1({scheduler:"http://127.0.0.1:1",fetch:answer as never,intervalSeconds:1,signal:controller.signal,report:async()=>({}) as never,onEvent:event=>{events.push(event);controller.abort();}});
+ expect(events).toHaveLength(1);expect(events[0]!.stage).toBe("failed");expect(events[0]!.detail).toBe("Scheduler answered 403");
+ expect(remoteExecutionWorkerWhyOfErrorV1(events[0]!.error)).toMatchObject({code:"identity-unregistered"});
 });
 
 test("readiness names the first thing that is wrong: policy, worker key, confinement; free disk is no longer a reason to stay out of the scheduler",async()=>{
@@ -96,7 +115,7 @@ test("an agent started without a worker reports the reason it was given; with a 
  const count=second.reports.length;await until(()=>second.reports.length>count?true:undefined);
  again.abort();await retrying;
  const plain=new AbortController();
- await expect(runRemoteExecutionAgentV1({...agentOptions(root,second.url,plain.signal),confinement:"required"})).rejects.toThrow(/Confinement required/u);
+ await expect(runRemoteExecutionAgentV1({...agentOptions(root,second.url,plain.signal),confinement:"required"})).rejects.toMatchObject({key:"build.remote-execution.confinement-required-but-this-host-has-no"});
 });
 
 test("the scheduler row of a machine whose worker is not registered says why: the machine's own reason, else not-registered; a registered worker drops the reason",()=>{

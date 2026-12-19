@@ -1,0 +1,26 @@
+[
+  {
+    "name": "cancel-before-first-edit",
+    "cancelAt": 0,
+    "expected": [
+      "new",
+      "old"
+    ]
+  },
+  {
+    "name": "cancel-during-edit",
+    "cancelAt": 2,
+    "expected": [
+      "new",
+      "old"
+    ]
+  },
+  {
+    "name": "normal-completion",
+    "cancelAt": null,
+    "expected": [
+      "new",
+      "old"
+    ]
+  }
+]

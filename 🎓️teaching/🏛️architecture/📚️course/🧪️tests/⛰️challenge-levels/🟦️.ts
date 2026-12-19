@@ -32,7 +32,7 @@
  * @see ../../../../../🧰️framework/🛍️products/📚️course/🔨️modules/⛰️challenge/🟦️.ts — the rules of the challenges and the hints
  * @see ../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️02/QUIZ-CHALLENGE-LEVELS/📓️design.md — §8, the specific hints
  * https://playwright.dev/docs/clock */
-import { activeOverview, openQuizGrid,
+import { activeOverview, openQuizGrid, runSubmit, tileAction,
   CHALLENGES,
   CHALLENGE_NAMES,
   FAR_OFF,
@@ -462,7 +462,7 @@ test("expert runs every task against its own clock: a task past its deadline tak
   await openTask(learner, 2);
   const untouched = taskOf(physics, await shownTask(learner));
   await expect(task.locator('[data-clock="closed"]')).toBeVisible();
-  await primary(screen(learner.page, "run")).click();
+  await runSubmit(learner.page).click();
   const confirmation = learner.page.getByRole("alertdialog");
   await expect(confirmation).toContainText(late.title.en);
   await expect(confirmation).toContainText(untouched.title.en);
@@ -582,7 +582,7 @@ test("expert: a sorting and a matching answered within their time score fully, a
   await startClock(learner);
   await learner.page.clock.fastForward((allowed + 2) * 1000);
   await expect(task.locator('[data-clock="up"]')).toBeVisible();
-  await primary(screen(learner.page, "run")).click();
+  await runSubmit(learner.page).click();
   const confirmation = learner.page.getByRole("alertdialog");
   await expect(confirmation).toContainText(energies.title.en);
   await primary(confirmation).click();
@@ -675,7 +675,7 @@ test("an expert run survives a reload: its clock keeps running from the instant 
   await expect(screen(learner.page, "run").or(overview)).toBeVisible();
   if (!(await screen(learner.page, "run").isVisible())) {
     await openQuizGrid(learner, physics.id);
-    await primary(card(learner.page, physics.id)).click();
+    await tileAction(card(learner.page, physics.id)).click();
   }
   await expect(screen(learner.page, "run")).toContainText(CHALLENGE_NAMES.expert.en);
   await openTaskById(learner, powers.id);

@@ -3840,6 +3840,68 @@
     "retirement": "held"
    },
    "expected": false
+  },
+  {
+   "input": {
+    "kind": "expired",
+    "startedMs": 999990000000,
+    "nowMs": 1000000000000,
+    "expireMs": 1800000,
+    "record": {
+     "file": "ready.json",
+     "ageMs": 2000000
+    }
+   },
+   "expected": "record-expired ready.json 2000 s old, bound 1800 s"
+  },
+  {
+   "input": {
+    "kind": "expired",
+    "startedMs": 999990000000,
+    "nowMs": 1000000000000,
+    "expireMs": 1800000,
+    "record": {
+     "file": "ready.json",
+     "ageMs": 1000000
+    }
+   },
+   "expected": null
+  },
+  {
+   "input": {
+    "kind": "expired",
+    "startedMs": 999990000000,
+    "nowMs": 1000000000000,
+    "expireMs": 1800000,
+    "record": null
+   },
+   "expected": null
+  },
+  {
+   "input": {
+    "kind": "expired",
+    "startedMs": 999999900000,
+    "nowMs": 1000000000000,
+    "expireMs": 1800000,
+    "record": {
+     "file": "ready.json",
+     "ageMs": 99000000
+    }
+   },
+   "expected": null
+  },
+  {
+   "input": {
+    "kind": "expired",
+    "startedMs": 999990000000,
+    "nowMs": 1000000000000,
+    "expireMs": 1800000,
+    "record": {
+     "file": "ready.json",
+     "ageMs": 1800000
+    }
+   },
+   "expected": "record-expired ready.json 1800 s old, bound 1800 s"
   }
  ]
 }

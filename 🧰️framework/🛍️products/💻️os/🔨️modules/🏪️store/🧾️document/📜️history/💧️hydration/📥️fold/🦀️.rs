@@ -265,3 +265,7 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
   })
  }
 }
+
+#[path = "📖️resolved-history/🦀️.rs"]
+mod resolved_history;
+pub use resolved_history::OriginalDocumentHistoryFold;

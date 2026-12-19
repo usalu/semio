@@ -3,7 +3,7 @@ import {matchesCargoPreparationWardenCancelV1,recoverCargoPreparationPairV1} fro
 import {test,expect} from "bun:test";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
-import {cargoPreparationControlV1,repositoryCargoPreparationDeclarationV1,repositoryCargoPreparationProgramAdmittedV1,repositoryCargoPreparationStorageV1} from "../🟦️.ts";
+import {cargoPreparationControlV1,repositoryCargoPreparationDeclarationV1,repositoryCargoPreparationDirectoryInV1,repositoryCargoPreparationProgramAdmittedV1,repositoryCargoPreparationStorageV1} from "../🟦️.ts";
 import type {NativeCallerPhaseV1} from "../../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
@@ -38,4 +38,9 @@ test("the preparation executable of one admission is admitted from its original 
  expect(repositoryCargoPreparationProgramAdmittedV1(authority,program("/repository/original"))).toBe(true);
  expect(repositoryCargoPreparationProgramAdmittedV1(authority,program("/repository/snapshot"))).toBe(true);
  expect(repositoryCargoPreparationProgramAdmittedV1(authority,program("/repository/other"))).toBe(false);
+});
+
+test("the preparation queue directory is bound to the root that encloses the store, so an adopted child image never reaches into its parent partition",()=>{
+ for(const row of fixture.directoryCases)expect(repositoryCargoPreparationDirectoryInV1(row.storeRoot,row.declared,row.platform as "posix"|"win32")).toBe(row.expected);
+ expect(()=>repositoryCargoPreparationDirectoryInV1("relative","/repository/original/.cache/rust/cargo/preparation","posix")).toThrow();
 });

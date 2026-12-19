@@ -120,7 +120,11 @@ pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, ros
     let reason = own["reason"].as_str().ok_or(Error::InvalidObservation("capacity decision reason"))?;
     if own["verdict"] != "admit" {
         return match reason {
-            "never" | "starved" => Err(Error::Refused(reason.into())),
+            "never" => {
+                let least = pending.minimum_memory.max(integer(&policy.plan.document()["estimates"], "minimumMegabytes"));
+                Err(Error::Refused(notice::never_refusal(&pending.prepared.request.operation, &full, host, least, policy.plan.limit(host["totalMegabytes"].as_u64().unwrap_or_default()))))
+            }
+            "starved" => Err(Error::Refused(reason.into())),
             _ => {
                 let capacity = notice::Capacity { reason: reason.into(), facts: notice::facts(policy, pending, host, roster, &full, now) };
                 let ordinary = matches!(pending.ownership, super::Ownership::Ordinary) && pending.prepared.request.operation != "cargo-growth";

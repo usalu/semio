@@ -1,3 +1,4 @@
+import {cutCodePoints} from "../../../../../../🚧️blockers/✂️text/🟦️.ts";
 import{listLeaseRegistryDirectoriesV1,leaseRegistryRootV1,readLeaseRegistryEntriesV1,type LeaseRegistryEntryV1}from"../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🗂️registry/🟦️.ts";
 import{readNativeImageRetirementFileV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts";
 import{lstatSync}from"node:fs";
@@ -72,7 +73,7 @@ export function graphReadBlockersV1(input:Readonly<{entries:readonly LeaseRegist
  const found:GraphLeaseBlockerV1[]=[];
  for(const row of input.entries){
   if(row.pid===input.ownPid)continue;
-  for(const hold of row.holds)if(hold.mode==="exclusive"&&input.prefixes.some(prefix=>hold.resource.startsWith(prefix)))found.push({pid:row.pid,command:row.command.slice(0,96),resource:hold.resource,heldMilliseconds:Math.max(0,input.nowMs-hold.sinceMs),phase:row.standing.phase,progressMilliseconds:Math.max(0,input.nowMs-row.standing.progressAtMs)});
+  for(const hold of row.holds)if(hold.mode==="exclusive"&&input.prefixes.some(prefix=>hold.resource.startsWith(prefix)))found.push({pid:row.pid,command:cutCodePoints(row.command,96),resource:hold.resource,heldMilliseconds:Math.max(0,input.nowMs-hold.sinceMs),phase:row.standing.phase,progressMilliseconds:Math.max(0,input.nowMs-row.standing.progressAtMs)});
  }
  return found.sort((left,right)=>right.heldMilliseconds-left.heldMilliseconds||left.pid-right.pid);
 }
@@ -111,7 +112,7 @@ export function describeGraphReadStallV1(input:Readonly<{rootPid:number;entries:
    explained=true;
    const holder=input.entries.find(other=>other.pid!==row.pid&&other.holds.some(hold=>hold.resource===wait.resource&&(hold.mode==="exclusive"||wait.mode==="exclusive"))),hold=holder?.holds.find(item=>item.resource===wait.resource);
    const common={resource:wait.resource,mode:wait.mode,seconds:Math.round(Math.max(0,nowMs-wait.sinceMs)/1000)};
-   lines.push(holder===undefined||hold===undefined?wantedTextV1("stallLeaseFree",language,common):wantedTextV1("stallLease",language,{...common,holder:holder.pid,command:holder.command.slice(0,96),phase:holder.standing.phase??"-",held:Math.round(Math.max(0,nowMs-hold.sinceMs)/1000),progress:Math.round(Math.max(0,nowMs-holder.standing.progressAtMs)/1000)}));
+   lines.push(holder===undefined||hold===undefined?wantedTextV1("stallLeaseFree",language,common):wantedTextV1("stallLease",language,{...common,holder:holder.pid,command:cutCodePoints(holder.command,96),phase:holder.standing.phase??"-",held:Math.round(Math.max(0,nowMs-hold.sinceMs)/1000),progress:Math.round(Math.max(0,nowMs-holder.standing.progressAtMs)/1000)}));
   }
  }
  const view=input.view;
@@ -127,6 +128,6 @@ export function describeGraphReadStallV1(input:Readonly<{rootPid:number;entries:
   if(footprint!==undefined&&grant!==undefined&&footprint>grant.reservedMegabytes){explained=true;lines.push(wantedTextV1("stallOverrun",language,{footprint,grant:Math.round(grant.reservedMegabytes),times:(footprint/grant.reservedMegabytes).toFixed(1)}));}
  }
  if(!explained&&lines.length===1)lines.push(wantedTextV1("stallNothing",language));
- if(input.lastOutput.trim()!=="")lines.push(wantedTextV1("stallOutput",language,{last:input.lastOutput.trim().split("\n").at(-1)!.slice(0,240)}));
+ if(input.lastOutput.trim()!=="")lines.push(wantedTextV1("stallOutput",language,{last:cutCodePoints(input.lastOutput.trim().split("\n").at(-1)!,240)}));
  return lines;
 }

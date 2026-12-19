@@ -1,0 +1,15 @@
+{
+ "description": "EN: Whether the pinned Rust toolchain is already complete offline (dated or versioned channel, rustc and cargo, every pinned component with its host suffix or without its -preview suffix, every pinned target), so the bootstrap needs no network. DE: Ob die festgelegte Rust-Werkzeugkette offline bereits vollständig ist, sodass das Bootstrap kein Netz braucht.",
+ "components": ["cargo-aarch64-apple-darwin", "clippy-aarch64-apple-darwin", "llvm-tools-aarch64-apple-darwin", "rust-src", "rust-std-aarch64-apple-darwin", "rust-std-wasm32-unknown-unknown", "rustc-aarch64-apple-darwin"],
+ "targets": ["aarch64-apple-darwin", "wasm32-unknown-unknown", "wasm32-wasip2"],
+ "installed": ["nightly-2026-07-20", "1.99.0", "nightly"],
+ "cases": [
+  {"name": "the pin is complete", "arguments": ["nightly-2026-07-20", "--profile", "minimal", "-c", "rust-src", "-c", "llvm-tools-preview", "-c", "clippy", "-t", "wasm32-unknown-unknown", "-t", "wasm32-wasip2", "--no-self-update"], "satisfied": true},
+  {"name": "a missing component", "arguments": ["nightly-2026-07-20", "-c", "miri"], "satisfied": false},
+  {"name": "a missing target", "arguments": ["nightly-2026-07-20", "-t", "riscv64gc-unknown-none-elf"], "satisfied": false},
+  {"name": "an uninstalled dated toolchain", "arguments": ["nightly-2099-01-01", "-c", "rust-src"], "satisfied": false},
+  {"name": "a moving channel is never trusted offline", "arguments": ["nightly", "-c", "rust-src"], "satisfied": false},
+  {"name": "an installed version pin", "arguments": ["1.99.0", "-c", "rust-src", "-t", "wasm32-wasip2"], "satisfied": true},
+  {"name": "a component prefix is not a component", "arguments": ["nightly-2026-07-20", "-c", "rust"], "satisfied": false}
+ ]
+}

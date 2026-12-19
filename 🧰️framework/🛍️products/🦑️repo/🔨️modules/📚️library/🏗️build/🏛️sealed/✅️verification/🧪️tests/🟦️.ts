@@ -353,7 +353,7 @@ test("a load that our own deadline or an outside kill ended without a word is tr
 test("a kernel whose receipt is gone after its commit (a cancelled child, a collection, a peer's rollback) is staged again before the group is admitted; the group is built from the pointers that are current, not from the staged candidates",async()=>{
  const kernel="tool/kernel.ts",w=await world("B");let staged=0;
  const stage=async(path:string)=>{staged++;return w.base.stage(path);};
- const commit=async(path:string,value:SealedResolutionV1,tested:Readonly<Record<string,unknown>>|null)=>{const done=await w.base.commit(path,value,tested);if(path===kernel)rmSync(sealedEntryOfV1(w.root,kernel,testPolicyV1).receipt(done.pointer.digest),{force:true});return done;};
+ const commit=async(path:string,value:SealedStagedV1,tested:Readonly<Record<string,unknown>>|null)=>{const done=await w.base.commit(path,value,tested);if(path===kernel)rmSync(sealedEntryOfV1(w.root,kernel,testPolicyV1).receipt(done.pointer.digest),{force:true});return done;};
  const code=await promoteVerifiedV1({...w.base,kernels:[kernel],stage,commit,argv:["repo","test-file","a.test.ts"],run:async()=>0});
  expect(code,w.said.join("")).toBe(0);expect(staged,"door, kernel, kernel again after the commit").toBe(3);
  expect(readSealedReceiptV1(sealedEntryOfV1(w.root,kernel,testPolicyV1),readSealedPointerV1(sealedEntryOfV1(w.root,kernel,testPolicyV1))!.digest)).toBeDefined();
@@ -363,7 +363,7 @@ test("a kernel whose receipt is gone after its commit (a cancelled child, a coll
 test("a group whose entries hold trees of different generations after a peer promoted one of them is made coherent by staging the incoherent entries again from a fresh read, not refused",async()=>{
  const kernel="tool/kernel.ts",w=await world("B");let staged=0;
  const stage=async(path:string)=>{staged++;return w.base.stage(path);};
- const commit=async(path:string,value:SealedResolutionV1,tested:Readonly<Record<string,unknown>>|null)=>{
+ const commit=async(path:string,value:SealedStagedV1,tested:Readonly<Record<string,unknown>>|null)=>{
   const done=await w.base.commit(path,value,tested);
   if(path===kernel){setFixtureTreeV1(w.root,"C");await resolveSealedImplementationV1(w.root,sealedEntryOfV1(w.root,kernel,testPolicyV1),{capture:fixtureCaptureV1(w.root),loader:fixtureLoaderV1,policy:testPolicyV1});}
   return done;

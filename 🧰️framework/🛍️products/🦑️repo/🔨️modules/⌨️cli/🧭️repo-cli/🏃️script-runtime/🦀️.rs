@@ -759,7 +759,7 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
                 semio_framework_repo_library_build_graph::worker::configure(&mut command);
             }
             if !dry_run && matches!(owner, Some("run" | "run-many" | "affected")) {
-                static TASK: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| {
+                static TASK: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
                     serde_json::from_str(include_str!("../../../📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🪜️native-script/🧬️schema/🔣️.json")).expect("native Repo task contract")
                 });
                 command.env(TASK["definitions"]["Protocol"]["const"]["environment"].as_str().expect("native Repo task environment"), &executable);

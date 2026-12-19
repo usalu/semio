@@ -1,0 +1,277 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/shared-worktree/replica/supervisor/activity-watchdog/v1",
+  "title": "Replica Stall Watchdog",
+  "description": "EN: The boot stage that supervises the replica daemon of a worker reads the activity record of its own origin (`<store>/v1/origins/<origin>/activity.json`, schema `Activity` of the attestation) and restarts the daemon (its child, never the supervisor) when the daemon claims work but its `progressMs` fell behind the `wallMs` of the record by more than `stallMs`; a replica that is idle (nothing queued, in its pause) or paused by a named outside cause is never restarted. Restarts are rate limited, every restart and every refused restart is a fleet blocker. DE: Die Boot-Stufe, die den Replika-Daemon eines Workers beaufsichtigt, liest den Aktivitätssatz des eigenen Ursprungs und startet den Daemon (ihr Kind, nie den Aufseher) neu, wenn er Arbeit meldet, sein `progressMs` aber um mehr als `stallMs` hinter dem `wallMs` des Satzes liegt; eine untätige (nichts eingereiht, in der Pause) oder durch eine benannte äußere Ursache pausierte Replika wird nie neu gestartet. Neustarts sind begrenzt, jeder Neustart und jeder verweigerte Neustart ist ein Flotten-Blocker.",
+  "definitions": {
+    "Count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "Verdict": {
+      "description": "EN: `invalid` (not a closed activity record), `foreign` (written by a daemon that started before the one watched), `stale` (the writer stopped, the older watchdogs of the boot stage judge that), `paused` (stage named in `pausedStages`: the sync switch is off or the store does not answer), `idle` (nothing queued, in the pause of the loop), `ok` and `stalled`. DE: Das Urteil über einen Aktivitätssatz.",
+      "enum": [
+        "invalid",
+        "foreign",
+        "stale",
+        "paused",
+        "idle",
+        "ok",
+        "stalled"
+      ]
+    },
+    "Policy": {
+      "description": "EN: `stallMs` is how far `progressMs` may fall behind `wallMs` (catch-up of a large backlog was seen to stand 26 min between two changes of `done`, the stalls to heal stood 164 min); `freshMs` how old the record may be; `pollMs` the check cadence; `cooldownMs` the least time between two restarts and `maximumPerWindow` restarts within `windowMs` at most (more only reports a blocker); `historyLimit` restart times kept in `historyFile` below `.cache/f/boot`. `idleStages` are stages of a loop with nothing to do, `pausedStages` stages named for an outside cause. DE: Die Konstanten des Wächters.",
+      "const": {
+        "version": 1,
+        "stallMs": 3600000,
+        "freshMs": 300000,
+        "pollMs": 30000,
+        "cooldownMs": 3600000,
+        "maximumPerWindow": 3,
+        "windowMs": 86400000,
+        "historyLimit": 16,
+        "historyFile": "activity-restarts.json",
+        "idleStages": [
+          "pause"
+        ],
+        "pausedStages": [
+          "sync-paused",
+          "store-down"
+        ]
+      }
+    },
+    "Report": {
+      "description": "EN: The blocker the watchdog files through the blockers domain: one blocker per fault across workers (the summary names no stage, number or origin), `degrading` when the restart was done (the fleet heals itself), `blocking` when the rate limit refused it (nothing heals the worker any more). DE: Der Blocker des Wächters: ein Blocker je Fehler über alle Worker, `degrading` nach einem Neustart, `blocking`, wenn die Begrenzung ihn verweigert hat.",
+      "const": {
+        "agent": "fleet-replica-watchdog",
+        "category": "replica",
+        "scope": "fleet",
+        "suggestionKind": "fix",
+        "area": "fleet replica stall",
+        "evidencePath": "v1/origins/{origin}/activity.json",
+        "states": {
+          "restarted": {
+            "severity": "degrading",
+            "summary": "replica made no progress while it claimed work and was restarted by its supervisor",
+            "suggestion": {
+              "en": "Find why the replica stood still in stage {stage} (record {evidence}); the restart cleared it but the cause stays.",
+              "de": "Ursache suchen, warum die Replika in Stufe {stage} stand (Satz {evidence}); der Neustart hat es behoben, die Ursache bleibt."
+            }
+          },
+          "limited": {
+            "severity": "blocking",
+            "summary": "replica keeps making no progress while it claims work and the restart limit refused another restart",
+            "suggestion": {
+              "en": "The replica of this worker stands still in stage {stage} (record {evidence}) and its supervisor may not restart it again ({reason}); restart it with the fleet mesh and fix the cause.",
+              "de": "Die Replika dieses Workers steht in Stufe {stage} still (Satz {evidence}) und ihr Aufseher darf sie nicht erneut starten ({reason}); sie über das Flottennetz neu starten und die Ursache beheben."
+            }
+          }
+        },
+        "notices": {
+          "restart": {
+            "en": "Replica stalled: no progress for {minutes} min in stage {stage}, {left} of {total} paths left; restarting the daemon, the boot stage stays",
+            "de": "Replika hängt: seit {minutes} min kein Fortschritt in Stufe {stage}, {left} von {total} Pfaden offen; der Daemon wird neu gestartet, die Boot-Stufe bleibt"
+          },
+          "limited": {
+            "en": "Replica stalled: no progress for {minutes} min in stage {stage}, but no restart is allowed ({reason}); a blocker is reported",
+            "de": "Replika hängt: seit {minutes} min kein Fortschritt in Stufe {stage}, aber kein Neustart erlaubt ({reason}); ein Blocker wird gemeldet"
+          }
+        }
+      }
+    },
+    "Record": {
+      "type": "object",
+      "required": [
+        "stage",
+        "done",
+        "total",
+        "progressMs",
+        "sinceMs",
+        "wallMs",
+        "startedMs"
+      ],
+      "properties": {
+        "stage": {
+          "type": "string"
+        },
+        "done": {
+          "$ref": "#/definitions/Count"
+        },
+        "total": {
+          "$ref": "#/definitions/Count"
+        },
+        "progressMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "sinceMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "wallMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "startedMs": {
+          "$ref": "#/definitions/Count"
+        }
+      }
+    },
+    "VerdictCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "record",
+        "nowMs",
+        "spawnMs",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "record": {},
+        "nowMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "spawnMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "expected": {
+          "$ref": "#/definitions/Verdict"
+        },
+        "stallMs": {
+          "$ref": "#/definitions/Count"
+        }
+      }
+    },
+    "RestartCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "history",
+        "nowMs",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Count"
+          }
+        },
+        "nowMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "expected": {
+          "enum": [
+            "allowed",
+            "cooldown",
+            "budget"
+          ]
+        }
+      }
+    },
+    "LimitsCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "env",
+        "expectedStallMs"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "expectedStallMs": {
+          "$ref": "#/definitions/Count"
+        }
+      }
+    },
+    "ReportCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "state",
+        "stage",
+        "expectedSeverity",
+        "expectedSummary"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "restarted",
+            "limited"
+          ]
+        },
+        "stage": {
+          "type": "string"
+        },
+        "expectedSeverity": {
+          "enum": [
+            "degrading",
+            "blocking"
+          ]
+        },
+        "expectedSummary": {
+          "type": "string"
+        }
+      }
+    },
+    "Fixture": {
+      "description": "EN: The language-agnostic cases of the stall decision, played by `../🟦️.ts`, the Rust twin and the Python oracle. DE: Die sprachunabhängigen Fälle der Hängeentscheidung.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "verdict",
+        "restart",
+        "limits",
+        "report"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "verdict": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/VerdictCase"
+          }
+        },
+        "restart": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RestartCase"
+          }
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LimitsCase"
+          }
+        },
+        "report": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ReportCase"
+          }
+        }
+      }
+    }
+  }
+}

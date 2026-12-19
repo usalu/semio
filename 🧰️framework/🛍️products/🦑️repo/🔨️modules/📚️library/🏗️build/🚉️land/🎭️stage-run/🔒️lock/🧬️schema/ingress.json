@@ -7,6 +7,7 @@
   "properties":{
    "name":{"type":"string"},
    "arguments":{"type":"array","items":{"type":"string"}},
+   "compilerArgv":{"type":"array","items":{"type":"string"}},
    "selection":{"oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["command","stage","json","arguments"],"properties":{
     "command":{"enum":["lock","cargo"]},"stage":{"type":"string"},"json":{"type":"boolean"},"arguments":{"type":"array","items":{"type":"string"}}
    }}]}

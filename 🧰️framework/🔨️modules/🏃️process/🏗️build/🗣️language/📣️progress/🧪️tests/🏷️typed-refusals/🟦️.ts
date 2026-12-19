@@ -15,6 +15,7 @@ import {CargoManifestRefusedV1} from "../../../../../../../🛍️products/🦑�
 import {StaleLauncherRefusedV1,staleLauncherTextsV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/🚀️launcher/🔖️current/🟦️.ts";
 import {ImportClosureRefusedV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚧️import-gate/🟦️.ts";
 import {hostCapacityErrorV1} from "../../../../🌡️host-capacity/📏️decision/🟦️.ts";
+import {HostCommitmentTargetRefusedV1} from "../../../../../📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🚧️refusal.ts";
 import {refuseProcessV1} from "../../../../../📖️texts/🟦️.ts";
 import {ScriptProcessInterruptedV1} from "../../../../../🛑️interruption/🟦️.ts";
 const source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8");
@@ -43,7 +44,8 @@ const samples:Readonly<Record<string,Sample>>={
  "cargo-manifest":{make:()=>new CargoManifestRefusedV1(importTexts) as unknown as Error,text:language=>importTexts[language]},
  "launcher-stale":{make:()=>new StaleLauncherRefusedV1(staleLauncherTextsV1("1.0.0","linux")) as unknown as Error,text:language=>staleLauncherTextsV1("1.0.0","linux")[language]},
  "import-closure":{make:()=>new ImportClosureRefusedV1(importTexts) as unknown as Error,text:language=>importTexts[language]},
- "host-capacity":{make:language=>hostCapacityErrorV1("queueFull",{},{SEMIO_LANGUAGE:language}),text:language=>hostCapacityErrorV1("queueFull",{},{SEMIO_LANGUAGE:language}).message}
+ "host-capacity":{make:language=>hostCapacityErrorV1("queueFull",{},{SEMIO_LANGUAGE:language}),text:language=>hostCapacityErrorV1("queueFull",{},{SEMIO_LANGUAGE:language}).message},
+ "host-commitment-target":{make:()=>new HostCommitmentTargetRefusedV1("/host/fence/child","mounted") as unknown as Error,text:language=>new HostCommitmentTargetRefusedV1("/host/fence/child","mounted").texts[language]}
 };
 
 function report(error:unknown,language:"en"|"de"){const lines:string[]=[];const codes:number[]=[];reportBoundaryErrorV1(error,{environment:{SEMIO_LANGUAGE:language},osLanguages:()=>[],write:line=>lines.push(line),setExitCode:code=>codes.push(code)});return{lines,codes};}

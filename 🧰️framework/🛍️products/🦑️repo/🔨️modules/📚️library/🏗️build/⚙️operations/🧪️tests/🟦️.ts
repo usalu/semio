@@ -29,7 +29,7 @@ const help=catalog as BuildHelpCatalogV1,taskOperations=["run","run-many","affec
 import fleetSchema from "../../🚢️fleet-status/🧬️schema/🔣️.json" with {type:"json"};
 
 test("fleet status help lists every selectable section in both languages",()=>{
- const sections=fleetSchema.definitions.Policy.const.summary.sections.join(", ");
+ const sections=[...fleetSchema.definitions.Policy.const.summary.sections,...fleetSchema.definitions.Policy.const.summary.delegatedSections].join(", ");
  for(const language of help.languages){
   const page=renderBuildHelpV1(help,readBuildHelpRequestV1(help,["fleet","status"]),language);
   expect(page).toContain("("+sections+")");

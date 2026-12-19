@@ -34,7 +34,7 @@ export function labelOfTextV1(text:string):string|undefined{
 }
 export const liveLabelV1=(root:string):string|undefined=>{const content=readFileSync(join(root,"tool/helper.ts"),"utf8");return Object.entries(labelContentV1).find(([,body])=>body===content)?.[0];};
 /** 📸️ The capture dependency of a fixture workspace: the real capture and its memo, assembled exactly like the compiler capture assembles a snapshot. */
-export function fixtureCaptureV1(root:string,entry=fixtureEntryV1,count?:()=>void,memoPath=join(root,".memo.json"),installed=true):(signal:AbortSignal)=>Promise<SealedCandidateV1>{
+export function fixtureCaptureV1(root:string,entry=fixtureEntryV1,count?:()=>void,memoPath=join(root,".memo.json"),installed=true):(signal:AbortSignal,proven?:(path:string)=>Uint8Array|undefined)=>Promise<SealedCandidateV1>{
  const file=memoPath;
  return async(signal,proven)=>{
   count?.();

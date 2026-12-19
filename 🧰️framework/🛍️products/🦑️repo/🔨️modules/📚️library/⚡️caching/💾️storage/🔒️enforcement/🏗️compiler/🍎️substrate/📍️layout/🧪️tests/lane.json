@@ -1,0 +1,19 @@
+{
+  "unitBytes": 1048576,
+  "workspaceMiB": 4096,
+  "artifactMiB": 1024,
+  "birthMiB": 4096,
+  "overheadMiB": 3584,
+  "cases": [
+    {"id": "declared capacity of the policy", "declaredMiB": 98305},
+    {"id": "declared capacity just above the lane", "declaredMiB": 11777},
+    {"id": "declared capacity equal to the lane", "declaredMiB": 11776},
+    {"id": "declared capacity below the lane", "declaredMiB": 8192},
+    {"id": "tiny declared capacity", "declaredMiB": 64}
+  ],
+  "parents": [
+    {"id": "declared parent of the policy", "parentMiB": 16384, "chargeMiB": 11777, "artifactMiB": 32},
+    {"id": "parent pinned just able to fund", "parentMiB": 12560, "chargeMiB": 11777, "artifactMiB": 32},
+    {"id": "parent pinned too small", "parentMiB": 8192, "chargeMiB": 11777, "artifactMiB": 32}
+  ]
+}

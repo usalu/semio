@@ -215,7 +215,7 @@ describe("📐️ the tiers of the layout", () => {
       expect((fixture.plot.item + fixture.plot.column * vector.tracks) * fixture.plot.size).toBe(vector.fold);
     }
     const plot = /\n\.course-plot \{[^}]*\}/u.exec(stylesheet)?.[0] ?? "";
-    expect(plot).toContain(`min-inline-size: calc(${fixture.plot.item}em + var(--course-plot-columns, 1) * ${fixture.plot.column}em);`);
+    expect(plot).toContain(`min-inline-size: calc(${fixture.plot.item}em + var(--course-plot-columns, 1) * (${fixture.plot.column}em + 2 * var(--course-pad)));`);
     expect(plot).toContain("font-size: var(--course-t-caption);");
   });
 });
@@ -506,4 +506,33 @@ it("scopes all four native alignment margins and restores their values and prior
       expect(focus).not.toHaveBeenCalled();
     } finally { focus.mockRestore(); button.remove(); }
   }
+});
+
+describe("📜️ a scrolling viewport is no control the scrollport keeps whole", () => {
+  it("measures the buttons of a page but never the content height of its focusable scroller, so a long list cannot grow the main area past the window", () => {
+    const app = document.createElement("div");
+    app.innerHTML = '<header data-block="28"></header><main><div data-course-scrollport=""><div data-slot="scroll-area-viewport" tabindex="0" data-block="1700"><button>Details</button></div></div></main><footer data-block="26"></footer>';
+    document.body.append(app);
+    const main = app.querySelector("main")!, port = app.querySelector<HTMLElement>("[data-course-scrollport]")!, viewport = port.querySelector<HTMLElement>("[data-slot=scroll-area-viewport]")!, button = port.querySelector("button")!;
+    Object.defineProperty(app, "clientHeight", { configurable: true, value: 600 });
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    vi.stubGlobal("cancelAnimationFrame", () => undefined);
+    vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(function(this: HTMLElement) { return [this.getBoundingClientRect()] as unknown as DOMRectList; });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function(this: HTMLElement) {
+      const height = this === button ? 40 : this === viewport ? (this.style.blockSize === "max-content" ? 1700 : 500) : Number(this.dataset.block ?? 0);
+      return { x: 0, y: 0, top: 0, left: 0, width: 200, height, right: 200, bottom: height, toJSON: () => ({}) };
+    });
+    let close: (() => void) | undefined;
+    try {
+      close = bindIntrinsicScrollport(main);
+      expect(port.style.minBlockSize).toBe("40px");
+      expect(Number.parseFloat(main.style.minBlockSize)).toBeLessThan(600);
+    } finally {
+      close?.();
+      app.remove();
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
 });

@@ -1,3 +1,6 @@
+import {errorTextV1,isRepoErrorOfV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+import {BUILD_TEXTS_V1} from "../../../📖️texts/🟦️.ts";
+
 /** 🔎️ Why the build worker of a machine is not working: a closed code, the same sentence in English and German. */
 export type RemoteExecutionWorkerWhyCodeV1="starting"|"no-scheduler"|"scheduler-unreachable"|"identity-unregistered"|"no-toolchain"|"provisioning"|"partition-detached"|"sandbox-unavailable"|"disk-full"|"policy-off"|"not-registered"|"no-headroom"|"cooling-down"|"failed";
 
@@ -27,10 +30,17 @@ export function remoteExecutionWorkerWhyV1(code:RemoteExecutionWorkerWhyCodeV1,d
  return Object.freeze({code,en:fill(text.en),de:fill(text.de)});
 }
 
-/** 🔬️ Classifies what a worker or reporter said when it could not reach the scheduler: a refusal of the signature (HTTP 401 or 403), a required confinement the host lacks, a connection that failed, or anything else. */
+/** 🔬️ Classifies what a worker said in plain text when it could not reach the scheduler: a refusal of the signature (HTTP 401 or 403), a connection that failed, or anything else. A catalog refusal has no such text; {@link remoteExecutionWorkerWhyOfErrorV1} reads its key. */
 export function remoteExecutionWorkerWhyOfMessageV1(message:string):RemoteExecutionWorkerWhyV1{
  if(/answered (401|403)\b/u.test(message))return remoteExecutionWorkerWhyV1("identity-unregistered",message);
- if(/^Confinement required|Sandbox strategy not available/u.test(message))return remoteExecutionWorkerWhyV1("sandbox-unavailable",message);
  if(/Unable to connect|socket|timed out|timeout|ECONN|ENOTFOUND|EHOSTUNREACH|fetch failed|reconnect/iu.test(message))return remoteExecutionWorkerWhyV1("scheduler-unreachable",message);
  return remoteExecutionWorkerWhyV1("failed",message);
+}
+
+/** 🔭️ Classifies a failure of a worker or of its reporter by what it is: a refusal is read by its catalog key (the sandbox strategy or the confinement the host lacks is `sandbox-unavailable`, the scheduler's 401 or 403 answer is `identity-unregistered`), any other failure by its text as {@link remoteExecutionWorkerWhyOfMessageV1} does. */
+export function remoteExecutionWorkerWhyOfErrorV1(error:unknown):RemoteExecutionWorkerWhyV1{
+ const text=errorTextV1(error,"en");
+ if(isRepoErrorOfV1(error,BUILD_TEXTS_V1,"remote-execution.sandbox-strategy-not-available-on-this-host","remote-execution.confinement-required-but-this-host-has-no"))return remoteExecutionWorkerWhyV1("sandbox-unavailable",text);
+ if(isRepoErrorOfV1(error,BUILD_TEXTS_V1,"remote-execution.scheduler-answered"))return remoteExecutionWorkerWhyV1([401,403].includes(Number(error.values.status))?"identity-unregistered":"failed",text);
+ return remoteExecutionWorkerWhyOfMessageV1(text);
 }

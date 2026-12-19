@@ -35,7 +35,7 @@ fn play(gate: &GatePolicy, policy: &Policy, scenario: &Value) -> Played {
                 "retainReservation":true,"priority":"interactive","observedMegabytes":row["observedMegabytes"],"admittedAtMs":now - 3_600_000,"pid":321,"startMs":1000,"bootAtMs":100_000})).collect();
         let used: u64 = grants.iter().map(|row| row["observedMegabytes"].as_u64().unwrap()).sum();
         let host = json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":total - foreign(&scenario["foreign"], second) - used,"pressure":"normal",
-            "swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000});
+            "swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000,"attachedImages":null});
         let roster = Roster { grants, waiters: vec![pending.waiter.clone()] };
         let judged = match policy::pick(gate, &pending, &host, &roster, now, &|| false).unwrap() {
             policy::Choice::Admit { .. } => { played.admitted = Some(second); return played; }

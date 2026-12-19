@@ -1,3 +1,4 @@
+import {withFrozenReleaseSourceLaneV1} from "../../../../📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧊️release-lane/🟦️.ts";
 import {nativeRepoPublicationV1} from "../📍️publication/🟦️.ts";
 import {createHash} from "node:crypto";
 import {lstat,mkdir,mkdtemp,realpath,rm,writeFile} from "node:fs/promises";
@@ -213,7 +214,13 @@ export async function buildFrozenRepoReleaseV1(options:FrozenReleaseOptions):Pro
   const source=process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]??"";
   if([GREEN_GENERATION_POLICY_V1.sourceGreen,GREEN_GENERATION_POLICY_V1.sourceHeal,GREEN_GENERATION_POLICY_V1.sourceAdopt].includes(source)){
    const {adoptGreenRepoReleaseV1,requireGreenAdoptionV1}=await import("../🟢️green/🟦️.ts");
-   const adoption=await adoptGreenRepoReleaseV1({binary,publication:{owner,leaseDirectory:repositoryLeaseDirectoryV1(workspace),control},context:fleetFetchContextV1(process.env,workspace),home:homedir(),check:()=>checkResourceLeaseControl(control),stale:source===GREEN_GENERATION_POLICY_V1.sourceHeal});
+   const context=fleetFetchContextV1(process.env,workspace),adopt=()=>adoptGreenRepoReleaseV1({binary,publication:{owner,leaseDirectory:repositoryLeaseDirectoryV1(workspace),control},context,home:homedir(),check:()=>checkResourceLeaseControl(control),stale:source===GREEN_GENERATION_POLICY_V1.sourceHeal});
+   let adoption=await adopt();
+   if(adoption.state==="build"&&source!==GREEN_GENERATION_POLICY_V1.sourceHeal){
+    const {awaitGreenHealInstallV1}=await import("../../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩹️green-heal/🔌️real/🟦️.ts");
+    const waited=await awaitGreenHealInstallV1({root:workspace,storeRoot:context.storeRoot,source,adopt,check:()=>checkResourceLeaseControl(control),say:line=>console.log(line)});
+    if(waited.adoption!==undefined)adoption=waited.adoption;
+   }
    if(requireGreenAdoptionV1(source,adoption))return;
   }
   await produceReleaseWithFallbackV1(options,prior);
@@ -224,8 +231,10 @@ export async function buildFrozenRepoReleaseV1(options:FrozenReleaseOptions):Pro
 async function compilerPartitionUsableV1(options:FrozenReleaseOptions):Promise<boolean>{
  const refusal=Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);
  if(!nativeFallbackDecisionV1(process.platform,refusal,process.env))return true;
- const {repositoryFundedDarwinCompilerPlacementV1,repositoryFundedDarwinCompilerPresentV1}=await import("../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/⚓️active.ts");
- if(repositoryFundedDarwinCompilerPresentV1(repositoryFundedDarwinCompilerPlacementV1(options.workspace)))return true;
+ const {repositoryCommittedDarwinCompilerLaneV1,repositoryFundedDarwinCompilerPlacementV1,repositoryFundedDarwinCompilerPresentV1,reregisterDarwinCompilerLaneCustodyV1}=await import("../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/⚓️active.ts");
+ const placement=repositoryFundedDarwinCompilerPlacementV1(options.workspace);
+ if(repositoryCommittedDarwinCompilerLaneV1(placement))await reregisterDarwinCompilerLaneCustodyV1(placement,options.control);
+ if(repositoryFundedDarwinCompilerPresentV1(placement))return true;
  return repositoryCompilerCaseUsableV1(options.workspace,options.control);
 }
 
@@ -257,7 +266,7 @@ async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:Sourc
   try{
    let facts:ReleaseFacts|undefined;
    let consume:((capture:CapturedCargoArtifactsV1)=>Promise<void>)|undefined;
-   await withRepositoryCargoArtifactPlanV1(sourceManifest,["--bins"],workspace,{producer:"artifact",sourceRoot:cut.root,invocation,control,network:repositoryCargoNetworkV1(invocation,workspace),deliverables:[name,dispatcherName],consume(capture){if(!consume)throw Error("Live frozen release plan required");return consume(capture);}},"produce",async plan=>{
+   await withFrozenReleaseSourceLaneV1(workspace,cut,invocation,control,releaseSourceCut=>withRepositoryCargoArtifactPlanV1(sourceManifest,["--bins"],workspace,{producer:"artifact",sourceRoot:cut.root,releaseSourceCut,invocation,control,network:repositoryCargoNetworkV1(invocation,workspace),deliverables:[name,dispatcherName],consume(capture){if(!consume)throw Error("Live frozen release plan required");return consume(capture);}},"produce",async plan=>{
     facts=undefined;
     if(plan.facts.mode!=="release"||resolve(plan.facts.root)!==cut.root||plan.execution.manifest!==sourceManifest)throw Error("Release compilation must use the frozen checkout");
     consume=capture=>withCapturedCargoArtifactsTaskV1(capture,async view=>{
@@ -268,7 +277,7 @@ async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:Sourc
      facts={version:1,source:cut.digest,lock,configuration,toolchain,toolchainIdentity:sha256(plan.facts.toolchain),recipe:plan.facts.configuration,plan:plan.identity,observation:view.observationSha256,binary,dispatcher};
     });
     await plan.produce();
-   });
+   }));
    if(!facts)throw Error("Actual frozen release compiler publication required");
    await stageFrozenRepoReleaseV1({cut,facts,source:join(retained,name),dispatcherSource:join(retained,dispatcherName),destination:dirname(binary),owner,leaseDirectory,control,...prior?{verification:{invocation,prior}}:{}});
   }finally{await rm(retained,{recursive:true,force:true});}

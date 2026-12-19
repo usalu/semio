@@ -54,7 +54,9 @@ export function fleetInstallRuntimeV1(base:FleetInstallRuntimeV1,host:FleetInsta
 export type FleetInstallManifestV1=Readonly<{version:1;key:string;projectionSha256:string;runtime:FleetInstallRuntimeV1;installed:string;shape:FleetInstallShapeV1;storeRoot:string;fingerprint:string;roots:readonly string[];index:Readonly<{sha256:string;bytes:number;units:number;links:number;packedBytes:number}>;lock:Readonly<{packages:number;sha256:string}>;publisher:Readonly<{origin:string;signature:string}>;createdAtMs:number}>;
 
 /** 📣️ A progress or outcome event; the caller turns it into its own report. `wait` is emitted once and then every `installWaitNoticeMilliseconds` with the elapsed `milliseconds`; `fallback` says why the acquisition stopped waiting for the fleet and lets the caller build locally (`detail` is `stored-unrestorable` or `wait-exceeded`). */
-export type FleetInstallEventV1=Readonly<{stage:"restore"|"publish"|"wait"|"claim"|"skip"|"fallback";detail:string;bytes?:number;milliseconds?:number}>;
+export type FleetInstallEventV1=Readonly<{stage:"restore"|"publish"|"pack"|"wait"|"claim"|"skip"|"fallback";detail:string;bytes?:number;milliseconds?:number;units?:number;unitsTotal?:number}>;
+/** 📶️ One byte-level progress step of a pack publish: `bytes` packed so far, `units` finished of `unitsTotal`. A host that watches for stalls treats every step as a heartbeat; the step may await, so a cancelled host stops the publish. */
+export type FleetInstallProgressV1=Readonly<{bytes:number;units:number;unitsTotal:number}>;
 
 /** 🌳️ Everything one install state needs from its host. */
 export type FleetInstallRequestV1=Readonly<{
@@ -70,6 +72,7 @@ export type FleetInstallRequestV1=Readonly<{
  remove:(path:string)=>Promise<void>;
  installed:()=>string|undefined;
  event?:(event:FleetInstallEventV1)=>void;
+ progress?:(row:FleetInstallProgressV1)=>void|Promise<void>;
  owner?:string;
  space?:string;
  lock?:Readonly<{packages:number;sha256:string}>;
@@ -253,7 +256,7 @@ export async function planFleetInstallPackV1(directory:string,roots:readonly str
 }
 
 /** 📦️ Packs one unit into a content-addressed blob below `blobs` (reusing the blob of an earlier pack when the unit's stat signature is in `cache`). */
-export async function packFleetUnitV1(request:Pick<FleetInstallRequestV1,"directory"|"check">,blobs:string,unit:PackUnitV1,cache:Map<string,PackBlobV1>):Promise<PackBlobV1>{
+export async function packFleetUnitV1(request:Pick<FleetInstallRequestV1,"directory"|"check">,blobs:string,unit:PackUnitV1,cache:Map<string,PackBlobV1>,advance?:(bytes:number)=>Promise<void>):Promise<PackBlobV1>{
  const known=cache.get(unit.signature);
  if(known){const have=await stat(blobPathOf(blobs,known.sha256)).catch(()=>undefined);if(have?.isFile()&&have.size===known.bytes){const now=new Date();await utimes(blobPathOf(blobs,known.sha256),now,now).catch(()=>{});return known;}}
  const scratch=blobTemporaryDirectory(blobs);await mkdir(scratch,{recursive:true});
@@ -264,7 +267,7 @@ export async function packFleetUnitV1(request:Pick<FleetInstallRequestV1,"direct
   const child=runTar(["-cf","-","--no-xattrs","--no-recursion",...tarOwnerArguments(process.platform),"-C",request.directory,"-T",listing],request.directory,request.check,["ignore","pipe","pipe"]);
   child.stderr?.resume();
   const exit=closed(child);
-  const counted=async function*(source:AsyncIterable<Buffer>){for await(const chunk of source){hash.update(chunk);bytes+=chunk.byteLength;yield chunk;}};
+  const counted=async function*(source:AsyncIterable<Buffer>){for await(const chunk of source){hash.update(chunk);bytes+=chunk.byteLength;await advance?.(chunk.byteLength);yield chunk;}};
   const flowing=pipeline(child.stdout!,createGzip({level:1}),counted,createWriteStream(temporary,{flags:"wx",mode:0o644}));
   if(await settleFleetTarFlowV1(flowing,exit)!==0)throw refuseCachingV1("failed","bootstrap.tar-refused-a-unit-of-the-install");
   const blob={sha256:hash.digest("hex"),bytes};
@@ -312,11 +315,12 @@ export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replac
   const linking=captureFleetInstallHardlinksV1(request.directory,request.check),plan=await planFleetInstallPackV1(request.directory,roots,request.check,linking.omit);
   if(plan.links.length!==metadata.links.size||plan.links.some(link=>metadata.links.get(link.path)!==link.target))throw refuseCachingV1("failed","bootstrap.pack-links-changed-after-ownership-verification");
   const proof=await linking.prove(),cache=await readUnitCache(context.root),packed:Array<FleetInstallIndexV1["units"][number]>=[];
-  let total=0;
+  let total=0,streamed=0,reported=0,finished=0;
+  const advance=async(delta:number,done:boolean)=>{streamed+=delta;if(done)finished++;request.check();const row={bytes:streamed,units:finished,unitsTotal:plan.units.length};if(streamed-reported>=policy.installProgressBytes){reported=streamed;request.event?.({stage:"pack",detail:key,...row});}await request.progress?.(row);};
   await poolV1(plan.units,policy.installPackConcurrency,async unit=>{
    const targets=unit.entries.flatMap(path=>{const target=proof.targets.get(path);return target?[[path,target.sha256]]:[];});
    const signature=targets.length?createHash("sha256").update(JSON.stringify([unit.signature,targets])).digest("hex"):unit.signature;
-   const blob=await packFleetUnitV1(request,directory,{...unit,signature},cache);
+   const blob=await packFleetUnitV1(request,directory,{...unit,signature},cache,delta=>advance(delta,false));await advance(0,true);
    const maximumPathUnits=unit.entries.reduce((width,path)=>Math.max(width,path.length),unit.path.length);
    packed.push({path:unit.path,...blob,maximumPathUnits});total+=blob.bytes;
    if(total>policy.installMaximumBytes)throw refuseCachingV1("failed","bootstrap.install-pack-past-its-bound");

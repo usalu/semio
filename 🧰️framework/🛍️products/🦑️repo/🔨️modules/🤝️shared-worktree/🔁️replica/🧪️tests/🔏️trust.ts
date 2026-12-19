@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {decideTrustV1,type TrustV1} from "../../🔏️trust/🟦️.ts";
 import {readHealthV1,writeHealthV1} from "../../🛡️resilience/🟦️.ts";
-import {closeReplicaV1,openReplicaV1,publishOnceV1,requireReplicaShapeV1,runV1,seedV1,statusV1,sweptDriftV1,trustWalkV1,walkLocalV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../🟦️.ts";
+import {closeReplicaV1,openReplicaV1,publishOnceV1,requireReplicaShapeV1,runV1,seedV1,statusV1,manifestCaseTwinV1,sweptDriftV1,trustWalkV1,walkLocalV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../🟦️.ts";
 
 setDefaultTimeout(120_000);
 const scratch:string[]=[];
@@ -148,4 +148,21 @@ test("the status reader accepts the health document of every state the daemon wr
   expect(count).toBe(64);
   await expect((async()=>{const {trust:_,...bare}=health;await writeHealthV1(worktree,bare as never);})()).rejects.toThrow();
  }finally{controller.abort();await done.catch(()=>{});}
+});
+
+test("a file pass builds the case index of the register once, not once per changed file (g1-server-1051: 481 s of blocked loop on a register of 337k paths)",async()=>{
+ const store=temp("store"),worktree=temp("tree"),settings=options(store,worktree);
+ for(let index=0;index<40;index++)put(worktree,`d/f${index}.txt`,`text ${index}\n`,600);
+ await seedV1(settings);
+ const replica=await openReplicaV1(settings,()=>{});
+ try{
+  const real=replica.files.ids.bind(replica.files);let builds=0;
+  replica.files.ids=()=>{builds++;return real();};
+  const now=Date.now(),twin=manifestCaseTwinV1(replica);
+  for(let index=0;index<40;index++)sweptDriftV1(replica,`d/f${index}.txt`,now,await seen(worktree,`d/f${index}.txt`),twin);
+  expect(builds).toBe(1);
+  builds=0;
+  for(let index=0;index<5;index++)sweptDriftV1(replica,`d/f${index}.txt`,now,await seen(worktree,`d/f${index}.txt`));
+  expect(builds,"without a shared twin every call rebuilds the index").toBe(5);
+ }finally{await closeReplicaV1(replica);}
 });

@@ -38,7 +38,7 @@ export type LoadedQuiz = { readonly quiz: Quiz; readonly revision: string };
 /** 🧭️ What a learner decision reads besides the state: the decision time, the course, its quizzes by id and the caps. */
 export type LearnerContext = { readonly now: Timestamp; readonly course: Course; readonly quizzes: Readonly<Record<string, LoadedQuiz>>; readonly limits: Limits };
 
-/** 🏃️ One run of a learner as the learner stream built it; `recorded` counts every answer recorded, also the replaced ones; `opened` holds when each opened task of a timed run was opened and stays empty on an untimed one. */
+/** 🏃️ One run of a learner as the learner stream built it; `recorded` counts every answer recorded, also the replaced ones; `answered` holds the instant of the answer each task holds, which a command older than it never replaces; `opened` holds when each opened task of a timed run was opened and stays empty on an untimed one. */
 export type RunState = {
   readonly run: string;
   readonly quiz: string;
@@ -48,6 +48,7 @@ export type RunState = {
   readonly status: RunStatus;
   readonly answers: Readonly<Record<string, Answer>>;
   readonly recorded: number;
+  readonly answered: Readonly<Record<string, Timestamp>>;
   readonly opened: Readonly<Record<string, Timestamp>>;
   readonly result?: RunResult;
   readonly startedAt: Timestamp;
@@ -139,7 +140,12 @@ function openTask(state: LearnerState, command: Extract<Command, { type: "open-t
   return { events: [{ type: "task-opened", learner: state.learner, run: run.run, task: command.task, at: acted(command.at, run.startedAt, context.now) }] };
 }
 
-/** ✍️ Records the latest answer to a task of an open, current run at the instant the learner acted; refused once the run recorded its cap of answers. On a timed run the task must be opened (`task-unopened`) and the instant, raised to the opening, must lie within the task's seconds of it (`time-up`); on an untimed run the instant is raised to the run's start. */
+/** 🔑️ The text of a JSON value with its keys sorted, so two answers are the same when they say the same. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_, nested: unknown) => (nested !== null && typeof nested === "object" && !Array.isArray(nested) ? Object.fromEntries(Object.entries(nested).sort(([left], [right]) => (left < right ? -1 : 1))) : nested));
+}
+
+/** ✍️ Records an answer to a task of an open, current run at the instant the learner acted; the instant orders the answers of a task: a command older than the answer the task holds, or the same answer again at the same instant, is superseded (accepted, no event), so a retry, a request that hung and lands late, or another device of the learner never overwrites a newer answer; a different answer at the very same instant is the later arrival; refused once the run recorded its cap of answers. On a timed run the task must be opened (`task-unopened`) and the instant, raised to the opening, must lie within the task's seconds of it (`time-up`); on an untimed run the instant is raised to the run's start. */
 function recordAnswer(state: LearnerState, command: Extract<Command, { type: "record-answer" }>, context: LearnerContext): Decision {
   const run = runOf(state, command.run);
   if (!run) return { rejection: "unknown-run" };
@@ -151,6 +157,8 @@ function recordAnswer(state: LearnerState, command: Extract<Command, { type: "re
   const opened = challengeRules(run.challenge).timed ? (Object.hasOwn(run.opened, command.task) ? run.opened[command.task]! : undefined) : run.startedAt;
   if (opened === undefined) return { rejection: "task-unopened" };
   const at = acted(command.at, opened, context.now);
+  const held = run.answered[command.task];
+  if (held !== undefined && (held > at || (held === at && canonical(run.answers[command.task]) === canonical(command.answer)))) return { events: [] };
   if (sheetTask.seconds !== undefined && at - opened > sheetTask.seconds * 1000) return { rejection: "time-up" };
   const rejection = answerRejection(sheetTask, command.answer);
   if (rejection) return { rejection };
@@ -211,13 +219,13 @@ export function evolveLearner(state: LearnerState, event: Event): LearnerState {
     case "learner-registered":
       return { ...state, identity: event.identity };
     case "run-started":
-      return { ...state, runs: [...state.runs, { run: event.run, quiz: event.quiz, challenge: event.challenge, revision: event.revision, seed: event.seed, status: "open", answers: {}, recorded: 0, opened: {}, startedAt: event.at }] };
+      return { ...state, runs: [...state.runs, { run: event.run, quiz: event.quiz, challenge: event.challenge, revision: event.revision, seed: event.seed, status: "open", answers: {}, recorded: 0, answered: {}, opened: {}, startedAt: event.at }] };
     case "run-voided":
       return { ...state, runs: withRun(state, event.run, (run) => ({ ...run, status: "voided" })) };
     case "task-opened":
       return { ...state, runs: withRun(state, event.run, (run) => ({ ...run, opened: { ...run.opened, [event.task]: event.at } })) };
     case "answer-recorded":
-      return { ...state, runs: withRun(state, event.run, (run) => ({ ...run, answers: { ...run.answers, [event.task]: event.answer }, recorded: run.recorded + 1 })) };
+      return { ...state, runs: withRun(state, event.run, (run) => ({ ...run, answers: { ...run.answers, [event.task]: event.answer }, answered: { ...run.answered, [event.task]: event.at }, recorded: run.recorded + 1 })) };
     case "run-submitted":
       return { ...state, runs: withRun(state, event.run, (run) => ({ ...run, status: "submitted", result: event.result, submittedAt: event.at })) };
     case "badge-awarded":

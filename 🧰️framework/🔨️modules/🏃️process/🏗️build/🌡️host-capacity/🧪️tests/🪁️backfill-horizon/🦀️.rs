@@ -33,7 +33,7 @@ fn play(fixture:&Value,row:&Value)->(Vec<usize>,bool){
     let grants:Vec<&Value>=fixture["grants"].as_array().unwrap().iter().enumerate().filter(|(at,_)|Some(*at)!=released).map(|(_,grant)|grant).collect();
     let available=fixture["availableMegabytes"].as_f64().unwrap()+released.map_or(0.,|at|fixture["grants"][at]["observed"].as_f64().unwrap());
     let ledger:Vec<Value>=grants.iter().enumerate().map(|(at,grant)|json!({"id":format!("grant{at}xxxxxxxx"),"operation":"build","jobs":1,"cpu":1,"reservedMegabytes":grant["reserved"],"admittedAtMs":NOW-grant["ageSeconds"].as_f64().unwrap()*1000.,"observedMegabytes":grant["observed"],"pid":1,"startMs":1,"bootAtMs":0,"durationMilliseconds":grant["durationSeconds"].as_f64().unwrap()*1000.})).collect();
-    let host=with_unmanaged(&json!({"version":1,"atMs":NOW,"platform":"darwin","cores":10,"totalMegabytes":fixture["totalMegabytes"],"availableMegabytes":available,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":0,"openFiles":1000,"openFilesMaximum":245760}),&ledger);
+    let host=with_unmanaged(&json!({"version":1,"atMs":NOW,"platform":"darwin","cores":10,"totalMegabytes":fixture["totalMegabytes"],"availableMegabytes":available,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":0,"openFiles":1000,"openFilesMaximum":245760,"attachedImages":null}),&ledger);
     let arrived=NOW-row["headWaitedSeconds"].as_f64().unwrap()*1000.;
     let stream=row["stream"].as_array().unwrap();
     let mut waiters=vec![json!({"request":{"id":"head","operation":"build","priority":"batch","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":fixture["headMegabytes"],"perJobMegabytes":0,"cpuPerJob":1},"arrivedAtMs":arrived,"pid":1,"startMs":1})];

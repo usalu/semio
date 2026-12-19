@@ -27,6 +27,11 @@ fn limits_stall_stamp_and_the_shim_end_rule_get_the_verdict_of_the_fixture() {
         assert_eq!([got.early, got.ready, got.block, got.kill, got.grace, got.beat, got.store, got.stall], ["earlyMs", "readyMs", "blockMs", "killMs", "graceMs", "beatMs", "storeMs", "stallMs"].map(|key| want[key].as_u64().unwrap()), "{}", case["env"]);
     }
     for case in fixture["stall"].as_array().unwrap() { assert_eq!(stall_due(case["phase"].as_str().unwrap(), case["progressAtMs"].as_u64().unwrap(), case["nowMs"].as_u64().unwrap(), case["stallMs"].as_u64().unwrap()), case["expected"], "{case}"); }
+    for case in fixture["blockKill"].as_array().unwrap() {
+        let streak = blocked_streak(case["record"].as_object().map(|_| &case["record"]), case["nowMs"].as_u64().unwrap());
+        assert_eq!(streak, case["expectedStreak"].as_u64().unwrap(), "{}", case["name"]);
+        assert_eq!(block_kill_limit(case["killMs"].as_u64().unwrap(), case["readyMs"].as_u64().unwrap(), streak), case["expectedLimitMs"].as_u64().unwrap(), "{}", case["name"]);
+    }
     for case in fixture["stamp"].as_array().unwrap() { assert_eq!(stamp_line(case["line"].as_str().unwrap(), case["atMs"].as_u64().unwrap()), case["expected"].as_str().unwrap(), "{case}"); }
     for case in fixture["exits"].as_array().unwrap() {
         let got = match after_exit(case["code"].as_i64().unwrap() as i32, case["ranSeconds"].as_u64().unwrap(), case["stopping"].as_bool().unwrap()) { Next::Stop(_) => "stop", Next::Retry => "retry", Next::Wait => "wait" };
@@ -69,7 +74,7 @@ fn the_restart_jitter_the_pruning_and_the_sealed_files_match_the_resilience_fixt
         let root = scratch("prune");
         for (name, created) in case["created"].as_object().unwrap() {
             let digest = format!("{name:0<64}");
-            let directory = code_directory(&root).join(&digest);
+            let directory = code_snapshot_directory(&root, &digest);
             fs::create_dir_all(&directory).unwrap();
             fs::write(directory.join("sealed.json"), json!({"version": 1, "digest": digest, "createdMs": created, "moduleRoot": "mod", "files": []}).to_string()).unwrap();
         }
@@ -94,7 +99,7 @@ fn the_restart_jitter_the_pruning_and_the_sealed_files_match_the_resilience_fixt
         assert_eq!(json!(code::seal_files(&files).unwrap()), case["expected"], "{}", case["name"]);
         assert!(code::seal(&root, "m", &digest, &files, 5).unwrap());
         assert!(!code::seal(&root, "m", &digest, &files, 6).unwrap());
-        assert_eq!(code::verify(&code_directory(&root).join(&digest)), None);
+        assert_eq!(code::verify(&code_snapshot_directory(&root, &digest)), None);
         assert_eq!(code::publish(&root, &store, &digest, "g1-m01"), Ok(true));
         assert_eq!(code::publish(&root, &store, &digest, "g1-m01"), Ok(false));
         let sealed: Value = serde_json::from_str(&fs::read_to_string(code::store_directory(&store).join(&digest).join("sealed.json")).unwrap()).unwrap();
@@ -114,7 +119,7 @@ fn a_damaged_snapshot_is_not_published_and_the_store_keeps_the_newest_and_the_pr
         code::seal(&root, "m", &digest, &files, 10 + index as u64).unwrap();
         assert_eq!(code::publish(&root, &store, &digest, "o"), Ok(true));
     }
-    fs::write(code_directory(&root).join("a".repeat(64)).join("files/bin/repo"), "torn").unwrap();
+    fs::write(code_snapshot_directory(&root, &"a".repeat(64)).join("files/bin/repo"), "torn").unwrap();
     assert!(code::publish(&root, &store, &"a".repeat(64), "o").is_err_and(|reason| reason.starts_with("local snapshot: damaged")));
     fs::create_dir_all(code::store_directory(&store).join(".tmp-old")).unwrap();
     let old = std::time::SystemTime::now() - Duration::from_secs(7200);
@@ -171,4 +176,42 @@ fn the_code_source_the_upgrade_baseline_and_the_upgrade_timer_get_the_verdict_of
     }
     for case in fixture["upgradeTimer"].as_array().unwrap() { assert_eq!(upgrade_check_due(case["lastMs"].as_u64(), count(&case["nowMs"]), count(&case["intervalMs"])), case["expected"], "{case}"); }
     for case in fixture["exhaustedEscalation"].as_array().unwrap() { assert_eq!(exhausted_escalation(case["state"].as_str().unwrap(), count(&case["atMs"]), case["escalatedMs"].as_u64(), count(&case["nowMs"]), count(&case["afterMs"]), count(&case["everyMs"])), case["expected"], "{case}"); }
+}
+
+#[test]
+fn the_stall_watchdog_rules_get_the_verdict_of_the_fixture() {
+    let fixture: Value = serde_json::from_str(include_str!("../🐕️activity-watchdog/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let schema: Value = serde_json::from_str(include_str!("../🐕️activity-watchdog/🧬️schema/🔣️.json")).unwrap();
+    let mut root = schema.clone();
+    root["$ref"] = json!("#/definitions/Fixture");
+    OwnedJsonSchemaValidator::compile(&root.to_string()).unwrap().validate_json(&fixture.to_string()).unwrap();
+    for case in fixture["verdict"].as_array().unwrap() { assert_eq!(watchdog::verdict(&case["record"], case["nowMs"].as_u64().unwrap(), case["spawnMs"].as_u64().unwrap(), case["stallMs"].as_u64().unwrap_or_else(|| watchdog::policy("stallMs"))), case["expected"].as_str().unwrap(), "{}", case["name"]); }
+    for case in fixture["restart"].as_array().unwrap() {
+        let history: Vec<u64> = case["history"].as_array().unwrap().iter().map(|at| at.as_u64().unwrap()).collect();
+        assert_eq!(watchdog::restart_verdict(&history, case["nowMs"].as_u64().unwrap()), case["expected"].as_str().unwrap(), "{}", case["name"]);
+    }
+    for case in fixture["limits"].as_array().unwrap() { assert_eq!(watchdog::stall_limit(&|name: &str| case["env"][name].as_str().map(str::to_owned)), case["expectedStallMs"].as_u64().unwrap(), "{}", case["name"]); }
+}
+
+#[test]
+fn the_ready_watchdog_rules_get_the_verdict_of_the_fixture() {
+    let fixture: Value = serde_json::from_str(include_str!("../🩺️ready-watchdog/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let schema: Value = serde_json::from_str(include_str!("../🩺️ready-watchdog/🧬️schema/🔣️.json")).unwrap();
+    let mut root = schema.clone();
+    root["$ref"] = json!("#/definitions/Fixture");
+    OwnedJsonSchemaValidator::compile(&root.to_string()).unwrap().validate_json(&fixture.to_string()).unwrap();
+    for case in fixture["verdict"].as_array().unwrap() { assert_eq!(ready_watchdog::verdict(&case["record"]["updatedMs"], &case["agent"], case["agentAlive"].as_bool().unwrap(), case["nowMs"].as_u64().unwrap(), case["spawnMs"].as_u64().unwrap()), case["expected"].as_str().unwrap(), "{}", case["name"]); }
+    for case in fixture["restart"].as_array().unwrap() {
+        let history: Vec<u64> = case["history"].as_array().unwrap().iter().map(|at| at.as_u64().unwrap()).collect();
+        assert_eq!(ready_watchdog::restart_verdict(&history, case["nowMs"].as_u64().unwrap()), case["expected"].as_str().unwrap(), "{}", case["name"]);
+    }
+}
+
+#[test]
+fn the_local_snapshot_layout_is_the_short_one_of_the_resilience_schema() {
+    let root = PathBuf::from("/r");
+    assert_eq!(code_directory(&root), root.join(".cache").join("f").join("k"));
+    assert_eq!(code_key_characters(), 12);
+    let digest = "ab".repeat(32);
+    assert_eq!(code_snapshot_directory(&root, &digest), root.join(".cache").join("f").join("k").join("abababababab"));
 }

@@ -45,8 +45,10 @@ def cases():
 def restore_verdict(c):
     if excluded(c["path"]): return "excluded"
     if c["ignored"]: return "ignored"
+    if isinstance(c["current"],str) and c["current"]!="other" and c["current"]!=c["sha256"]:
+        if c["latest"]: return "republish"
+        return "restored" if c["current"]==c["newer"] else "moved"
     if c["newer"] is None: return "no-newer"
-    if c["current"]==c["newer"]: return "restored"
     if c["current"]!=c["sha256"]: return "moved"
     if not c["latest"]: return "superseded"
     if c["newerPut"]=="coordinator": return "intended"

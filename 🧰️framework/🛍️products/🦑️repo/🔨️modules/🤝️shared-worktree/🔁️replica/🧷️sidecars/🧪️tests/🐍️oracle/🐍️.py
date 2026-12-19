@@ -20,6 +20,10 @@ for case in cases:
         elif own is not None: found=own
         elif hb is not None and hb["ageMs"]>=stale: found=(hb["file"],hb["ageMs"])
         out.append(None if found is None else "heartbeat-stale %s %d s old, bound %d s"%(found[0],(found[1]+500)//1000,(stale+500)//1000))
+    elif case["kind"]=="expired":
+        rec=case["record"]
+        if case["nowMs"]-case["startedMs"]<case["expireMs"] or rec is None or rec["ageMs"]<case["expireMs"]: out.append(None)
+        else: out.append("record-expired %s %d s old, bound %d s"%(rec["file"],(rec["ageMs"]+500)//1000,(case["expireMs"]+500)//1000))
     elif case["kind"]=="claim":
         s=case["silentMs"]
         out.append("free" if case["aliveMs"]<s<case["staleMs"] else "adopted" if s<=case["aliveMs"] and case["entryMatches"] else "retire-stale" if s>=case["staleMs"] else "retire")

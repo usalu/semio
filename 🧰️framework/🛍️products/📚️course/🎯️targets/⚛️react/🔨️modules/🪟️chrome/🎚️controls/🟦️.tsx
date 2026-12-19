@@ -9,15 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type
 import { createPortal } from "react-dom";
 import { ButtonGroup, ButtonGroupItem, Icon, Scrollable, SharedBorderRow, SharedBorderRowCell, Surface, cn, sharedBorderlessBoxProps, useSharedBorderFrameRef, type IconName } from "@semio-tech/ui-react/chrome";
 import type { CourseText } from "../../🌐️i18n/🟦️.ts";
-
-/** 🧩️ The attributes that make an element a cell of a shared-border group (its single divider lies after it, none
- * after the last) and the group whose cells follow each other in a column; every divider is the one the design system's
- * `shared-border` rules draw, never a border of the cell itself.
- * @see ../../../../../../../🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css — the shared-border rules */
-export const CELL = { "data-shared-border-cell": "" } as const;
-export const GROUP = { "data-shared-border-group": "", "data-orientation": "vertical" } as const;
-export const FRAME = { "data-shared-border-frame": "" } as const;
-export const ROW = { "data-shared-border-group": "", "data-shared-border-cell": "" } as const;
+import { CELL, GROUP } from "../🔢️values/🟦️.ts";
 
 /** 📚️ A list whose rows share their dividers: single hairlines between the rows, none after the last. `framed` gives the
  * list its own outline, shared with whatever lies against it (the design system's compositor attaches it); an unframed

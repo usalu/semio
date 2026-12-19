@@ -3,7 +3,7 @@
   "emoji": "🚧",
   "status": "closed",
   "description": "Make the work fleet self-improving. Workers report blockers (with a suggested fix) in parallel to their work through a proper repo mechanism (schema-first, event-sourced, CLI + MCP), without manual coordination. The coordinator reads aggregated blockers, triages them (dedupe, fleet-wide impact, priority) and decides on features/refactors. Prefer long-term clean solutions over ad hoc fixes.",
-  "summary": "Workers whose live tree cannot be promoted now adopt a published green generation instead of exit 75; tests added; report written. Lock regeneration still running.",
+  "summary": "Native replica apply is about 11x faster (110-131 -\u003e 1296 events/s release, 30k puts): rolling parallel staging, plain fsync per file plus one barrier per batch, cached spelling listings. Throughput test with schema floor and Python/TS oracles added. Native snapshot jump implemented (joiner_jump vectors in TS/Rust/Python, daemon far_jump, daemon test); g1-server-1070 resolved. Fixed 3 compaction tests, the operations help catalog/tests, and all 62 sealed trampoline tests (pinRoot, restored lost exports). Details in replica-apply-throughput.md.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2843"
   },
@@ -418,6 +418,286 @@
         },
         {
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/fleet-install-adoption.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 07:15:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "prompt": "Add the frozen release cut as a verified source-cut authority in awaitCompilerProductLaneV1 so repo-mcp:install works again (g1-server-220); then install, verify test-rust, resolve blockers 220/221/222."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 08:48:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "summary": "Frozen release cut is now a declared, verified source-cut authority (release-lane, shared requireHeldSourceCutV1) with fixture tests; install passes the former refusal but stops at a new path-length blocker (g1-server-226). g1-server-220 resolved. See install-source-cut.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧊️release-lane/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧪️tests/release-source-lane.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧪️tests/release-source-lane.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧪️tests/ordinary-descriptor-lane.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧪️tests/source-product.test.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/install-source-cut.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 11:47:10",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "prompt": "Leaked birth image reaping and sparse image compaction in automatic disk recovery."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 12:01:58",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "summary": "Automatic disk recovery now reaps leaked birth-\u003cdigest\u003e images and obsolete compiler lane images whose owner is provably gone, and compacts sparse images and bloated partitions. Cleaned 3 images on g1-server (about 4.4 GiB). Tests pass: leaked-births, image-compaction, and the registry suite (32/32). Not run on workers. See leaked-image-reclamation.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🥚️leaked-births"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🗜️image-compaction"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/♻️reclaim/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/leaked-image-reclamation.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/leaked-image-reclaim-run.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🚧️blockers"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 12:46:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "prompt": "Blocker g1-server-819: ready role sealed fallback, repo generation reporting in ready.json, why-not-ready binary state."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 12:48:56",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "summary": "Ready role (and agent via launcher) now falls back to the newest intact sealed code snapshot when the live tree fails its import probe, stamps fallback+reason and running repo generation into ready.json, auto-reports a blocker, and returns to the live tree once it imports. why-not-ready (TS, Python oracle, Rust twin uncompiled) shows sealed-fallback and binary-behind with per-worker binary state against the server generation. Tests: sealed-fallback 8/8, why-not-ready 9/9, blocker-report 10/10. g1-server-819 resolved. See ready-role-sealed-fallback.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🪂️sealed-fallback"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📣️blocker-report"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/ready-role-sealed-fallback.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 17:31:50",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "prompt": "Replica stale-overwrite follow-ups: mark_resumed wiring, stale-base-write blocker reporter, five failing engine tests, author-side expected-digest guard."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 19:25:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "summary": "g1-server-918: root cause was CAS adoption place dependency-installs and dedupe target dependency-generations cloning published generation files; both removed, generations write-once, tests added. g1-server-1048: relative path walks compare ancestors by device/inode/mode only; test added. dependencies ensure exits 0. Both blockers resolved.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🎚️machine/🔣️policy.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/📓️build-guide.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/dedupe-policy.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/dedupe-policy.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧲️adopt/🧪️tests/🔒️write-once/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧲️adopt/🧪️tests/🔒️write-once/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🧪️tests/🪜️ancestor-churn/🟦️.test.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🧪️tests/🪜️ancestor-churn/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/store-generation-rewrite.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 23:24:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "prompt": "Replica apply throughput (batch staging, plain fsync plus one barrier, spelling cache), native snapshot jump, drift fixes in compaction, operations help and sealed trampoline tests."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 23:25:35",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "summary": "Native replica apply is about 11x faster (110-131 -\u003e 1296 events/s release, 30k puts): rolling parallel staging, plain fsync per file plus one barrier per batch, cached spelling listings. Throughput test with schema floor and Python/TS oracles added. Native snapshot jump implemented (joiner_jump vectors in TS/Rust/Python, daemon far_jump, daemon test); g1-server-1070 resolved. Fixed 3 compaction tests, the operations help catalog/tests, and all 62 sealed trampoline tests (pinRoot, restored lost exports). Details in replica-apply-throughput.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SELF-IMPROVING-WORK-FLEET-WITH-WORKER-BLOCKER-REPORTS/replica-apply-throughput.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🛢️blob/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🛬️follow/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/📦️packages/🦀️rust/Cargo.toml"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/⏱️throughput.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/⏱️apply-throughput.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/⏱️apply-throughput.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏱️apply-throughput.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🧲️lag-snapshot"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust/Cargo.toml"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/custody.test.ts"
         }
       ]
     }

@@ -689,7 +689,7 @@
       "nowMs": 10000000,
       "uptimeMs": 3600000,
       "topPublishedAtMs": 6400000,
-      "rebaselining": false,
+      "rebaselineAgeMs": null,
       "expect": null
     },
     {
@@ -697,7 +697,7 @@
       "nowMs": 10000000,
       "uptimeMs": 1799999,
       "topPublishedAtMs": 6400000,
-      "rebaselining": false,
+      "rebaselineAgeMs": null,
       "expect": "dwell"
     },
     {
@@ -705,7 +705,7 @@
       "nowMs": 10000000,
       "uptimeMs": 1800000,
       "topPublishedAtMs": 6400000,
-      "rebaselining": false,
+      "rebaselineAgeMs": null,
       "expect": null
     },
     {
@@ -713,7 +713,7 @@
       "nowMs": 10000000,
       "uptimeMs": 3600000,
       "topPublishedAtMs": 9400001,
-      "rebaselining": false,
+      "rebaselineAgeMs": null,
       "expect": "quiet"
     },
     {
@@ -721,7 +721,7 @@
       "nowMs": 10000000,
       "uptimeMs": 3600000,
       "topPublishedAtMs": 9400000,
-      "rebaselining": false,
+      "rebaselineAgeMs": null,
       "expect": null
     },
     {
@@ -729,7 +729,7 @@
       "nowMs": 10000000,
       "uptimeMs": 0,
       "topPublishedAtMs": 10000000,
-      "rebaselining": true,
+      "rebaselineAgeMs": 0,
       "expect": "rebaseline"
     },
     {
@@ -737,7 +737,7 @@
       "nowMs": 10000000,
       "uptimeMs": 9000000,
       "topPublishedAtMs": 1000000,
-      "rebaselining": true,
+      "rebaselineAgeMs": 1799999,
       "expect": "rebaseline"
     },
     {
@@ -745,7 +745,7 @@
       "nowMs": 10000000,
       "uptimeMs": 10,
       "topPublishedAtMs": 9999990,
-      "rebaselining": false,
+      "rebaselineAgeMs": null,
       "expect": "dwell"
     },
     {
@@ -753,8 +753,132 @@
       "nowMs": 10000000,
       "uptimeMs": 3600000,
       "topPublishedAtMs": 10001000,
-      "rebaselining": false,
+      "rebaselineAgeMs": null,
       "expect": "quiet"
+    },
+    {
+      "name": "a rebaseline exactly at the maximum no longer holds",
+      "nowMs": 10000000,
+      "uptimeMs": 9000000,
+      "topPublishedAtMs": 1000000,
+      "rebaselineAgeMs": 1800000,
+      "expect": null
+    },
+    {
+      "name": "a rebaseline older than the maximum no longer holds an old daemon",
+      "nowMs": 10000000,
+      "uptimeMs": 9000000,
+      "topPublishedAtMs": 1000000,
+      "rebaselineAgeMs": 86400000,
+      "expect": null
+    },
+    {
+      "name": "an expired rebaseline leaves the dwell in force",
+      "nowMs": 10000000,
+      "uptimeMs": 10,
+      "topPublishedAtMs": 1000000,
+      "rebaselineAgeMs": 1800000,
+      "expect": "dwell"
+    },
+    {
+      "name": "an expired rebaseline leaves the quiet window in force",
+      "nowMs": 10000000,
+      "uptimeMs": 3600000,
+      "topPublishedAtMs": 9999990,
+      "rebaselineAgeMs": 3600000,
+      "expect": "quiet"
+    }
+  ],
+  "verify": [
+    {
+      "name": "a healthy daemon that ran its binary past the dwell promotes it",
+      "uptimeMs": 3600000,
+      "running": "1111111111111111111111111111111111111111111111111111111111111111",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "healthy": true,
+      "promoted": false,
+      "rebaselineAgeMs": null,
+      "expect": true
+    },
+    {
+      "name": "a daemon exactly at the promotion dwell promotes",
+      "uptimeMs": 1800000,
+      "running": "1111111111111111111111111111111111111111111111111111111111111111",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "healthy": true,
+      "promoted": false,
+      "rebaselineAgeMs": null,
+      "expect": true
+    },
+    {
+      "name": "a daemon younger than the promotion dwell does not",
+      "uptimeMs": 1799999,
+      "running": "1111111111111111111111111111111111111111111111111111111111111111",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "healthy": true,
+      "promoted": false,
+      "rebaselineAgeMs": null,
+      "expect": false
+    },
+    {
+      "name": "a record that is promoted already stays",
+      "uptimeMs": 3600000,
+      "running": "1111111111111111111111111111111111111111111111111111111111111111",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "healthy": true,
+      "promoted": true,
+      "rebaselineAgeMs": null,
+      "expect": false
+    },
+    {
+      "name": "a record of another binary than the running one is never promoted",
+      "uptimeMs": 3600000,
+      "running": "1111111111111111111111111111111111111111111111111111111111111111",
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "healthy": true,
+      "promoted": false,
+      "rebaselineAgeMs": null,
+      "expect": false
+    },
+    {
+      "name": "a daemon whose binary is unknown promotes nothing",
+      "uptimeMs": 3600000,
+      "running": null,
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "healthy": true,
+      "promoted": false,
+      "rebaselineAgeMs": null,
+      "expect": false
+    },
+    {
+      "name": "a daemon that is not healthy promotes nothing",
+      "uptimeMs": 3600000,
+      "running": "1111111111111111111111111111111111111111111111111111111111111111",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "healthy": false,
+      "promoted": false,
+      "rebaselineAgeMs": null,
+      "expect": false
+    },
+    {
+      "name": "a rebaseline in force is not healthy",
+      "uptimeMs": 3600000,
+      "running": "1111111111111111111111111111111111111111111111111111111111111111",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "healthy": true,
+      "promoted": false,
+      "rebaselineAgeMs": 0,
+      "expect": false
+    },
+    {
+      "name": "a rebaseline that outlived its hold bound is still not resynced",
+      "uptimeMs": 86400000,
+      "running": "1111111111111111111111111111111111111111111111111111111111111111",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "healthy": true,
+      "promoted": false,
+      "rebaselineAgeMs": 86400000,
+      "expect": false
     }
   ],
   "proof": [

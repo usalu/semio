@@ -1,0 +1,54 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "payload-single",
+   "kind": "file",
+   "links": 1,
+   "backing": false,
+   "admitted": true
+  },
+  {
+   "name": "payload-hard-linked",
+   "kind": "file",
+   "links": 2,
+   "backing": false,
+   "admitted": true
+  },
+  {
+   "name": "payload-many-links",
+   "kind": "file",
+   "links": 64,
+   "backing": false,
+   "admitted": true
+  },
+  {
+   "name": "backing-single",
+   "kind": "file",
+   "links": 1,
+   "backing": true,
+   "admitted": true
+  },
+  {
+   "name": "backing-hard-linked",
+   "kind": "file",
+   "links": 2,
+   "backing": true,
+   "admitted": false
+  },
+  {
+   "name": "unlinked-file",
+   "kind": "file",
+   "links": 0,
+   "backing": false,
+   "admitted": false
+  },
+  {
+   "name": "directory",
+   "kind": "directory",
+   "links": 5,
+   "backing": false,
+   "admitted": true
+  }
+ ]
+}

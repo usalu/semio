@@ -8,7 +8,7 @@
         "platform": "darwin",
         "environment": "SEMIO_REPO_NATIVE_FALLBACK",
         "disabledValue": "off",
-        "custodyAbsent": ["Existing lease database required", "Existing Darwin compiler custody required"],
+        "custodyAbsent": ["Existing lease database required", "Existing Darwin compiler custody required", "Canonical account-owned Darwin compiler fence required", "Exact committed mounted child allocation required", "the build runs without the image and is degraded"],
         "tailCharacters": 2000,
         "causeCharacters": 240,
         "causePattern": "^error(\\[E[0-9]+\\])?: (?!could not compile|aborting due to|build failed)",
@@ -23,6 +23,7 @@
           "laneSegments": ["l"],
           "lane": "n",
           "jobs": 32,
+          "jobsMaximum": 64,
           "jobserver": {"variables": ["CARGO_MAKEFLAGS", "MAKEFLAGS"], "flags": "-j"},
           "linkFailure": "error: linking with",
           "refusedNotice": {
@@ -52,6 +53,10 @@
           "sessionNotice": {
             "en": "The case-sensitive compiler partition is unavailable on this host; this Cargo session runs on the plain machine-state store of any other platform.",
             "de": "Die schreibungsunterscheidende Compiler-Partition ist auf diesem Rechner nicht verfügbar; diese Cargo-Sitzung läuft auf dem einfachen Maschinenzustands-Speicher jeder anderen Plattform."
+          },
+          "rootRefusal": {
+            "en": "The checkout root {root} has {characters} characters; the in-checkout fallback lane of this host allows at most {limit}, because longer roots push generated Cargo files past 256 characters. Move the checkout to a shorter path or provision the case-sensitive compiler partition.",
+            "de": "Das Checkout-Wurzelverzeichnis {root} hat {characters} Zeichen; die Fallback-Lane im Checkout erlaubt auf diesem Rechner höchstens {limit}, weil längere Wurzeln erzeugte Cargo-Dateien über 256 Zeichen treiben. Das Checkout in einen kürzeren Pfad verschieben oder die schreibungsunterscheidende Compiler-Partition einrichten."
           },
           "absentReasons": [
             "store-Unsupported",

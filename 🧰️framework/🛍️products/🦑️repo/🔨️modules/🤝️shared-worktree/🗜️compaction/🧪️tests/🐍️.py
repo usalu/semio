@@ -74,8 +74,6 @@ def retire(root,now,safety_hours,stale_hours,snapshot_origin,snapshot_hlc):
     origins=os.path.join(v1,"origins")
     holders={}
     for origin in sorted(os.listdir(origins)):
-        retired=os.path.join(origins,origin,"retired.json")
-        if os.path.isfile(retired) and read_json(retired).get("retired") is True: continue
         attest=os.path.join(origins,origin,"attest.json")
         if not os.path.isfile(attest): continue
         wall=os.stat(attest).st_mtime*1000

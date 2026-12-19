@@ -16,9 +16,9 @@ export const identityDraft = (() => {
 })();
 
 /** 🏷️ How a learner is named in public: their handle, or the localized "Anonymous" with their tag — never with any
- * part of their id, which acts as their credential. */
-export function learnerName(identity: Identity | undefined, tag: string, text: CourseText): string {
-  return identity === undefined || identity.kind === "anonymous" ? `${text("course.leaderboard.anonymous")} #${tag}` : identity.handle;
+ * part of their id, which acts as their credential. A `compact` name (cards, bars, cursor labels) shortens the tag of an anonymous learner to its first four characters, without the hash sign. */
+export function learnerName(identity: Identity | undefined, tag: string, text: CourseText, compact = false): string {
+  return identity === undefined || identity.kind === "anonymous" ? (compact ? `${text("course.leaderboard.anonymous")} ${tag.slice(0, 4)}` : `${text("course.leaderboard.anonymous")} #${tag}`) : identity.handle;
 }
 
 /** 🚫️ A failed interactive command as a {@link Problem}: the rejection in the learner's language, the refusal with the

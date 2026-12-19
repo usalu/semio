@@ -16,6 +16,11 @@
     "https://json.schemas.assets.semio-tech.com/s.fem.2d.presence/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/👥️presence/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s.fem.3d.presence/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/👥️presence/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/analysis/artifact.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/analysis/mutation/change-analysis-settings/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🩹️change-analysis-settings/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/analysis/mutation/change-mesh-settings/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🩹️change-mesh-settings/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/analysis/mutation/change-mesh-size/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🩹️change-mesh-size/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/analysis/mutation/create-mesh-size/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🧩️create-mesh-size/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/analysis/mutation/delete-mesh-size/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🗑️delete-mesh-size/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/analysis/mutation/update-analysis-settings/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🎛️update-analysis-settings/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/boundary/artifact.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/boundary/mutation/change-support/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🧬️schema/🔣️.json",
@@ -60,6 +65,11 @@
     "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/mesh/mutation/replace-region/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🔄️replace-region/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/mesh/mutation/replace-section/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/📏️replace-section/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/artifact.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/change-analysis-settings/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🩹️change-analysis-settings/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/change-mesh-settings/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🩹️change-mesh-settings/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/change-mesh-size/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🩹️change-mesh-size/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/create-mesh-size/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🧩️create-mesh-size/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/delete-mesh-size/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🗑️delete-mesh-size/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/update-analysis-settings/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🎛️update-analysis-settings/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/boundary/artifact.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/boundary/mutation/change-support/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🧬️schema/🔣️.json",
@@ -117,6 +127,7 @@
     "https://json.schemas.assets.semio-tech.com/s/fem/results-window/transient/mutation/set-playback-clock/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🫧️transient/🧬️schema/🧬️mutations/⏱️playback-clock/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/fem/results-window/transient/mutations.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🫧️transient/🧬️schema/🧬️mutations/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/fem/results-window/transient/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🫧️transient/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/fem/solid-footprint-draft/mutation/set-footprint-draft/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🕹️interaction/✏️draw-solid/🫧️transient/🧬️schema/🧬️mutations/✏️set-footprint-draft/🧬️schema/🔣️.json",
     "https://schema.semio-tech.com/fem/result-projection": "✏️s/🔌️plugins/🏗️fem/⚙️engine/🖥️app-surface/🧬️schema/👁️result-projection/🔣️.json"
   }
 }

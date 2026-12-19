@@ -110,7 +110,7 @@ export type CourseClientEvent =
   | { readonly type: "learner-forgotten" }
   | { readonly type: "learner-loaded"; readonly view: LearnerView }
   | { readonly type: "run-loaded"; readonly view: RunView }
-  | { readonly type: "answer-given"; readonly run: Id; readonly task: Slug; readonly answer: Answer }
+  | { readonly type: "answer-given"; readonly run: Id; readonly task: Slug; readonly answer: Answer; readonly at: Timestamp }
   | { readonly type: "task-opened"; readonly run: Id; readonly task: Slug; readonly at: number }
   | { readonly type: "run-hinted"; readonly run: Id; readonly hints: Readonly<Record<Slug, readonly Hint[]>> }
   | { readonly type: "run-submitted"; readonly run: Id; readonly result: RunResult; readonly badges: readonly Slug[]; readonly at: number }
@@ -227,9 +227,10 @@ export function keptFresh(loaded: RunView, held: RunView, fresh: (task: Slug) =>
     ...Object.fromEntries(Object.entries(read ?? {}).filter(([task]) => !fresh(task))),
     ...Object.fromEntries(Object.entries(local ?? {}).filter(([task]) => fresh(task))),
   });
-  const { hints: _, ...rest } = loaded;
+  const { hints: _, answeredAt: __, ...rest } = loaded;
   const hints = merged(loaded.hints, held.hints);
-  return { ...rest, answers: merged(loaded.answers, held.answers), ...(Object.keys(hints).length === 0 ? {} : { hints }) };
+  const answeredAt = merged(loaded.answeredAt, held.answeredAt);
+  return { ...rest, answers: merged(loaded.answers, held.answers), ...(Object.keys(answeredAt).length === 0 ? {} : { answeredAt }), ...(Object.keys(hints).length === 0 ? {} : { hints }) };
 }
 
 /** ⌛️ Whether an answer to `task` of `view` at the instant `at` comes after the task's time is up: its clock started
@@ -303,7 +304,7 @@ export function evolveCourseState(state: CourseState, event: CourseClientEvent):
       if (state.learner?.id !== event.view.learner) return state;
       return { ...state, runs: { ...state.runs, [event.view.run]: event.view }, asked: event.view.status === "open" || state.runs[event.view.run]?.status !== "open" ? state.asked : unasked(state, event.view.run) };
     case "answer-given":
-      return withRun(state, event.run, (view) => unhinted({ ...view, answers: { ...view.answers, [event.task]: event.answer } }, (task) => task === event.task));
+      return withRun(state, event.run, (view) => unhinted({ ...view, answers: { ...view.answers, [event.task]: event.answer }, answeredAt: { ...view.answeredAt, [event.task]: event.at } }, (task) => task === event.task));
     case "task-opened":
       return withRun(state, event.run, (view) => (view.opened !== undefined && Object.hasOwn(view.opened, event.task) ? view : { ...view, opened: { ...view.opened, [event.task]: event.at } }));
     case "run-hinted":
@@ -380,7 +381,8 @@ export function lastSubmittedRunOf(state: CourseState, quiz: Slug): Id | undefin
 export function mergeRunViews(mine: RunView | undefined, theirs: RunView): RunView {
   if (mine === undefined || theirs.status !== "open") return theirs;
   if (mine.status !== "open") return mine;
-  const { hints: _, opened: __, ...rest } = theirs;
+  const { hints: _, opened: __, answeredAt: ___, ...rest } = theirs;
+  const answeredAt = { ...mine.answeredAt, ...theirs.answeredAt };
   const answers = { ...mine.answers, ...theirs.answers };
   const hints = Object.keys(answers).flatMap((task) => {
     const hinted = (Object.hasOwn(theirs.answers, task) ? theirs : mine).hints?.[task];
@@ -390,6 +392,7 @@ export function mergeRunViews(mine: RunView | undefined, theirs: RunView): RunVi
   return {
     ...rest,
     answers,
+    ...(Object.keys(answeredAt).length === 0 ? {} : { answeredAt }),
     ...(mine.opened === undefined && theirs.opened === undefined ? {} : { opened: Object.fromEntries(openings) }),
     ...(hints.length === 0 ? {} : { hints: Object.fromEntries(hints) }),
   };

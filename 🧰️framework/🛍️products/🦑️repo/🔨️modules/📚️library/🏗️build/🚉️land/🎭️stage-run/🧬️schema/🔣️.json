@@ -9,6 +9,7 @@
         "prefix": "st-",
         "writerLockSuffix": ".lock",
         "realSuffix": ".real",
+        "nativeMarker": {"path": ".repo-stage-native", "text": "1\n"},
         "maximumLabelCharacters": 16,
         "hashCharacters": 6,
         "maximumOverlayCharacters": 64,
@@ -45,6 +46,20 @@
         "manifest": "Cargo.toml",
         "lock": "Cargo.lock",
         "arguments": ["update", "--workspace", "--offline", "--manifest-path", "{manifest}"]
+      }
+    },
+    "NativeCompiler": {
+      "const": {
+        "version": 1,
+        "manifest": "Cargo.toml",
+        "commands": ["build", "check", "test"],
+        "immutableOffline": ["--frozen"],
+        "equivalent": ["--locked", "--offline"],
+        "targets": ["--lib", "--bins", "--examples", "--tests", "--benches", "--all-targets"],
+        "named": ["--bin", "--example", "--test", "--bench"],
+        "doctest": "--doc",
+        "doctestCommands": ["test"],
+        "sourceExtension": ".rs"
       }
     },
     "Case": {

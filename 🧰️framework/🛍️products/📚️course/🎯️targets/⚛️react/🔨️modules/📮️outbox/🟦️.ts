@@ -6,9 +6,10 @@
  * instant the learner acted.
  * Each command is its own storage record (keyed by command id), so tabs never overwrite each other's queued commands;
  * every tab merges the others' records as they appear, change or disappear, so each holds the union of all tabs' queues
- * in queued-at order. Per (run, task) only the latest queued answer stays — the proctor keeps the latest anyway —
- * except that a command already on the wire is never replaced, so a delivered answer is never mistaken for a newer one;
- * no other command is ever superseded. Delivery is one at a time in queued-at order — a run is started before its
+ * in queued-at order. Per (run, task) only the latest queued answer stays — the proctor keeps the latest
+ * anyway: it orders the answers of a task by the instant they carry, so a request the client gave up on (a timeout, a
+ * reset, a reload) that reaches a slow proctor after a newer answer did is acknowledged and changes nothing; no other
+ * command is ever superseded. Delivery is one at a time in queued-at order — a run is started before its
  * answers arrive, a task is opened before its answers and a run is submitted after them — retried with jittered backoff through connection shortages under the
  * command's own id (the idempotency key), so the same command delivered by two tabs is applied once. Before every
  * attempt a tab checks that the record still exists: another tab may have delivered or superseded it meanwhile. A

@@ -31,7 +31,7 @@ fn decide(fixture: &Value, row: &Value) -> Value {
         if grant["nested"] == true { value["nestedIn"] = json!("grant0xxxxxxxx"); }
         value
     }).collect();
-    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": row["availableMegabytes"], "pressure": row["pressure"], "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760}), &ledger);
+    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": row["availableMegabytes"], "pressure": row["pressure"], "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760,"attachedImages": null}), &ledger);
     let waiters: Vec<Value> = row["waiters"].as_array().unwrap().iter().enumerate().map(|(at, entry)| {
         let mut request = json!({"id": entry["id"], "operation": "command", "priority": "batch", "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": entry["megabytes"], "perJobMegabytes": 0, "cpuPerJob": 1});
         if entry["elastic"] == true { request["elastic"] = json!(true); }

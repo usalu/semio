@@ -4,7 +4,7 @@ import Ajv from "ajv";
 import {mkdtempSync,mkdirSync,rmSync} from "node:fs";
 import {join} from "node:path";
 import {wardenCollectorMemoryDangerV1,runHostWardenLoopV1} from "../🔁️loop/🟦️.ts";
-import {readHostSampleV1} from "../../📡️sampling/🟦️.ts";
+import {readWardenHostSampleV1} from "../📡️sample/🟦️.ts";
 import {TEST_WARDEN_INPUT_V1} from "./🎛️policy/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1 as policy} from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
 import rows from "./collector-memory.json";
@@ -23,5 +23,5 @@ test("loop passes unknown, unsafe and recovered samples to the disk controller",
 
 test("a missing Linux MemAvailable is not mistaken for an observed total",async()=>{
  const probe={platform:"linux" as const,run:async()=>"",load:()=>0,read:async(path:string)=>path==="/proc/meminfo"?"MemTotal: 16384000 kB\n":path==="/proc/vmstat"?"pswpout 0\n":null};
- const sample=await readHostSampleV1(policy,probe,undefined,()=>10000,{});expect(sample.availableObserved).toBe(false);expect(sample.host.availableMegabytes).toBe(sample.host.totalMegabytes);
+ const sample=await readWardenHostSampleV1(policy,probe,undefined,()=>10000,{});expect(sample.evidence.availableObserved).toBe(false);expect(sample.record.host.availableMegabytes).toBe(sample.record.host.totalMegabytes);
 });

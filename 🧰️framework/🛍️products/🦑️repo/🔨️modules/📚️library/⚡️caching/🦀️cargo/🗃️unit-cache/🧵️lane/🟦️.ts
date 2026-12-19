@@ -18,9 +18,11 @@ export function lanePathsV1(root:string,id:string){
  return Object.freeze({id,base,target:join(base,laneTargetNamespaceV1({version:layout.targetIdentityVersion,build:".",target:layout.target})),build:base,temporaries:join(base,layout.compilerTemporaries),live:join(base,layout.live),stamps:join(base,layout.stamps),metadata:join(base,layout.metadata),size:join(base,layout.size),builds:join(base,layout.builds)});
 }
 
-/** 🧹️ Hands rustc the short temporary directory of a lane for its codegen files (`-Z temps-dir`): their names carry the crate name up to three times, so below the unit directory they overran the 256 character bound that the path envelope (`📏️path-envelope`) now models at this place. Only compilations whose arguments already carry an unstable flag (the repository's rustflags carry `-Z threads=0`, so its nightly toolchain takes them) get it; probes and a stable toolchain get nothing. */
-export function compilerTemporaryArgumentsV1(directory:string,args:readonly string[]):readonly string[]{
- if(!args.includes("--crate-name")||!args.includes("--out-dir")||!args.some(argument=>argument==="-Z"||argument.startsWith("-Z")))return[];
+/** 🧹️ Hands rustc the short temporary directory of a lane for its codegen files (`-Z temps-dir`): their names carry the crate name up to three times, so below the unit directory they overran the 256 character bound that the path envelope (`📏️path-envelope`) models at this place. Every compilation of a nightly toolchain gets it, whatever flags it carries (an environment `RUSTFLAGS` replaces the repository's `-Z threads=0`, which used to be the only signal and left such a lane's codegen objects in the unit directory); a stable toolchain, a probe and a compile without `--crate-name` and `--out-dir` get nothing. The same rule serves the funded lane below the short root and the in-checkout fallback lane. */
+export function compilerTemporaryArgumentsV1(directory:string,args:readonly string[],environment:Readonly<Record<string,string|undefined>>={},compiler:readonly string[]=[]):readonly string[]{
+ if(!args.includes("--crate-name")||!args.includes("--out-dir"))return[];
+ const unstable=args.some(argument=>argument==="-Z"||argument.startsWith("-Z"))||(environment.RUSTUP_TOOLCHAIN??"").startsWith("nightly")||environment.RUSTC_BOOTSTRAP==="1"||/(?:^|[\\/])nightly(?:-|$)/u.test(compiler[0]??"");
+ if(!unstable)return[];
  mkdirSync(directory,{recursive:true});return["-Z","temps-dir="+directory];
 }
 

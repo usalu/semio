@@ -8,7 +8,7 @@ import {rustPartitionPlacementV1} from "./📍️placement.ts";
 
 /** 📐️ Names the authored workspace-relative partition mount for build graph declarations. */
 export function repositoryCachePartitionRelativePathV1(id:RepositoryCachePartitionIdV1):string{
- if(!Object.hasOwn(policy.partitions,id))throw Error("Declared cache partition required");
+ if(!Object.hasOwn(policy.partitions,id)||(policy.partitions[id] as {placement?:string}).placement==="short-root")throw Error("Declared cache partition required");
  return policy.partitions[id].directory+"/"+native.definitions.ImageProtocol.const.mountDirectory;
 }
 

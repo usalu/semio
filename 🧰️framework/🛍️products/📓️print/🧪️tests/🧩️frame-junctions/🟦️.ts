@@ -8,7 +8,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 const schema = {
   type: "object",
   additionalProperties: false,
-  required: ["stroke", "neutral", "junctions", "row", "list", "edge", "page"],
+  required: ["stroke", "neutral", "junctions", "row", "arrangement", "list", "edge", "page", "table", "cover", "headingKeep"],
   properties: {
     stroke: { type: "number", exclusiveMinimum: 0 },
     neutral: { type: "string", minLength: 1 },
@@ -41,14 +41,37 @@ const schema = {
         widths: { type: "array", minItems: 1, items: { type: "number", exclusiveMinimum: 0 } },
       },
     },
+    arrangement: {
+      type: "object",
+      additionalProperties: false,
+      required: ["total", "overhead", "gap", "items", "dims"],
+      properties: {
+        total: { type: "number", exclusiveMinimum: 0 },
+        overhead: { type: "number" },
+        gap: { type: "number" },
+        items: {
+          type: "array",
+          minItems: 1,
+          items: {
+            oneOf: [
+              { type: "object", additionalProperties: false, required: ["fixed"], properties: { fixed: { type: "number", minimum: 0 } } },
+              { type: "object", additionalProperties: false, required: ["weight"], properties: { weight: { type: "number", exclusiveMinimum: 0 } } },
+            ],
+          },
+        },
+        dims: { type: "array", minItems: 1, items: { type: "number" } },
+      },
+    },
     list: {
       type: "object",
       additionalProperties: false,
-      required: ["points", "dividers", "pad", "strutHeight", "strutDepth", "baselineskip", "parskip", "baselineBelowLine", "lineBelowBaseline"],
+      required: ["points", "dividers", "pad", "strutHeight", "strutDepth", "baselineskip", "parskip", "pendingGap", "size", "baselineBelowLine", "lineBelowBaseline"],
       properties: {
         points: { type: "integer", minimum: 1 },
         dividers: { type: "integer", minimum: 2 },
         pad: { type: "number", exclusiveMinimum: 0 },
+        pendingGap: { type: "number" },
+        size: { type: "number", exclusiveMinimum: 0 },
         strutHeight: { type: "number", exclusiveMinimum: 0 },
         strutDepth: { type: "number", minimum: 0 },
         baselineskip: { type: "number", exclusiveMinimum: 0 },
@@ -81,6 +104,41 @@ const schema = {
       required: ["headSeparation", "footerHeight", "footPadding", "footSkip"],
       properties: { headSeparation: { type: "number" }, footerHeight: { type: "number" }, footPadding: { type: "number", minimum: 0 }, footSkip: { type: "number" } },
     },
+    table: {
+      type: "object",
+      additionalProperties: false,
+      required: ["size", "leading", "top", "bottom"],
+      properties: { size: { type: "number", exclusiveMinimum: 0 }, leading: { type: "number", exclusiveMinimum: 0 }, top: { type: "number", exclusiveMinimum: 0 }, bottom: { type: "number", exclusiveMinimum: 0 } },
+    },
+    headingKeep: {
+      type: "object",
+      additionalProperties: false,
+      required: ["frame", "lines", "baselineskip", "pad", "textHeight", "pageBottom", "windows"],
+      properties: {
+        frame: { type: "number", exclusiveMinimum: 0 },
+        lines: { type: "integer", minimum: 1 },
+        baselineskip: { type: "number", exclusiveMinimum: 0 },
+        pad: { type: "number", minimum: 0 },
+        textHeight: { type: "number", exclusiveMinimum: 0 },
+        pageBottom: { type: "number", minimum: 0 },
+        windows: {
+          type: "array",
+          minItems: 2,
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["top", "bottom", "topPage", "bottomPage"],
+            properties: { top: { type: "number" }, bottom: { type: "number" }, topPage: { type: "integer", minimum: 1 }, bottomPage: { type: "integer", minimum: 1 } },
+          },
+        },
+      },
+    },
+    cover: {
+      type: "object",
+      additionalProperties: false,
+      required: ["margin", "gap", "headHeight", "zone", "zoneFooter"],
+      properties: { margin: { type: "number", exclusiveMinimum: 0 }, gap: { type: "number" }, headHeight: { type: "number", exclusiveMinimum: 0 }, zone: { type: "number", exclusiveMinimum: 0 }, zoneFooter: { type: "number", exclusiveMinimum: 0 } },
+    },
   },
 } as const;
 
@@ -102,12 +160,42 @@ export function edgeClosedByFooter(edge: number, bottom: number, reach: number):
 }
 
 /** 📏️ Where a list cell puts its lines, replaying the glue of semio-core.sty: the first baseline below a divider (pad, then the interline glue on the strut depth), the divider below the last baseline of a point without descenders (the strut settle, then pad), and the baseline of a paragraph after the closing line (parskip, then the interline glue on the depth the list leaves). */
-export function listCellOffsets(list: { pad: number; strutHeight: number; strutDepth: number; baselineskip: number; parskip: number }): { below: number; above: number; after: number } {
+export function listCellOffsets(list: { pad: number; strutHeight: number; strutDepth: number; baselineskip: number; parskip: number; pendingGap: number }): { below: number; above: number; after: number } {
   return {
     below: list.pad + list.baselineskip - list.strutDepth,
     above: list.strutDepth + list.pad,
-    after: list.parskip + list.baselineskip - (list.parskip + list.strutDepth - list.pad),
+    after: list.pendingGap + list.parskip + list.baselineskip - (list.parskip + list.baselineskip + list.pendingGap - list.pad - list.strutHeight),
   };
+}
+
+/** 📐️ The padding of a table cell, replaying semio-table.sty: the table font keeps the body's leading proportion and its strut sits one text padding inside both cell edges. */
+export function tableCellPadding(pad: number, body: { size: number; baselineskip: number }, size: number): { leading: number; top: number; bottom: number } {
+  const leading = size * body.baselineskip / body.size;
+  return { leading, top: pad + 0.7 * leading, bottom: pad + 0.3 * leading };
+}
+
+/** 📐️ The cover geometry, replaying semio-components.sty: the side margins of the body text area, the top at the header bar's outer rule and the bottom one text foot and hairline below the footer bar's outer rule. */
+export function coverGeometry(cover: { margin: number; gap: number; headHeight: number; zone: number; zoneFooter: number }, stroke: number, footerHeight: number, foot: number): { left: number; right: number; top: number; bottom: number } {
+  return { left: cover.margin, right: cover.margin, top: cover.gap + cover.headHeight - cover.zone - stroke, bottom: cover.gap + footerHeight - stroke - cover.zoneFooter + foot + stroke };
+}
+
+/** 🧷️ The space a heading reserves, replaying semio-window.sty: its bar and three lines plus a second bar, or its bar plus the unbreakable window that followed it on the previous pass, measured from the saved top of the window to its saved bottom, or from the top of the text area when the window opened a new page. */
+export function headingKeepReserve(keep: { frame: number; lines: number; baselineskip: number; pad: number; textHeight: number; pageBottom: number }, window: { top: number; bottom: number; topPage: number; bottomPage: number }): number {
+  const height = (window.topPage === window.bottomPage ? window.top - window.bottom : keep.pageBottom + keep.textHeight - window.bottom) + keep.pad;
+  return Math.max(keep.frame + keep.lines * keep.baselineskip + keep.frame, keep.frame + height);
+}
+
+/** 📄️ The foot skip that puts the footer rule one text foot (strut depth plus padding) below the text area. */
+export function footSkip(footerHeight: number, stroke: number, strutDepth: number, pad: number): number {
+  return footerHeight - stroke + stroke + strutDepth + pad;
+}
+
+/** 📏️ The body height each item of a column gets, replaying semio-window.sty: an item measured at its natural height (weight auto) keeps it, and the weighted items share what the gaps, the per-item chrome and the measured items leave. */
+export function arrangementDims(total: number, overhead: number, gap: number, items: ({ fixed: number } | { weight: number })[]): number[] {
+  const fixed = items.reduce((sum, item) => sum + ("fixed" in item ? item.fixed - overhead : 0), 0);
+  const weights = items.reduce((sum, item) => sum + ("weight" in item ? item.weight : 0), 0);
+  const available = total - gap * (items.length - 1) - overhead * items.length - fixed;
+  return items.map((item) => ("fixed" in item ? item.fixed - overhead : available * item.weight / weights));
 }
 
 /** 🧩️ Checks the frame junction rules against neutral vectors, independent arithmetic and the LaTeX sources. */
@@ -132,6 +220,16 @@ export function verifyFrameJunctions(): void {
   });
   assert.ok(near(left + fixture.stroke, fixture.row.width));
   assert.equal(fixture.list.dividers, Number(evaluate("points + 1", { points: fixture.list.points })));
+  const dims = arrangementDims(fixture.arrangement.total, fixture.arrangement.overhead, fixture.arrangement.gap, fixture.arrangement.items);
+  dims.forEach((dim, index) => assert.ok(near(dim, fixture.arrangement.dims[index]!), "arrangement item " + index));
+  assert.ok(near(dims.reduce((sum, dim) => sum + dim + fixture.arrangement.overhead, 0) + fixture.arrangement.gap * (dims.length - 1), fixture.arrangement.total), "arrangement total");
+  const arrangement = readFileSync(new URL("../../🖋️latex/semio-window.sty", import.meta.url), "utf8");
+  for (const text of [
+    String.raw`\exp_args:Nx \str_if_eq:nnTF { \exp_args:Nc \seq_item:Nn { \semio_window_frame_weight_seq_name: } {#1} } { auto } {`,
+    String.raw`\semio_window_item_provide:n { 0pt }`,
+    String.raw`\dim_set_eq:NN \l_semio_window_height_dim \l_semio_window_row_natural_dim`,
+    String.raw`\semio_window_column_fixed_measure:nn { 1 } { \semio_window_frame_weight_count: }`,
+  ]) assert.ok(arrangement.includes(text), text);
   const cell = listCellOffsets(fixture.list);
   assert.ok(near(cell.below, fixture.list.baselineBelowLine) && near(cell.after, fixture.list.baselineBelowLine) && near(cell.above, fixture.list.lineBelowBaseline), "list cell padding");
   assert.equal(fixture.edge.reach, Number(evaluate("2 * 2^16")));
@@ -140,8 +238,26 @@ export function verifyFrameJunctions(): void {
     assert.equal(Boolean(evaluate("edge - bottom < reach", { ...sample, reach: fixture.edge.reach })), sample.closed, sample.name);
   }
   assert.ok(near(fixture.page.headSeparation, -fixture.stroke));
-  assert.ok(near(fixture.page.footSkip, Number(evaluate("height - stroke + padding", { height: fixture.page.footerHeight, stroke: fixture.stroke, padding: fixture.page.footPadding }))));
+  assert.ok(near(fixture.page.footPadding, Number(evaluate("depth + pad", { depth: fixture.list.strutDepth, pad: fixture.list.pad }))));
+  assert.ok(near(fixture.page.footSkip, footSkip(fixture.page.footerHeight, fixture.stroke, fixture.list.strutDepth, fixture.list.pad)));
+  const cellPad = tableCellPadding(fixture.list.pad, fixture.list, fixture.table.size);
+  assert.ok(near(cellPad.leading, fixture.table.leading) && near(cellPad.top, fixture.table.top) && near(cellPad.bottom, fixture.table.bottom), "table cell padding");
   const read = (name: string): string => readFileSync(new URL("../../🖋️latex/" + name, import.meta.url), "utf8");
+  for (const text of [
+    String.raw`\dim_set:Nn \l_semio_cover_left_dim { 1in + \oddsidemargin }`,
+    String.raw`\dim_set:Nn \l_semio_cover_right_dim { \paperwidth - \l_semio_cover_left_dim - \textwidth }`,
+    String.raw`\dim_set:Nn \l_semio_cover_top_dim { \semio@chrome@page@gap + \headheight - \semio@chrome@zone@height - \semio@stroke@hairline }`,
+    String.raw`\dim_set:Nn \l_semio_cover_bottom_dim { \semio@chrome@page@gap + \semio@chrome@footer@reserve - \semio@chrome@zone@height@footer + \semio@text@foot + \semio@stroke@hairline }`,
+  ]) assert.ok(read("semio-components.sty").includes(text), text);
+  for (const text of [
+    String.raw`\AddToHook { para / begin } { \bool_gset_false:N \g_semio_heading_fresh_bool }`,
+    String.raw`\Needspace* { \dim_use:N \l_tmpa_dim }`,
+    String.raw`{ \int_eval:n { \use:c { semio@heading@keep@b@ #1 } - #3 } sp }`,
+    String.raw`{ \int_eval:n { \use:c { semio@frame@page@bottom } - #3 } sp + \textheight }`,
+    String.raw`\semio@heading@keep{\dimexpr\semio@heading@frame@h+3\baselineskip+\semio@heading@frame@h\relax}%`,
+    String.raw`\semio@heading@keep{\dimexpr\semio@heading@frame@h+3\baselineskip\relax}%`,
+    String.raw`\bool_if:NT \l_semio_window_heading_keep_bool { \semio_heading_keep_mark:en { \int_use:N \g_semio_heading_seq_int } { e } }`,
+  ]) assert.ok(read("semio-window.sty").includes(text), text);
   const core = read("semio-core.sty"), window = read("semio-window.sty"), table = read("semio-table.sty");
   for (const text of [
     String.raw`\skip@\glueexpr\semio@frame@pending@gap\relax
@@ -157,21 +273,34 @@ export function verifyFrameJunctions(): void {
     String.raw`\AddToHook{env/enumerate/end}{\semio@list@close}`,
     String.raw`\ifsemio@frame@pending
     \semio@frame@open\z@`,
-    String.raw`\nobreak\vskip\semio@list@gap
+    String.raw`\nobreak\vskip\ifsemio@column@framed\semio@list@gap\else\semio@text@pad\fi
     \dimen@\z@`,
-    String.raw`\newcommand{\semio@list@pad}{\dimexpr\semio@window@bodypad+\semio@block@sep@skip\relax}`,
+    String.raw`\newcommand{\semio@text@pad}{\dimexpr\semio@window@bodypad+\semio@block@sep@skip\relax}`,
+    String.raw`\newcommand{\semio@text@foot}{\dimexpr\semio@text@dp+\semio@text@pad\relax}`,
+    String.raw`\newcommand{\semio@text@leading}[1]{\dimexpr#1*\number\dimexpr\semio@text@ht+\semio@text@dp\relax/\number\semio@text@size\relax}`,
+    String.raw`\vskip\dimexpr\semio@text@pad\ifdim\semio@text@depth<\semio@text@dp+\semio@text@dp-\semio@text@depth\fi\relax
+      \nointerlineskip`,
+    String.raw`\lineskiplimit-\maxdimen`,
+    String.raw`\AddToHook{para/before}{\semio@text@after@frame}`,
     String.raw`\topsep\z@ \partopsep\z@ \@topsep\z@ \@topsepadd\z@ \itemsep\z@ \parsep\z@ \parskip\z@`,
     String.raw`\@beginparpenalty\@M \interlinepenalty\@M`,
-    String.raw`\ifsemio@column@framed\else\nobreak\vskip\semio@list@pad\fi`,
-    String.raw`\ifsemio@column@framed\prevdepth\dimen@\else\prevdepth\dp\strutbox\fi`,
-    String.raw`\prevdepth\dimexpr\parskip+\dp\strutbox-\semio@list@pad\relax`,
+    String.raw`\penalty-\@lowpenalty
+      \semio@text@settle
+      \nobreak\vskip\semio@list@gap
+      \semio@frame@edge{\nobreak}{\z@}{\hsize}%
+      \nobreak\vskip\semio@text@pad`,
+    String.raw`\ifsemio@column@framed\prevdepth\dimen@\else\prevdepth\semio@text@dp\fi`,
+    String.raw`\prevdepth\dimexpr\parskip+\baselineskip+\glueexpr\semio@frame@pending@gap\relax-\semio@text@pad-\semio@text@ht\relax`,
     String.raw`\AtBeginDocument{\frenchspacing}`,
     String.raw`\newcommand{\semio@frame@seal}[1]{`,
     String.raw`\cleaders\hbox{\kern-\dimexpr#2\relax\textcolor{semio-chrome-border-normal}{\vrule width\dimexpr#3\relax height\semio@stroke@hairline}}\vskip\semio@stroke@hairline`,
     String.raw`\semio@frame@edge{\penalty-\@lowpenalty}{\dimen@ii}{\hsize+2\dimen@ii}%`,
     String.raw`\@itempenalty\@M`,
     String.raw`\semio@frame@edge{}{\z@}{\columnwidth}%`,
-    String.raw`\semio@frame@edge{\penalty\@endparpenalty}{\z@}{\hsize}%
+    String.raw`\penalty\@endparpenalty
+    \semio@text@settle
+    \nobreak\vskip\semio@list@gap
+    \semio@frame@edge{\nobreak}{\z@}{\hsize}%
     \@endparpenalty\@M`,
     String.raw`\newcommand{\semio@frame@edge@reach}{${fixture.edge.reach}}`,
     String.raw`\ifnum\numexpr#2-\semio@frame@page@bottom\relax<\semio@frame@edge@reach\relax`,
@@ -208,7 +337,7 @@ export function verifyFrameJunctions(): void {
   assert.equal((window.match(/semio@frame@seal/g) ?? []).length, 2);
   for (const text of [
     String.raw`! \l_semio_window_in_item_bool && \dim_compare_p:n { \l_semio_window_arrangement_height_dim >= \textheight }`,
-    String.raw`\dim_set:Nn \l_semio_window_arrangement_height_dim { \textheight + \use:c { semio@window@bodypad } }`,
+    String.raw`\dim_set:Nn \l_semio_window_arrangement_height_dim { \textheight + \use:c { semio@text@foot } + \use:c { semio@stroke@hairline } }`,
     String.raw`\vbox to \textheight { \semio_window_arrangement_body:n {#2} \vss }`,
   ]) assert.ok(window.includes(text), text);
   assert.equal((table.match(/\\semio@frame@seal\{\\semio@spacing@table@outer\}%/g) ?? []).length, 2);
@@ -220,8 +349,11 @@ export function verifyFrameJunctions(): void {
     String.raw`headsep=-\semio@stroke@hairline`,
     String.raw`\newcommand{\semio@chrome@column@side}`,
     String.raw`height~fixed~for=first~and~middle`,
-    String.raw`enlarge~bottom~at~break~by=-\semio@window@bodypad`,
-    String.raw`footskip=\dimexpr\semio@chrome@footer@reserve+\semio@window@bodypad\relax`,
+    String.raw`enlarge~bottom~at~break~by=-\dimexpr\semio@text@foot+\semio@stroke@hairline\relax`,
+    String.raw`footskip=\dimexpr\semio@chrome@footer@reserve+\semio@stroke@hairline+\semio@text@foot\relax`,
+    String.raw`\newcommand{\semio@window@top@clearance}{\dimexpr\semio@text@pad+\semio@chip@h\relax}`,
+    String.raw`bottom=\semio@text@pad,`,
+    String.raw`\setlength{\topskip}{\dimexpr\semio@stroke@hairline+\semio@text@pad+\semio@text@ht\relax}%`,
     String.raw`ignore~nobreak=true,`,
     String.raw`\renewcommand*{\chapterheadendvskip}{}%`,
   ]) assert.ok(window.includes(text), text);
@@ -235,6 +367,12 @@ export function verifyFrameJunctions(): void {
   for (const source of [core, window, table]) assert.doesNotMatch(source, /frame@top@color|frame@bottom@color|frame@edge@neutral|window_top_color|frame@top@shared|long@shared@edge/);
   assert.match(table, /\\endhead\s*\\semio@table@long@break@foot\s*\\endfoot\s*\\endlastfoot/);
   assert.ok(table.includes(String.raw`\textcolor{semio-chrome-interior}{\rule{\dimexpr\linewidth-2\arrayrulewidth\relax}{\arrayrulewidth}}`));
+  for (const text of [
+    String.raw`\newcommand{\semio@table@vtop}{\dimexpr\semio@text@pad+\ht\strutbox\relax}`,
+    String.raw`\newcommand{\semio@table@vbot}{\dimexpr\semio@text@pad+\dp\strutbox\relax}`,
+    String.raw`\fontsize{\dim_use:N \l_tmpa_dim}{\semio@text@leading{\l_tmpa_dim}}\selectfont`,
+  ]) assert.ok(table.includes(text), text);
+  for (const text of ["vtop@toc", "vbot@toc", "1.78em", "1.12em"]) assert.ok(!table.includes(text) && !window.includes(text), text);
 }
 
 const lint = (): { ok: boolean; reason: string | null } => {
@@ -279,7 +417,7 @@ const handlers = {
     /** 📄️ The page geometry the running bars close. */
     subject: () => ({ projection: { headSeparation: fixture.page.headSeparation, footSkip: fixture.page.footSkip, lint: lint() } }),
     /** 🔮️ mathjs arithmetic on the hairline, footer height and padding. */
-    oracle: () => ({ projection: { headSeparation: -fixture.stroke, footSkip: round(Number(evaluate("height - stroke + padding", { height: fixture.page.footerHeight, stroke: fixture.stroke, padding: fixture.page.footPadding }))), lint: accepted } }),
+    oracle: () => ({ projection: { headSeparation: -fixture.stroke, footSkip: round(Number(evaluate("height + depth + pad", { height: fixture.page.footerHeight, depth: fixture.list.strutDepth, pad: fixture.list.pad }))), lint: accepted } }),
   },
   "edge-samples": {
     /** 📄️ Whether each bottom edge is closed by the footer rule. */
@@ -303,6 +441,51 @@ const handlers = {
     oracle: () => {
       const scope = { pad: fixture.list.pad, height: fixture.list.strutHeight, depth: fixture.list.strutDepth };
       return { projection: { below: milli(Number(evaluate("pad + height", scope))), above: milli(Number(evaluate("pad + depth", scope))), after: milli(Number(evaluate("pad + height", scope))), lint: accepted } };
+    },
+  },
+  "table-cell-padding": {
+    /** 📐️ The leading and the baseline offsets of a table cell. */
+    subject: () => {
+      const cell = tableCellPadding(fixture.list.pad, fixture.list, fixture.table.size);
+      return { projection: { leading: milli(cell.leading), top: milli(cell.top), bottom: milli(cell.bottom), lint: lint() } };
+    },
+    /** 🔮️ mathjs: the body proportion scaled to the table size, the strut split 7:3, one text padding on each side. */
+    oracle: () => {
+      const leading = Number(evaluate("size * skip / body", { size: fixture.table.size, skip: fixture.list.baselineskip, body: fixture.list.size }));
+      return { projection: { leading: milli(leading), top: milli(Number(evaluate("pad + 0.7 * l", { pad: fixture.list.pad, l: leading }))), bottom: milli(Number(evaluate("pad + 0.3 * l", { pad: fixture.list.pad, l: leading }))), lint: accepted } };
+    },
+  },
+  "cover-margins": {
+    /** 📐️ The cover frame box: its geometry, with the arrangement reaching one text foot and hairline below the text area. */
+    subject: () => {
+      const cover = coverGeometry(fixture.cover, fixture.stroke, fixture.page.footerHeight, fixture.page.footPadding);
+      return { projection: { left: milli(cover.left), right: milli(cover.right), top: milli(cover.top), bottom: milli(cover.bottom - fixture.page.footPadding - fixture.stroke), lint: lint() } };
+    },
+    /** 🔮️ mathjs: a body page's frame box, from its text area sides, its header bar above the text area and its footer bar hanging from the foot baseline. */
+    oracle: () => {
+      const scope = { ...fixture.cover, stroke: fixture.stroke, separation: fixture.page.headSeparation, reserve: fixture.page.footerHeight - fixture.stroke };
+      return { projection: { left: milli(fixture.cover.margin), right: milli(fixture.cover.margin), top: milli(Number(evaluate("gap + headHeight + separation - separation - (zone + stroke)", scope))), bottom: milli(Number(evaluate("gap + (reserve + stroke) - (zoneFooter + stroke)", scope))), lint: accepted } };
+    },
+  },
+  "heading-keep": {
+    /** 🧷️ The space each heading reserves for the unbreakable window that follows it. */
+    subject: () => ({ projection: { reserves: fixture.headingKeep.windows.map((window) => milli(headingKeepReserve(fixture.headingKeep, window))), lint: lint() } }),
+    /** 🔮️ mathjs: the larger of the default reservation and the bar plus the window's height on its page. */
+    oracle: () => {
+      const keep = fixture.headingKeep;
+      return { projection: { reserves: keep.windows.map((window) => milli(Number(evaluate(window.topPage === window.bottomPage ? "max(2 * frame + lines * skip, frame + top - bottom + pad)" : "max(2 * frame + lines * skip, frame + pageBottom + textHeight - bottom + pad)", { ...keep, skip: keep.baselineskip, top: window.top, bottom: window.bottom })))), lint: accepted } };
+    },
+  },
+  "auto-items": {
+    /** 📏️ The body height of measured and weighted items of a column. */
+    subject: () => ({ projection: { dims: arrangementDims(fixture.arrangement.total, fixture.arrangement.overhead, fixture.arrangement.gap, fixture.arrangement.items).map(milli), lint: lint() } }),
+    /** 🔮️ mathjs: measured items keep their height, the weighted items share the rest of the column. */
+    oracle: () => {
+      const { total, overhead, gap, items } = fixture.arrangement;
+      const measured = items.flatMap((item) => ("fixed" in item ? [item.fixed] : [])), weights = items.flatMap((item) => ("weight" in item ? [item.weight] : []));
+      const rest = Number(evaluate("total - gap * (count - 1) - overhead * count - (sum(measured) - overhead * size(measured)[1])", { total, overhead, gap, count: items.length, measured }));
+      const share = Number(evaluate("sum(weights)", { weights }));
+      return { projection: { dims: items.map((item) => milli("fixed" in item ? Number(evaluate("f - o", { f: item.fixed, o: overhead })) : Number(evaluate("rest * w / s", { rest, w: item.weight, s: share })))), lint: accepted } };
     },
   },
   "row-tiles": {

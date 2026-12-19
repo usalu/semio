@@ -23,7 +23,7 @@ export const HOSTS=[{name:"8 GB / 4 cores",total:8192,cores:4},{name:"16 GB / 8 
 export const FREE=[0.5,0.75] as const;
 type Host=typeof HOSTS[number];
 
-const sample=(host:Host,free:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:host.cores,totalMegabytes:host.total,availableMegabytes:Math.floor(host.total*free),pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:null,openFilesMaximum:null}) as HostSampleV1;
+const sample=(host:Host,free:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:host.cores,totalMegabytes:host.total,availableMegabytes:Math.floor(host.total*free),pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:null,openFilesMaximum:null,attachedImages:null}) as HostSampleV1;
 const waiter=(operation:string,id:string,jobs:number,change:Record<string,unknown>={}):HostWaiterV1=>({request:{...sizeHostRequestV1(policy,{id,operation,preferredJobs:jobs,kinds:["build"]})!,...change},arrivedAtMs:now-1000,pid:4300}) as HostWaiterV1;
 const parentGrant=(reserved:number,observed:number):HostGrantV1=>({id:"readparent1",operation:"show",jobs:1,cpu:2,reservedMegabytes:reserved,admittedAtMs:now-120_000,observedMegabytes:observed,pid:4200,bootAtMs:1_700_000_000_000,label:"projects"}) as HostGrantV1;
 const decide=(host:Host,free:number,grants:HostGrantV1[],entry:HostWaiterV1)=>{const row=evaluateHostCapacityV1(policy,sample(host,free),grants,[entry],now).decisions.find(each=>each.id===entry.request.id)!;return {admitted:row.verdict==="admit",jobs:row.verdict==="admit"?row.jobs:0,reserved:row.reservedMegabytes,reason:row.reason};};

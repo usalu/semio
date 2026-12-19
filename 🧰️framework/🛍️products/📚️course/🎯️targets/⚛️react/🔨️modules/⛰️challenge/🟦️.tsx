@@ -27,7 +27,7 @@ export function challengeScored(challenge: Challenge, points: number, text: Cour
 export function ChallengeChooser(props: { readonly challenge: Challenge; readonly labelledBy: string; readonly onChange: (challenge: Challenge) => void; readonly text: CourseText; readonly locale: CourseLocale }): ReactElement {
   const { challenge, onChange, text, locale } = props;
     return (
-    <RadioGroup aria-labelledby={props.labelledBy} value={challenge} onValueChange={(value) => onChange(value as Challenge)} className="course-challenges" wrap>
+    <RadioGroup aria-labelledby={props.labelledBy} value={challenge} onValueChange={(value) => onChange(value as Challenge)} className="course-challenges" framed={false} wrap>
       {CHALLENGES.map((option) => (
         <Radio key={option} value={option} icon={<Icon icon={CHALLENGE_ICONS[option]} size={20} />} label={text(CHALLENGE_LABELS[option])} description={text(CHALLENGE_HINTS[option], { par: formatPoints(challengeRules(option).par, locale) })} />
       ))}

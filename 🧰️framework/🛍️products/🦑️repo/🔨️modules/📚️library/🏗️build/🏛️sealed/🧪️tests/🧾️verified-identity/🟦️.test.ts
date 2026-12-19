@@ -96,7 +96,7 @@ test("a group is usable and leaves a verified record of every snapshot it checke
  const make=(name:string)=>{const entry=sealedEntryOfV1(root,name),text=JSON.stringify({version:1,entry:name,files:[]}),digest=sealedHashV1(text),loader="loader",loaderHash=sealedHashV1(loader);
   const tree:SealedTreeV1={files:[["shared","a".repeat(64),"s"]],directories:[],listings:[],absent:[]};
   writeSealedFileV1(entry.snapshot(digest),text,0o444);writeSealedFileV1(entry.loader(loaderHash),loader);
-  writeSealedFileV1(entry.receipt(digest),JSON.stringify({version:1,entry:name,digest,loader:loaderHash,createdAtMs:1,changes:{previous:null,added:0,removed:0,changed:0,paths:[]},validation:{syntaxFiles:0,syntaxMilliseconds:0,loadMilliseconds:0},tree}));
+  writeSealedFileV1(entry.receipt(digest),JSON.stringify({version:2,entry:name,digest,loader:loaderHash,createdAtMs:1,changes:{previous:null,added:0,removed:0,changed:0,paths:[]},validation:{syntaxFiles:0,syntaxMilliseconds:0,loadMilliseconds:0},tree}));
   return{version:1 as const,entry:name,digest,loader:loaderHash,bytes:Buffer.byteLength(text),files:1,promotedAtMs:1,previous:[]};};
  const group=partitionGroupV1(make("door"),[make("one"),make("two")]);
  expect(partitionUsableV1(root,group)).toBe(true);

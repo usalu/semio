@@ -319,6 +319,15 @@ pub fn holders(warden: Option<&Value>) -> String {
     rows.iter().take(maximum).map(|(command, megabytes)| format!("{} {} MB", command.chars().take(characters).collect::<String>(), number(megabytes.round()))).collect::<Vec<_>>().join(", ")
 }
 
+/// 🧶️ The refusal of a request whose hard floor exceeds everything this host could ever give out, in both catalogue languages, English first: the only refusal of a request for its size, since every other request is reshaped to the host.
+/// @see ../../../🧶️reshape/🟦️.ts
+pub fn never_refusal(operation: &str, full: &Value, host: &Value, least: u64, capacity: u64) -> String {
+    let number_of = |value: &Value, key: &str| value[key].as_f64().unwrap_or_default();
+    let (floor, total) = (number_of(full, "floorMegabytes"), number_of(host, "totalMegabytes"));
+    ["en", "de"].map(|language| fill(messages(language)["errors"]["memoryNeverFits"].as_str().unwrap_or_default(), &[("operation", operation.to_owned()), ("minimum", number(least as f64)),
+        ("total", number(total)), ("floor", number(floor)), ("capacity", number(capacity as f64)), ("needed", number(least as f64 + floor))])).join(" / ")
+}
+
 /// 🛑️ The final refusal of an unreachable request in both catalogue languages, English first; with named `holders` the message that names them, else the plain one.
 pub fn unreachable_refusal(operation: &str, facts: &Unreachable, waited_milliseconds: u64, holders: &str) -> String {
     let key = if holders.is_empty() { "memoryUnreachable" } else { "memoryUnreachableNamed" };

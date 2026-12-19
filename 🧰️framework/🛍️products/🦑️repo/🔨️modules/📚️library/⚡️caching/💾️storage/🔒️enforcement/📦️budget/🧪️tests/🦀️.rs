@@ -13,8 +13,23 @@ fn platform_projection_keeps_darwin_parent_off_other_hosts() {
         assert_eq!(ledger.partitions.len(), row["partitionCount"].as_u64().unwrap() as usize, "{row}");
         assert_eq!(ledger.partition_bytes - baseline.partition_bytes, row["extraBytes"].as_u64().unwrap(), "{row}");
         let roster: Vec<_> = RepositoryBudget::partition_directories_for_platform(platform).collect();
-        assert_eq!(roster.iter().any(|(id, _)| *id == "darwinCompilerParent"), row["includesParent"].as_bool().unwrap(), "{row}");
+        assert!(!roster.iter().any(|(id, _)| *id == "darwinCompilerParent"), "{row}");
+        assert_eq!(roster.len(), ledger.partitions.len() - usize::from(row["includesParent"].as_bool().unwrap()), "{row}");
     }
+}
+
+#[test]
+fn darwin_compiler_parent_lives_below_the_short_root_not_the_checkout() {
+    let policy: Value = serde_json::from_str(include_str!("../🔣️policy.json")).unwrap();
+    let parent = &policy["partitions"]["darwinCompilerParent"];
+    assert_eq!(parent["placement"].as_str(), Some("short-root"));
+    assert_eq!(parent["directory"].as_str(), Some("x/p"));
+    for (id, row) in policy["partitions"].as_object().unwrap() {
+        if id == "darwinCompilerParent" { continue; }
+        assert!(row["placement"].is_null(), "{id}");
+        assert!(!row["directory"].as_str().unwrap().starts_with("x/"), "{id}");
+    }
+    assert!(RepositoryBudget::partition_directories_for_platform("macos").all(|(_, directory)| directory.starts_with(".cache/b/")));
 }
 
 #[test]
@@ -42,7 +57,7 @@ fn directory_ledger_matches_portable_vectors() {
             "partitionBytes": ledger.partition_bytes, "headroomBytes": ledger.headroom_bytes});
         for (id, part) in ledger.partitions {
             for (key, value) in [("directory", json!(part.directory)), ("capacityBytes", json!(part.capacity_bytes)),
-                ("filesystemBytes", json!(part.filesystem_bytes)), ("usableBytes", json!(part.usable_bytes)),
+                ("filesystemBytes", json!(part.filesystem_bytes)),
                 ("maximumLogicalBytes", json!(part.maximum_logical_bytes)), ("maximumArtifactBytes", json!(part.maximum_artifact_bytes))] {
                 actual[format!("{id}.{key}")] = value;
             }
@@ -61,7 +76,8 @@ fn published_sizes_preserve_budget_headroom_and_per_partition_fallback() {
     capacities.insert("leases".into(), 32 << 20);
     let ledger = RepositoryBudget::for_existing_partitions(&capacities, &|| false).unwrap();
     assert_eq!(ledger.partitions["graph"].capacity_bytes, 12 << 30);
-    assert_eq!(ledger.partitions["leases"], authored.partitions["leases"]);
+    let leases = &ledger.partitions["leases"];
+    assert_eq!((leases.capacity_bytes, leases.filesystem_bytes, leases.maximum_logical_bytes), (32 << 20, (32 << 20) - (1 << 20), authored.partitions["leases"].maximum_logical_bytes - (32 << 20)));
     assert_eq!(ledger.headroom_bytes, authored.headroom_bytes);
     capacities.remove("products");
     let without = RepositoryBudget::for_existing_partitions(&capacities, &|| false).unwrap();

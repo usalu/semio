@@ -3,9 +3,16 @@
  "crate": "semio-os-kernel",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "ok",
- "revision": "tree-20261212T1200",
- "origin": "g1-server",
- "atMs": 1797095758722,
- "digest": ""
+ "status": "broken",
+ "revision": "tree-20261218T1200",
+ "origin": "g1-m14",
+ "atMs": 1797615705886,
+ "digest": "4baf7f767f5f6787",
+ "firstError": {
+  "code": "E0432",
+  "target": "test:sqlite_snapshot_native_admission",
+  "message": "unresolved import `semio_framework_value_native_decoding`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🪶️snapshot-capability/🪶️native-decoding/🧪️tests/🚪️public/../../../🧪️tests/🧰️native-support/../../../../📜️space-history/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🪙️close/🦀️.rs",
+  "line": 2
+ }
 }

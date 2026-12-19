@@ -108,8 +108,26 @@ impl Policy {
         request.preferred_jobs=request.preferred_jobs.min(cargo::units_fitting(ceiling.saturating_sub(fixed))).max(request.minimum_jobs);
         let least=request.booking(request.minimum_jobs)?;
         if least>reduced_start_megabytes {request.minimum_megabytes=Some(least);request.floor=Some(reduced_start_megabytes);}
+        let request=self.shaped(request,total);
         request.verify()?;
         Ok(SizedCargo {base,request})
+    }
+
+    /// 🛰 Prices a Cargo invocation whose compiler units the fleet takes (`fleet_slots` free slots were probed): one job that books the orchestrator plus a wrapper footprint for every job the fleet carries, so the jobs follow the fleet and not the memory of one compiler unit each. A host with less memory than the whole is admitted with the reduced start (the orchestrator and the wrapper of the least jobs) and its launch carries as many jobs as it was granted wrappers for. `None` when the local formula applies (no free slot, a subcommand that runs a binary here).
+    /// @see ../../🦀️cargo-grant/🦀️.rs (`offload_grant`)
+    pub fn offloaded_cargo(&self, id: &str, priority: Option<&OsStr>, args: &[String], fleet_slots: Option<&str>, cores: u64) -> Option<SizedCargo> {
+        let mut request = self.request(id, "cargo", Priority::from_environment(priority), 1).ok()?;
+        if request.per_job_megabytes == 0 { return None; }
+        let orchestration = cargo::orchestration_floor(request.fixed_megabytes, None);
+        let grant = cargo::offload_grant(args, fleet_slots, cores, orchestration)?;
+        let whole = grant.fixed_megabytes.checked_add(grant.jobs.checked_mul(grant.per_job_megabytes)?)?;
+        let least = grant.fixed_megabytes + grant.jobs.min(cargo::offload_minimum_jobs()) * grant.per_job_megabytes;
+        request.fixed_megabytes = whole;
+        request.per_job_megabytes = 0;
+        request.minimum_megabytes = (least < whole).then_some(least);
+        request.offload = Some(Offload { orchestration_megabytes: grant.fixed_megabytes, wrapper_megabytes: grant.per_job_megabytes });
+        request.verify().ok()?;
+        Some(SizedCargo { base: request.clone(), request })
     }
 
     /// 🪢 Uses the enclosing booking for a nested Cargo process with grant-directed parallelism.
@@ -132,7 +150,7 @@ impl Policy {
         let mut request = Request { id: id.into(), operation: operation.into(), priority, minimum_jobs: fixed_jobs,
             preferred_jobs: fixed_jobs, fixed_megabytes: unsigned(row, "fixedMegabytes"), per_job_megabytes: 0,
             cpu_per_job: unsigned(row, "cpu"), minimum_megabytes: row["minimumMegabytes"].as_u64(),
-            prerequisite: row["prerequisite"] == true, retain_reservation: false, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false, elastic:false };
+            prerequisite: row["prerequisite"] == true, retain_reservation: false, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false, elastic:false, offload:None };
         if row["shape"] == "fixed" { return Ok(request); }
         let base = &self.0["kinds"]["build"];
         let kind = row["kind"].as_str().map_or(base, |kind| &self.0["kinds"][kind]);
@@ -145,12 +163,37 @@ impl Policy {
         Ok(request)
     }
 
+    /// 🧶️ The most memory one request may ever be booked at on a host of `total_megabytes`: what lies above the floor and the interactive reserve within the budget share, the limit above which the decision calls a request infeasible.
+    /// @see ../../../🧶️reshape/🐍️.py
+    pub fn limit(&self, total: u64) -> u64 {
+        let memory = &self.0["memory"];
+        let reserve = memory["interactiveReserveBasisPoints"].as_u64().map_or(0, |basis| {
+            let share = (u128::from(total) * u128::from(basis) / 10_000) as u64;
+            total.min(share.min(memory["interactiveReserveMaximumMegabytes"].as_u64().unwrap_or(total)).max(memory["interactiveReserveMinimumMegabytes"].as_u64().unwrap_or(0)))
+        });
+        let cap = total.saturating_sub(self.floor(total));
+        (u128::from(cap.saturating_sub(reserve)) * u128::from(unsigned(memory, "budgetBasisPoints")) / 10_000) as u64
+    }
+
+    /// 🧶️ The one true hard floor of every request: the least memory a reduced start needs (`estimates.minimumMegabytes`).
+    pub fn hard_floor(&self) -> u64 { unsigned(&self.0["estimates"], "minimumMegabytes") }
+
+    /// 🧶️ Shapes a request to a host of `total_megabytes` so it never asks for more than the host can give out; a request that fits is returned as it is, one whose hard floor exceeds the host as well (the decision then refuses it by name).
+    pub fn shaped(&self, request: Request, total_megabytes: u64) -> Request {
+        let (limit, hard) = (self.limit(total_megabytes), self.hard_floor());
+        request.reshaped(limit, hard).unwrap_or(request)
+    }
+
     fn floor(&self, total: u64) -> u64 {
         let memory = &self.0["memory"];
         let share = ((total as u128 * unsigned(memory, "floorBasisPoints") as u128) / 10_000) as u64;
         total.min(unsigned(memory, "floorMinimumMegabytes").max(unsigned(memory, "floorMaximumMegabytes").min(share)))
     }
 }
+
+/// 🛰 What a Cargo booking of an offloaded build is made of: the orchestrator and the wrapper footprint of every job. It is not part of the wire; the launch derives its jobs from the memory it was granted.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Offload { pub orchestration_megabytes: u64, pub wrapper_megabytes: u64 }
 
 /// 🧮 The declared request used for learning and the forecasted request used for admission.
 pub struct SizedCargo { pub base: Request, pub request: Request }
@@ -178,12 +221,36 @@ pub struct Request {
     supplemental:Option<(String, Option<u64>)>,
     queued_since:Option<u64>,
     graph_plan:Option<GraphPlanSizing>,
-    floor:Option<u64>,
+    pub(crate) floor:Option<u64>,
     pausable:bool,
     elastic:bool,
+    offload:Option<Offload>,
 }
 
 impl Request {
+    /// 🧶️ Reshapes the request to the memory `limit` that its host can give out: memory per job and the fixed block scale down together, never below `hard`, the preferred jobs shrink to what fits, the declared minimum and the reduced-start floor never exceed the new least need. `None` only when `hard` itself exceeds `limit`. The twin of `reshapeHostRequestV1`; both read the vectors of the oracle.
+    /// @see ../../../🧶️reshape/🧪️tests/🧬️vectors.json
+    pub fn reshaped(&self, limit: u64, hard: u64) -> Option<Self> {
+        if hard > limit { return None; }
+        let (limit, hard, jobs) = (u128::from(limit), u128::from(hard), u128::from(self.minimum_jobs));
+        let (mut fixed, mut per) = (u128::from(self.fixed_megabytes), u128::from(self.per_job_megabytes));
+        let need = fixed + jobs * per;
+        if need > limit {
+            fixed = fixed * limit / need;
+            per = per * limit / need;
+            fixed = fixed.max(hard.saturating_sub(jobs * per));
+        }
+        let least = fixed + jobs * per;
+        let preferred = if per > 0 { u128::from(self.preferred_jobs).min(limit.saturating_sub(fixed) / per).max(jobs) } else { u128::from(self.preferred_jobs) };
+        let mut shaped = self.clone();
+        shaped.fixed_megabytes = fixed as u64;
+        shaped.per_job_megabytes = per as u64;
+        shaped.preferred_jobs = preferred as u64;
+        shaped.minimum_megabytes = self.minimum_megabytes.map(|minimum| u128::from(minimum).min(least) as u64);
+        shaped.floor = self.floor.map(|floor| u128::from(floor).min(shaped.minimum_megabytes.map_or(least, u128::from)) as u64);
+        Some(shaped)
+    }
+
     /// ⏱️ Gives a sized request the duration its class learned (`expectedMilliseconds`), so a head of the line can name the shadow at which this request releases its memory.
     pub fn expecting(mut self,expected_milliseconds:Option<u64>)->Self{if let Some(ramp)=self.ramp.as_mut(){ramp.expected=expected_milliseconds;}self}
 
@@ -198,7 +265,7 @@ impl Request {
         let request = Self { id:id.into(), operation:"cargo-growth".into(), priority:Priority::Batch,
             minimum_jobs:1, preferred_jobs:1, fixed_megabytes:extra, per_job_megabytes:0, cpu_per_job:1,
             minimum_megabytes:floor.map(|_| extra), prerequisite:false, retain_reservation:false,
-            envelope_per_job_megabytes:None, ramp:None, supplemental:Some((label,floor)), queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false, elastic:false };
+            envelope_per_job_megabytes:None, ramp:None, supplemental:Some((label,floor)), queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false, elastic:false, offload:None };
         request.verify()?;
         Ok(request)
     }
@@ -212,7 +279,7 @@ impl Request {
         let jobs = number("fixedJobs");
         let request = Self { id: id.into(), operation: "graph-plan".into(), priority: Priority::Interactive, minimum_jobs: jobs, preferred_jobs: jobs,
             fixed_megabytes: wanted_megabytes, per_job_megabytes: 0, cpu_per_job: 1, minimum_megabytes, prerequisite: false, retain_reservation: true,
-            envelope_per_job_megabytes: None, ramp: None, supplemental: None, queued_since: queued_since_ms, graph_plan: Some(sizing), floor: None, unit_peak_megabytes: None, pausable: false, elastic: false };
+            envelope_per_job_megabytes: None, ramp: None, supplemental: None, queued_since: queued_since_ms, graph_plan: Some(sizing), floor: None, unit_peak_megabytes: None, pausable: false, elastic: false, offload:None };
         request.verify()?;
         Ok(request)
     }
@@ -246,7 +313,7 @@ impl Request {
         let jobs = number("fixedJobs");
         Self { id: id.into(), operation: operation.into(), priority, minimum_jobs: jobs, preferred_jobs: jobs,
             fixed_megabytes: 0, per_job_megabytes: memory, cpu_per_job: cpu, minimum_megabytes: Some(memory),
-            prerequisite: false, retain_reservation: true, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false, elastic:false }
+            prerequisite: false, retain_reservation: true, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false, elastic:false, offload:None }
     }
 
     fn document(&self) -> Value {
@@ -297,6 +364,16 @@ impl Request {
             return Ok(graph.floor_megabytes.or(graph.minimum_megabytes).unwrap_or(graph.wanted_megabytes));
         }
         self.minimum_megabytes.map_or_else(|| self.booking(self.minimum_jobs), Ok)
+    }
+
+    /// 🛰 The orchestrator and wrapper sizes of an offloaded Cargo booking, `None` for every other request.
+    pub fn offload(&self) -> Option<Offload> { self.offload }
+
+    /// 🛰 The jobs an offloaded Cargo launch carries for `reserved_megabytes` of granted memory: one per wrapper above the orchestrator, at most the jobs asked for; `None` for every other request.
+    pub fn offload_jobs(&self, reserved_megabytes: u64) -> Option<u64> {
+        let offload = self.offload?;
+        let asked = self.fixed_megabytes.saturating_sub(offload.orchestration_megabytes) / offload.wrapper_megabytes.max(1);
+        Some(cargo::offload_jobs(asked, offload.orchestration_megabytes, offload.wrapper_megabytes, reserved_megabytes))
     }
 
     /// 🧱️ Returns the full booking for a selected job count.

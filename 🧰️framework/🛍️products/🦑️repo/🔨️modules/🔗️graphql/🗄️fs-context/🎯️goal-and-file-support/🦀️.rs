@@ -101,13 +101,13 @@ impl FsRepoContext {
         }
     }
 
-    pub(super) fn apply(&self, plan: Result<semio_framework_repo_move::Plan, semio_framework_repo_move::MoveError>) -> Result<Vec<String>, ContextError> {
+    pub(super) fn apply(&self, read: &semio_framework_repo_move::Workspace, plan: Result<semio_framework_repo_move::Plan, semio_framework_repo_move::MoveError>) -> Result<Vec<String>, ContextError> {
         let plan = plan.map_err(|error| ContextError::new(error.0))?;
         let (starting, ended): (Vec<&semio_framework_repo_move::PlanEvent>, Vec<&semio_framework_repo_move::PlanEvent>) = plan.events.iter().partition(|event| event.kind.ends_with(".starting"));
         for event in starting {
             semio_framework_repo_events::emit(&event.kind, "repo-cli", &event.payload);
         }
-        let mut executor = semio_framework_repo_move::FileSystemExecutor::new(&self.root);
+        let mut executor = semio_framework_repo_move::FileSystemExecutor::expecting(&self.root, read.digests());
         semio_framework_repo_move::execute(&plan, &mut executor).map_err(|error| ContextError::new(error.0))?;
         for event in ended {
             semio_framework_repo_events::emit(&event.kind, "repo-cli", &event.payload);

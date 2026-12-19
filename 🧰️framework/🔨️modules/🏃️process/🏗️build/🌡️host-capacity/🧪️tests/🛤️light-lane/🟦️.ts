@@ -18,7 +18,7 @@ const policyOf=(lane:boolean)=>readHostCapacityPolicyV1(lane?{...hostCapacity,li
 
 const setup=(row:(typeof fixture)["cases"][number])=>{
  const ledger:HostGrantV1[]=row.grants.map((grant,at)=>({id:`grant${at}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:grant.reservedMegabytes,admittedAtMs:now-fixture.grantAgeSeconds*1000,observedMegabytes:grant.reservedMegabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0,...("nested" in grant&&grant.nested?{nestedIn:"grant0xxxxxxxx"}:{})}));
- const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:row.pressure as "normal"|"critical",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760},ledger);
+ const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:row.pressure as "normal"|"critical",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null},ledger);
  const queue:HostWaiterV1[]=row.waiters.map((entry,at)=>({request:{id:entry.id,operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:entry.megabytes,perJobMegabytes:0,cpuPerJob:1,...("elastic" in entry&&entry.elastic?{elastic:true}:{})},arrivedAtMs:now-entry.waitedSeconds*1000,pid:at+1,startMs:1}));
  return{ledger,host,queue};
 };

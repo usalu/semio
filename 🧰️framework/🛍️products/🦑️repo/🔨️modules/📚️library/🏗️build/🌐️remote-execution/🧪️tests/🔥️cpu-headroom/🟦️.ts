@@ -8,7 +8,7 @@ import {buildRemoteExecutionLoadReportV1,evaluateRemoteExecutionAdmissionV1,remo
 import vectors from "./🔣️.json";
 
 const NOW=1_800_000_000_000;
-const view=(load:number|null,cores:number):RemoteExecutionHostViewV1=>({host:{version:1,atMs:NOW,platform:"darwin",cores,totalMegabytes:32768,availableMegabytes:14000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load,openFiles:1000,openFilesMaximum:200000},grants:[],waiters:[]} as never);
+const view=(load:number|null,cores:number):RemoteExecutionHostViewV1=>({host:{version:1,atMs:NOW,platform:"darwin",cores,totalMegabytes:32768,availableMegabytes:14000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load,openFiles:1000,openFilesMaximum:200000,attachedImages:null},grants:[],waiters:[]} as never);
 const slots=(origin:string,concurrency:number)=>Math.max(1,concurrency-remoteExecutionReservedSlotsV1(origin));
 
 test("the vectors follow the schema numbers and every case answers as written",()=>{

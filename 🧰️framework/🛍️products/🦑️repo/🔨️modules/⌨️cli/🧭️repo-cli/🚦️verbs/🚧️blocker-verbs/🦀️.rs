@@ -59,23 +59,35 @@ fn answer(error: String) -> CliError {
     CliError::Message(both(&format!("unexpected blocker answer: {error}"), &format!("unerwartete Blocker-Antwort: {error}")))
 }
 
-fn emit(invocation: &mut Invocation<'_>, command: &str, object: &Json) -> Result<(), CliError> {
+fn language(invocation: &Invocation<'_>) -> Result<Option<&'static str>, CliError> {
+    if matches!(invocation.config.format, Format::Json) {
+        return Ok(None);
+    }
+    invocation.control().map(|control| Some(control.language)).ok_or_else(|| CliError::Message(both("no language resolved for the blocker table", "keine Sprache für die Blocker-Tabelle aufgelöst")))
+}
+
+fn table(rows: &[blockers::Blocker], language: Option<&str>) -> Vec<String> {
+    language.and_then(|language| blockers::table(rows, language)).unwrap_or_default()
+}
+
+fn emit(invocation: &mut Invocation<'_>, command: &str, object: &Json, language: Option<&str>) -> Result<(), CliError> {
     let found = blockers::Blocker::from_graphql(object).map_err(answer)?;
     if matches!(invocation.config.format, Format::Json) {
         return invocation.stream(command, vec![json!(found)], Vec::new());
     }
-    for line in table(std::slice::from_ref(&found)) {
+    for line in table(std::slice::from_ref(&found), language) {
         invocation.println(&line);
     }
     Ok(())
 }
 
-fn row(invocation: &mut Invocation<'_>, command: &str, query: &str, field: &str, variables: Json) -> Result<(), CliError> {
+fn row(invocation: &mut Invocation<'_>, command: &str, query: &str, field: &str, variables: Json, language: Option<&str>) -> Result<(), CliError> {
     let data = execute(invocation, query, variables)?;
-    emit(invocation, command, &data[field])
+    emit(invocation, command, &data[field], language)
 }
 
 pub fn blocker_report(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+    let language = language(invocation)?;
     let summary = Some(invocation.text("summary")).filter(|value| !value.is_empty()).unwrap_or_else(|| invocation.arg(0));
     if summary.trim().is_empty() {
         return Err(CliError::Message(both("missing --summary (one line: what blocks)", "--summary fehlt (eine Zeile: was blockiert)")));
@@ -102,12 +114,12 @@ pub fn blocker_report(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
     let reported = blockers::Blocker::from_graphql(&data["blockerReport"]["blocker"]).map_err(answer)?;
     let similar = blockers::rows(data["blockerReport"]["similar"].as_array().map_or(&[][..], Vec::as_slice)).map_err(answer)?;
     invocation.println(&if outcome["confirmedExisting"].as_bool().unwrap_or(false) { both(&format!("confirmed existing blocker {}", reported.id), &format!("bestehenden Blocker {} bestätigt", reported.id)) } else { both(&format!("reported blocker {}", reported.id), &format!("Blocker {} gemeldet", reported.id)) });
-    for line in table(std::slice::from_ref(&reported)) {
+    for line in table(std::slice::from_ref(&reported), language) {
         invocation.println(&line);
     }
     if !similar.is_empty() {
         invocation.println(&both("similar open blockers (confirm one with `repo blocker confirm <id>` if it is the same):", "ähnliche offene Blocker (mit `repo blocker confirm <id>` bestätigen, falls derselbe):"));
-        for line in table(&similar) {
+        for line in table(&similar, language) {
             invocation.println(&line);
         }
     }
@@ -115,65 +127,44 @@ pub fn blocker_report(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
 }
 
 pub fn blocker_confirm(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+    let language = language(invocation)?;
     let mut input = json!({ "id": identifier(invocation)? });
     copy(invocation, &mut input, &[("note", "note")]);
     stamp(invocation, &mut input);
     let query = format!("mutation BlockerConfirm($input: BlockerConfirmInput!) {{ blockerConfirm(input: $input) {{ {} }} }}", blocker_selection("Blocker"));
-    row(invocation, "blocker confirm", &query, "blockerConfirm", json!({ "input": input }))
+    row(invocation, "blocker confirm", &query, "blockerConfirm", json!({ "input": input }), language)
 }
 
 pub fn blocker_triage(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+    let language = language(invocation)?;
     let mut input = json!({ "id": identifier(invocation)?, "decision": wire(&required(invocation, "decision", &names(blockers::Decision::NAMES))?) });
     copy(invocation, &mut input, &[("priority", "priority"), ("duplicateOf", "duplicate-of"), ("note", "note")]);
     stamp(invocation, &mut input);
     let query = format!("mutation BlockerTriage($input: BlockerTriageInput!) {{ blockerTriage(input: $input) {{ {} }} }}", blocker_selection("Blocker"));
-    row(invocation, "blocker triage", &query, "blockerTriage", json!({ "input": input }))
+    row(invocation, "blocker triage", &query, "blockerTriage", json!({ "input": input }), language)
 }
 
 pub fn blocker_resolve(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+    let language = language(invocation)?;
     let mut input = json!({ "id": identifier(invocation)?, "resolution": required(invocation, "resolution", &both("what fixed it", "was es behoben hat"))? });
     stamp(invocation, &mut input);
     let query = format!("mutation BlockerResolve($input: BlockerResolveInput!) {{ blockerResolve(input: $input) {{ {} }} }}", blocker_selection("Blocker"));
-    row(invocation, "blocker resolve", &query, "blockerResolve", json!({ "input": input }))
+    row(invocation, "blocker resolve", &query, "blockerResolve", json!({ "input": input }), language)
 }
 
 pub fn blocker_show(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+    let language = language(invocation)?;
     let id = identifier(invocation)?;
     let query = format!("query Blocker($id: String!) {{ blocker(id: $id) {{ {} }} }}", blocker_selection("Blocker"));
     let data = execute(invocation, &query, json!({ "id": id }))?;
     if data["blocker"].is_null() {
         return Err(CliError::Message(both(&format!("blocker {id} not found"), &format!("Blocker {id} nicht gefunden"))));
     }
-    emit(invocation, "blocker show", &data["blocker"])
-}
-
-fn clipped(value: &str, width: usize) -> String {
-    let flat = value.split_whitespace().collect::<Vec<_>>().join(" ");
-    if flat.chars().count() <= width { flat } else { format!("{}…", flat.chars().take(width - 1).collect::<String>()) }
-}
-
-fn columns(cells: [&str; 10]) -> String {
-    format!("{:>3}  {:<16} {:<9} {:<4} {:<9} {:<13} {:>5} {:>4} {:>7}  {}", cells[0], cells[1], cells[2], cells[3], cells[4], cells[5], cells[6], cells[7], cells[8], cells[9])
-}
-
-/// 📊️ The human table of ranked blockers, one block per blocker with its suggestion below; the header names every column in English and German.
-fn table(rows: &[blockers::Blocker]) -> Vec<String> {
-    if rows.is_empty() {
-        return vec![both("no blockers", "keine Blocker")];
-    }
-    let mut lines = vec![columns(["#", "ID", "STATUS", "PRI", "SEVERITY", "CATEGORY", "SEEN", "ORIG", "SCORE", "SUMMARY"]), columns(["", "", "STATUS", "PRIO", "SCHWERE", "KATEGORIE", "GES.", "URSP", "PKT", "TEXT"])];
-    for (index, row) in rows.iter().enumerate() {
-        let priority = row.priority.map_or("", blockers::Priority::as_str);
-        let seen = format!("{}x", row.confirmations + 1);
-        let (origins, score) = (row.origins.len().to_string(), format!("{:.1}", row.score));
-        lines.push(columns([&(index + 1).to_string(), &clipped(&row.id, 16), row.status.as_str(), priority, row.severity.as_str(), row.category.as_str(), &seen, &origins, &score, &clipped(&row.summary, 90)]));
-        let linked = [row.triage_ticket.as_deref(), row.ticket.as_deref()].into_iter().flatten().find(|ticket| !ticket.is_empty()).map(|ticket| format!("  ({ticket})")).unwrap_or_default();
-        lines.push(format!("{:>5}↳ [{}/{}] {}{}", "", row.suggestion.scope, row.suggestion.kind, clipped(&row.suggestion.summary, 100), linked));
-    }
-    lines
+    emit(invocation, "blocker show", &data["blocker"], language)
 }
 
 pub fn blocker_list(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+    let language = language(invocation)?;
     let mut variables = Map::new();
     let status = invocation.text("status");
     for (key, value) in [("status", status.clone()), ("category", invocation.text("category")), ("origin", invocation.text("origin"))] {
@@ -193,7 +184,7 @@ pub fn blocker_list(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
     if matches!(invocation.config.format, Format::Json) {
         return invocation.stream("blocker list", vec![blockers::listing(&found, &warnings)], Vec::new());
     }
-    for line in table(&found) {
+    for line in table(&found, language) {
         invocation.println(&line);
     }
     for warning in &warnings {

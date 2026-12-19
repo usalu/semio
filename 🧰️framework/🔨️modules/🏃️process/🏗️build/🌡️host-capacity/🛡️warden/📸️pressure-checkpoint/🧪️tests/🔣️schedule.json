@@ -1,0 +1,52 @@
+{
+ "samples": [
+  {
+   "offset": 0,
+   "level": "calm",
+   "trigger": null,
+   "record": 0
+  },
+  {
+   "offset": 1000,
+   "level": "guard",
+   "trigger": "available",
+   "record": 1
+  },
+  {
+   "offset": 2000,
+   "level": "guard",
+   "trigger": "available",
+   "record": 0
+  },
+  {
+   "offset": 3000,
+   "level": "danger",
+   "trigger": "critical",
+   "record": 1
+  },
+  {
+   "offset": 4000,
+   "level": "danger",
+   "trigger": "swap",
+   "record": 1
+  },
+  {
+   "offset": 34000,
+   "level": "danger",
+   "trigger": "swap",
+   "record": 1
+  },
+  {
+   "offset": 35000,
+   "level": "calm",
+   "trigger": null,
+   "record": 1
+  },
+  {
+   "offset": 36000,
+   "level": "calm",
+   "trigger": null,
+   "record": 0
+  }
+ ]
+}

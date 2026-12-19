@@ -63,7 +63,7 @@ describe("🔏️ legal links", () => {
       ]);
       const opener = within(nav).getByRole("button", { name: expected.open });
       await user.click(opener);
-      const dialog = screen.getByRole("dialog", { name: expected.title });
+      const dialog = await screen.findByRole("dialog", { name: expected.title });
       expect(dialog.getAttribute("aria-modal")).toBe("true");
       expect(dialog.closest(".course-app")).not.toBeNull();
       expect(document.querySelector("main")?.hasAttribute("inert")).toBe(true);
@@ -84,7 +84,7 @@ describe("🔏️ legal links", () => {
     render(<LegalFooter legal={{ imprint: "javascript:alert(1)" }} locale="en" text={courseText("en")} />);
     expect(screen.queryAllByRole("link")).toEqual([]);
     await user.click(screen.getByRole("button", { name: "What is stored" }));
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryAllByRole("link")).toEqual([]);
     expect(dialog.textContent).not.toContain("imprint");
   });
@@ -137,13 +137,14 @@ describe("🔏️ legal links", () => {
       const before = page.scrollTop;
       await user.click(screen.getByRole("button", { name: "Was gespeichert wird" }));
       expect(page.scrollTop).toBe(before);
-      const dialog = screen.getByRole("dialog", { name: "Was diese Seite speichert" });
+      const dialog = await screen.findByRole("dialog", { name: "Was diese Seite speichert" });
       const glass = dialog.closest("[data-course-dialog]");
       expect(glass?.className).toContain("fixed");
-      expect(glass?.className).toContain("overflow-y-auto");
+      expect(glass?.className).toContain("justify-center");
+      expect(glass?.className).toContain("md:items-center");
       expect(glass?.className.includes("place-items-center")).toBe(false);
-      expect(glass?.firstElementChild?.className).toContain("min-h-full");
-      expect(glass?.firstElementChild?.className).toContain("items-center");
+      expect(glass?.firstElementChild).toBe(dialog);
+      expect(dialog.querySelector('[data-slot="scroll-area"]'), "the notice scrolls inside its own frame, not the glass").not.toBeNull();
       expect(seen).toContain(true);
       page.dispatchEvent(new Event("scroll", { bubbles: true }));
       expect(page.scrollTop).toBe(before);

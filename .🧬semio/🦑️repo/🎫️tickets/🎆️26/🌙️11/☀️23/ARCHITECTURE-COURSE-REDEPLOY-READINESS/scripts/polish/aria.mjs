@@ -1,0 +1,10 @@
+import { chromium, BASE } from "../../ui/lib.mjs";
+const [hash = "prefs", w = 1440, h = 900] = process.argv.slice(2);
+const b = await chromium.launch({ channel: "chromium" });
+const c = await b.newContext({ viewport: { width: +w, height: +h }, locale: "en-US" });
+await c.addInitScript(() => localStorage.setItem("semio.course.architecture.introduced", "true"));
+const p = await c.newPage();
+await p.goto(BASE + "#" + hash);
+await p.waitForTimeout(4000);
+console.log(await p.locator("body").ariaSnapshot());
+await b.close();

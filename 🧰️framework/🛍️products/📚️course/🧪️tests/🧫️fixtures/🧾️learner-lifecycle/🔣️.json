@@ -1888,7 +1888,11 @@
                   }
                 ]
               },
-              "submittedAt": 1790100300000
+              "submittedAt": 1790100300000,
+              "answeredAt": {
+                "cooling-loads": 1790100180000,
+                "cooling-strategies": 1790100240000
+              }
             },
             "2dd22dbe687dc3503da1fc1e9265055f": {
               "run": "2dd22dbe687dc3503da1fc1e9265055f",
@@ -2077,7 +2081,10 @@
                   }
                 ]
               },
-              "submittedAt": 1790100480000
+              "submittedAt": 1790100480000,
+              "answeredAt": {
+                "cooling-loads": 1790100420000
+              }
             }
           }
         }
@@ -3296,7 +3303,10 @@
                   }
                 ]
               },
-              "submittedAt": 1790101560000
+              "submittedAt": 1790101560000,
+              "answeredAt": {
+                "room-temperatures": 1790101440000
+              }
             }
           }
         }
@@ -5037,7 +5047,13 @@
                   }
                 ]
               },
-              "submittedAt": 1790102820000
+              "submittedAt": 1790102820000,
+              "answeredAt": {
+                "heating-systems": 1790102580000,
+                "room-temperatures": 1790102640000,
+                "energy-carriers": 1790102700000,
+                "power-ratings": 1790102760000
+              }
             },
             "d59e64eb0dba0ab8ab61a6232e154249": {
               "run": "d59e64eb0dba0ab8ab61a6232e154249",
@@ -5241,7 +5257,11 @@
                   }
                 ]
               },
-              "submittedAt": 1790103060000
+              "submittedAt": 1790103060000,
+              "answeredAt": {
+                "cooling-loads": 1790102940000,
+                "cooling-strategies": 1790103000000
+              }
             }
           }
         }
@@ -7908,7 +7928,13 @@
                   }
                 ]
               },
-              "submittedAt": 1790103480000
+              "submittedAt": 1790103480000,
+              "answeredAt": {
+                "heating-systems": 1790103240000,
+                "power-ratings": 1790103300000,
+                "energy-carriers": 1790103360000,
+                "room-temperatures": 1790103420000
+              }
             },
             "93ef59488ee94681e8d1549cc1a0697e": {
               "run": "93ef59488ee94681e8d1549cc1a0697e",
@@ -8108,7 +8134,11 @@
                   }
                 ]
               },
-              "submittedAt": 1790103720000
+              "submittedAt": 1790103720000,
+              "answeredAt": {
+                "cooling-loads": 1790103600000,
+                "cooling-strategies": 1790103660000
+              }
             },
             "e86ff49564c8de0442d16032137bfe62": {
               "run": "e86ff49564c8de0442d16032137bfe62",
@@ -8312,7 +8342,11 @@
                   }
                 ]
               },
-              "submittedAt": 1790103960000
+              "submittedAt": 1790103960000,
+              "answeredAt": {
+                "cooling-loads": 1790103840000,
+                "cooling-strategies": 1790103900000
+              }
             },
             "5425b20a77d77125defb9b00e4fb6558": {
               "run": "5425b20a77d77125defb9b00e4fb6558",
@@ -8522,7 +8556,11 @@
                   }
                 ]
               },
-              "submittedAt": 1790104200000
+              "submittedAt": 1790104200000,
+              "answeredAt": {
+                "cooling-loads": 1790104080000,
+                "cooling-strategies": 1790104140000
+              }
             },
             "5de765051bd686425e3080d01cbbc3e1": {
               "run": "5de765051bd686425e3080d01cbbc3e1",
@@ -9185,6 +9223,12 @@
                 "room-temperatures": 1790104440000,
                 "power-ratings": 1790104560000,
                 "energy-carriers": 1790104680000
+              },
+              "answeredAt": {
+                "heating-systems": 1790104321000,
+                "room-temperatures": 1790104441000,
+                "power-ratings": 1790104561000,
+                "energy-carriers": 1790104681000
               }
             },
             "e3c24f56984bd17869084c10d1c3c27a": {
@@ -9397,6 +9441,10 @@
               "opened": {
                 "cooling-loads": 1790104920000,
                 "cooling-strategies": 1790105040000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790104921000,
+                "cooling-strategies": 1790105041000
               }
             }
           }
@@ -10823,7 +10871,11 @@
                   }
                 ]
               },
-              "submittedAt": 1790106000000
+              "submittedAt": 1790106000000,
+              "answeredAt": {
+                "cooling-loads": 1790105880000,
+                "cooling-strategies": 1790105820000
+              }
             },
             "30607830de675084752dd5c0bfe67a00": {
               "run": "30607830de675084752dd5c0bfe67a00",
@@ -11027,7 +11079,11 @@
                   }
                 ]
               },
-              "submittedAt": 1790106240000
+              "submittedAt": 1790106240000,
+              "answeredAt": {
+                "cooling-loads": 1790106120000,
+                "cooling-strategies": 1790106180000
+              }
             },
             "e4b3e70463ad6fa5e26f81408641aa55": {
               "run": "e4b3e70463ad6fa5e26f81408641aa55",
@@ -11666,7 +11722,12 @@
                   }
                 ]
               },
-              "submittedAt": 1790106600000
+              "submittedAt": 1790106600000,
+              "answeredAt": {
+                "heating-systems": 1790106420000,
+                "room-temperatures": 1790106480000,
+                "power-ratings": 1790106540000
+              }
             }
           }
         }
@@ -12980,7 +13041,13 @@
                   }
                 ]
               },
-              "submittedAt": 1790107260000
+              "submittedAt": 1790107260000,
+              "answeredAt": {
+                "heating-systems": 1790106840000,
+                "power-ratings": 1790106960000,
+                "energy-carriers": 1790107080000,
+                "room-temperatures": 1790107140000
+              }
             },
             "d81c8816edfd13be4d0e1645b9ee36f8": {
               "run": "d81c8816edfd13be4d0e1645b9ee36f8",
@@ -13121,7 +13188,11 @@
                   }
                 }
               },
-              "startedAt": 1790107320000
+              "startedAt": 1790107320000,
+              "answeredAt": {
+                "cooling-loads": 1790107380000,
+                "cooling-strategies": 1790107440000
+              }
             }
           }
         }
@@ -15196,7 +15267,11 @@
                   }
                 ]
               },
-              "submittedAt": 1790107740000
+              "submittedAt": 1790107740000,
+              "answeredAt": {
+                "cooling-loads": 1790107620000,
+                "cooling-strategies": 1790107680000
+              }
             },
             "c5035237b64f8855fa9302ecb05de54e": {
               "run": "c5035237b64f8855fa9302ecb05de54e",
@@ -15396,7 +15471,11 @@
                   }
                 ]
               },
-              "submittedAt": 1790107980000
+              "submittedAt": 1790107980000,
+              "answeredAt": {
+                "cooling-loads": 1790107860000,
+                "cooling-strategies": 1790107920000
+              }
             },
             "639ba6ce59276e892212a7fae9ba0042": {
               "run": "639ba6ce59276e892212a7fae9ba0042",
@@ -15598,7 +15677,11 @@
                   }
                 ]
               },
-              "submittedAt": 1790108220000
+              "submittedAt": 1790108220000,
+              "answeredAt": {
+                "cooling-strategies": 1790108100000,
+                "cooling-loads": 1790108160000
+              }
             },
             "11a1e54661c20936930880155d293ba6": {
               "run": "11a1e54661c20936930880155d293ba6",
@@ -15808,7 +15891,11 @@
                   }
                 ]
               },
-              "submittedAt": 1790108760000
+              "submittedAt": 1790108760000,
+              "answeredAt": {
+                "cooling-loads": 1790108640000,
+                "cooling-strategies": 1790108700000
+              }
             },
             "156e9775f58b7956ca85b84fdf8b665d": {
               "run": "156e9775f58b7956ca85b84fdf8b665d",
@@ -16018,7 +16105,11 @@
                   }
                 ]
               },
-              "submittedAt": 1790109000000
+              "submittedAt": 1790109000000,
+              "answeredAt": {
+                "cooling-loads": 1790108880000,
+                "cooling-strategies": 1790108940000
+              }
             },
             "b1230a24095a47ba357090426d96c56d": {
               "run": "b1230a24095a47ba357090426d96c56d",
@@ -16222,6 +16313,9 @@
               "submittedAt": 1790109240000,
               "opened": {
                 "cooling-loads": 1790109120000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790109121000
               }
             },
             "1391327b0a3aaf22e8d824609478f661": {
@@ -16803,7 +16897,10 @@
                   }
                 ]
               },
-              "submittedAt": 1790109540000
+              "submittedAt": 1790109540000,
+              "answeredAt": {
+                "energy-carriers": 1790109480000
+              }
             }
           }
         }
@@ -18276,6 +18373,10 @@
               "opened": {
                 "cooling-loads": 1790110620000,
                 "cooling-strategies": 1790110740000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790110621000,
+                "cooling-strategies": 1790110741000
               }
             },
             "aa33f372827d7e8c66715b3ff1b88d98": {
@@ -18478,7 +18579,7 @@
         {
           "command": {
             "type": "record-answer",
-            "id": "35b33bf82d6e26f67c89c7552e232518",
+            "id": "df80afeb2adf7bc5b54915c1fe387d78",
             "learner": "fabb93cc450bfa6ec1c3720718842c28",
             "run": "92f01dd897f4be3220c1d3a7234e1ad9",
             "task": "room-temperatures",
@@ -18495,7 +18596,7 @@
                 "bathroom": 23.5
               }
             },
-            "at": 1790111095000
+            "at": 0
           },
           "now": 1790111220000,
           "expected": {
@@ -18526,7 +18627,7 @@
         {
           "command": {
             "type": "record-answer",
-            "id": "28cb257f7f7e886ab0bbcdf34aa8bbc6",
+            "id": "35b33bf82d6e26f67c89c7552e232518",
             "learner": "fabb93cc450bfa6ec1c3720718842c28",
             "run": "92f01dd897f4be3220c1d3a7234e1ad9",
             "task": "room-temperatures",
@@ -18540,10 +18641,10 @@
               "guesses": {
                 "bedroom": 18,
                 "living-room": 21,
-                "bathroom": 23.5
+                "bathroom": 23.6
               }
             },
-            "at": 1791111100000
+            "at": 1790111095000
           },
           "now": 1790111280000,
           "expected": {
@@ -18563,10 +18664,10 @@
                   "guesses": {
                     "bedroom": 18,
                     "living-room": 21,
-                    "bathroom": 23.5
+                    "bathroom": 23.6
                   }
                 },
-                "at": 1790111580000
+                "at": 1790111100000
               }
             ]
           }
@@ -18588,7 +18689,7 @@
               "guesses": {
                 "bedroom": 18,
                 "living-room": 21,
-                "bathroom": 23.5
+                "bathroom": 23.7
               }
             },
             "at": 1790111190000
@@ -18611,7 +18712,7 @@
                   "guesses": {
                     "bedroom": 18,
                     "living-room": 21,
-                    "bathroom": 23.5
+                    "bathroom": 23.7
                   }
                 },
                 "at": 1790111190000
@@ -18622,7 +18723,7 @@
         {
           "command": {
             "type": "record-answer",
-            "id": "df80afeb2adf7bc5b54915c1fe387d78",
+            "id": "28cb257f7f7e886ab0bbcdf34aa8bbc6",
             "learner": "fabb93cc450bfa6ec1c3720718842c28",
             "run": "92f01dd897f4be3220c1d3a7234e1ad9",
             "task": "room-temperatures",
@@ -18636,10 +18737,10 @@
               "guesses": {
                 "bedroom": 18,
                 "living-room": 21,
-                "bathroom": 23.5
+                "bathroom": 23.8
               }
             },
-            "at": 0
+            "at": 1791111100000
           },
           "now": 1790111400000,
           "expected": {
@@ -18659,10 +18760,10 @@
                   "guesses": {
                     "bedroom": 18,
                     "living-room": 21,
-                    "bathroom": 23.5
+                    "bathroom": 23.8
                   }
                 },
-                "at": 1790111100000
+                "at": 1790111700000
               }
             ]
           }
@@ -18749,7 +18850,7 @@
                           "value": 23.5,
                           "position": 2,
                           "rank": 2,
-                          "guess": 23.5,
+                          "guess": 23.8,
                           "miss": false
                         }
                       ]
@@ -20008,7 +20109,7 @@
                   "guesses": {
                     "bedroom": 18,
                     "living-room": 21,
-                    "bathroom": 23.5
+                    "bathroom": 23.8
                   }
                 }
               },
@@ -20081,7 +20182,7 @@
                         "value": 23.5,
                         "position": 2,
                         "rank": 2,
-                        "guess": 23.5,
+                        "guess": 23.8,
                         "miss": false
                       }
                     ]
@@ -20218,7 +20319,10 @@
                   }
                 ]
               },
-              "submittedAt": 1790111460000
+              "submittedAt": 1790111460000,
+              "answeredAt": {
+                "room-temperatures": 1790111700000
+              }
             },
             "3db1aa830e45a3d35da2d6ffd7cf28c1": {
               "run": "3db1aa830e45a3d35da2d6ffd7cf28c1",
@@ -20829,6 +20933,10 @@
                 "heating-systems": 1790111520000,
                 "power-ratings": 1790111790000,
                 "room-temperatures": 1790112180000
+              },
+              "answeredAt": {
+                "heating-systems": 1790111590000,
+                "power-ratings": 1790111790000
               }
             },
             "bf4a67c1eba95b4983804088e6c91172": {
@@ -22198,6 +22306,10 @@
               "opened": {
                 "power-ratings": 1790112840000,
                 "energy-carriers": 1790114080000
+              },
+              "answeredAt": {
+                "power-ratings": 1790112942000,
+                "energy-carriers": 1790114230000
               }
             }
           }
@@ -22703,6 +22815,9 @@
               "submittedAt": 1790115740000,
               "opened": {
                 "cooling-loads": 1790115520000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790115586000
               }
             }
           }
@@ -23216,6 +23331,9 @@
               "submittedAt": 1790116610000,
               "opened": {
                 "cooling-loads": 1790115940000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790116006000
               }
             }
           }
@@ -23729,6 +23847,9 @@
               "submittedAt": 1790117030000,
               "opened": {
                 "cooling-loads": 1790116770000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790116836000
               }
             }
           }
@@ -24242,6 +24363,9 @@
               "submittedAt": 1790117900000,
               "opened": {
                 "cooling-loads": 1790117190000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790117256000
               }
             }
           }
@@ -24747,6 +24871,9 @@
               "submittedAt": 1790118320000,
               "opened": {
                 "cooling-loads": 1790118020000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790118086000
               }
             }
           }
@@ -25260,6 +25387,9 @@
               "submittedAt": 1790119190000,
               "opened": {
                 "cooling-loads": 1790118440000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790118506000
               }
             }
           }
@@ -25975,7 +26105,10 @@
                   ]
                 }
               },
-              "startedAt": 1790119310000
+              "startedAt": 1790119310000,
+              "answeredAt": {
+                "cooling-loads": 1790119790000
+              }
             }
           }
         }
@@ -27864,6 +27997,9 @@
               "opened": {
                 "cooling-loads": 1790120395000,
                 "cooling-strategies": 1790120390000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790120461000
               }
             }
           }
@@ -28379,6 +28515,9 @@
               "opened": {
                 "cooling-loads": 1790120875000,
                 "cooling-strategies": 1790120870000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790120941000
               }
             }
           }
@@ -28892,6 +29031,9 @@
               "submittedAt": 1790121723000,
               "opened": {
                 "cooling-loads": 1790121428000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790121494000
               }
             }
           }
@@ -29397,6 +29539,9 @@
               "submittedAt": 1790122143000,
               "opened": {
                 "cooling-loads": 1790122088000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790122154000
               }
             }
           }
@@ -29910,6 +30055,9 @@
               "submittedAt": 1790122713000,
               "opened": {
                 "cooling-loads": 1790122508000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790122574000
               }
             }
           }
@@ -30375,6 +30523,9 @@
               "submittedAt": 1790124873000,
               "opened": {
                 "cooling-loads": 1790123193000
+              },
+              "answeredAt": {
+                "cooling-loads": 1790123194000
               }
             }
           }
@@ -30633,6 +30784,2811 @@
               "startedAt": 1790125293000,
               "opened": {
                 "cooling-loads": 1790125293000
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "arrival-a-late-request-never-overwrites-a-newer-answer",
+      "learner": "b97c6e2cf0eb2a923119490072bbeb2e",
+      "given": [
+        {
+          "type": "learner-registered",
+          "learner": "b97c6e2cf0eb2a923119490072bbeb2e",
+          "identity": {
+            "kind": "pseudonym",
+            "handle": "Arrival a-late-request-never-overwrites-a-newer-answer"
+          },
+          "at": 1790900000000
+        }
+      ],
+      "steps": [
+        {
+          "command": {
+            "type": "start-run",
+            "id": "76c5865e9f4ea3d85a55c87647201074",
+            "learner": "b97c6e2cf0eb2a923119490072bbeb2e",
+            "run": "2e4c1279caaaf97a58c24a7b323b74ea",
+            "quiz": "cooling-basics",
+            "challenge": "medium",
+            "at": 1790900120000
+          },
+          "now": 1790900120000,
+          "expected": {
+            "events": [
+              {
+                "type": "run-started",
+                "learner": "b97c6e2cf0eb2a923119490072bbeb2e",
+                "run": "2e4c1279caaaf97a58c24a7b323b74ea",
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "revision": "38db3a3e052401e3b748cc5bdf069bd77545da991a00214678e8b366a2a15867",
+                "seed": 2122119562,
+                "at": 1790900120000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "543de1bacbb27462312339d0edff5e0c",
+            "learner": "b97c6e2cf0eb2a923119490072bbeb2e",
+            "run": "2e4c1279caaaf97a58c24a7b323b74ea",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "passive"
+              }
+            },
+            "at": 1790900130000
+          },
+          "now": 1790900130500,
+          "expected": {
+            "events": [
+              {
+                "type": "answer-recorded",
+                "learner": "b97c6e2cf0eb2a923119490072bbeb2e",
+                "run": "2e4c1279caaaf97a58c24a7b323b74ea",
+                "task": "cooling-strategies",
+                "answer": {
+                  "kind": "classification",
+                  "assignments": {
+                    "split-unit": "passive"
+                  }
+                },
+                "at": 1790900130000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "a4a8b8035642304113622a1ab48871d9",
+            "learner": "b97c6e2cf0eb2a923119490072bbeb2e",
+            "run": "2e4c1279caaaf97a58c24a7b323b74ea",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "active",
+                "night-ventilation": "passive"
+              }
+            },
+            "at": 1790900150000
+          },
+          "now": 1790900150500,
+          "expected": {
+            "events": [
+              {
+                "type": "answer-recorded",
+                "learner": "b97c6e2cf0eb2a923119490072bbeb2e",
+                "run": "2e4c1279caaaf97a58c24a7b323b74ea",
+                "task": "cooling-strategies",
+                "answer": {
+                  "kind": "classification",
+                  "assignments": {
+                    "split-unit": "active",
+                    "night-ventilation": "passive"
+                  }
+                },
+                "at": 1790900150000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "36082430f69bb167f784f21cfee82d2b",
+            "learner": "b97c6e2cf0eb2a923119490072bbeb2e",
+            "run": "2e4c1279caaaf97a58c24a7b323b74ea",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "passive"
+              }
+            },
+            "at": 1790900130000
+          },
+          "now": 1790900190000,
+          "expected": {
+            "events": []
+          }
+        },
+        {
+          "command": {
+            "type": "submit-run",
+            "id": "66f19ca0cac47cc8edc9b4f172ab7e71",
+            "learner": "b97c6e2cf0eb2a923119490072bbeb2e",
+            "run": "2e4c1279caaaf97a58c24a7b323b74ea"
+          },
+          "now": 1790900200000,
+          "expected": {
+            "events": [
+              {
+                "type": "run-submitted",
+                "learner": "b97c6e2cf0eb2a923119490072bbeb2e",
+                "run": "2e4c1279caaaf97a58c24a7b323b74ea",
+                "result": {
+                  "quiz": "cooling-basics",
+                  "challenge": "medium",
+                  "score": 0.3333333333333333,
+                  "points": 66.66666666666666,
+                  "tasks": [
+                    {
+                      "kind": "sorting",
+                      "task": "cooling-loads",
+                      "score": 0.0,
+                      "items": [
+                        {
+                          "item": "office",
+                          "value": 40,
+                          "position": 0,
+                          "rank": 1
+                        },
+                        {
+                          "item": "server-room",
+                          "value": 1000,
+                          "position": 1,
+                          "rank": 2
+                        },
+                        {
+                          "item": "bedroom",
+                          "value": 15,
+                          "position": 2,
+                          "rank": 0
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "classification",
+                      "task": "cooling-strategies",
+                      "score": 0.6666666666666666,
+                      "items": [
+                        {
+                          "item": "split-unit",
+                          "assigned": "active",
+                          "correct": "active",
+                          "credit": 1,
+                          "explanation": {
+                            "en": "A split unit runs a refrigeration cycle.",
+                            "de": "Ein Split-Gerät betreibt einen Kältekreislauf."
+                          }
+                        },
+                        {
+                          "item": "night-ventilation",
+                          "assigned": "passive",
+                          "correct": "passive",
+                          "credit": 1
+                        },
+                        {
+                          "item": "chiller",
+                          "correct": "active",
+                          "credit": 0
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "at": 1790900200000
+              }
+            ]
+          }
+        }
+      ],
+      "views": {
+        "runs": [
+          "2e4c1279caaaf97a58c24a7b323b74ea"
+        ],
+        "expected": {
+          "learner": {
+            "learner": "b97c6e2cf0eb2a923119490072bbeb2e",
+            "identity": {
+              "kind": "pseudonym",
+              "handle": "Arrival a-late-request-never-overwrites-a-newer-answer"
+            },
+            "runs": [
+              {
+                "run": "2e4c1279caaaf97a58c24a7b323b74ea",
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "status": "submitted",
+                "startedAt": 1790900120000,
+                "score": 0.3333333333333333,
+                "points": 66.66666666666666,
+                "submittedAt": 1790900200000
+              }
+            ],
+            "badges": [],
+            "best": {
+              "cooling-basics": {
+                "challenge": "medium",
+                "score": 0.3333333333333333,
+                "points": 66.66666666666666
+              }
+            },
+            "total": 66.66666666666666
+          },
+          "runs": {
+            "2e4c1279caaaf97a58c24a7b323b74ea": {
+              "run": "2e4c1279caaaf97a58c24a7b323b74ea",
+              "learner": "b97c6e2cf0eb2a923119490072bbeb2e",
+              "quiz": "cooling-basics",
+              "status": "submitted",
+              "sheet": {
+                "quiz": "cooling-basics",
+                "seed": 2122119562,
+                "challenge": "medium",
+                "title": {
+                  "en": "Cooling basics",
+                  "de": "Kühlen-Grundlagen"
+                },
+                "description": {
+                  "en": "Cooling loads and cooling strategies.",
+                  "de": "Kühllasten und Kühlstrategien."
+                },
+                "tasks": [
+                  {
+                    "kind": "sorting",
+                    "id": "cooling-loads",
+                    "title": {
+                      "en": "Cooling loads",
+                      "de": "Kühllasten"
+                    },
+                    "prompt": {
+                      "en": "Order by cooling load per floor area, smallest first.",
+                      "de": "Ordne nach Kühllast pro Fläche, die kleinste zuerst."
+                    },
+                    "quantity": {
+                      "label": {
+                        "en": "Cooling load",
+                        "de": "Kühllast"
+                      },
+                      "unit": "W/m²",
+                      "scale": "linear",
+                      "prefixed": false,
+                      "additive": false
+                    },
+                    "keys": [
+                      15,
+                      40,
+                      1000
+                    ],
+                    "items": [
+                      {
+                        "id": "office",
+                        "label": {
+                          "en": "Office",
+                          "de": "Büro"
+                        }
+                      },
+                      {
+                        "id": "server-room",
+                        "label": {
+                          "en": "Server room",
+                          "de": "Serverraum"
+                        }
+                      },
+                      {
+                        "id": "bedroom",
+                        "label": {
+                          "en": "Bedroom",
+                          "de": "Schlafzimmer"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "classification",
+                    "id": "cooling-strategies",
+                    "title": {
+                      "en": "Cooling strategies",
+                      "de": "Kühlstrategien"
+                    },
+                    "prompt": {
+                      "en": "Is the measure passive or active?",
+                      "de": "Ist die Massnahme passiv oder aktiv?"
+                    },
+                    "categories": [
+                      {
+                        "id": "active",
+                        "label": {
+                          "en": "Active",
+                          "de": "Aktiv"
+                        }
+                      },
+                      {
+                        "id": "passive",
+                        "label": {
+                          "en": "Passive",
+                          "de": "Passiv"
+                        }
+                      }
+                    ],
+                    "items": [
+                      {
+                        "id": "split-unit",
+                        "label": {
+                          "en": "Split unit",
+                          "de": "Split-Klimagerät"
+                        }
+                      },
+                      {
+                        "id": "night-ventilation",
+                        "label": {
+                          "en": "Night ventilation",
+                          "de": "Nachtlüftung"
+                        }
+                      },
+                      {
+                        "id": "chiller",
+                        "label": {
+                          "en": "Chiller",
+                          "de": "Kältemaschine"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "answers": {
+                "cooling-strategies": {
+                  "kind": "classification",
+                  "assignments": {
+                    "split-unit": "active",
+                    "night-ventilation": "passive"
+                  }
+                }
+              },
+              "startedAt": 1790900120000,
+              "result": {
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "score": 0.3333333333333333,
+                "points": 66.66666666666666,
+                "tasks": [
+                  {
+                    "kind": "sorting",
+                    "task": "cooling-loads",
+                    "score": 0.0,
+                    "items": [
+                      {
+                        "item": "office",
+                        "value": 40,
+                        "position": 0,
+                        "rank": 1
+                      },
+                      {
+                        "item": "server-room",
+                        "value": 1000,
+                        "position": 1,
+                        "rank": 2
+                      },
+                      {
+                        "item": "bedroom",
+                        "value": 15,
+                        "position": 2,
+                        "rank": 0
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "classification",
+                    "task": "cooling-strategies",
+                    "score": 0.6666666666666666,
+                    "items": [
+                      {
+                        "item": "split-unit",
+                        "assigned": "active",
+                        "correct": "active",
+                        "credit": 1,
+                        "explanation": {
+                          "en": "A split unit runs a refrigeration cycle.",
+                          "de": "Ein Split-Gerät betreibt einen Kältekreislauf."
+                        }
+                      },
+                      {
+                        "item": "night-ventilation",
+                        "assigned": "passive",
+                        "correct": "passive",
+                        "credit": 1
+                      },
+                      {
+                        "item": "chiller",
+                        "correct": "active",
+                        "credit": 0
+                      }
+                    ]
+                  }
+                ]
+              },
+              "submittedAt": 1790900200000,
+              "answeredAt": {
+                "cooling-strategies": 1790900150000
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "arrival-b-the-same-answer-twice-records-once",
+      "learner": "257c2ecdeeec35433c02b61e91eda934",
+      "given": [
+        {
+          "type": "learner-registered",
+          "learner": "257c2ecdeeec35433c02b61e91eda934",
+          "identity": {
+            "kind": "pseudonym",
+            "handle": "Arrival b-the-same-answer-twice-records-once"
+          },
+          "at": 1790900000000
+        }
+      ],
+      "steps": [
+        {
+          "command": {
+            "type": "start-run",
+            "id": "781bd837b4ea1bea828ca4d7712d8d1d",
+            "learner": "257c2ecdeeec35433c02b61e91eda934",
+            "run": "0cdc75e59ae40b9c66068ff621727edc",
+            "quiz": "cooling-basics",
+            "challenge": "medium",
+            "at": 1790900120000
+          },
+          "now": 1790900120000,
+          "expected": {
+            "events": [
+              {
+                "type": "run-started",
+                "learner": "257c2ecdeeec35433c02b61e91eda934",
+                "run": "0cdc75e59ae40b9c66068ff621727edc",
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "revision": "38db3a3e052401e3b748cc5bdf069bd77545da991a00214678e8b366a2a15867",
+                "seed": 3399051119,
+                "at": 1790900120000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "d43b6de26b3f56d0b8f4767f437b6195",
+            "learner": "257c2ecdeeec35433c02b61e91eda934",
+            "run": "0cdc75e59ae40b9c66068ff621727edc",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "active",
+                "night-ventilation": "passive"
+              }
+            },
+            "at": 1790900140000
+          },
+          "now": 1790900140500,
+          "expected": {
+            "events": [
+              {
+                "type": "answer-recorded",
+                "learner": "257c2ecdeeec35433c02b61e91eda934",
+                "run": "0cdc75e59ae40b9c66068ff621727edc",
+                "task": "cooling-strategies",
+                "answer": {
+                  "kind": "classification",
+                  "assignments": {
+                    "split-unit": "active",
+                    "night-ventilation": "passive"
+                  }
+                },
+                "at": 1790900140000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "09d9d698151fb959dfe6256f255ea44e",
+            "learner": "257c2ecdeeec35433c02b61e91eda934",
+            "run": "0cdc75e59ae40b9c66068ff621727edc",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "active",
+                "night-ventilation": "passive"
+              }
+            },
+            "at": 1790900140000
+          },
+          "now": 1790900141000,
+          "expected": {
+            "events": []
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "c221880662b785c50f99a88dabc66225",
+            "learner": "257c2ecdeeec35433c02b61e91eda934",
+            "run": "0cdc75e59ae40b9c66068ff621727edc",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "active"
+              }
+            },
+            "at": 1790900135000
+          },
+          "now": 1790900142000,
+          "expected": {
+            "events": []
+          }
+        },
+        {
+          "command": {
+            "type": "submit-run",
+            "id": "896dc25df94c67d27a90a020a32cd14f",
+            "learner": "257c2ecdeeec35433c02b61e91eda934",
+            "run": "0cdc75e59ae40b9c66068ff621727edc"
+          },
+          "now": 1790900150000,
+          "expected": {
+            "events": [
+              {
+                "type": "run-submitted",
+                "learner": "257c2ecdeeec35433c02b61e91eda934",
+                "run": "0cdc75e59ae40b9c66068ff621727edc",
+                "result": {
+                  "quiz": "cooling-basics",
+                  "challenge": "medium",
+                  "score": 0.3333333333333333,
+                  "points": 66.66666666666666,
+                  "tasks": [
+                    {
+                      "kind": "sorting",
+                      "task": "cooling-loads",
+                      "score": 0.0,
+                      "items": [
+                        {
+                          "item": "bedroom",
+                          "value": 15,
+                          "position": 0,
+                          "rank": 0
+                        },
+                        {
+                          "item": "server-room",
+                          "value": 1000,
+                          "position": 1,
+                          "rank": 2
+                        },
+                        {
+                          "item": "office",
+                          "value": 40,
+                          "position": 2,
+                          "rank": 1
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "classification",
+                      "task": "cooling-strategies",
+                      "score": 0.6666666666666666,
+                      "items": [
+                        {
+                          "item": "split-unit",
+                          "assigned": "active",
+                          "correct": "active",
+                          "credit": 1,
+                          "explanation": {
+                            "en": "A split unit runs a refrigeration cycle.",
+                            "de": "Ein Split-Gerät betreibt einen Kältekreislauf."
+                          }
+                        },
+                        {
+                          "item": "night-ventilation",
+                          "assigned": "passive",
+                          "correct": "passive",
+                          "credit": 1
+                        },
+                        {
+                          "item": "chiller",
+                          "correct": "active",
+                          "credit": 0
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "at": 1790900150000
+              }
+            ]
+          }
+        }
+      ],
+      "views": {
+        "runs": [
+          "0cdc75e59ae40b9c66068ff621727edc"
+        ],
+        "expected": {
+          "learner": {
+            "learner": "257c2ecdeeec35433c02b61e91eda934",
+            "identity": {
+              "kind": "pseudonym",
+              "handle": "Arrival b-the-same-answer-twice-records-once"
+            },
+            "runs": [
+              {
+                "run": "0cdc75e59ae40b9c66068ff621727edc",
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "status": "submitted",
+                "startedAt": 1790900120000,
+                "score": 0.3333333333333333,
+                "points": 66.66666666666666,
+                "submittedAt": 1790900150000
+              }
+            ],
+            "badges": [],
+            "best": {
+              "cooling-basics": {
+                "challenge": "medium",
+                "score": 0.3333333333333333,
+                "points": 66.66666666666666
+              }
+            },
+            "total": 66.66666666666666
+          },
+          "runs": {
+            "0cdc75e59ae40b9c66068ff621727edc": {
+              "run": "0cdc75e59ae40b9c66068ff621727edc",
+              "learner": "257c2ecdeeec35433c02b61e91eda934",
+              "quiz": "cooling-basics",
+              "status": "submitted",
+              "sheet": {
+                "quiz": "cooling-basics",
+                "seed": 3399051119,
+                "challenge": "medium",
+                "title": {
+                  "en": "Cooling basics",
+                  "de": "Kühlen-Grundlagen"
+                },
+                "description": {
+                  "en": "Cooling loads and cooling strategies.",
+                  "de": "Kühllasten und Kühlstrategien."
+                },
+                "tasks": [
+                  {
+                    "kind": "sorting",
+                    "id": "cooling-loads",
+                    "title": {
+                      "en": "Cooling loads",
+                      "de": "Kühllasten"
+                    },
+                    "prompt": {
+                      "en": "Order by cooling load per floor area, smallest first.",
+                      "de": "Ordne nach Kühllast pro Fläche, die kleinste zuerst."
+                    },
+                    "quantity": {
+                      "label": {
+                        "en": "Cooling load",
+                        "de": "Kühllast"
+                      },
+                      "unit": "W/m²",
+                      "scale": "linear",
+                      "prefixed": false,
+                      "additive": false
+                    },
+                    "keys": [
+                      15,
+                      40,
+                      1000
+                    ],
+                    "items": [
+                      {
+                        "id": "bedroom",
+                        "label": {
+                          "en": "Bedroom",
+                          "de": "Schlafzimmer"
+                        }
+                      },
+                      {
+                        "id": "server-room",
+                        "label": {
+                          "en": "Server room",
+                          "de": "Serverraum"
+                        }
+                      },
+                      {
+                        "id": "office",
+                        "label": {
+                          "en": "Office",
+                          "de": "Büro"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "classification",
+                    "id": "cooling-strategies",
+                    "title": {
+                      "en": "Cooling strategies",
+                      "de": "Kühlstrategien"
+                    },
+                    "prompt": {
+                      "en": "Is the measure passive or active?",
+                      "de": "Ist die Massnahme passiv oder aktiv?"
+                    },
+                    "categories": [
+                      {
+                        "id": "passive",
+                        "label": {
+                          "en": "Passive",
+                          "de": "Passiv"
+                        }
+                      },
+                      {
+                        "id": "active",
+                        "label": {
+                          "en": "Active",
+                          "de": "Aktiv"
+                        }
+                      }
+                    ],
+                    "items": [
+                      {
+                        "id": "split-unit",
+                        "label": {
+                          "en": "Split unit",
+                          "de": "Split-Klimagerät"
+                        }
+                      },
+                      {
+                        "id": "night-ventilation",
+                        "label": {
+                          "en": "Night ventilation",
+                          "de": "Nachtlüftung"
+                        }
+                      },
+                      {
+                        "id": "chiller",
+                        "label": {
+                          "en": "Chiller",
+                          "de": "Kältemaschine"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "answers": {
+                "cooling-strategies": {
+                  "kind": "classification",
+                  "assignments": {
+                    "split-unit": "active",
+                    "night-ventilation": "passive"
+                  }
+                }
+              },
+              "startedAt": 1790900120000,
+              "result": {
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "score": 0.3333333333333333,
+                "points": 66.66666666666666,
+                "tasks": [
+                  {
+                    "kind": "sorting",
+                    "task": "cooling-loads",
+                    "score": 0.0,
+                    "items": [
+                      {
+                        "item": "bedroom",
+                        "value": 15,
+                        "position": 0,
+                        "rank": 0
+                      },
+                      {
+                        "item": "server-room",
+                        "value": 1000,
+                        "position": 1,
+                        "rank": 2
+                      },
+                      {
+                        "item": "office",
+                        "value": 40,
+                        "position": 2,
+                        "rank": 1
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "classification",
+                    "task": "cooling-strategies",
+                    "score": 0.6666666666666666,
+                    "items": [
+                      {
+                        "item": "split-unit",
+                        "assigned": "active",
+                        "correct": "active",
+                        "credit": 1,
+                        "explanation": {
+                          "en": "A split unit runs a refrigeration cycle.",
+                          "de": "Ein Split-Gerät betreibt einen Kältekreislauf."
+                        }
+                      },
+                      {
+                        "item": "night-ventilation",
+                        "assigned": "passive",
+                        "correct": "passive",
+                        "credit": 1
+                      },
+                      {
+                        "item": "chiller",
+                        "correct": "active",
+                        "credit": 0
+                      }
+                    ]
+                  }
+                ]
+              },
+              "submittedAt": 1790900150000,
+              "answeredAt": {
+                "cooling-strategies": 1790900140000
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "arrival-c-a-retry-under-another-id-after-a-newer-answer",
+      "learner": "c01049870eec0b7453ff16d6071122e9",
+      "given": [
+        {
+          "type": "learner-registered",
+          "learner": "c01049870eec0b7453ff16d6071122e9",
+          "identity": {
+            "kind": "pseudonym",
+            "handle": "Arrival c-a-retry-under-another-id-after-a-newer-answer"
+          },
+          "at": 1790900000000
+        }
+      ],
+      "steps": [
+        {
+          "command": {
+            "type": "start-run",
+            "id": "a1f768141695b85c74fb7a0b8d641793",
+            "learner": "c01049870eec0b7453ff16d6071122e9",
+            "run": "94cd2934953a100ec9647a647b4813cc",
+            "quiz": "cooling-basics",
+            "challenge": "medium",
+            "at": 1790900120000
+          },
+          "now": 1790900120000,
+          "expected": {
+            "events": [
+              {
+                "type": "run-started",
+                "learner": "c01049870eec0b7453ff16d6071122e9",
+                "run": "94cd2934953a100ec9647a647b4813cc",
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "revision": "38db3a3e052401e3b748cc5bdf069bd77545da991a00214678e8b366a2a15867",
+                "seed": 1688452634,
+                "at": 1790900120000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "1bd8564cb717cad7aed3e9fc0bfa27cd",
+            "learner": "c01049870eec0b7453ff16d6071122e9",
+            "run": "94cd2934953a100ec9647a647b4813cc",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "passive"
+              }
+            },
+            "at": 1790900130000
+          },
+          "now": 1790900130200,
+          "expected": {
+            "events": [
+              {
+                "type": "answer-recorded",
+                "learner": "c01049870eec0b7453ff16d6071122e9",
+                "run": "94cd2934953a100ec9647a647b4813cc",
+                "task": "cooling-strategies",
+                "answer": {
+                  "kind": "classification",
+                  "assignments": {
+                    "split-unit": "passive"
+                  }
+                },
+                "at": 1790900130000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "c7948b667e11989109ca68ebeefac5ad",
+            "learner": "c01049870eec0b7453ff16d6071122e9",
+            "run": "94cd2934953a100ec9647a647b4813cc",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "active"
+              }
+            },
+            "at": 1790900140000
+          },
+          "now": 1790900140200,
+          "expected": {
+            "events": [
+              {
+                "type": "answer-recorded",
+                "learner": "c01049870eec0b7453ff16d6071122e9",
+                "run": "94cd2934953a100ec9647a647b4813cc",
+                "task": "cooling-strategies",
+                "answer": {
+                  "kind": "classification",
+                  "assignments": {
+                    "split-unit": "active"
+                  }
+                },
+                "at": 1790900140000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "1bd8564cb717cad7aed3e9fc0bfa27cd",
+            "learner": "c01049870eec0b7453ff16d6071122e9",
+            "run": "94cd2934953a100ec9647a647b4813cc",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "passive"
+              }
+            },
+            "at": 1790900130000
+          },
+          "now": 1790900160000,
+          "expected": {
+            "events": []
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "72bb8b1515313a72fa6cb0c6d5a6d978",
+            "learner": "c01049870eec0b7453ff16d6071122e9",
+            "run": "94cd2934953a100ec9647a647b4813cc",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "passive"
+              }
+            },
+            "at": 1790900130000
+          },
+          "now": 1790900170000,
+          "expected": {
+            "events": []
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "49d8f4a8c95cb117b244edf9249797f3",
+            "learner": "c01049870eec0b7453ff16d6071122e9",
+            "run": "94cd2934953a100ec9647a647b4813cc",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "active",
+                "external-shading": "passive",
+                "night-ventilation": "passive"
+              }
+            },
+            "at": 1790900180000
+          },
+          "now": 1790900180200,
+          "expected": {
+            "events": [
+              {
+                "type": "answer-recorded",
+                "learner": "c01049870eec0b7453ff16d6071122e9",
+                "run": "94cd2934953a100ec9647a647b4813cc",
+                "task": "cooling-strategies",
+                "answer": {
+                  "kind": "classification",
+                  "assignments": {
+                    "split-unit": "active",
+                    "external-shading": "passive",
+                    "night-ventilation": "passive"
+                  }
+                },
+                "at": 1790900180000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "submit-run",
+            "id": "20a6183bf6e40d6b02069f3557f5f534",
+            "learner": "c01049870eec0b7453ff16d6071122e9",
+            "run": "94cd2934953a100ec9647a647b4813cc"
+          },
+          "now": 1790900190000,
+          "expected": {
+            "events": [
+              {
+                "type": "run-submitted",
+                "learner": "c01049870eec0b7453ff16d6071122e9",
+                "run": "94cd2934953a100ec9647a647b4813cc",
+                "result": {
+                  "quiz": "cooling-basics",
+                  "challenge": "medium",
+                  "score": 0.5,
+                  "points": 100.0,
+                  "tasks": [
+                    {
+                      "kind": "sorting",
+                      "task": "cooling-loads",
+                      "score": 0.0,
+                      "items": [
+                        {
+                          "item": "office",
+                          "value": 40,
+                          "position": 0,
+                          "rank": 1
+                        },
+                        {
+                          "item": "server-room",
+                          "value": 1000,
+                          "position": 1,
+                          "rank": 2
+                        },
+                        {
+                          "item": "bedroom",
+                          "value": 15,
+                          "position": 2,
+                          "rank": 0
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "classification",
+                      "task": "cooling-strategies",
+                      "score": 1.0,
+                      "items": [
+                        {
+                          "item": "split-unit",
+                          "assigned": "active",
+                          "correct": "active",
+                          "credit": 1,
+                          "explanation": {
+                            "en": "A split unit runs a refrigeration cycle.",
+                            "de": "Ein Split-Gerät betreibt einen Kältekreislauf."
+                          }
+                        },
+                        {
+                          "item": "external-shading",
+                          "assigned": "passive",
+                          "correct": "passive",
+                          "credit": 1
+                        },
+                        {
+                          "item": "night-ventilation",
+                          "assigned": "passive",
+                          "correct": "passive",
+                          "credit": 1
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "at": 1790900190000
+              },
+              {
+                "type": "badge-awarded",
+                "learner": "c01049870eec0b7453ff16d6071122e9",
+                "badge": "cooling-classifier",
+                "run": "94cd2934953a100ec9647a647b4813cc",
+                "at": 1790900190000
+              }
+            ]
+          }
+        }
+      ],
+      "views": {
+        "runs": [
+          "94cd2934953a100ec9647a647b4813cc"
+        ],
+        "expected": {
+          "learner": {
+            "learner": "c01049870eec0b7453ff16d6071122e9",
+            "identity": {
+              "kind": "pseudonym",
+              "handle": "Arrival c-a-retry-under-another-id-after-a-newer-answer"
+            },
+            "runs": [
+              {
+                "run": "94cd2934953a100ec9647a647b4813cc",
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "status": "submitted",
+                "startedAt": 1790900120000,
+                "score": 0.5,
+                "points": 100.0,
+                "submittedAt": 1790900190000
+              }
+            ],
+            "badges": [
+              {
+                "badge": "cooling-classifier",
+                "run": "94cd2934953a100ec9647a647b4813cc",
+                "at": 1790900190000
+              }
+            ],
+            "best": {
+              "cooling-basics": {
+                "challenge": "medium",
+                "score": 0.5,
+                "points": 100.0
+              }
+            },
+            "total": 100.0
+          },
+          "runs": {
+            "94cd2934953a100ec9647a647b4813cc": {
+              "run": "94cd2934953a100ec9647a647b4813cc",
+              "learner": "c01049870eec0b7453ff16d6071122e9",
+              "quiz": "cooling-basics",
+              "status": "submitted",
+              "sheet": {
+                "quiz": "cooling-basics",
+                "seed": 1688452634,
+                "challenge": "medium",
+                "title": {
+                  "en": "Cooling basics",
+                  "de": "Kühlen-Grundlagen"
+                },
+                "description": {
+                  "en": "Cooling loads and cooling strategies.",
+                  "de": "Kühllasten und Kühlstrategien."
+                },
+                "tasks": [
+                  {
+                    "kind": "sorting",
+                    "id": "cooling-loads",
+                    "title": {
+                      "en": "Cooling loads",
+                      "de": "Kühllasten"
+                    },
+                    "prompt": {
+                      "en": "Order by cooling load per floor area, smallest first.",
+                      "de": "Ordne nach Kühllast pro Fläche, die kleinste zuerst."
+                    },
+                    "quantity": {
+                      "label": {
+                        "en": "Cooling load",
+                        "de": "Kühllast"
+                      },
+                      "unit": "W/m²",
+                      "scale": "linear",
+                      "prefixed": false,
+                      "additive": false
+                    },
+                    "keys": [
+                      15,
+                      40,
+                      1000
+                    ],
+                    "items": [
+                      {
+                        "id": "office",
+                        "label": {
+                          "en": "Office",
+                          "de": "Büro"
+                        }
+                      },
+                      {
+                        "id": "server-room",
+                        "label": {
+                          "en": "Server room",
+                          "de": "Serverraum"
+                        }
+                      },
+                      {
+                        "id": "bedroom",
+                        "label": {
+                          "en": "Bedroom",
+                          "de": "Schlafzimmer"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "classification",
+                    "id": "cooling-strategies",
+                    "title": {
+                      "en": "Cooling strategies",
+                      "de": "Kühlstrategien"
+                    },
+                    "prompt": {
+                      "en": "Is the measure passive or active?",
+                      "de": "Ist die Massnahme passiv oder aktiv?"
+                    },
+                    "categories": [
+                      {
+                        "id": "passive",
+                        "label": {
+                          "en": "Passive",
+                          "de": "Passiv"
+                        }
+                      },
+                      {
+                        "id": "active",
+                        "label": {
+                          "en": "Active",
+                          "de": "Aktiv"
+                        }
+                      }
+                    ],
+                    "items": [
+                      {
+                        "id": "split-unit",
+                        "label": {
+                          "en": "Split unit",
+                          "de": "Split-Klimagerät"
+                        }
+                      },
+                      {
+                        "id": "external-shading",
+                        "label": {
+                          "en": "External shading",
+                          "de": "Aussenliegender Sonnenschutz"
+                        }
+                      },
+                      {
+                        "id": "night-ventilation",
+                        "label": {
+                          "en": "Night ventilation",
+                          "de": "Nachtlüftung"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "answers": {
+                "cooling-strategies": {
+                  "kind": "classification",
+                  "assignments": {
+                    "split-unit": "active",
+                    "external-shading": "passive",
+                    "night-ventilation": "passive"
+                  }
+                }
+              },
+              "startedAt": 1790900120000,
+              "result": {
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "score": 0.5,
+                "points": 100.0,
+                "tasks": [
+                  {
+                    "kind": "sorting",
+                    "task": "cooling-loads",
+                    "score": 0.0,
+                    "items": [
+                      {
+                        "item": "office",
+                        "value": 40,
+                        "position": 0,
+                        "rank": 1
+                      },
+                      {
+                        "item": "server-room",
+                        "value": 1000,
+                        "position": 1,
+                        "rank": 2
+                      },
+                      {
+                        "item": "bedroom",
+                        "value": 15,
+                        "position": 2,
+                        "rank": 0
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "classification",
+                    "task": "cooling-strategies",
+                    "score": 1.0,
+                    "items": [
+                      {
+                        "item": "split-unit",
+                        "assigned": "active",
+                        "correct": "active",
+                        "credit": 1,
+                        "explanation": {
+                          "en": "A split unit runs a refrigeration cycle.",
+                          "de": "Ein Split-Gerät betreibt einen Kältekreislauf."
+                        }
+                      },
+                      {
+                        "item": "external-shading",
+                        "assigned": "passive",
+                        "correct": "passive",
+                        "credit": 1
+                      },
+                      {
+                        "item": "night-ventilation",
+                        "assigned": "passive",
+                        "correct": "passive",
+                        "credit": 1
+                      }
+                    ]
+                  }
+                ]
+              },
+              "submittedAt": 1790900190000,
+              "answeredAt": {
+                "cooling-strategies": 1790900180000
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "arrival-d-two-devices-of-one-learner",
+      "learner": "be06f3413907af5c35aee0256fc39bfd",
+      "given": [
+        {
+          "type": "learner-registered",
+          "learner": "be06f3413907af5c35aee0256fc39bfd",
+          "identity": {
+            "kind": "pseudonym",
+            "handle": "Arrival d-two-devices-of-one-learner"
+          },
+          "at": 1790900000000
+        }
+      ],
+      "steps": [
+        {
+          "command": {
+            "type": "start-run",
+            "id": "de3fb410191bac516c1c600bff59fda5",
+            "learner": "be06f3413907af5c35aee0256fc39bfd",
+            "run": "cc8709643be3e8e673bf236b7b0f8cff",
+            "quiz": "cooling-basics",
+            "challenge": "medium",
+            "at": 1790900120000
+          },
+          "now": 1790900120000,
+          "expected": {
+            "events": [
+              {
+                "type": "run-started",
+                "learner": "be06f3413907af5c35aee0256fc39bfd",
+                "run": "cc8709643be3e8e673bf236b7b0f8cff",
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "revision": "38db3a3e052401e3b748cc5bdf069bd77545da991a00214678e8b366a2a15867",
+                "seed": 3670885195,
+                "at": 1790900120000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "afda500d042bf06125c2d1f44c588712",
+            "learner": "be06f3413907af5c35aee0256fc39bfd",
+            "run": "cc8709643be3e8e673bf236b7b0f8cff",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "chiller": "active"
+              }
+            },
+            "at": 1790900150000
+          },
+          "now": 1790900150300,
+          "expected": {
+            "events": [
+              {
+                "type": "answer-recorded",
+                "learner": "be06f3413907af5c35aee0256fc39bfd",
+                "run": "cc8709643be3e8e673bf236b7b0f8cff",
+                "task": "cooling-strategies",
+                "answer": {
+                  "kind": "classification",
+                  "assignments": {
+                    "chiller": "active"
+                  }
+                },
+                "at": 1790900150000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "4f8076c29f3db5f6b455056e07c5a871",
+            "learner": "be06f3413907af5c35aee0256fc39bfd",
+            "run": "cc8709643be3e8e673bf236b7b0f8cff",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "chiller": "passive"
+              }
+            },
+            "at": 1790900140000
+          },
+          "now": 1790900151000,
+          "expected": {
+            "events": []
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "efffe894a2ecf2d787219e1ac8d5169a",
+            "learner": "be06f3413907af5c35aee0256fc39bfd",
+            "run": "cc8709643be3e8e673bf236b7b0f8cff",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "chiller": "active",
+                "external-shading": "passive"
+              }
+            },
+            "at": 1790900160000
+          },
+          "now": 1790900152000,
+          "expected": {
+            "events": [
+              {
+                "type": "answer-recorded",
+                "learner": "be06f3413907af5c35aee0256fc39bfd",
+                "run": "cc8709643be3e8e673bf236b7b0f8cff",
+                "task": "cooling-strategies",
+                "answer": {
+                  "kind": "classification",
+                  "assignments": {
+                    "chiller": "active",
+                    "external-shading": "passive"
+                  }
+                },
+                "at": 1790900160000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "825e0d2e4640eb66c3cf94d02a8c2e36",
+            "learner": "be06f3413907af5c35aee0256fc39bfd",
+            "run": "cc8709643be3e8e673bf236b7b0f8cff",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "chiller": "passive"
+              }
+            },
+            "at": 1790900155000
+          },
+          "now": 1790900153000,
+          "expected": {
+            "events": []
+          }
+        },
+        {
+          "command": {
+            "type": "submit-run",
+            "id": "829911f8f384ddff88045e48abb1e9da",
+            "learner": "be06f3413907af5c35aee0256fc39bfd",
+            "run": "cc8709643be3e8e673bf236b7b0f8cff"
+          },
+          "now": 1790900160000,
+          "expected": {
+            "events": [
+              {
+                "type": "run-submitted",
+                "learner": "be06f3413907af5c35aee0256fc39bfd",
+                "run": "cc8709643be3e8e673bf236b7b0f8cff",
+                "result": {
+                  "quiz": "cooling-basics",
+                  "challenge": "medium",
+                  "score": 0.3333333333333333,
+                  "points": 66.66666666666666,
+                  "tasks": [
+                    {
+                      "kind": "sorting",
+                      "task": "cooling-loads",
+                      "score": 0.0,
+                      "items": [
+                        {
+                          "item": "office",
+                          "value": 40,
+                          "position": 0,
+                          "rank": 1
+                        },
+                        {
+                          "item": "server-room",
+                          "value": 1000,
+                          "position": 1,
+                          "rank": 2
+                        },
+                        {
+                          "item": "bedroom",
+                          "value": 15,
+                          "position": 2,
+                          "rank": 0
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "classification",
+                      "task": "cooling-strategies",
+                      "score": 0.6666666666666666,
+                      "items": [
+                        {
+                          "item": "chiller",
+                          "assigned": "active",
+                          "correct": "active",
+                          "credit": 1
+                        },
+                        {
+                          "item": "external-shading",
+                          "assigned": "passive",
+                          "correct": "passive",
+                          "credit": 1
+                        },
+                        {
+                          "item": "split-unit",
+                          "correct": "active",
+                          "credit": 0,
+                          "explanation": {
+                            "en": "A split unit runs a refrigeration cycle.",
+                            "de": "Ein Split-Gerät betreibt einen Kältekreislauf."
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "at": 1790900160000
+              }
+            ]
+          }
+        }
+      ],
+      "views": {
+        "runs": [
+          "cc8709643be3e8e673bf236b7b0f8cff"
+        ],
+        "expected": {
+          "learner": {
+            "learner": "be06f3413907af5c35aee0256fc39bfd",
+            "identity": {
+              "kind": "pseudonym",
+              "handle": "Arrival d-two-devices-of-one-learner"
+            },
+            "runs": [
+              {
+                "run": "cc8709643be3e8e673bf236b7b0f8cff",
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "status": "submitted",
+                "startedAt": 1790900120000,
+                "score": 0.3333333333333333,
+                "points": 66.66666666666666,
+                "submittedAt": 1790900160000
+              }
+            ],
+            "badges": [],
+            "best": {
+              "cooling-basics": {
+                "challenge": "medium",
+                "score": 0.3333333333333333,
+                "points": 66.66666666666666
+              }
+            },
+            "total": 66.66666666666666
+          },
+          "runs": {
+            "cc8709643be3e8e673bf236b7b0f8cff": {
+              "run": "cc8709643be3e8e673bf236b7b0f8cff",
+              "learner": "be06f3413907af5c35aee0256fc39bfd",
+              "quiz": "cooling-basics",
+              "status": "submitted",
+              "sheet": {
+                "quiz": "cooling-basics",
+                "seed": 3670885195,
+                "challenge": "medium",
+                "title": {
+                  "en": "Cooling basics",
+                  "de": "Kühlen-Grundlagen"
+                },
+                "description": {
+                  "en": "Cooling loads and cooling strategies.",
+                  "de": "Kühllasten und Kühlstrategien."
+                },
+                "tasks": [
+                  {
+                    "kind": "sorting",
+                    "id": "cooling-loads",
+                    "title": {
+                      "en": "Cooling loads",
+                      "de": "Kühllasten"
+                    },
+                    "prompt": {
+                      "en": "Order by cooling load per floor area, smallest first.",
+                      "de": "Ordne nach Kühllast pro Fläche, die kleinste zuerst."
+                    },
+                    "quantity": {
+                      "label": {
+                        "en": "Cooling load",
+                        "de": "Kühllast"
+                      },
+                      "unit": "W/m²",
+                      "scale": "linear",
+                      "prefixed": false,
+                      "additive": false
+                    },
+                    "keys": [
+                      15,
+                      40,
+                      1000
+                    ],
+                    "items": [
+                      {
+                        "id": "office",
+                        "label": {
+                          "en": "Office",
+                          "de": "Büro"
+                        }
+                      },
+                      {
+                        "id": "server-room",
+                        "label": {
+                          "en": "Server room",
+                          "de": "Serverraum"
+                        }
+                      },
+                      {
+                        "id": "bedroom",
+                        "label": {
+                          "en": "Bedroom",
+                          "de": "Schlafzimmer"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "classification",
+                    "id": "cooling-strategies",
+                    "title": {
+                      "en": "Cooling strategies",
+                      "de": "Kühlstrategien"
+                    },
+                    "prompt": {
+                      "en": "Is the measure passive or active?",
+                      "de": "Ist die Massnahme passiv oder aktiv?"
+                    },
+                    "categories": [
+                      {
+                        "id": "passive",
+                        "label": {
+                          "en": "Passive",
+                          "de": "Passiv"
+                        }
+                      },
+                      {
+                        "id": "active",
+                        "label": {
+                          "en": "Active",
+                          "de": "Aktiv"
+                        }
+                      }
+                    ],
+                    "items": [
+                      {
+                        "id": "chiller",
+                        "label": {
+                          "en": "Chiller",
+                          "de": "Kältemaschine"
+                        }
+                      },
+                      {
+                        "id": "external-shading",
+                        "label": {
+                          "en": "External shading",
+                          "de": "Aussenliegender Sonnenschutz"
+                        }
+                      },
+                      {
+                        "id": "split-unit",
+                        "label": {
+                          "en": "Split unit",
+                          "de": "Split-Klimagerät"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "answers": {
+                "cooling-strategies": {
+                  "kind": "classification",
+                  "assignments": {
+                    "chiller": "active",
+                    "external-shading": "passive"
+                  }
+                }
+              },
+              "startedAt": 1790900120000,
+              "result": {
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "score": 0.3333333333333333,
+                "points": 66.66666666666666,
+                "tasks": [
+                  {
+                    "kind": "sorting",
+                    "task": "cooling-loads",
+                    "score": 0.0,
+                    "items": [
+                      {
+                        "item": "office",
+                        "value": 40,
+                        "position": 0,
+                        "rank": 1
+                      },
+                      {
+                        "item": "server-room",
+                        "value": 1000,
+                        "position": 1,
+                        "rank": 2
+                      },
+                      {
+                        "item": "bedroom",
+                        "value": 15,
+                        "position": 2,
+                        "rank": 0
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "classification",
+                    "task": "cooling-strategies",
+                    "score": 0.6666666666666666,
+                    "items": [
+                      {
+                        "item": "chiller",
+                        "assigned": "active",
+                        "correct": "active",
+                        "credit": 1
+                      },
+                      {
+                        "item": "external-shading",
+                        "assigned": "passive",
+                        "correct": "passive",
+                        "credit": 1
+                      },
+                      {
+                        "item": "split-unit",
+                        "correct": "active",
+                        "credit": 0,
+                        "explanation": {
+                          "en": "A split unit runs a refrigeration cycle.",
+                          "de": "Ein Split-Gerät betreibt einen Kältekreislauf."
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "submittedAt": 1790900160000,
+              "answeredAt": {
+                "cooling-strategies": 1790900160000
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "arrival-e-the-same-instant-and-older-claims",
+      "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+      "given": [
+        {
+          "type": "learner-registered",
+          "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+          "identity": {
+            "kind": "pseudonym",
+            "handle": "Arrival e-the-same-instant-and-older-claims"
+          },
+          "at": 1790900000000
+        }
+      ],
+      "steps": [
+        {
+          "command": {
+            "type": "start-run",
+            "id": "f936981110025fa63ac066f27f1dac4c",
+            "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+            "run": "88f76ddeeac015b6dd5dd53fd756f213",
+            "quiz": "cooling-basics",
+            "challenge": "medium",
+            "at": 1790900120000
+          },
+          "now": 1790900120000,
+          "expected": {
+            "events": [
+              {
+                "type": "run-started",
+                "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+                "run": "88f76ddeeac015b6dd5dd53fd756f213",
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "revision": "38db3a3e052401e3b748cc5bdf069bd77545da991a00214678e8b366a2a15867",
+                "seed": 957249565,
+                "at": 1790900120000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "3af5feaeff4e40fb7056a9f73956b90d",
+            "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+            "run": "88f76ddeeac015b6dd5dd53fd756f213",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "passive"
+              }
+            },
+            "at": 1790900130000
+          },
+          "now": 1790900131000,
+          "expected": {
+            "events": [
+              {
+                "type": "answer-recorded",
+                "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+                "run": "88f76ddeeac015b6dd5dd53fd756f213",
+                "task": "cooling-strategies",
+                "answer": {
+                  "kind": "classification",
+                  "assignments": {
+                    "split-unit": "passive"
+                  }
+                },
+                "at": 1790900130000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "d23e1b759552d1da1aa33dbb6eba56b4",
+            "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+            "run": "88f76ddeeac015b6dd5dd53fd756f213",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "active"
+              }
+            },
+            "at": 1790900130000
+          },
+          "now": 1790900132000,
+          "expected": {
+            "events": [
+              {
+                "type": "answer-recorded",
+                "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+                "run": "88f76ddeeac015b6dd5dd53fd756f213",
+                "task": "cooling-strategies",
+                "answer": {
+                  "kind": "classification",
+                  "assignments": {
+                    "split-unit": "active"
+                  }
+                },
+                "at": 1790900130000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "1c99ef4d5adad7564119e480af750759",
+            "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+            "run": "88f76ddeeac015b6dd5dd53fd756f213",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "active"
+              }
+            },
+            "at": 1790900130000
+          },
+          "now": 1790900133000,
+          "expected": {
+            "events": []
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "5b7b13f8aef1134f3d06c97b20340798",
+            "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+            "run": "88f76ddeeac015b6dd5dd53fd756f213",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "passive"
+              }
+            },
+            "at": 1790900100000
+          },
+          "now": 1790900134000,
+          "expected": {
+            "events": []
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "875afd5f47754e286bacfeee3c5b0c27",
+            "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+            "run": "88f76ddeeac015b6dd5dd53fd756f213",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "split-unit": "active"
+              }
+            },
+            "at": 1790900090000
+          },
+          "now": 1790900135000,
+          "expected": {
+            "events": []
+          }
+        },
+        {
+          "command": {
+            "type": "submit-run",
+            "id": "0b0d85194a191541b3aeb52d4d65c268",
+            "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+            "run": "88f76ddeeac015b6dd5dd53fd756f213"
+          },
+          "now": 1790900140000,
+          "expected": {
+            "events": [
+              {
+                "type": "run-submitted",
+                "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+                "run": "88f76ddeeac015b6dd5dd53fd756f213",
+                "result": {
+                  "quiz": "cooling-basics",
+                  "challenge": "medium",
+                  "score": 0.16666666666666666,
+                  "points": 33.33333333333333,
+                  "tasks": [
+                    {
+                      "kind": "sorting",
+                      "task": "cooling-loads",
+                      "score": 0.0,
+                      "items": [
+                        {
+                          "item": "office",
+                          "value": 40,
+                          "position": 0,
+                          "rank": 1
+                        },
+                        {
+                          "item": "bedroom",
+                          "value": 15,
+                          "position": 1,
+                          "rank": 0
+                        },
+                        {
+                          "item": "server-room",
+                          "value": 1000,
+                          "position": 2,
+                          "rank": 2
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "classification",
+                      "task": "cooling-strategies",
+                      "score": 0.3333333333333333,
+                      "items": [
+                        {
+                          "item": "split-unit",
+                          "assigned": "active",
+                          "correct": "active",
+                          "credit": 1,
+                          "explanation": {
+                            "en": "A split unit runs a refrigeration cycle.",
+                            "de": "Ein Split-Gerät betreibt einen Kältekreislauf."
+                          }
+                        },
+                        {
+                          "item": "night-ventilation",
+                          "correct": "passive",
+                          "credit": 0
+                        },
+                        {
+                          "item": "external-shading",
+                          "correct": "passive",
+                          "credit": 0
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "at": 1790900140000
+              }
+            ]
+          }
+        }
+      ],
+      "views": {
+        "runs": [
+          "88f76ddeeac015b6dd5dd53fd756f213"
+        ],
+        "expected": {
+          "learner": {
+            "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+            "identity": {
+              "kind": "pseudonym",
+              "handle": "Arrival e-the-same-instant-and-older-claims"
+            },
+            "runs": [
+              {
+                "run": "88f76ddeeac015b6dd5dd53fd756f213",
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "status": "submitted",
+                "startedAt": 1790900120000,
+                "score": 0.16666666666666666,
+                "points": 33.33333333333333,
+                "submittedAt": 1790900140000
+              }
+            ],
+            "badges": [],
+            "best": {
+              "cooling-basics": {
+                "challenge": "medium",
+                "score": 0.16666666666666666,
+                "points": 33.33333333333333
+              }
+            },
+            "total": 33.33333333333333
+          },
+          "runs": {
+            "88f76ddeeac015b6dd5dd53fd756f213": {
+              "run": "88f76ddeeac015b6dd5dd53fd756f213",
+              "learner": "1a97ad4d1719ce98f69cecf01a22892c",
+              "quiz": "cooling-basics",
+              "status": "submitted",
+              "sheet": {
+                "quiz": "cooling-basics",
+                "seed": 957249565,
+                "challenge": "medium",
+                "title": {
+                  "en": "Cooling basics",
+                  "de": "Kühlen-Grundlagen"
+                },
+                "description": {
+                  "en": "Cooling loads and cooling strategies.",
+                  "de": "Kühllasten und Kühlstrategien."
+                },
+                "tasks": [
+                  {
+                    "kind": "sorting",
+                    "id": "cooling-loads",
+                    "title": {
+                      "en": "Cooling loads",
+                      "de": "Kühllasten"
+                    },
+                    "prompt": {
+                      "en": "Order by cooling load per floor area, smallest first.",
+                      "de": "Ordne nach Kühllast pro Fläche, die kleinste zuerst."
+                    },
+                    "quantity": {
+                      "label": {
+                        "en": "Cooling load",
+                        "de": "Kühllast"
+                      },
+                      "unit": "W/m²",
+                      "scale": "linear",
+                      "prefixed": false,
+                      "additive": false
+                    },
+                    "keys": [
+                      15,
+                      40,
+                      1000
+                    ],
+                    "items": [
+                      {
+                        "id": "office",
+                        "label": {
+                          "en": "Office",
+                          "de": "Büro"
+                        }
+                      },
+                      {
+                        "id": "bedroom",
+                        "label": {
+                          "en": "Bedroom",
+                          "de": "Schlafzimmer"
+                        }
+                      },
+                      {
+                        "id": "server-room",
+                        "label": {
+                          "en": "Server room",
+                          "de": "Serverraum"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "classification",
+                    "id": "cooling-strategies",
+                    "title": {
+                      "en": "Cooling strategies",
+                      "de": "Kühlstrategien"
+                    },
+                    "prompt": {
+                      "en": "Is the measure passive or active?",
+                      "de": "Ist die Massnahme passiv oder aktiv?"
+                    },
+                    "categories": [
+                      {
+                        "id": "active",
+                        "label": {
+                          "en": "Active",
+                          "de": "Aktiv"
+                        }
+                      },
+                      {
+                        "id": "passive",
+                        "label": {
+                          "en": "Passive",
+                          "de": "Passiv"
+                        }
+                      }
+                    ],
+                    "items": [
+                      {
+                        "id": "split-unit",
+                        "label": {
+                          "en": "Split unit",
+                          "de": "Split-Klimagerät"
+                        }
+                      },
+                      {
+                        "id": "night-ventilation",
+                        "label": {
+                          "en": "Night ventilation",
+                          "de": "Nachtlüftung"
+                        }
+                      },
+                      {
+                        "id": "external-shading",
+                        "label": {
+                          "en": "External shading",
+                          "de": "Aussenliegender Sonnenschutz"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "answers": {
+                "cooling-strategies": {
+                  "kind": "classification",
+                  "assignments": {
+                    "split-unit": "active"
+                  }
+                }
+              },
+              "startedAt": 1790900120000,
+              "result": {
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "score": 0.16666666666666666,
+                "points": 33.33333333333333,
+                "tasks": [
+                  {
+                    "kind": "sorting",
+                    "task": "cooling-loads",
+                    "score": 0.0,
+                    "items": [
+                      {
+                        "item": "office",
+                        "value": 40,
+                        "position": 0,
+                        "rank": 1
+                      },
+                      {
+                        "item": "bedroom",
+                        "value": 15,
+                        "position": 1,
+                        "rank": 0
+                      },
+                      {
+                        "item": "server-room",
+                        "value": 1000,
+                        "position": 2,
+                        "rank": 2
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "classification",
+                    "task": "cooling-strategies",
+                    "score": 0.3333333333333333,
+                    "items": [
+                      {
+                        "item": "split-unit",
+                        "assigned": "active",
+                        "correct": "active",
+                        "credit": 1,
+                        "explanation": {
+                          "en": "A split unit runs a refrigeration cycle.",
+                          "de": "Ein Split-Gerät betreibt einen Kältekreislauf."
+                        }
+                      },
+                      {
+                        "item": "night-ventilation",
+                        "correct": "passive",
+                        "credit": 0
+                      },
+                      {
+                        "item": "external-shading",
+                        "correct": "passive",
+                        "credit": 0
+                      }
+                    ]
+                  }
+                ]
+              },
+              "submittedAt": 1790900140000,
+              "answeredAt": {
+                "cooling-strategies": 1790900130000
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "arrival-f-each-task-keeps-its-own-order",
+      "learner": "d84fd2b8742d6635cf81fc93ebd69f76",
+      "given": [
+        {
+          "type": "learner-registered",
+          "learner": "d84fd2b8742d6635cf81fc93ebd69f76",
+          "identity": {
+            "kind": "pseudonym",
+            "handle": "Arrival f-each-task-keeps-its-own-order"
+          },
+          "at": 1790900000000
+        }
+      ],
+      "steps": [
+        {
+          "command": {
+            "type": "start-run",
+            "id": "38bf0b78f4a314f08c6bafbecb4947a5",
+            "learner": "d84fd2b8742d6635cf81fc93ebd69f76",
+            "run": "6675e67e6fbf6270857bccc0a53ad02c",
+            "quiz": "cooling-basics",
+            "challenge": "medium",
+            "at": 1790900120000
+          },
+          "now": 1790900120000,
+          "expected": {
+            "events": [
+              {
+                "type": "run-started",
+                "learner": "d84fd2b8742d6635cf81fc93ebd69f76",
+                "run": "6675e67e6fbf6270857bccc0a53ad02c",
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "revision": "38db3a3e052401e3b748cc5bdf069bd77545da991a00214678e8b366a2a15867",
+                "seed": 986489211,
+                "at": 1790900120000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "87fc2129b4686fe3874aa1c6feb9a352",
+            "learner": "d84fd2b8742d6635cf81fc93ebd69f76",
+            "run": "6675e67e6fbf6270857bccc0a53ad02c",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "night-ventilation": "passive"
+              }
+            },
+            "at": 1790900150000
+          },
+          "now": 1790900150100,
+          "expected": {
+            "events": [
+              {
+                "type": "answer-recorded",
+                "learner": "d84fd2b8742d6635cf81fc93ebd69f76",
+                "run": "6675e67e6fbf6270857bccc0a53ad02c",
+                "task": "cooling-strategies",
+                "answer": {
+                  "kind": "classification",
+                  "assignments": {
+                    "night-ventilation": "passive"
+                  }
+                },
+                "at": 1790900150000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "68c953389c5bd11bb425b9173a5cc3c3",
+            "learner": "d84fd2b8742d6635cf81fc93ebd69f76",
+            "run": "6675e67e6fbf6270857bccc0a53ad02c",
+            "task": "cooling-strategies",
+            "answer": {
+              "kind": "classification",
+              "assignments": {
+                "night-ventilation": "active",
+                "split-unit": "passive"
+              }
+            },
+            "at": 1790900140000
+          },
+          "now": 1790900151000,
+          "expected": {
+            "events": []
+          }
+        },
+        {
+          "command": {
+            "type": "record-answer",
+            "id": "76e2e4926ff885255fb94be9bd6420a6",
+            "learner": "d84fd2b8742d6635cf81fc93ebd69f76",
+            "run": "6675e67e6fbf6270857bccc0a53ad02c",
+            "task": "cooling-loads",
+            "answer": {
+              "kind": "sorting",
+              "order": [
+                "bedroom",
+                "office",
+                "server-room"
+              ]
+            },
+            "at": 1790900140000
+          },
+          "now": 1790900152000,
+          "expected": {
+            "events": [
+              {
+                "type": "answer-recorded",
+                "learner": "d84fd2b8742d6635cf81fc93ebd69f76",
+                "run": "6675e67e6fbf6270857bccc0a53ad02c",
+                "task": "cooling-loads",
+                "answer": {
+                  "kind": "sorting",
+                  "order": [
+                    "bedroom",
+                    "office",
+                    "server-room"
+                  ]
+                },
+                "at": 1790900140000
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "type": "submit-run",
+            "id": "336369a37ecabcdbf26986d50215b72d",
+            "learner": "d84fd2b8742d6635cf81fc93ebd69f76",
+            "run": "6675e67e6fbf6270857bccc0a53ad02c"
+          },
+          "now": 1790900160000,
+          "expected": {
+            "events": [
+              {
+                "type": "run-submitted",
+                "learner": "d84fd2b8742d6635cf81fc93ebd69f76",
+                "run": "6675e67e6fbf6270857bccc0a53ad02c",
+                "result": {
+                  "quiz": "cooling-basics",
+                  "challenge": "medium",
+                  "score": 0.6666666666666666,
+                  "points": 133.33333333333331,
+                  "tasks": [
+                    {
+                      "kind": "sorting",
+                      "task": "cooling-loads",
+                      "score": 1.0,
+                      "items": [
+                        {
+                          "item": "bedroom",
+                          "value": 15,
+                          "position": 0,
+                          "rank": 0
+                        },
+                        {
+                          "item": "office",
+                          "value": 40,
+                          "position": 1,
+                          "rank": 1
+                        },
+                        {
+                          "item": "server-room",
+                          "value": 1000,
+                          "position": 2,
+                          "rank": 2
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "classification",
+                      "task": "cooling-strategies",
+                      "score": 0.3333333333333333,
+                      "items": [
+                        {
+                          "item": "night-ventilation",
+                          "assigned": "passive",
+                          "correct": "passive",
+                          "credit": 1
+                        },
+                        {
+                          "item": "split-unit",
+                          "correct": "active",
+                          "credit": 0,
+                          "explanation": {
+                            "en": "A split unit runs a refrigeration cycle.",
+                            "de": "Ein Split-Gerät betreibt einen Kältekreislauf."
+                          }
+                        },
+                        {
+                          "item": "chiller",
+                          "correct": "active",
+                          "credit": 0
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "at": 1790900160000
+              }
+            ]
+          }
+        }
+      ],
+      "views": {
+        "runs": [
+          "6675e67e6fbf6270857bccc0a53ad02c"
+        ],
+        "expected": {
+          "learner": {
+            "learner": "d84fd2b8742d6635cf81fc93ebd69f76",
+            "identity": {
+              "kind": "pseudonym",
+              "handle": "Arrival f-each-task-keeps-its-own-order"
+            },
+            "runs": [
+              {
+                "run": "6675e67e6fbf6270857bccc0a53ad02c",
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "status": "submitted",
+                "startedAt": 1790900120000,
+                "score": 0.6666666666666666,
+                "points": 133.33333333333331,
+                "submittedAt": 1790900160000
+              }
+            ],
+            "badges": [],
+            "best": {
+              "cooling-basics": {
+                "challenge": "medium",
+                "score": 0.6666666666666666,
+                "points": 133.33333333333331
+              }
+            },
+            "total": 133.33333333333331
+          },
+          "runs": {
+            "6675e67e6fbf6270857bccc0a53ad02c": {
+              "run": "6675e67e6fbf6270857bccc0a53ad02c",
+              "learner": "d84fd2b8742d6635cf81fc93ebd69f76",
+              "quiz": "cooling-basics",
+              "status": "submitted",
+              "sheet": {
+                "quiz": "cooling-basics",
+                "seed": 986489211,
+                "challenge": "medium",
+                "title": {
+                  "en": "Cooling basics",
+                  "de": "Kühlen-Grundlagen"
+                },
+                "description": {
+                  "en": "Cooling loads and cooling strategies.",
+                  "de": "Kühllasten und Kühlstrategien."
+                },
+                "tasks": [
+                  {
+                    "kind": "sorting",
+                    "id": "cooling-loads",
+                    "title": {
+                      "en": "Cooling loads",
+                      "de": "Kühllasten"
+                    },
+                    "prompt": {
+                      "en": "Order by cooling load per floor area, smallest first.",
+                      "de": "Ordne nach Kühllast pro Fläche, die kleinste zuerst."
+                    },
+                    "quantity": {
+                      "label": {
+                        "en": "Cooling load",
+                        "de": "Kühllast"
+                      },
+                      "unit": "W/m²",
+                      "scale": "linear",
+                      "prefixed": false,
+                      "additive": false
+                    },
+                    "keys": [
+                      15,
+                      40,
+                      1000
+                    ],
+                    "items": [
+                      {
+                        "id": "server-room",
+                        "label": {
+                          "en": "Server room",
+                          "de": "Serverraum"
+                        }
+                      },
+                      {
+                        "id": "office",
+                        "label": {
+                          "en": "Office",
+                          "de": "Büro"
+                        }
+                      },
+                      {
+                        "id": "bedroom",
+                        "label": {
+                          "en": "Bedroom",
+                          "de": "Schlafzimmer"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "classification",
+                    "id": "cooling-strategies",
+                    "title": {
+                      "en": "Cooling strategies",
+                      "de": "Kühlstrategien"
+                    },
+                    "prompt": {
+                      "en": "Is the measure passive or active?",
+                      "de": "Ist die Massnahme passiv oder aktiv?"
+                    },
+                    "categories": [
+                      {
+                        "id": "active",
+                        "label": {
+                          "en": "Active",
+                          "de": "Aktiv"
+                        }
+                      },
+                      {
+                        "id": "passive",
+                        "label": {
+                          "en": "Passive",
+                          "de": "Passiv"
+                        }
+                      }
+                    ],
+                    "items": [
+                      {
+                        "id": "night-ventilation",
+                        "label": {
+                          "en": "Night ventilation",
+                          "de": "Nachtlüftung"
+                        }
+                      },
+                      {
+                        "id": "split-unit",
+                        "label": {
+                          "en": "Split unit",
+                          "de": "Split-Klimagerät"
+                        }
+                      },
+                      {
+                        "id": "chiller",
+                        "label": {
+                          "en": "Chiller",
+                          "de": "Kältemaschine"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "answers": {
+                "cooling-strategies": {
+                  "kind": "classification",
+                  "assignments": {
+                    "night-ventilation": "passive"
+                  }
+                },
+                "cooling-loads": {
+                  "kind": "sorting",
+                  "order": [
+                    "bedroom",
+                    "office",
+                    "server-room"
+                  ]
+                }
+              },
+              "startedAt": 1790900120000,
+              "result": {
+                "quiz": "cooling-basics",
+                "challenge": "medium",
+                "score": 0.6666666666666666,
+                "points": 133.33333333333331,
+                "tasks": [
+                  {
+                    "kind": "sorting",
+                    "task": "cooling-loads",
+                    "score": 1.0,
+                    "items": [
+                      {
+                        "item": "bedroom",
+                        "value": 15,
+                        "position": 0,
+                        "rank": 0
+                      },
+                      {
+                        "item": "office",
+                        "value": 40,
+                        "position": 1,
+                        "rank": 1
+                      },
+                      {
+                        "item": "server-room",
+                        "value": 1000,
+                        "position": 2,
+                        "rank": 2
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "classification",
+                    "task": "cooling-strategies",
+                    "score": 0.3333333333333333,
+                    "items": [
+                      {
+                        "item": "night-ventilation",
+                        "assigned": "passive",
+                        "correct": "passive",
+                        "credit": 1
+                      },
+                      {
+                        "item": "split-unit",
+                        "correct": "active",
+                        "credit": 0,
+                        "explanation": {
+                          "en": "A split unit runs a refrigeration cycle.",
+                          "de": "Ein Split-Gerät betreibt einen Kältekreislauf."
+                        }
+                      },
+                      {
+                        "item": "chiller",
+                        "correct": "active",
+                        "credit": 0
+                      }
+                    ]
+                  }
+                ]
+              },
+              "submittedAt": 1790900160000,
+              "answeredAt": {
+                "cooling-strategies": 1790900150000,
+                "cooling-loads": 1790900140000
               }
             }
           }

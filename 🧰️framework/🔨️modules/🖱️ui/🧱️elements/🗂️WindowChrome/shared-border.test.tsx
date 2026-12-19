@@ -1434,3 +1434,78 @@ describe("compositor commit economy", () => {
     }
   });
 });
+describe("compositor commits", () => {
+  const frames = 8;
+  const setup = () => {
+    const dom = new JSDOM(`<div class="semio-scope">${Array.from({ length: frames }, (_, index) => `<div data-shared-border-frame data-id="${index}"><button data-shared-border-cell>${index}</button></div>`).join("")}</div>`, { url: "http://localhost/" });
+    const previous = { Element: globalThis.Element, MutationObserver: globalThis.MutationObserver };
+    Object.assign(globalThis, { Element: dom.window.Element, MutationObserver: dom.window.MutationObserver });
+    const window = dom.window as unknown as Window & typeof globalThis;
+    const root = dom.window.document.querySelector<HTMLElement>(".semio-scope")!;
+    const events: string[] = [];
+    const proto = dom.window.Element.prototype as Element & Record<string, unknown>;
+    const rect = (element: Element) => { const index = Number(element.closest("[data-id]")?.getAttribute("data-id") ?? 0); return { left: 10 + index * 31.4, top: 10.3, width: 30, height: 20, right: 40 + index * 31.4, bottom: 30.3, x: 0, y: 0, toJSON: () => ({}) } as DOMRect; };
+    proto.getBoundingClientRect = function (this: Element) { events.push("read"); return rect(this); };
+    for (const name of ["offsetWidth", "offsetHeight", "clientWidth", "clientHeight"]) Object.defineProperty(dom.window.HTMLElement.prototype, name, { configurable: true, get() { events.push("read"); return 30; } });
+    const getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+    window.getComputedStyle = ((element: Element) => { events.push("read"); return getComputedStyle(element); }) as typeof window.getComputedStyle;
+    for (const name of ["append", "replaceChildren", "remove"] as const) {
+      const original = proto[name] as (...args: unknown[]) => unknown;
+      proto[name] = function (this: Element, ...args: unknown[]) { events.push("write"); return original.apply(this, args); };
+    }
+    const styled = Object.getOwnPropertyDescriptor(dom.window.HTMLElement.prototype, "style") ?? Object.getOwnPropertyDescriptor(dom.window.Element.prototype, "style");
+    return { dom, root, events, previous, styled, finish: () => { Object.assign(globalThis, previous); dom.window.close(); } };
+  };
+
+  test("measures everything before it writes anything, so a commit forces no layout between its writes", () => {
+    const { root, events, finish } = setup();
+    const compositor = new BorderCompositor(root);
+    try {
+      events.length = 0;
+      compositor.schedule();
+      const firstWrite = events.indexOf("write");
+      expect(firstWrite).toBeGreaterThan(0);
+      expect(events.filter((event, index) => event === "read" && index > firstWrite)).toEqual([]);
+      expect(root.querySelectorAll("svg[data-shared-border-overlay]").length).toBeGreaterThanOrEqual(frames);
+    } finally {
+      compositor.dispose(); finish();
+    }
+  });
+
+  test("writes nothing but its pending marker when a commit finds the geometry unchanged", () => {
+    const { root, dom, finish } = setup();
+    const compositor = new BorderCompositor(root);
+    try {
+      compositor.schedule();
+      const seen: MutationRecord[] = [];
+      const watch = new dom.window.MutationObserver((records) => seen.push(...records));
+      watch.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+      const commits = compositor.commits;
+      compositor.scheduleGeometry();
+      compositor.scheduleState();
+      expect(compositor.commits).toBeGreaterThan(commits);
+      seen.push(...watch.takeRecords());
+      expect(seen.filter((record) => record.attributeName !== "data-shared-border-pending").map((record) => `${record.type}:${record.attributeName ?? ""} ${(record.target as Element).nodeName}`)).toEqual([]);
+    } finally {
+      compositor.dispose(); finish();
+    }
+  });
+
+  test("coalesces any number of schedule requests into one commit per animation frame", () => {
+    const { root, dom, finish } = setup();
+    const frames: FrameRequestCallback[] = [];
+    (dom.window as unknown as { requestAnimationFrame: (callback: FrameRequestCallback) => number }).requestAnimationFrame = (callback) => frames.push(callback);
+    const compositor = new BorderCompositor(root);
+    try {
+      compositor.schedule();
+      const commits = compositor.commits;
+      for (let index = 0; index < 20; index++) { compositor.scheduleGeometry(); compositor.scheduleState(); }
+      expect(frames.length).toBe(1);
+      frames[0]!(0);
+      expect(compositor.commits).toBe(commits + 1);
+    } finally {
+      compositor.dispose(); finish();
+    }
+  });
+});
+

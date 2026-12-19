@@ -414,7 +414,7 @@ test("AppleDouble names next to origin directories are not origins",async()=>{
 });
 
 test("an attestation carries the top faults of the daemon in both languages and the schema refuses more than five or a message without a language",async()=>{
- const store=temp("faults"),fault=(kind:string)=>({kind,count:3,sinceMs:1,lastMs:2,en:"a fault",de:"ein Fehler"}),base={version:1 as const,originId:"a1",groupId:"g1",platform:"linux",wallMs:1_700_000_000_000,hlc:"1700000000000-000000-a1",sync:true,code:"d".repeat(64),cursors:{},files:1,manifest:"1".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:null,queue:{incoming:0}};
+ const store=temp("faults"),fault=(kind:string)=>({kind,count:3,sinceMs:1,lastMs:2,en:"a fault",de:"ein Fehler"}),base={version:1 as const,originId:"a1",groupId:"g1",platform:"linux",wallMs:1_700_000_000_000,hlc:"1700000000000-000000-a1",sync:true,code:"d".repeat(64),cursors:{},files:1,manifest:"1".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:silent,queue:{incoming:0}};
  await writeAttestationV1(store,{...base,faults:[fault("bad-line"),fault("torn")]} as never);
  expect((await readAttestationV1(store,"a1"))?.faults?.map(item=>item.kind)).toEqual(["bad-line","torn"]);
  expect(validator("Attestation")({...base,faults:Array.from({length:6},(_,index)=>fault(`k${index}`))})).toBe(false);
@@ -553,9 +553,27 @@ test("a live origin is retired only with --force, then its daemon stops publishi
   expect([status.retired?.by,status.retired?.reason]).toEqual(["a1","moved away"]);
   expect((await command(a2,["status"],"en")).text).toContain("was retired by a1");
   expect((await command(a1,["retire","a2","--undo"])).exitCode).toBe(0);
-  await until(()=>existsSync(join(a1.options.worktree,"parked.txt"))&&existsSync(join(a2.options.worktree,"live.txt")));
+  await until(()=>existsSync(join(a2.options.worktree,".cache","f","boot","resynced.json"))&&!existsSync(join(a2.options.worktree,".cache","f","boot","rebaseline.json")));
+  expect(existsSync(join(a2.options.worktree,"live.txt"))).toBe(true);
+  expect(existsSync(join(a1.options.worktree,"parked.txt")),"the tree written while retired is resynced, not published").toBe(false);
+  writeFileSync(join(a2.options.worktree,"resumed.txt"),"after the undo\n");
+  await until(()=>existsSync(join(a1.options.worktree,"resumed.txt")));
   await until(()=>agreed(store,2));
   expect(a2.events.filter(event=>event.event==="retired")).toHaveLength(1);
+ }finally{for(const who of runners)await stop(who);}
+});
+
+test("the attestation a running daemon writes is closed under the schema as the file reads from disk, whatever the first drift cycle has not yet measured",async()=>{
+ const {store,runners}=await fleet(["a1","a2"]);
+ try{
+  await until(()=>agreed(store,2));
+  for(const origin of ["a1","a2"]){
+   const written=JSON.parse(readFileSync(attestPathV1(store,origin),"utf8")) as {failures?:{kind:string}[];faults?:{kind:string}[];queue:{blobs?:string[]};driftAudit?:Record<string,unknown>};
+   expect(validator("Attestation")(written),JSON.stringify(validator("Attestation").errors?.[0])).toBe(true);
+   expect([...written.failures??[],...written.faults??[]].some(item=>item.kind==="attest-refused")).toBe(false);
+   expect((written.queue.blobs??[]).length).toBeLessThanOrEqual(schema.definitions.Attestation.properties.queue.properties.blobs.maxItems);
+   if(written.driftAudit!==undefined)expect(Object.values(written.driftAudit).some(value=>value===null)).toBe(false);
+  }
  }finally{for(const who of runners)await stop(who);}
 });
 

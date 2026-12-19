@@ -7,7 +7,9 @@ Feature: Large language models finger exercise
     And each has two pages per prompt: a prompt box asking for platform, subscription, LLM, version, date, reasoning effort and proof target that fills the rest of the first page and a chain of arguments box that fills the whole second page
     And each contains the logic digression with predicates, domain and the sentence groups A, B, C and the two insufficient sentences
     And the thesis stands directly under its heading without a quotation window
-    And the German text addresses the student informally and treats Prompt as feminine
+    And neither language addresses the reader: the German text is impersonal, treats Prompt as feminine and the English text has no you or we
+    And both share the same heading tree from the brief with thesis, equivalent formulations and submission to the logic digression
+    And the cover lists module, programme and semester and the shared LUH logo, which also sits in the footer
   Scenario: General logical equivalences
     Given the twenty named laws over P, Q, R and the quantified predicates F, G in the cases
     When both sides of every law are evaluated in every situation with up to three elements with our own evaluator and independently with mathjs

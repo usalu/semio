@@ -1,0 +1,15 @@
+{
+  "birth": {"suite": "bootstrap-dependencies", "maximumElapsedMilliseconds": 120000},
+  "settleMilliseconds": 5100,
+  "closure": {".": ["."], "b": [".", "b"]},
+  "expected": {
+    ".": [{"source": "p", "memberScope": ".", "name": "dep", "range": "^1.0.0", "version": "1.2.3"}],
+    "b": [{"source": "b/q", "memberScope": "b", "name": "dep", "range": "^2.0.0", "version": "2.4.0"}]
+  },
+  "cases": [
+    {"name": "narrow-then-wide", "requests": [["."], ["b"], [".", "b"], ["."], ["b"]], "walks": 2},
+    {"name": "wide-first", "requests": [[".", "b"], ["."], ["b"], [".", "b"]], "walks": 1},
+    {"name": "repeat", "requests": [["."], ["."], ["."]], "walks": 1}
+  ],
+  "mutation": {"scope": ".", "version": "1.2.4", "walksAfter": 1}
+}

@@ -165,12 +165,11 @@ export async function startNxFlightV1(options:NxFlightOptionsV1):Promise<NxFligh
   if(slot!==undefined)headers[SLOT_HEADER_V1]=slot;
   let response:Response;
   const bytes=new Uint8Array(await request.arrayBuffer());
-  if(Date.now()<writesAwayUntil){count.dropped++;await release(key);return new Response("Stored",{status:200,headers:{"content-type":"text/plain"}});}
+  if(Date.now()<writesAwayUntil||!await available()){count.dropped++;await release(key);return new Response("Stored",{status:200,headers:{"content-type":"text/plain"}});}
   try{
-   if(!await available())throw refuseBuildV1("failed","remote-cache.fleet-cache-down");
    response=settled(await guarded(`${base}/v1/cache/${key}`,{method:"PUT",headers,body:bytes} as RequestInit,timing.requestTimeoutMilliseconds+Math.ceil(bytes.length/2097152*1000)));
   }
-  catch(error){if(!stopping&&(error as Error).message!=="Fleet cache down")trip();count.dropped++;await release(key);return new Response("Stored",{status:200,headers:{"content-type":"text/plain"}});}
+  catch{if(!stopping)trip();count.dropped++;await release(key);return new Response("Stored",{status:200,headers:{"content-type":"text/plain"}});}
   if(response.status>=500||refusedWrite(response)){await response.body?.cancel().catch(()=>{});count.dropped++;await release(key);return new Response("Stored",{status:200,headers:{"content-type":"text/plain"}});}
   count.puts++;slots.delete(key);await release(key);
   return new Response(response.body,{status:response.status,headers:{"content-type":response.headers.get("content-type")??"text/plain"}});
@@ -181,13 +180,13 @@ export async function startNxFlightV1(options:NxFlightOptionsV1):Promise<NxFligh
   for(const name of["content-type","content-length"]){const value=request.headers.get(name);if(value!==null)headers[name]=value;}
   const writing=request.method==="PUT";
   if(writing&&Date.now()<writesAwayUntil){await request.body?.cancel();count.dropped++;return new Response("Stored",{status:200,headers:{"content-type":"text/plain"}});}
+  if(!await available()){await request.body?.cancel();count.dropped++;return writing?new Response("Stored",{status:200,headers:{"content-type":"text/plain"}}):empty();}
   try{
-   if(!await available())throw refuseBuildV1("failed","remote-cache.fleet-cache-down");
    const init={method:request.method,headers,...(request.method==="PUT"?{body:request.body,duplex:"half"}:{})} as RequestInit,response=request.method==="PUT"?await transport(`${base}/cas/${digest}`,{...init,signal:AbortSignal.timeout(timing.upstreamTimeoutMilliseconds*5)}):await guarded(`${base}/cas/${digest}`,init,timing.requestTimeoutMilliseconds);
    if(response.status>=500&&response.status!==507)trip();
    if(response.status>=500||(writing?refusedWrite(response):response.status===401||response.status===403)){await response.body?.cancel();count.dropped++;return request.method==="PUT"?new Response("Stored",{status:200,headers:{"content-type":"text/plain"}}):empty();}
    return new Response(request.method==="HEAD"?null:response.body,{status:response.status,headers:{"content-type":response.headers.get("content-type")??"application/octet-stream",...(response.headers.get("content-length")?{"content-length":response.headers.get("content-length")!}:{})}});
-  }catch(error){if(!stopping&&(error as Error).message!=="Fleet cache down")trip();count.dropped++;return request.method==="PUT"?new Response("Stored",{status:200,headers:{"content-type":"text/plain"}}):empty();}
+  }catch{if(!stopping)trip();count.dropped++;return request.method==="PUT"?new Response("Stored",{status:200,headers:{"content-type":"text/plain"}}):empty();}
  };
  const finish=async(request:Request):Promise<Response>=>{
   let body:Record<string,unknown>;

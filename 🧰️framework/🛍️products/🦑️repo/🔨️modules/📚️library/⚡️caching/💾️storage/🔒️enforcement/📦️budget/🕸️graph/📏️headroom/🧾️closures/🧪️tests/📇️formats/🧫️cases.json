@@ -223,13 +223,13 @@
       "kind": "receipt",
       "group": "np",
       "leaf": "aaaaaaaaaaaaaaaaaaaaaaaa.json",
-      "accepted": false
+      "accepted": true
     },
     {
       "kind": "publication",
       "group": "np",
       "leaf": "aaaaaaaaaaaaaaaaaaaaaaaa.json",
-      "accepted": false
+      "accepted": true
     },
     {
       "kind": "retired",

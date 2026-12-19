@@ -3,7 +3,7 @@
 
 use semio_framework_replica_apply::guard::Guard as DiskGuard;
 use semio_framework_replica_boundary::scan::Walker;
-use semio_framework_replica_engine::{rules::walk_yield, Replica};
+use semio_framework_replica_engine::{authority, rules::walk_yield, Replica};
 use semio_framework_replica_engine_base::{Error as EngineError, Settings};
 use semio_framework_replica_engine_follow::Budget;
 use semio_framework_replica_tiers::Tier;
@@ -82,6 +82,10 @@ fn retirement_allows_work(store_ok: bool, synced: bool, retired: Option<bool>, r
 
 /// 👁️ The retirement view of the daemon after one read: the read counts only while the store answers; an unreachable store keeps the last view, so a store blip never reports `unretired` and `retired` again.
 fn retired_view(store_ok: bool, read: impl FnOnce() -> bool, last: Option<bool>) -> Option<bool> { if store_ok { Some(read()) } else { last } }
+
+/// 🔁️ Whether the replica engine must be told that the process resumed: the loop was not working and works now, or the previous turn is `gap_ms` or more behind (a stall, a sleep and wake); a limit of 0 turns the gap rule off.
+/// @see ./🧬️schema/🔣️.json `ResumeGate`
+fn resumes(was_working: bool, working: bool, gap_ms: u64, gap_limit_ms: u64) -> bool { (!was_working && working) || (gap_limit_ms > 0 && gap_ms >= gap_limit_ms) }
 
 /// 🚷️ Whether the store holds a valid retirement record of this origin that is in force (`retired: true`): a retired daemon parks its sync like the TypeScript daemon and starts only the sidecars that run while retired.
 fn retired_now(store: &Path, origin: &str) -> bool {
@@ -259,23 +263,38 @@ pub(crate) fn walk_turn(replica: &mut Replica, paths: &[String], cursor: usize, 
     (end, published, None)
 }
 
-/// 🚰️ Whether the replica drains: it is receive-only with paths still to apply or a compare still running, or at least `catchUpQueue` paths wait. A draining replica spends its turn on the apply (`drainFollowSliceMilliseconds`), publishes nothing that cannot be published yet and runs the watch and git duties only every `drainDutyMilliseconds` (vectors `🧪️tests/drain-policy.json`).
+/// 🚰️ Whether the replica drains (`queued` counts the open queue only: the paths of the virtual index realm stay queued by design and the unappliable ones wait for something else, so counting them kept every receive-only replica draining and its lift of the rebaseline held back forever): it is receive-only with paths still to apply or a compare still running, or at least `catchUpQueue` paths wait. A draining replica spends its turn on the apply (`drainFollowSliceMilliseconds`), publishes nothing that cannot be published yet and runs the watch and git duties only every `drainDutyMilliseconds` (vectors `🧪️tests/drain-policy.json`).
 pub(crate) fn drains(receive_only: bool, rebasing: bool, queued: usize) -> bool { (receive_only && (queued > 0 || rebasing)) || queued as u64 >= pace("catchUpQueue") }
 
 /// 🚰️ Whether the publish of a receive-only replica is skipped this turn: while paths wait or the compare runs, a publish only answers `retry` (the lift of the marker needs both done), so it costs the turn and gives nothing.
 pub(crate) fn publish_skipped(receive_only: bool, queued: usize, compare_open: bool) -> bool { receive_only && (queued > 0 || compare_open) }
 
 /// 🚰️ Whether a nonessential duty (watch, git) runs this turn: always while the replica does not drain, else once `drainDutyMilliseconds` passed since its last run.
+pub(crate) fn git_gap(cost: u64, duty_percent: u64, maximum: u64) -> u64 { cost.saturating_mul((100 / duty_percent.clamp(1, 100)).saturating_sub(1)).min(maximum) }
+
+/// 🌿️ The pause after a git phase that cost `cost` milliseconds: the phase may spend at most `gitDutyPercent` of the time (a 20 s phase waits 180 s), never longer than `gitMaximumGapMilliseconds`, so a slow git on a huge tree cannot hold the apply behind it turn after turn while the stage still lands (vectors `🧪️tests/drain-policy.json`).
 pub(crate) fn duty_due(draining: bool, now: u64, last: u64) -> bool { !draining || now >= last.saturating_add(pace("drainDutyMilliseconds")) }
 
 /// 🛬️ The slice of one follow turn: `followSliceMilliseconds`, `catchUpFollowSliceMilliseconds` once at least `catchUpQueue` paths wait and `drainFollowSliceMilliseconds` while the replica drains, so a replica far behind the fleet or receive-only spends most of its turn applying (the other duties keep their own duty bounds).
 pub(crate) fn follow_slice_milliseconds(queued: usize, draining: bool) -> u64 { if draining { pace("drainFollowSliceMilliseconds") } else if queued as u64 >= pace("catchUpQueue") { pace("catchUpFollowSliceMilliseconds") } else { pace("followSliceMilliseconds") } }
+
+/// 🦘️ The jump of the native replica over a journal it lags far behind (the Rust twin of `jumpIfFar`, the rule and its vectors live in `semio-framework-compaction`): when the newest snapshot of the store saves the replica at least `replica.compaction.catchUpEvents` events, the next `jump_step` seeds the manifest and the cursors from it and the replica reads the tail only; the look at the snapshot is made at most every `jumpRetryMilliseconds`.
+/// @see ../../🗜️compaction/🧲️lag-snapshot/🧬️schema/🔣️.json
+fn far_jump(replica: &mut Replica, now: u64, emit: &mut dyn FnMut(Value)) {
+    static TOPOLOGY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🗺️topology/🔣️.json")).expect("fleet topology"));
+    if replica.jump_wanted || replica.seed.is_some() { return; }
+    let Some(settings) = semio_framework_compaction::Settings::from_value(&TOPOLOGY["replica"]["compaction"]) else { return };
+    let (looked, jump) = semio_framework_compaction::joiner_jump_of(&replica.settings.store, &replica.settings.origin, &replica.cursors, replica.jump_tried_ms, now, &settings);
+    if looked { replica.jump_tried_ms = Some(now); }
+    if jump { replica.jump_wanted = true; emit(notice("jump", "daemon.jump", &[])); }
+}
 
 fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, failures: &mut Failures, tree: &mut epoch::Epoch, due: &mut u64, now: u64, draining: bool, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<bool, EngineError> {
     let (sliced, mut changed) = (Instant::now(), false);
     while now >= *due {
         *due = now + pace("pollMilliseconds");
         let queued = replica.queue.len();
+        far_jump(replica, now, emit);
         let room = |bytes: u64| !disk.borrow_mut().check(bytes as f64).short;
         let followed = replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(Duration::from_millis(follow_slice_milliseconds(queued, draining))), stop: cancelled, room: &room })?;
         if followed.held > 0 { failures.note("disk-short", now); }
@@ -285,7 +304,7 @@ fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, fai
     Ok(changed)
 }
 
-struct Clock { follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64, modes: u64, duties: u64 }
+struct Clock { git: u64, follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64, modes: u64, duties: u64 }
 
 fn flush_deadline(queued: usize, added: usize, now: u64, deadline: u64, delay: u64) -> u64 {
     if queued == 0 && added > 0 { now.saturating_add(delay) } else { deadline }
@@ -305,10 +324,11 @@ fn record_pending_paths(paths: impl IntoIterator<Item = String>, pending: &mut B
 fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, supervision: &mut supervise::Supervision, fleet: &mut fleet::Fleet, pulse: Option<&beat::Pulse>, tree: &mut epoch::Epoch, phase: &Arc<Phase>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<(), String> {
     let (worktree, origin) = (replica.settings.worktree.clone(), replica.settings.origin.clone());
     let walk_every = options.walk_seconds.unwrap_or(pace("walkSeconds")) * 1000;
-    let mut clock = Clock { follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0, duties: 0 };
+    let mut clock = Clock { git: 0, follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0, duties: 0 };
     let (mut store_ok, mut store_since, mut synced, mut dirty) = (true, wall_ms(), true, false);
     let mut retired: Option<bool> = None;
     let mut retirement_latched = false;
+    let (mut was_working, mut last_turn) = (true, wall_ms());
     let (mut touched, mut hot) = (BTreeSet::<String>::new(), BTreeMap::<String, u64>::new());
     let mut walk_deferrals = 0u32;
     let mut peak = 0u64;
@@ -340,9 +360,15 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         if now >= clock.retired { clock.retired = now + pace("pollMilliseconds") * 2; let view = retired_view(store_ok, || retired_now(&replica.settings.store, &origin), retired); retirement_latched = false; if view != retired { retired = view; emit(if view == Some(true) { notice("retired", "daemon.retired", &[]) } else { notice("retired", "daemon.unretired", &[]) }); } }
         phase.mark("turn");
         let working = retirement_allows_work(store_ok, synced, retired, retirement_latched);
+        if resumes(was_working, working, now.saturating_sub(last_turn), pace("resumeGapMilliseconds")) {
+            replica.mark_resumed();
+            emit(notice("resumed", "daemon.replica-resumed", &[("cause", (if was_working { "gap" } else { "work" }).to_owned())]));
+        }
+        was_working = working;
+        last_turn = now;
         if !replica.probation_breaches.is_empty() { for (breached, path, hlc) in replica.confirm_breaches() { retirement::retire_after_breach(&replica.settings.store, &origin, &breached, &path, &hlc, now); if breached == origin { retirement_latched = true; } } }
         let rebasing = replica.rebaseline_active();
-        let draining = drains(replica.receive_only, rebasing, replica.queue.len());
+        let draining = drains(replica.receive_only, rebasing, replica.open_queue());
         replica.draining = draining;
         replica.apply_state.limits.stage_workers = if draining { base_workers.max(pace("drainStageWorkers") as usize) } else { base_workers };
         let mut busy = false;
@@ -380,13 +406,14 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
             let step = (|| -> Result<(), EngineError> {
                 let queued = touched.len();
                 let watching = duty_due(draining, now, clock.duties);
-                let holding = replica.receive_only && publish_skipped(true, replica.queue.len(), rebasing && !replica.compare_done());
+                let holding = replica.receive_only && publish_skipped(true, replica.open_queue(), rebasing && !replica.compare_done());
                 if watching {
                     clock.duties = now;
                     let hints = hints::take(&worktree, now);
                     let seen = watched.watch(replica);
                     laps.mark("watch");
                     for line in watched.probe() { emit(line); }
+                    if watched.take_resubscribed() { replica.mark_resumed(); emit(notice("resumed", "daemon.replica-resumed", &[("cause", "watcher".to_owned())])); }
                     fleet.event_source(watched.event_source());
                     dirty |= watched.take_changed();
                     for line in seen.notices { emit(line); }
@@ -405,6 +432,16 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                     if done.published + done.deleted > 0 { dirty = true; busy = true; emit(notice("published", "daemon.published", &[("published", done.published.to_string()), ("deleted", done.deleted.to_string()), ("waited", wall_ms().saturating_sub(noted).to_string())])); }
                     if replica.paused { emit(notice("blocked", "daemon.delete-breaker", &[])); }
                 }
+                if !holding {
+                    let asked = authority::take(&worktree, now, authority::per_turn());
+                    if !asked.is_empty() {
+                        let done = replica.reassert_authority(&asked)?;
+                        let waiting = authority::pending(&worktree) + done.retry.len();
+                        authority::write_batch(&worktree, &done.retry);
+                        emit(notice("progress", "daemon.authority.progress", &[("done", done.republished.to_string()), ("waiting", waiting.to_string())]));
+                        if done.republished > 0 { dirty = true; busy = true; emit(notice("published", "daemon.authority.published", &[("published", done.republished.to_string())])); }
+                    }
+                }
                 laps.mark("publish");
                 if !holding && now >= clock.hot && !hot.is_empty() {
                     clock.hot = now + pace("hotMilliseconds");
@@ -420,6 +457,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                     if done.published + done.deleted > 0 { dirty = true; busy = true; }
                 }
                 laps.mark("hot");
+                if rebasing && walk.is_none() { clock.walk = clock.walk.min(now + walk_every); }
                 let (walk_now, deferred) = walk_yield(now >= clock.walk, touched.len(), walk_deferrals);
                 walk_deferrals = deferred;
                 if walk_now && !holding && walk.is_none() { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false }); clock.walk = u64::MAX; }
@@ -459,13 +497,19 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 laps.mark("walk");
                 if follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, cancelled, &mut *emit)? { dirty = true; busy = true; }
                 laps.mark("follow");
-                if watching {
+                if watching && now >= clock.git {
+                    let spent = Instant::now();
                     git.publish(replica, now, &mut *emit, cancelled);
                     git.apply(replica, &mut *emit, cancelled);
                     git.watch(replica, now, &mut *emit, cancelled);
+                    clock.git = wall_ms() + git_gap(spent.elapsed().as_millis() as u64, pace("gitDutyPercent"), pace("gitMaximumGapMilliseconds"));
                 }
                 if git.take_full() { clock.walk = 0; }
                 laps.mark("git");
+                if !busy && !draining && !holding && walk.is_none() && touched.is_empty() {
+                    let audited = replica.drift_step(&|path| touched.contains(path) || hot.contains_key(path), cancelled);
+                    if audited.restored > 0 { dirty = true; busy = true; tree.bump(); emit(notice("drift", "daemon.drift.restored", &[("restored", audited.restored.to_string()), ("looked", audited.looked.to_string())])); }
+                }
                 Ok(())
             })();
             match step {

@@ -35,12 +35,16 @@
     "rebaselineAfterRegressions": 20,
     "rebaselineWindowMilliseconds": 3600000,
     "maximumRestoreLog": 5000,
-    "stageDirectory": ".cache/f/held-release"
+    "stageDirectory": ".cache/f/held-release",
+    "republishAgeMilliseconds": 604800000,
+    "republishFirstSegments": 16,
+    "maximumRepublishes": 200,
+    "maximumRepublishPending": 1000
    }
   },
-  "RestoreVerdict": {"enum": ["restore", "excluded", "ignored", "restored", "moved", "superseded", "intended", "no-newer", "not-older", "no-blob"]},
+  "RestoreVerdict": {"enum": ["restore", "republish", "excluded", "ignored", "restored", "moved", "superseded", "intended", "no-newer", "not-older", "no-blob"]},
   "RestoreCase": {
-   "description": "EN: One input of the restore verdict: a journal event that re-asserted older content (`sha256`, put by `origin` over a base `newer`), the coordinator's file now (`current`: sha256, null or `other`), whether that event is the newest put of the path in the whole journal (`latest`), whether `newer` is a put of another origin that precedes the event (`newerPut`: ok, missing, or coordinator when the coordinator itself put it, a possibly intended revert that is never undone) and whether the re-asserted content was already put before it (`older`: ok, missing), whether the blob of `newer` is in the store, whether the path is ignored. DE: Eine Eingabe des Wiederherstellungsurteils.",
+   "description": "EN: One input of the restore verdict: a journal event that re-asserted older content (`sha256`, put by `origin` over a base `newer`), the coordinator's file now (`current`: sha256, null or `other`), whether that event is the newest put of the path in the whole journal (`latest`), whether `newer` is a put of another origin that precedes the event (`newerPut`: ok, missing, or coordinator when the coordinator itself put it, a possibly intended revert that is never undone) and whether the re-asserted content was already put before it (`older`: ok, missing), whether the blob of `newer` is in the store, whether the path is ignored. The verdict is `republish` when the file holds other content than the event and the event is the newest of its path: the authority then republishes its own content as a put on the stale content (`reassert-authority`, `../../../🏛️authority/🧬️schema/🔣️.json`), because an unchanged file emits no event and the peers that applied the stale put would keep it for ever. DE: Eine Eingabe des Wiederherstellungsurteils; `republish`, wenn die Datei anderen Inhalt hält als das Ereignis und dieses das neueste seines Pfads ist.",
    "type": "object",
    "additionalProperties": false,
    "required": ["path", "sha256", "newer", "current", "latest", "newerPut", "older", "blob", "ignored", "expected"],
@@ -112,6 +116,14 @@
     "heal.restore-reasserted-failed": {
      "en": "{peer}: could not restore the newer content of {name}: {error}",
      "de": "{peer}: der neuere Inhalt von {name} konnte nicht wiederhergestellt werden: {error}"
+    },
+    "heal.reassert-authority": {
+     "en": "{peer}: asked the authority to republish its current content of {name} ({bytes} bytes) over the stale put of {peer}, so that every peer converges.",
+     "de": "{peer}: die Autorität gebeten, ihren aktuellen Inhalt von {name} ({bytes} Bytes) über das veraltete Put von {peer} neu zu veröffentlichen, damit jeder Peer übereinstimmt."
+    },
+    "heal.reassert-authority-round": {
+     "en": "authority republish: {requested} request(s) written, {deferred} deferred.",
+     "de": "Neuveröffentlichung der Autorität: {requested} Anfrage(n) geschrieben, {deferred} zurückgestellt."
     },
     "heal.restore-reasserted-round": {
      "en": "re-asserted regressions: {read} new event(s), {released} restored, {deferred} deferred, {skipped} skipped, {pending} unread byte(s).",

@@ -1,5 +1,5 @@
 {
- "current": 9,
+ "current": 10,
  "fallbackMegabytes": 2048,
  "fingerprints": {
   "1": "019f92faa0fc79d7800aa0cabe159efc6feab1a0874608e9a1547811ffdcdab6",
@@ -10,7 +10,8 @@
   "6": "21f2da3b4bbce60fb952c7cccfe226d5999d0e852d477f9bcc21df8cb71e9106",
   "7": "088bca39a6741921c27a599c99c63d626008e92cdf87789fcf84aac842d2e5ef",
   "8": "44f708cde164989e725b9eab5729245c165613bfb5b2308e7b6f8f7513914465",
-  "9": "10c414afdcc21415a1b957a607a597edc2b8d6e6c7572e809375510730659f0e"
+  "9": "10c414afdcc21415a1b957a607a597edc2b8d6e6c7572e809375510730659f0e",
+  "10": "250dc97e9ce1da031885c39cb7f163e050d7d3762890e9f6147880cf57dfd282"
  },
  "rows": [
   {
@@ -53,7 +54,7 @@
    "relation": "newer",
    "megabytes": 4096,
    "declared": true,
-   "format": 10
+   "format": 11
   },
   {
    "name": "a row of the current format whose charge has the wrong type",
@@ -71,7 +72,7 @@
    "relation": "invalid",
    "megabytes": 2048,
    "declared": false,
-   "format": 9
+   "format": 10
   },
   {
    "name": "a row of the current format with a negative charge",
@@ -89,7 +90,7 @@
    "relation": "invalid",
    "megabytes": 2048,
    "declared": false,
-   "format": 9
+   "format": 10
   },
   {
    "name": "a row without any format whose charge is a fraction",

@@ -150,7 +150,7 @@ fn run_view_recomputes_the_sheet_and_carries_answers() {
 }
 
 fn answered(state: &mut LearnerState, task: &str, answer: Answer, context: &LearnerContext<'_>) {
-    let command = Command::RecordAnswer { id: id(2), learner: state.learner.clone(), run: RUN.to_string(), task: task.to_string(), answer, at: context.now };
+    let command = Command::RecordAnswer { id: id(2), learner: state.learner.clone(), run: RUN.to_string(), task: task.to_string(), answer, at: context.now + state.runs[0].recorded };
     assert_eq!(step(state, &command, context).len(), 1, "{task} was not recorded");
 }
 

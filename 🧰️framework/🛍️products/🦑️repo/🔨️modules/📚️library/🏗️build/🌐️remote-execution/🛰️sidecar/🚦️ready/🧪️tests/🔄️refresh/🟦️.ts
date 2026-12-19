@@ -6,6 +6,7 @@ import{spawnSync}from"node:child_process";
 import{READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,readyRefreshV1,readyRefreshingPatchV1,runReadyV1,type ReadyLocalStateV1,type ReadyReasonCodeV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1}from"../../🟦️.ts";
 import{readyForegroundBusyV1}from"../../🌲️process-tree/🟦️.ts";
 import{readyWorkerLivenessV1,readySidecarSilenceV1}from"../../💔️silence/🟦️.ts";
+import{READY_DEFERRED_POLICY_V1}from"../../🛌️promotion-deferred/🟦️.ts";
 
 /** 🔄️ Contract: Ready is a state per stage input digest. A landing that touches no stage input changes no digest; one that touches a stage input refreshes only the stages that declare it, in the background, while the worker keeps saying ready (`refreshing`); a failing re-verification keeps it ready on the generation it still serves (refusal visible, back-off applies); only evidence about the machine itself or evidence older than a day leaves Ready.
  * @see ../../🟦️.ts */
@@ -22,7 +23,7 @@ test("the stages to refresh equal an independent Python implementation on a grid
  const stages:[string,string][]=names.map((name,index)=>[name,`d${index}`]);
  const rows=[];
  const maximum=P.refreshMaximumAgeMilliseconds,now=10*maximum;
- for(const marker of[true,false])for(const repo of[true,false])for(const readyMs of[null,5])for(const failure of[null,{code:"stage-failed"},{code:"tooling-compiler"},{code:"stage-timeout"},{code:"store-full"}])for(const stale of[[],[0],[3],[1,4],[0,1,2,3,4]])for(const age of[0,maximum,maximum+1])for(const unverified of[false,true]){
+ for(const marker of[true,false])for(const repo of[true,false])for(const readyMs of[null,5])for(const failure of[null,{code:"stage-failed"},{code:"tooling-compiler"},{code:"stage-timeout"},{code:"store-full"},{code:"source-in-flux"}])for(const stale of[[],[0],[3],[1,4],[0,1,2,3,4]])for(const age of[0,maximum,maximum+1])for(const unverified of[false,true]){
   const done=Object.fromEntries(stages.filter(([,,],index)=>!(unverified&&stale.includes(index))).map(([name,digest],index)=>[name,stale.includes(index)?"old":digest]));
   const doneMs=Object.fromEntries(stages.map(([name],index)=>[name,stale.includes(index)?now-age:now]));
   rows.push({stages,done,doneMs,now,maximum,marker,repo,readyMs,failure});
@@ -152,6 +153,7 @@ test("the refreshing patch rewrites only working states and every consumer reads
  expect(readyRefreshingPatchV1({state:"backoff",ready:false},null).refreshing).toBe(false);
  {const patch=readyRefreshingPatchV1({state:"backoff",ready:false,stage:"tools",refusal:{code:"stage-timeout"} as never},"tools");expect([patch.state,patch.ready,patch.refreshing,patch.refusal?.code]).toEqual(["ready",true,true,"stage-timeout"]);}
  for(const state of["running","waiting","observing"] as const){const patch=readyRefreshingPatchV1({state,ready:false,stage:"tools"},"tools");expect([patch.state,patch.ready,patch.refreshing,patch.refusal]).toEqual(["ready",true,true,null]);}
+ {const patch=readyRefreshingPatchV1({state:"waiting",ready:false,stage:"repo-mcp",refusal:{code:"disk-warden-hard"} as never},"repo-mcp");expect([patch.state,patch.ready,patch.refreshing,patch.refusal?.code]).toEqual(["ready",true,true,"disk-warden-hard"]);}
  const nowMs=1_000_000,record={state:"ready",ready:true,refreshing:true,stage:"tools",updatedMs:nowMs-1000,beatMilliseconds:P.beatByState.running};
  expect(readyForegroundBusyV1(record,nowMs)).toBe(true);
  expect(readyForegroundBusyV1({...record,refreshing:false},nowMs)).toBe(false);
@@ -213,4 +215,39 @@ test("a failed background refresh keeps the worker ready only below the policy c
  expect(exhausted.reason?.de).toContain(`schlug ${limit} Mal hintereinander fehl`);
  expect(exhausted.state).toBe("backoff");
  expect(expected.some(row=>row.ready)&&expected.some(row=>!row.ready)).toBe(true);
+});
+
+test("a stage failing on a compile error in a file a peer just changed is source-in-flux: no counted attempt, the worker stays ready on its generation, and one occurrence names the file and error code",async()=>{
+ const path=landingOn("tools"),before=digestsOf(hashesOf({})),occurrences:unknown[]=[];
+ const run=async(age:number|null)=>{
+  const w=world({state:readyState(before),landing:{[path]:"2".repeat(64)},outcomes:[{exit:101,tail:["error[E0308]: mismatched types","  --> /w/a/b.rs:10:5"]}]});
+  await runReadyV1({...w.ports,root:"/w",fileAge:()=>age,blocker:occurrence=>{occurrences.push(occurrence);}},w.controller.signal);
+  return w;
+ };
+ const fresh=await run(5000);
+ expect(fresh.store.state.failure?.code).toBe("source-in-flux");expect(fresh.store.state.attempts).toBe(0);
+ expect(fresh.updates.some(update=>update.ready===false)).toBe(false);
+ expect(fresh.last().refusal?.code).toBe("source-in-flux");expect(fresh.last().refusal?.en).not.toBe(fresh.last().refusal?.de);
+ expect(occurrences).toEqual([expect.objectContaining({stage:"tools",state:"in-flux",code:"source-in-flux",file:"a/b.rs",errorCode:"E0308"})]);
+ const old=await run(3_600_000);
+ expect(old.store.state.failure?.code).toBe("stage-failed");expect(old.store.state.attempts).toBe(1);
+});
+
+test("a stage that ends with exit 75 because its promotion was deferred for memory is no counted attempt: the worker stays ready, the retry is the declared window and no blocker is reported before the deferral persists",async()=>{
+ const path=landingOn("tools"),before=digestsOf(hashesOf({})),occurrences:unknown[]=[];
+ const line="The tooling publication did not get 3220 MB in 300 s and is deferred. / Die Veröffentlichung der Werkzeuge hat in 300 s keine 3220 MB erhalten und wird zurückgestellt.";
+ const run=async(exit:number)=>{
+  const w=world({state:readyState(before),landing:{[path]:"2".repeat(64)},outcomes:[{exit,tail:[line]}]});
+  await runReadyV1({...w.ports,blocker:occurrence=>{occurrences.push(occurrence);}},w.controller.signal);
+  return w;
+ };
+ const deferred=await run(75);
+ expect(deferred.store.state.failure?.code).toBe("promotion-deferred");expect(deferred.store.state.attempts).toBe(0);
+ expect(deferred.store.state.failure!.nextAttemptMs-deferred.store.state.failure!.atMs).toBe(READY_DEFERRED_POLICY_V1.retryMilliseconds);
+ expect(deferred.updates.some(update=>update.ready===false)).toBe(false);
+ expect(deferred.last().refusal?.code).toBe("promotion-deferred");expect(deferred.last().refusal?.en).not.toBe(deferred.last().refusal?.de);
+ expect(deferred.last().refusal?.en).toContain(String(READY_DEFERRED_POLICY_V1.retryMilliseconds/1000));
+ expect(occurrences).toEqual([]);
+ const other=await run(1);
+ expect(other.store.state.failure?.code).toBe("stage-failed");expect(other.store.state.attempts).toBe(1);
 });

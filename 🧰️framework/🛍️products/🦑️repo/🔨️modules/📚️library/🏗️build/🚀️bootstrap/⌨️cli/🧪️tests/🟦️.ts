@@ -111,7 +111,7 @@ test("the public terminal hooks use one script grant while workspace setup keeps
   expect(hooks.postCreateCommand).toEqual(workspaceSetup.postCreateCommand);
   expect((await invocationPlanRequestV1(root,["run","workspace:setup"],{SEMIO_BUILD_TOOL:"semio"}))?.targets).toEqual(["workspace:setup"]);
   expect((await invocationPlanRequestV1(root,["run","workspace:setup-devcontainer-start","--dry-run"],{SEMIO_BUILD_TOOL:"semio"}))?.targets).toEqual(["workspace:setup-devcontainer-start"]);
-  const sample=async()=>({host:{version:1,atMs:Date.now(),platform:process.platform,cores:10,totalMegabytes:32768,availableMegabytes:30000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:2000,openFilesMaximum:245760} as HostSampleV1,swappedOutMegabytes:0});
+  const sample=async()=>({host:{version:1,atMs:Date.now(),platform:process.platform,cores:10,totalMegabytes:32768,availableMegabytes:30000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:2000,openFilesMaximum:245760,attachedImages:null} as HostSampleV1,swappedOutMegabytes:0});
   for(const entry of fixture.terminalHooks){
    expect(validate(entry),JSON.stringify(validate.errors)).toBe(true);
    const row=db.query("SELECT CASE WHEN json_extract(?1,'$[0]')='run' AND (json_array_length(?1)=2 OR (json_array_length(?1)=3 AND json_extract(?1,'$[2]')='--parallel=1')) THEN CASE json_extract(?1,'$[1]') WHEN ?2 THEN 'start' WHEN ?3 THEN 'attach' ELSE NULL END ELSE NULL END hook").get(JSON.stringify(entry.arguments),hooks.postStartCommand[2],hooks.postAttachCommand[2]) as {hook:string|null};

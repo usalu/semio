@@ -2,7 +2,7 @@
 import{expect,test}from"bun:test";
 import{sealedCanaryTransientV1}from"../../📤️promotion/🟦️.ts";
 import{nxAuthorizerTransientResolutionV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
-import{existsSync,mkdirSync,rmSync,writeFileSync}from"node:fs";
+import{existsSync,mkdirSync,realpathSync,rmSync,writeFileSync}from"node:fs";
 import{createRequire}from"node:module";
 import{join}from"node:path";
 import Ajv from"ajv";
@@ -35,15 +35,15 @@ test("an installed package invalidates an absent captured resolution even when s
  const validate=new Ajv().compile({type:"object",required:["specifier","package","version","expected"],properties:{specifier:{type:"string"},package:{type:"string"},version:{type:"string"},expected:{type:"array",items:{type:"string"},minItems:3,maxItems:3}},additionalProperties:false});
  expect(validate(fixture)).toBe(true);
  const root=makeFixtureWorkspaceV1(),directory=join(root,"node_modules",...fixture.package.split("/")),entry=sealedEntryOfV1(root,fixtureEntryV1,testPolicyV1);let captures=0;
- const capture=async(signal:AbortSignal)=>{captures++;const result=await fixtureCaptureV1(root)(signal),target="installed:"+fixture.package+"@"+(existsSync(directory)?fixture.version:"absent");return{...result,snapshot:{...result.snapshot,files:result.snapshot.files.map(file=>file.path===fixtureEntryV1?{...file,imports:{...file.imports,[fixture.specifier]:target}}:file)}};};
+ const capture=async(signal:AbortSignal)=>{captures++;const result=await fixtureCaptureV1(root)(signal),present=existsSync(directory),target="installed:"+fixture.package+"@"+(present?fixture.version:"absent");return{...result,structure:{directories:result.structure?.directories??[],observations:[...(result.structure?.observations??[]),{kind:"package" as const,specifier:fixture.specifier,from:".",candidate:present?"node_modules/"+fixture.package:null}]},snapshot:{...result.snapshot,files:result.snapshot.files.map(file=>file.path===fixtureEntryV1?{...file,imports:{...file.imports,[fixture.specifier]:target}}:file)}};};
  const options={capture,policy:testPolicyV1,loader:"fixture",load:async()=>({ok:true as const,milliseconds:0}),sleep:async()=>{}};
  try{
-  expect((await resolveSealedImplementationV1(root,entry,options)).status).toBe(fixture.expected[0]);
-  expect((await resolveSealedImplementationV1(root,entry,options)).status).toBe(fixture.expected[1]);
+  expect<unknown>((await resolveSealedImplementationV1(root,entry,options)).status).toBe(fixture.expected[0]);
+  expect<unknown>((await resolveSealedImplementationV1(root,entry,options)).status).toBe(fixture.expected[1]);
   mkdirSync(directory,{recursive:true});
   writeFileSync(join(directory,"package.json"),JSON.stringify({name:fixture.package,version:fixture.version,exports:{"./feature":"./feature.js"}}));writeFileSync(join(directory,"feature.js"),"export default 1;");
-  expect(createRequire(join(root,fixtureEntryV1)).resolve(fixture.specifier)).toBe(join(directory,"feature.js"));
-  expect((await resolveSealedImplementationV1(root,entry,{...options,commandStartedMs:0})).status).toBe(fixture.expected[2]);
+  expect(createRequire(join(root,fixtureEntryV1)).resolve(fixture.specifier)).toBe(realpathSync(join(directory,"feature.js")));
+  expect<unknown>((await resolveSealedImplementationV1(root,entry,options)).status).toBe(fixture.expected[2]);
   expect(captures).toBe(2);
  }finally{rmSync(root,{recursive:true,force:true});}
 },60_000);

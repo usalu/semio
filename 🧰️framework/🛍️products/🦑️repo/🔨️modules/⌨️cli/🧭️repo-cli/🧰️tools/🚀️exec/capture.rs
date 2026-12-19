@@ -20,7 +20,7 @@ pub(super) fn run(prepared:Prepared,command:Command,expected:Option<(&str,bool)>
 pub(super) fn run_admitted(prepared:Prepared,command:Command,expected:Option<(&str,bool)>,mut record:Option<Run>,
     admission:capacity_observation::ToolAdmission,mut cargo:Option<CargoChild>)->i32{
     let jobs_environment=prepared.jobs_environment(expected.is_some());
-    let published=std::cell::Cell::new(false);
+    let published=Cell::new(false);
     let settled=admission.run_scoped(command,|command,scope|{
         let status=Cell::new(1);
         let mut environment=None;

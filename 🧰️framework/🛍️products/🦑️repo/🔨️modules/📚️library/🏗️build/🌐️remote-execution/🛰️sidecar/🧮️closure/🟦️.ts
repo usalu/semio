@@ -69,23 +69,36 @@ export function createSidecarClosureWatchV1(entries:readonly string[],staticOnly
  return Object.freeze({baseline:first.digest,ownBaseline:first.ownDigest,closure:build,changed:()=>build().digest!==first.digest,changes});
 }
 
-/** ⏳️ When and how fast a restart is due: see `../🧬️schema/🔣️.json`. */
-export type SidecarRestartPolicyV1=Readonly<{quietMilliseconds:number;maximumDeferralMilliseconds:number}>;
+/** ⏳️ When and how fast a restart is due: see `../🧬️schema/🔣️.json`. `rate` (the roles that hand over without a loss) stretches both numbers by the rate of the edits seen so far. */
+export type SidecarRestartPolicyV1=Readonly<{quietMilliseconds:number;maximumDeferralMilliseconds:number;rate?:SidecarRestartRateV1}>;
+
+/** 📈️ How a burst of edits stretches the debounce: the gaps between the last `samples` distinct edits seen within `windowMilliseconds` give their mean; the quiet period becomes `gapFactor` times that mean (never below the base, never above `quietCeilingMilliseconds`), the maximum deferral `maximumFactor` times the quiet period (never below the base, never above `maximumCeilingMilliseconds`). Fewer than two edits in the window leave the base numbers. */
+export type SidecarRestartRateV1=Readonly<{windowMilliseconds:number;samples:number;gapFactor:number;quietCeilingMilliseconds:number;maximumFactor:number;maximumCeilingMilliseconds:number}>;
+
+/** 📈️ The quiet period and maximum deferral that the edits at `edits` (ascending times of distinct closure digests) call for at `now`. Pure.
+ * @see ../🧪️tests/⏲️rate/🐍️.py */
+export function sidecarRestartRatedV1(base:Readonly<{quietMilliseconds:number;maximumDeferralMilliseconds:number}>,rate:SidecarRestartRateV1|undefined,edits:readonly number[],now:number):Readonly<{quietMilliseconds:number;maximumDeferralMilliseconds:number}>{
+ if(rate===undefined)return base;
+ const recent=edits.filter(at=>now-at<=rate.windowMilliseconds).slice(-rate.samples);
+ if(recent.length<2)return base;
+ const mean=(recent[recent.length-1]!-recent[0]!)/(recent.length-1),quiet=Math.min(rate.quietCeilingMilliseconds,Math.max(base.quietMilliseconds,Math.round(rate.gapFactor*mean))),maximum=Math.min(rate.maximumCeilingMilliseconds,Math.max(base.maximumDeferralMilliseconds,quiet*rate.maximumFactor));
+ return {quietMilliseconds:quiet,maximumDeferralMilliseconds:maximum};
+}
 
 /** ⚖️ The verdict of one look at the closure: `same` as at start, `deferred` (edited, the restart waits) or `due` (quiet for long enough, or deferred for the maximum). */
 export type SidecarRestartVerdictV1=Readonly<{state:"same"|"deferred"|"due";deferredMilliseconds:number;reason:"quiet"|"maximum"|null}>;
 
-/** ⏳️ Debounces the restart of a sidecar: it is due when the closure digest has not moved for `quietMilliseconds` or when the closure has differed from `baseline` for `maximumDeferralMilliseconds`; an edit that is reverted (the digest equals the baseline again) cancels the wait. Pure: the caller feeds the digest, the clock is injectable. */
+/** ⏳️ Debounces the restart of a sidecar: it is due when the closure digest has not moved for the quiet period or when the closure has differed from `baseline` for the maximum deferral (both `policy` numbers, stretched by the rate of the edits when `policy.rate` is set, see {@link sidecarRestartRatedV1}); an edit that is reverted (the digest equals the baseline again) cancels the wait. Pure: the caller feeds the digest, the clock is injectable. */
 export function createSidecarRestartDebounceV1(policy:SidecarRestartPolicyV1,now:()=>number=Date.now):Readonly<{observe(digest:string,baseline:string):SidecarRestartVerdictV1}>{
- let first:number|undefined,last=0,seen:string|undefined;
+ let first:number|undefined,last=0,seen:string|undefined;const edits:number[]=[];
  return Object.freeze({observe(digest:string,baseline:string):SidecarRestartVerdictV1{
   const at=now();
   if(digest===baseline){first=undefined;seen=undefined;return {state:"same",deferredMilliseconds:0,reason:null};}
   if(first===undefined)first=at;
-  if(digest!==seen){seen=digest;last=at;}
-  const deferredMilliseconds=at-first;
-  if(at-last>=policy.quietMilliseconds)return {state:"due",deferredMilliseconds,reason:"quiet"};
-  if(deferredMilliseconds>=policy.maximumDeferralMilliseconds)return {state:"due",deferredMilliseconds,reason:"maximum"};
+  if(digest!==seen){seen=digest;last=at;edits.push(at);if(policy.rate!==undefined)while(edits.length>0&&at-edits[0]!>policy.rate.windowMilliseconds)edits.shift();}
+  const deferredMilliseconds=at-first,limits=sidecarRestartRatedV1(policy,policy.rate,edits,at);
+  if(at-last>=limits.quietMilliseconds)return {state:"due",deferredMilliseconds,reason:"quiet"};
+  if(deferredMilliseconds>=limits.maximumDeferralMilliseconds)return {state:"due",deferredMilliseconds,reason:"maximum"};
   return {state:"deferred",deferredMilliseconds,reason:null};
  }});
 }

@@ -2,7 +2,7 @@ import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {chmodSync,copyFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {basename,dirname,extname,join,relative as relativePath,resolve,sep} from "node:path";
-import {type NativeHoldReasonV1,nativePromotionProofV1,nativePromotionHoldsV1,promoteNativeV1,gateCompanionsV1,gateClosureV1,runBootV1,nativeUpgradeHoldV1,rebaseliningV1,bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
+import {type NativeHoldReasonV1,nativePromotionProofV1,nativePromotionHoldsV1,promoteNativeV1,gateCompanionsV1,gateClosureV1,runBootV1,nativeUpgradeHoldV1,rebaseliningV1,nativePromotionDueV1,promoteVerifiedNativeV1,bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
 import nativeSchema from "../../🔄️native/🧬️schema/🔣️.json" with {type:"json"};
 import nativeFixture from "../../🔄️native/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
 import {running,scratch,sandbox,startShim,until,phaseOf,ranOf,stopShim,cleanEnvironment,sha,put,relative,reporting,program,sourceDirectory} from "./🧰️support.ts";
@@ -124,6 +124,7 @@ test("the publication policy of the boot program is the one of the native schema
   expect(nativeUpgradeV1({records,installed:row.installed,target:row.target,nowMs:row.nowMs}),row.name).toEqual({action:row.expect.action as "none"|"current"|"stage",sha256:row.expect.sha256});
  }
  for(const row of nativeFixture.hold)expect(nativeUpgradeHoldV1(row),row.name).toBe(holdReasonV1(row.expect));
+ for(const row of nativeFixture.verify)expect(nativePromotionDueV1(row),row.name).toBe(row.expect);
  for(const row of nativeFixture.proof)expect(nativePromotionProofV1(row),row.name).toBe(row.proof);
  for(const row of nativeFixture.promotion)expect(nativePromotionHoldsV1(row.record,row.marker),row.name).toBe(row.holds);
 });
@@ -313,6 +314,35 @@ test("a native daemon whose first turn outlasts the kill limit while its beat co
  expect(await run("native-slow-first-turn",false,"600000")).toBe(false);
  expect(await run("native-no-progress",false,"1500")).toBe(true);
  expect(await run("native-progress",true,"1500")).toBe(false);
+});
+
+test("a running daemon promotes the record of the binary it runs by itself, once, only after its dwell, healthy, without a rebaseline in force and never the record of another binary",async()=>{
+ const box=sandbox("promote-verified",{store:true}),source=join(box.base,"binary"),other=join(box.base,"other"),dwell=nativePublicationV1.promotionDwellMilliseconds,target=nativeTarget();
+ writeFileSync(source,reporting("b".repeat(64),join(box.base,"calls.txt"),"# run"));writeFileSync(other,reporting("c".repeat(64),join(box.base,"calls.txt"),"# other"));
+ publishNativeV1(box.store,source,{sourceDigest:"b".repeat(64),publisher:"g1-m01",nowMs:1000});publishNativeV1(box.store,other,{sourceDigest:"c".repeat(64),publisher:"g1-m01",nowMs:2000});
+ const running=sha(readFileSync(source)),options={launched:running,uptimeMs:dwell,rebaselineAgeMs:null,healthy:true,flight:"dwell:g1-m01",milliseconds:5000,nowMs:3000};
+ for(const refused of [{uptimeMs:dwell-1},{healthy:false},{rebaselineAgeMs:0},{rebaselineAgeMs:86_400_000},{launched:undefined},{launched:"9".repeat(64)}])expect(await promoteVerifiedNativeV1(box.store,{...options,...refused}),JSON.stringify(refused)).toBe(false);
+ expect(nativeRecordsV1(box.store,target).map(row=>row.promoted)).toEqual([false,false]);
+ expect(await promoteVerifiedNativeV1(box.store,options)).toBe(true);
+ expect(nativeRecordsV1(box.store,target).map(row=>[row.sha256===running,row.promoted])).toEqual([[false,false],[true,true]]);
+ expect(await promoteVerifiedNativeV1(box.store,options)).toBe(false);
+});
+
+test("a native daemon that runs a published binary nobody promoted promotes it after its promotion dwell and the store upgrade path is alive again",async()=>{
+ const box=sandbox("takeover-promotes",{store:true}),limits={...limitsV1({}),gateMs:20_000},environment=cleanEnvironment(),source=join(box.base,"binary"),started=join(box.repo,"started.txt"),target=nativeTarget();
+ const daemon=(tag:string,digest:string)=>`#!/bin/sh\nif [ "$1 $2" = "replica self-check" ]; then echo '{"ok":true,"digest":"${digest}"}'; exit 0; fi\nmkdir -p "$SEMIO_FLEET_BOOT_ROOT/.cache/f/boot"\necho ${tag} >> "${started}"\nprintf '{"pid":%s,"waiting":false}' "$$" > "$SEMIO_FLEET_BOOT_ROOT/.cache/f/boot/ready.json"\ntrap 'exit 0' TERM INT\nwhile :; do sleep 0.1; done\n`;
+ const first="c".repeat(64);
+ writeFileSync(source,daemon("old",first));
+ expect((await stageNativeV1(box.entry,source,environment,limits)).action).toBe("staged");
+ expect(publishNativeV1(box.store,source,{sourceDigest:first,publisher:"g1-m01",nowMs:Date.now()})).toBe(true);
+ expect(nativeRecordsV1(box.store,target)[0]!.promoted).toBe(false);
+ const controller=new AbortController(),shimEnvironment=cleanEnvironment({SEMIO_FLEET_ENTRY_DIR:box.entry,SEMIO_FLEET_ENTRY_EARLY_MS:"200",SEMIO_FLEET_ENTRY_READY_MS:"20000",SEMIO_FLEET_ENTRY_POLL_MS:"50",SEMIO_FLEET_ENTRY_BACKOFF_MS:"100",SEMIO_FLEET_ENTRY_BACKOFF_MAX_MS:"200",SEMIO_FLEET_ENTRY_GRACE_MS:"3000",SEMIO_FLEET_ENTRY_STORE_MS:"2000",SEMIO_FLEET_ENTRY_TAKEOVER_MS:"400",SEMIO_FLEET_ENTRY_GATE_MS:"20000",SEMIO_FLEET_ENTRY_PROMOTION_DWELL_MS:"1500"});
+ const shim=runBootV1({entry:box.entry,worktree:box.repo,moduleRel:relative,storeRoot:()=>box.store,environment:shimEnvironment,limits:{...limitsV1(shimEnvironment),takeoverDwellMs:0,takeoverQuietMs:0},args:["run"],say:()=>{}},controller.signal);
+ await until(()=>phaseOf(box)==="running",60_000);
+ expect(nativeRecordsV1(box.store,target)[0]!.promoted).toBe(false);
+ await until(()=>nativeRecordsV1(box.store,target)[0]!.promoted,60_000);
+ expect(JSON.parse(readFileSync(join(nativeRecordsV1(box.store,target)[0]!.directory,"promoted.json"),"utf8")).flight).toBe("dwell:w1");
+ controller.abort();expect<unknown>([0,143]).toContain(await shim);
 });
 
 test("a running native daemon takes a newly published native binary by itself after its self-check, once per published binary, and not while it starts",async()=>{

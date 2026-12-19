@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.flow.drawing.text-scene-read.v1",
+  "title": "Drawing Text Scene Read Fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source", "text", "bounds", "reads", "cancel", "stale", "svg"],
+  "properties": {
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["owner", "handle", "epoch"],
+      "properties": {
+        "owner": { "type": "string", "minLength": 1 },
+        "handle": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "epoch": { "type": "string", "pattern": "^(0|[1-9][0-9]*)$" }
+      }
+    },
+    "text": {
+      "type": "object", "additionalProperties": false,
+      "required": ["content", "family", "x", "y", "size", "transform"],
+      "properties": {
+        "content": { "type": "string" },
+        "family": { "enum": ["Anta", "Kelly Slab", "Share Tech Mono", "Noto Emoji"] },
+        "x": { "type": "number" }, "y": { "type": "number" }, "size": { "type": "number", "exclusiveMinimum": 0 },
+        "transform": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "number" } }
+      }
+    },
+    "bounds": { "type": "object", "additionalProperties": false, "required": ["maxBytesPerTurn", "utf8Bytes"], "properties": { "maxBytesPerTurn": { "type": "integer", "minimum": 4 }, "utf8Bytes": { "type": "integer", "minimum": 0 } } },
+    "reads": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["offset", "text", "next"], "properties": { "offset": { "type": "integer", "minimum": 0 }, "text": { "type": "string" }, "next": { "type": "integer", "minimum": 0 } } } },
+    "cancel": { "type": "object", "additionalProperties": false, "required": ["afterReads", "terminal", "publish"], "properties": { "afterReads": { "type": "integer", "minimum": 0 }, "terminal": { "const": "cancelled" }, "publish": { "const": false } } },
+    "stale": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["owner", "epoch", "terminal", "publish"], "properties": { "owner": { "type": "string" }, "epoch": { "type": "string", "pattern": "^(0|[1-9][0-9]*)$" }, "terminal": { "const": "stale" }, "publish": { "const": false } } } },
+    "svg": { "type": "object", "additionalProperties": false, "required": ["document", "baseline"], "properties": { "document": { "type": "string" }, "baseline": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } } }
+  }
+}

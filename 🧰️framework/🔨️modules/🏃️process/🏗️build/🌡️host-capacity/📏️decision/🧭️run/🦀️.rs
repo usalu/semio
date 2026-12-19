@@ -6,7 +6,7 @@ pub mod unit_ceiling;
 pub mod cargo;
 #[path = "policy.rs"]
 mod policy;
-pub use policy::{GraphPlanSizing, Plan, Policy, Priority, Request, SizedCargo};
+pub use policy::{GraphPlanSizing, Offload, Plan, Policy, Priority, Request, SizedCargo};
 
 pub use serde_json::Value;
 use std::{ffi::{OsStr, OsString}, fmt, path::{Path, PathBuf}, process::Command, sync::LazyLock};
@@ -81,6 +81,7 @@ pub enum ReservationMode {
 }
 
 /// 🧾️ The gate input and the original physical child operands.
+#[derive(Clone)]
 pub struct Prepared {
     pub request: Request,
     pub reservation: ReservationMode,

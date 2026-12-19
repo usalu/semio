@@ -1,6 +1,6 @@
 import {spawn,spawnSync} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
-import {existsSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,writeFileSync,mkdirSync} from "node:fs";
+import {copyFileSync,existsSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,writeFileSync,mkdirSync} from "node:fs";
 import {mkdir,readdir,readFile,rename,rm,writeFile} from "node:fs/promises";
 import {dirname,join,relative,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
@@ -17,6 +17,7 @@ type Snapshot=Readonly<{digest:string;createdMs:number;directory:string}>;
 type Offer=Snapshot&Readonly<{healthy:number;pinned:boolean}>;
 const provenOriginsV1=2;
 type Outcome=Readonly<{kind:"exit";code:number}>|Readonly<{kind:"early";code:number;reason:string}>;
+type Attempt1=Outcome|Readonly<{kind:"respawn"}>;
 type Watch=Readonly<{shared:SharedArrayBuffer;beat:string;health:string;parent:number;parentStart:ProcessStartReadV1;startedMs:number;base:string;source:string;blockMs:number;beatMs:number}>;
 type Beat=Readonly<{turns?:number;pid?:number;wallMs?:number;phase?:string;lagMs?:number;activity?:string;longestMs?:number;longestActivity?:string;memory?:unknown}>;
 
@@ -32,7 +33,9 @@ const restartFile=(root:string):string=>join(bootDirectory(root),"loop-blocked-r
 const sha=(data:Uint8Array|string):string=>createHash("sha256").update(data).digest("hex");
 const text=(error:unknown):string=>error instanceof Error?error.message:String(error);
 const bootDirectory=(root:string):string=>join(root,".cache","f","boot");
-const codeDirectory=(root:string):string=>join(root,".cache","f","code");
+const codeDirectory=(root:string):string=>join(root,".cache","f","k");
+const snapshotKeyCharacters=12;
+const snapshotDirectory=(root:string,digest:string):string=>join(codeDirectory(root),digest.slice(0,snapshotKeyCharacters));
 const readJson=(file:string):unknown=>{try{return JSON.parse(readFileSync(file,"utf8"));}catch{return undefined;}};
 const writeAtomic=(file:string,body:string):void=>{mkdirSync(dirname(file),{recursive:true});const temporary=`${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;try{writeFileSync(temporary,body);renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}};
 type ProcessStartReadV1=number|"gone"|"unknown";
@@ -190,9 +193,9 @@ async function snapshotsOf(root:string,signal?:AbortSignal):Promise<Snapshot[]>{
  const base=codeDirectory(root),refused=refusedOf(root),found:Snapshot[]=[];
  try{for(const entry of await readdir(base,{withFileTypes:true})){
   signal?.throwIfAborted();
-  if(!entry.isDirectory()||!/^[0-9a-f]{64}$/u.test(entry.name)||refused.has(entry.name))continue;
-  const seal=await readFile(join(base,entry.name,"sealed.json"),"utf8").then(text=>JSON.parse(text) as {createdMs?:unknown}).catch(()=>undefined);
-  if(seal!==undefined)found.push({digest:entry.name,createdMs:Number(seal.createdMs)||0,directory:join(base,entry.name)});
+  if(!entry.isDirectory()||!new RegExp(`^[0-9a-f]{${snapshotKeyCharacters}}$`,"u").test(entry.name))continue;
+  const seal=await readFile(join(base,entry.name,"sealed.json"),"utf8").then(text=>JSON.parse(text) as {digest?:unknown;createdMs?:unknown}).catch(()=>undefined);
+  if(seal!==undefined&&typeof seal.digest==="string"&&/^[0-9a-f]{64}$/u.test(seal.digest)&&seal.digest.startsWith(entry.name)&&!refused.has(seal.digest))found.push({digest:seal.digest,createdMs:Number(seal.createdMs)||0,directory:join(base,entry.name)});
  }}catch{}
  return found.sort((left,right)=>right.createdMs-left.createdMs||(left.digest<right.digest?-1:1));
 }
@@ -232,7 +235,7 @@ async function storeOffers(root:string,limits:BootLimitsV1,now:number):Promise<R
 }
 
 async function install(root:string,offer:Snapshot,limits:BootLimitsV1,signal?:AbortSignal):Promise<string|undefined>{
- const target=join(codeDirectory(root),offer.digest);
+ const target=snapshotDirectory(root,offer.digest);
  if(await intact(target,signal)!==undefined)return target;
  const temporary=join(codeDirectory(root),`.tmp-${randomBytes(8).toString("hex")}`);
  try{
@@ -383,9 +386,22 @@ async function child(args:readonly string[],root:string,module:string,context:Co
  return result.rejected?71:70;
 }
 
+/** 🩻️ What a blocked process of Linux or Windows says about itself where there is no `sample`: the thread table (`threadDumpV1`) and, on Linux, the memory and I/O the kernel counts for it (`/proc/<pid>/status`, `/proc/<pid>/io`) and the pressure of the machine (`/proc/pressure`), so the next record tells a loop that spins on the CPU from one that waits for a disk or for swap. Written to `file`; answers whether it wrote. Never throws.
+ * @see https://docs.kernel.org/accounting/psi.html */
+export async function blockedEvidenceV1(pid:number,file:string,milliseconds:number,platform:NodeJS.Platform=process.platform):Promise<boolean>{
+ try{
+  const read=(path:string):string=>{try{return readFileSync(path,"utf8").trim();}catch{return "unavailable";}};
+  const parts=[`pid ${pid} platform ${platform} at ${new Date().toISOString()}`,await threadDumpV1(pid,milliseconds,platform)];
+  if(platform==="linux")for(const path of [`/proc/${pid}/status`,`/proc/${pid}/io`,`/proc/${pid}/stat`,"/proc/pressure/cpu","/proc/pressure/memory","/proc/pressure/io","/proc/loadavg"])parts.push(`--- ${path}\n${read(path)}`);
+  mkdirSync(dirname(file),{recursive:true});
+  writeFileSync(file,parts.join("\n")+"\n");
+  return true;
+ }catch{return false;}
+}
+
 function sampled(pid:number,file:string,milliseconds:number):Promise<boolean>{
  return new Promise<boolean>(done=>{
-  if(process.platform!=="darwin"){done(false);return;}
+  if(process.platform!=="darwin"){void blockedEvidenceV1(pid,file,milliseconds).then(done);return;}
   let finished=false,timer:ReturnType<typeof setTimeout>|undefined,proc:ReturnType<typeof spawn>;
   const finish=(ok:boolean):void=>{if(finished)return;finished=true;clearTimeout(timer);done(ok);};
   try{proc=spawn("sample",[String(pid),"3","-file",file],{stdio:"ignore",windowsHide:true});}catch{done(false);return;}
@@ -398,6 +414,24 @@ function sampled(pid:number,file:string,milliseconds:number):Promise<boolean>{
 /** 🐌️ Whether a daemon in the run phase made no progress: its completed-turn counter (`turns` of the beat) did not change for `stallMs`. A fresh beat proves nothing, only a completed turn does.
  * @see ../🧬️schema/🔣️.json `Stall` */
 export function stallDueV1(phase:string|undefined,progressAtMs:number,nowMs:number,stallMs:number):boolean{return phase==="run"&&stallMs>0&&nowMs-progressAtMs>=stallMs;}
+
+/** 🧮️ The constants of the escalating kill limit: how long a record of a blocked end counts as the streak of the next start, and how often the limit doubles at most.
+ * @see ../🧬️schema/🔣️.json `Policy` */
+export const BLOCK_KILL_POLICY_V1:Readonly<{streakWindowMs:number;maximumDoublings:number}>={streakWindowMs:3_600_000,maximumDoublings:6};
+
+/** 🔁️ How many blocked ends in a row the record of the last one stands for: its `streak` while it is younger than the window, else 0 (a daemon that lived past the window, or a machine that rested, starts over with the plain limit). Pure; the Rust twin and the Python oracle play the same fixture.
+ * @see ../🧪️tests/🧫️fixtures/🔣️.json `blockKill` */
+export function blockedStreakV1(record:Readonly<{streak?:unknown;wallMs?:unknown}>|undefined,nowMs:number,windowMs:number=BLOCK_KILL_POLICY_V1.streakWindowMs):number{
+ if(record===undefined||typeof record.wallMs!=="number"||!Number.isFinite(record.wallMs)||nowMs-record.wallMs>=windowMs||nowMs<record.wallMs)return 0;
+ return typeof record.streak==="number"&&Number.isInteger(record.streak)&&record.streak>0?record.streak:1;
+}
+
+/** 📈️ The lag of the event loop at which the boot stage ends a running daemon: `killMs` doubled once per blocked end in a row (`streak`), at most `maximumDoublings` times and never above the ready limit `readyMs` (the bound of every other wait of the stage). A block that needs longer than `killMs` for work that is going on (a catch-up behind a slow disk or a swapping machine) was ended at the same point of the same work for ever, 629 times on a Linux worker, and never finished; with the doubling it finishes or, if it is a hang, is ended at the bound after a few rounds. Pure; the Rust twin and the Python oracle play the same fixture.
+ * @see ../🧪️tests/🧫️fixtures/🔣️.json `blockKill` */
+export function blockKillLimitV1(killMs:number,readyMs:number,streak:number,maximumDoublings:number=BLOCK_KILL_POLICY_V1.maximumDoublings):number{
+ if(killMs<=0)return killMs;
+ return Math.min(Math.max(killMs,readyMs),killMs*2**Math.min(Math.max(0,streak),maximumDoublings));
+}
 
 /** 🧵️ The threads of a process as text, per platform (`Stall.dumps` of the schema): macOS `sample`, Linux the task table of /proc, Windows the thread list of PowerShell; `unavailable: <why>` where the platform cannot say. Never throws. */
 export async function threadDumpV1(pid:number,milliseconds:number,platform:NodeJS.Platform=process.platform):Promise<string>{
@@ -441,10 +475,10 @@ async function recordStall(root:string,pid:number,beat:Beat,stallMs:number,lines
 function judgeV1():string{try{return createHash("sha256").update(readFileSync(fileURLToPath(import.meta.url))).digest("hex");}catch{return "";}}
 
 async function recordBlock(root:string,pid:number,beat:Beat,reason:"blocked"|"silent"):Promise<void>{
- const previous=readJson(restartFile(root)) as {count?:unknown}|undefined,count=(typeof previous?.count==="number"?previous.count:0)+1,name=`loop-blocked-${pid}.sample.txt`;
- const write=(sample:string|null):void=>{try{writeAtomic(restartFile(root),JSON.stringify({version:1,count,pid,wallMs:Date.now(),lagMs:beat.lagMs??0,phase:beat.phase??"run",reason,judge:judgeV1(),activity:beat.activity??null,sample,...beat.longestMs===undefined?{}:{longestMs:beat.longestMs,longestActivity:beat.longestActivity??null}}));}catch{}};
+ const previous=readJson(restartFile(root)) as {count?:unknown;streak?:unknown;wallMs?:unknown}|undefined,count=(typeof previous?.count==="number"?previous.count:0)+1,streak=blockedStreakV1(previous,Date.now())+1,name=`loop-blocked-${pid}.sample.txt`;
+ const write=(sample:string|null):void=>{try{writeAtomic(restartFile(root),JSON.stringify({version:1,count,streak,pid,wallMs:Date.now(),lagMs:beat.lagMs??0,phase:beat.phase??"run",reason,judge:judgeV1(),activity:beat.activity??null,sample,...beat.longestMs===undefined?{}:{longestMs:beat.longestMs,longestActivity:beat.longestActivity??null}}));}catch{}};
  write(null);
- if(await sampled(pid,join(bootDirectory(root),name),10_000))write(name);
+ if(await sampled(pid,join(bootDirectory(root),name),10_000)){write(name);try{copyFileSync(join(bootDirectory(root),name),join(bootDirectory(root),"loop-blocked-sample.txt"));}catch{}}
  try{for(const stale of readdirSync(bootDirectory(root)).filter(item=>/^loop-blocked-\d+\.sample\.txt$/u.test(item)&&item!==name).sort().slice(0,-2))rmSync(join(bootDirectory(root),stale),{force:true});}catch{}
 }
 
@@ -459,11 +493,25 @@ async function applyReplicaPriorityV1(root:string,notice:Sink):Promise<void>{
 }
 
 
-function candidate(args:readonly string[],root:string,environment:Readonly<Record<string,string|undefined>>,limits:BootLimitsV1,signal:AbortSignal,notice:Sink,base:string,source:"worktree"|"snapshot"|"store",reason:string,force:boolean):Promise<Outcome>{
- return new Promise<Outcome>(done=>{
+/** 🔁️ Runs one candidate daemon and starts the same candidate again as long as the stall watchdog restarted it: the stage process itself stays, only its child is replaced.
+ * @see ./🐕️activity-watchdog/🟦️.ts */
+async function candidate(args:readonly string[],root:string,environment:Readonly<Record<string,string|undefined>>,limits:BootLimitsV1,signal:AbortSignal,notice:Sink,base:string,source:"worktree"|"snapshot"|"store",reason:string,force:boolean):Promise<Outcome>{
+ for(;;){
+  const outcome=await candidateOnce(args,root,environment,limits,signal,notice,base,source,reason,force);
+  if(outcome.kind!=="respawn"||signal.aborted)return outcome.kind==="respawn"?{kind:"exit",code:143}:outcome;
+ }
+}
+
+function candidateOnce(args:readonly string[],root:string,environment:Readonly<Record<string,string|undefined>>,limits:BootLimitsV1,signal:AbortSignal,notice:Sink,base:string,source:"worktree"|"snapshot"|"store",reason:string,force:boolean):Promise<Attempt1>{
+ return new Promise<Attempt1>(done=>{
   const startedAt=Date.now(),beatFile=join(bootDirectory(root),"beat.json"),readyFile=join(bootDirectory(root),"ready.json");
   let ready=false,waiting=false,stopping=false,finished=false,killed="",termTimer:ReturnType<typeof setTimeout>|undefined;
   let directed:DirectiveV1|undefined,directing=false,directedAt=0,chain:Promise<void>=Promise.resolve();const refusedSeen=new Set<string>();
+  let respawn=false,watchdog:(()=>Promise<unknown>)|undefined,staleReport:(()=>void)|undefined,watchPollMs=30_000,watchedAt=startedAt,watching=false;
+  const restartStalled=(why:string):void=>{if(stopping||finished)return;respawn=true;killed=killed||`activity-stall-restart: ${why}`;halt(limits.graceMs);};
+  const where=originOf(root);
+  if(where!==undefined)void import(pathToFileURL(join(root,...bootModuleRelativeV1.split("/"),"🔁️replica","🛟️supervisor","🐕️activity-watchdog","🟦️.ts")).href).then((loaded:{createRealActivityWatchdogV1:(input:unknown)=>()=>Promise<unknown>;ACTIVITY_WATCHDOG_POLICY_V1:{pollMs:number}})=>{watchPollMs=loaded.ACTIVITY_WATCHDOG_POLICY_V1.pollMs;watchdog=loaded.createRealActivityWatchdogV1({root,origin:where.originId,store:where.store,storeMs:limits.storeMs,environment,spawnMs:startedAt,say:notice,restart:restartStalled});}).catch(()=>{});
+  if(where!==undefined)void import(pathToFileURL(join(root,...bootModuleRelativeV1.split("/"),"🔁️replica","📣️stale-report","🟦️.ts")).href).then((loaded:{createRealStaleWriteReporterV1:(input:unknown)=>()=>void})=>{staleReport=loaded.createRealStaleWriteReporterV1({root,origin:where.originId,say:notice});}).catch(()=>{});
   const proc=spawn(process.execPath,[fileURLToPath(import.meta.url),"--boot-child",...args],{env:{...environment,SEMIO_FLEET_BOOT_BASE:base,SEMIO_FLEET_BOOT_SOURCE:source,SEMIO_FLEET_BOOT_REASON:reason,SEMIO_FLEET_BOOT_FORCE:force?"1":""} as NodeJS.ProcessEnv,stdio:["inherit","pipe","pipe"],windowsHide:true});
   let errorTail="";
   const stampedOut=stampingV1(text=>{remember(text);try{process.stdout.write(text);}catch{}}),stampedErr=stampingV1(text=>{remember(text);try{process.stderr.write(text);}catch{}});
@@ -473,6 +521,7 @@ function candidate(args:readonly string[],root:string,environment:Readonly<Recor
   let recording=false,ownedBeat:Beat|undefined,ownedBeatAt=startedAt;
   const pid=proc.pid??0,ring:string[]=[],remember=(text:string):void=>{for(const line of text.split("\n"))if(line!==""){ring.push(line);if(ring.length>400)ring.splice(0,ring.length-200);}};
   let progressAt=startedAt,turnsSeen=-1;
+  const killLimitMs=blockKillLimitV1(limits.killMs,limits.readyMs,blockedStreakV1(readJson(restartFile(root)) as {streak?:unknown;wallMs?:unknown}|undefined,startedAt));
   const kill=(why:string,beat?:Beat,reason?:"blocked"|"silent"|"stalled"):void=>{
    killed=killed||why;
    if(beat!==undefined&&reason==="stalled"&&beat.phase==="run"){
@@ -500,7 +549,7 @@ function candidate(args:readonly string[],root:string,environment:Readonly<Recor
     if(!stopping&&now-ownedBeatAt>30_000)kill("the watchdog of the daemon fell silent",beat,"silent");
     if(beat.phase==="run"&&(beat.turns??0)!==turnsSeen){turnsSeen=beat.turns??0;progressAt=now;}
     if(!stopping&&!recording&&stallDueV1(beat.phase,progressAt,now,limits.stallMs)){const seconds=Math.round((now-progressAt)/1000),where=beat.activity===undefined||beat.activity==="idle"?"":beat.activity;kill(`stalled-restart: no turn completed for ${seconds} s${where===""?"":` in ${where}`}, evidence in .cache/f/diagnostics / stalled-restart: seit ${seconds} s keine Runde abgeschlossen${where===""?"":` in ${where}`}, Beweise in .cache/f/diagnostics`,beat,"stalled");}
-    else if(!stopping&&beat.phase==="run"&&(beat.lagMs??0)>=limits.killMs)kill(`the event loop was blocked for ${Math.round((beat.lagMs??0)/1000)} s${beat.activity===undefined||beat.activity==="idle"?"":` in ${beat.activity}`}`,beat,"blocked");
+    else if(!stopping&&beat.phase==="run"&&(beat.lagMs??0)>=killLimitMs)kill(`the event loop was blocked for ${Math.round((beat.lagMs??0)/1000)} s${beat.activity===undefined||beat.activity==="idle"?"":` in ${beat.activity}`}`,beat,"blocked");
    }
    if(!stopping&&!directing&&now-directedAt>=directivePollMs(environment)){
     directedAt=now;directing=true;
@@ -510,6 +559,7 @@ function candidate(args:readonly string[],root:string,environment:Readonly<Recor
      else if(found.verdict.kind==="refused"&&!refusedSeen.has(found.digest)){refusedSeen.add(found.digest);void publish({version:1,originId:originOf(root)?.originId??"unknown",sequence:found.sequence,by:found.by,state:"refused",classification:"refused-directive",pid:process.pid,atMs:Date.now(),exitCode:null,forced:false,reason:found.verdict.why,message:directedMessageV1("refused",found.sequence,found.by,found.verdict.why)});}
     }).catch(()=>{}).finally(()=>{directing=false;});
    }
+   if(ready&&!stopping&&!watching&&now-watchedAt>=watchPollMs&&(watchdog!==undefined||staleReport!==undefined)){watchedAt=now;watching=true;try{staleReport?.();}catch{}void(watchdog===undefined?Promise.resolve():watchdog()).catch(()=>{}).finally(()=>{watching=false;});}
    if(!ready&&!waiting&&now-startedAt>limits.readyMs&&!stopping)kill(`the daemon was not ready after ${Math.round(limits.readyMs/1000)} s`);
   },Math.max(20,Math.min(1000,limits.beatMs)));
   const halt=(graceMs:number):void=>{
@@ -530,10 +580,11 @@ function candidate(args:readonly string[],root:string,environment:Readonly<Recor
    halt(directive.drainMs??limits.graceMs);
   };
   if(signal.aborted)stop();else signal.addEventListener("abort",stop,{once:true});
-  const end=(outcome:Outcome):void=>{if(finished)return;finished=true;clearInterval(watch);clearTimeout(termTimer);signal.removeEventListener("abort",stop);rmSync(beatFile,{force:true});rmSync(readyFile,{force:true});done(outcome);};
+  const end=(outcome:Attempt1):void=>{if(finished)return;finished=true;clearInterval(watch);clearTimeout(termTimer);signal.removeEventListener("abort",stop);rmSync(beatFile,{force:true});rmSync(readyFile,{force:true});done(outcome);};
   proc.on("error",error=>{end({kind:"early",code:1,reason:`could not start: ${error.message}`});});
   proc.on("exit",(code,name)=>{
    const status=code??(name===null?1:128+({SIGTERM:15,SIGINT:2,SIGKILL:9,SIGHUP:1} as Record<string,number>)[name]!||1),uptime=Date.now()-startedAt;
+   if(stopping&&respawn&&directed===undefined){notice(`The stage restarts the daemon (${killed}) and stays itself / Die Stufe startet den Daemon neu (${killed}) und bleibt selbst bestehen`);end({kind:"respawn"});return;}
    if(stopping&&directed!==undefined){void publish(outcomeOf(directed,"stopping",code,killed!=="")).finally(()=>{end({kind:"exit",code:75});});return;}
    if(stopping)return end({kind:"exit",code:killed===""?code??0:status});
    if(code===0||code===74||code===75)return end({kind:"exit",code:code});
@@ -560,7 +611,7 @@ async function supervise(args:readonly string[],root:string,module:string,enviro
  const sealedFile=join(bootDirectory(root),"sealed-run.json"),requested=readJson(sealedFile) as {digest?:unknown}|undefined;
  if(requested!==undefined){
   rmSync(sealedFile,{force:true});
-  const wanted=typeof requested.digest==="string"&&/^[0-9a-f]{64}$/u.test(requested.digest)?requested.digest:undefined,directory=wanted===undefined?undefined:join(codeDirectory(root),wanted);
+  const wanted=typeof requested.digest==="string"&&/^[0-9a-f]{64}$/u.test(requested.digest)?requested.digest:undefined,directory=wanted===undefined?undefined:snapshotDirectory(root,wanted);
   if(wanted!==undefined&&directory!==undefined&&await intact(directory,signal)!==undefined){
    notice(`Running the sealed code ${wanted.slice(0,12)} that an upgrade installed and checked / Der versiegelte Code ${wanted.slice(0,12)} läuft, den ein Upgrade installiert und geprüft hat`);
    const sealed=await candidate(args,root,{...environment,SEMIO_FLEET_CODE_WATCH:module},limits,signal,notice,join(directory,"files"),"snapshot","a sealed upgrade was requested / ein versiegeltes Upgrade wurde angefordert",false);
@@ -618,7 +669,7 @@ async function supervise(args:readonly string[],root:string,module:string,enviro
 
 const stageSignature=(root:string):string=>join(bootDirectory(root),"stage.json");
 
-/** 🛟️ Runs one replica command against a repository root with explicit sinks: stdout lines and stderr lines; returns the process exit code. This file is the stable entry the service managers run, so it imports nothing but Node built-ins and keeps every other module behind a dynamic import. `run` is supervised: the daemon runs in a child process of the code of the worktree, and when that child ends within `earlyMs` (60 s) of its start or before it was ready (any import, self-check or state-open failure, a crash, a hang) the next code is tried: the newest sealed snapshot below `.cache/f/code/` that is intact and not refused, then a snapshot a healthy daemon published to `<store>/v1/bootstrap/code/` (fetched, hash-verified and sealed locally), and only as a last resort the worktree code that was refused as a revert. A machine on such a fallback code keeps replicating, reports the guard `code-fallback` and switches to the worktree code as soon as that passes the self-check. A watchdog thread in the child writes `.cache/f/boot/beat.json` and records an event loop blocked for `blockMs` as a failure; the supervisor ends a child blocked for `killMs`, forwards `SIGTERM` and kills a child that does not stop within `graceMs`. Every other command runs in this process, from the worktree code or the newest intact sealed snapshot that starts; `self-check` never falls back. */
+/** 🛟️ Runs one replica command against a repository root with explicit sinks: stdout lines and stderr lines; returns the process exit code. This file is the stable entry the service managers run, so it imports nothing but Node built-ins and keeps every other module behind a dynamic import. `run` is supervised: the daemon runs in a child process of the code of the worktree, and when that child ends within `earlyMs` (60 s) of its start or before it was ready (any import, self-check or state-open failure, a crash, a hang) the next code is tried: the newest sealed snapshot below `.cache/f/k/` that is intact and not refused, then a snapshot a healthy daemon published to `<store>/v1/bootstrap/code/` (fetched, hash-verified and sealed locally), and only as a last resort the worktree code that was refused as a revert. A machine on such a fallback code keeps replicating, reports the guard `code-fallback` and switches to the worktree code as soon as that passes the self-check. A watchdog thread in the child writes `.cache/f/boot/beat.json` and records an event loop blocked for `blockMs` as a failure; the supervisor ends a child blocked for `killMs`, forwards `SIGTERM` and kills a child that does not stop within `graceMs`. Every other command runs in this process, from the worktree code or the newest intact sealed snapshot that starts; `self-check` never falls back. */
 export async function runReplicaScriptV1(args:readonly string[],root:string,environment:Readonly<Record<string,string|undefined>>,signal:AbortSignal,write:Sink,notice:Sink,readStdin?:()=>Promise<string>,moduleRoot?:string):Promise<number>{
  const module=moduleRoot??(dirname(import.meta.dirname)===bootDirectory(root)||import.meta.dirname===bootDirectory(root)?join(root,...bootModuleRelativeV1.split("/")):resolve(import.meta.dirname,"..",".."));
  if(args[0]==="run")return supervise(args,root,module,environment,signal,notice);

@@ -1,6 +1,6 @@
 import {constants,openSync,closeSync,fstatSync,lstatSync,mkdirSync} from "node:fs";
 import {dirname} from "node:path";
-import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../🟦️.ts";
+import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../🎛️control/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import { runtimeSupportsV1 } from "../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";

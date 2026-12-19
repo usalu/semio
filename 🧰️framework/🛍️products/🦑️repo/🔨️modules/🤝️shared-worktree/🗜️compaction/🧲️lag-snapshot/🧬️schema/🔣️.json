@@ -1,0 +1,525 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/shared-worktree/compaction/lag-snapshot/v1",
+  "title": "Snapshot On Lag",
+  "description": "EN: A joiner that lags hopelessly (m21 stood 667k events behind and applied 12 events a minute while the fleet wrote several hundred) never catches up by replaying the journal, and a snapshot of the morning is as useless as no snapshot, because the tail after it is as long as the rest. Every healthy replica therefore watches the attestations of the joiners it can read: a joiner is hopeless when it is more than `lagEvents` behind the heads, or when its measured pace needs more than `catchUpMinutes` for what is left. If the newest snapshot of the store already saves a hopeless joiner at least `switchSavesEvents` events, the joiner is told to switch (its replica jumps to that snapshot and follows the tail, `compaction.catchUpEvents`); otherwise one healthy peer publishes a fresh snapshot. The peer is elected like the host that heals a green generation: every candidate computes the same order without talking (`rank`: the group server first on a clean record, then a hash of the claim number and the origin), waits its place (`rank` times `electionWindowMilliseconds`) and creates the claim `claim-<n>` in the store exclusively, so exactly one peer wins each number; the holder renews `beat-<n>`, writes the snapshot under progress and cancellation and ends with `outcome-<n>`. A claim without a beat for `leaseMilliseconds` is abandoned, a failure waits an exponential back-off, a published snapshot starts a cool-down. The joiner needs no new code: its replica already adopts any snapshot that saves it `catchUpEvents` events. DE: Ein hoffnungslos zurückliegender Beitretender (m21 stand 667k Ereignisse zurück und wendete 12 Ereignisse pro Minute an, während die Flotte mehrere hundert schrieb) holt durch Abspielen des Journals nie auf, und ein Schnappschuss vom Morgen ist so nutzlos wie keiner, weil der Rest danach genauso lang ist. Jedes gesunde Replikat beobachtet darum die Bestätigungen der Beitretenden, die es lesen kann: hoffnungslos ist, wer mehr als `lagEvents` hinter den Köpfen liegt oder dessen gemessenes Tempo für den Rest mehr als `catchUpMinutes` braucht. Spart der neueste Schnappschuss des Speichers einem hoffnungslosen Beitretenden mindestens `switchSavesEvents` Ereignisse, soll er wechseln (sein Replikat springt auf diesen Schnappschuss und folgt dem Rest, `compaction.catchUpEvents`); sonst veröffentlicht ein gesunder Peer einen frischen Schnappschuss. Der Peer wird gewählt wie der Rechner, der eine grüne Generation heilt: jeder Kandidat berechnet dieselbe Reihenfolge ohne Absprache (`rank`: bei sauberem Verlauf zuerst der Gruppenserver, dann ein Hash aus Beanspruchungsnummer und Ursprung), wartet seinen Platz (`rank` mal `electionWindowMilliseconds`) und legt die Beanspruchung `claim-<n>` ausschließlich im Speicher an, sodass je Nummer genau ein Peer gewinnt; der Halter erneuert `beat-<n>`, schreibt den Schnappschuss mit Fortschritt und Abbruch und endet mit `outcome-<n>`. Eine Beanspruchung ohne Herzschlag für `leaseMilliseconds` gilt als aufgegeben, ein Fehlschlag wartet exponentiell, ein veröffentlichter Schnappschuss startet eine Abkühlzeit. Der Beitretende braucht keinen neuen Code: sein Replikat übernimmt schon jeden Schnappschuss, der ihm `catchUpEvents` Ereignisse spart.",
+  "definitions": {
+    "Count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "Origin": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "Verdict": {
+      "enum": [
+        "ok",
+        "switch",
+        "publish"
+      ]
+    },
+    "Decision": {
+      "enum": [
+        "none",
+        "cooldown",
+        "ineligible",
+        "held",
+        "backoff",
+        "staggering",
+        "claim"
+      ]
+    },
+    "Policy": {
+      "description": "EN: `lagEvents` and `catchUpMinutes` are the two bounds of a hopeless joiner (events behind the heads, and events behind divided by its measured pace; `minimumRatePerMinute` keeps a stalled joiner from dividing by zero, `sampleMinimumMilliseconds` is the shortest span two samples of one joiner need to give a pace, `sampleWindowMilliseconds` how old the older sample may be, `attestFreshMilliseconds` how old an attestation may be to count, `switchSavesEvents` how much the newest snapshot has to save a joiner to be its switch). A candidate is eligible when synchronisation is on, it is at most `eligibleBehindEvents` behind itself and the store volume has `minimumFreeBytes` free. `directory` holds the claims below the store; `leaseMilliseconds`, `beatMilliseconds`, `cooldownMilliseconds` and at most `maximumPerWindow` snapshots within `budgetWindowMilliseconds`, `backoffBaseMilliseconds` doubling up to `backoffMaximumMilliseconds` and `maximumAttempts` (failures that file a blocker) rule the claim; `tickMilliseconds` is the cadence, `keepClaims` how many numbers stay. `jumpRetryMilliseconds` is how long a replica waits between two looks at the newest snapshot for its own jump (the replica jumps to a snapshot when it lags `catchUpEvents` behind and the snapshot saves it as many; `JumpCase` rows play the rule in every implementation). DE: Die Konstanten der Regel.",
+      "const": {
+        "version": 1,
+        "directory": [
+          "v1",
+          "fleet",
+          "lag-snapshot"
+        ],
+        "claimPrefix": "claim-",
+        "beatPrefix": "beat-",
+        "outcomePrefix": "outcome-",
+        "numberDigits": 4,
+        "keepClaims": 32,
+        "maximumRecordBytes": 16384,
+        "lagEvents": 150000,
+        "catchUpMinutes": 240,
+        "minimumRatePerMinute": 1,
+        "sampleMinimumMilliseconds": 60000,
+        "sampleWindowMilliseconds": 1800000,
+        "attestFreshMilliseconds": 1800000,
+        "switchSavesEvents": 50000,
+        "eligibleBehindEvents": 2000,
+        "minimumFreeBytes": 3221225472,
+        "serverSuffix": "-server",
+        "electionWindowMilliseconds": 60000,
+        "leaseMilliseconds": 900000,
+        "beatMilliseconds": 30000,
+        "cooldownMilliseconds": 1800000,
+        "budgetWindowMilliseconds": 86400000,
+        "maximumPerWindow": 6,
+        "backoffBaseMilliseconds": 600000,
+        "backoffMaximumMilliseconds": 3600000,
+        "maximumAttempts": 3,
+        "tickMilliseconds": 60000,
+        "statusName": "lag-snapshot.json",
+        "texts": {
+          "joiner": {
+            "en": "[lag-snapshot] {origin} is {behind} events behind the heads ({minutes} min at its pace, bounds {events} events and {limit} min); {action}",
+            "de": "[lag-snapshot] {origin} liegt {behind} Ereignisse hinter den Köpfen ({minutes} Min. in seinem Tempo, Grenzen {events} Ereignisse und {limit} Min.); {action}"
+          },
+          "actionSwitch": {
+            "en": "the newest snapshot saves it {saves} events, its replica jumps to it and follows the tail",
+            "de": "der neueste Schnappschuss spart ihm {saves} Ereignisse, sein Replikat springt darauf und folgt dem Rest"
+          },
+          "actionPublish": {
+            "en": "no snapshot saves it enough, a fresh one is needed",
+            "de": "kein Schnappschuss spart ihm genug, ein frischer wird gebraucht"
+          },
+          "staggering": {
+            "en": "[lag-snapshot] a fresh snapshot is needed; this host publishes it if no other host claims it within {seconds} s",
+            "de": "[lag-snapshot] ein frischer Schnappschuss wird gebraucht; dieser Rechner veröffentlicht ihn, wenn ihn innerhalb von {seconds} s kein anderer beansprucht"
+          },
+          "held": {
+            "en": "[lag-snapshot] the fresh snapshot is published by {origin} (claim {number}); this host waits",
+            "de": "[lag-snapshot] den frischen Schnappschuss veröffentlicht {origin} (Beanspruchung {number}); dieser Rechner wartet"
+          },
+          "claimed": {
+            "en": "[lag-snapshot] this host publishes a fresh snapshot for {origins} (claim {number})",
+            "de": "[lag-snapshot] dieser Rechner veröffentlicht einen frischen Schnappschuss für {origins} (Beanspruchung {number})"
+          },
+          "progress": {
+            "en": "[lag-snapshot] writing the fresh snapshot: {done} of {total}",
+            "de": "[lag-snapshot] der frische Schnappschuss wird geschrieben: {done} von {total}"
+          },
+          "published": {
+            "en": "[lag-snapshot] published snapshot {file} ({entries} entries); the joiners adopt it by themselves",
+            "de": "[lag-snapshot] Schnappschuss {file} ({entries} Einträge) veröffentlicht; die Beitretenden übernehmen ihn selbst"
+          },
+          "failed": {
+            "en": "[lag-snapshot] the snapshot failed ({cause}); the next attempt in {seconds} s",
+            "de": "[lag-snapshot] der Schnappschuss schlug fehl ({cause}); nächster Versuch in {seconds} s"
+          },
+          "cancelled": {
+            "en": "[lag-snapshot] the snapshot was cancelled",
+            "de": "[lag-snapshot] der Schnappschuss wurde abgebrochen"
+          }
+        },
+        "jumpRetryMilliseconds": 30000
+      }
+    },
+    "Claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "number",
+        "origin",
+        "claimedMs",
+        "joiners"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "origin": {
+          "$ref": "#/definitions/Origin"
+        },
+        "claimedMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "joiners": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/definitions/Origin"
+          }
+        }
+      }
+    },
+    "Outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "number",
+        "origin",
+        "state",
+        "atMs",
+        "startedMs",
+        "cause",
+        "file",
+        "entries"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "origin": {
+          "$ref": "#/definitions/Origin"
+        },
+        "state": {
+          "enum": [
+            "published",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "atMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "startedMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "cause": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entries": {
+          "$ref": "#/definitions/Count"
+        }
+      }
+    },
+    "Status": {
+      "description": "EN: What a host says about the lag in `lag-snapshot.json` of its origin: each watched joiner with its distance, pace, estimated minutes and verdict, the state of this host and the number of the claim it follows. DE: Was ein Rechner über den Rückstand in `lag-snapshot.json` seines Ursprungs sagt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "origin",
+        "atMs",
+        "state",
+        "number",
+        "joiners"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "origin": {
+          "$ref": "#/definitions/Origin"
+        },
+        "atMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "state": {
+          "enum": [
+            "watching",
+            "none",
+            "cooldown",
+            "ineligible",
+            "held",
+            "backoff",
+            "staggering",
+            "publishing",
+            "published",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "number": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "joiners": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "origin",
+              "behindEvents",
+              "ratePerMinute",
+              "minutes",
+              "verdict"
+            ],
+            "properties": {
+              "origin": {
+                "$ref": "#/definitions/Origin"
+              },
+              "behindEvents": {
+                "$ref": "#/definitions/Count"
+              },
+              "ratePerMinute": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "minutes": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "verdict": {
+                "$ref": "#/definitions/Verdict"
+              }
+            }
+          }
+        }
+      }
+    },
+    "VerdictCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "behindEvents",
+        "ratePerMinute",
+        "newestSavesEvents",
+        "expected",
+        "expectedMinutes"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "behindEvents": {
+          "$ref": "#/definitions/Count"
+        },
+        "ratePerMinute": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "newestSavesEvents": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "expected": {
+          "$ref": "#/definitions/Verdict"
+        },
+        "expectedMinutes": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "RateCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "samples",
+        "nowMs",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "atMs",
+              "behind"
+            ],
+            "properties": {
+              "atMs": {
+                "$ref": "#/definitions/Count"
+              },
+              "behind": {
+                "$ref": "#/definitions/Count"
+              }
+            }
+          }
+        },
+        "nowMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "expected": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "RankCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "number",
+        "origin",
+        "failures",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "origin": {
+          "type": "string"
+        },
+        "failures": {
+          "$ref": "#/definitions/Count"
+        },
+        "expected": {
+          "type": "number"
+        }
+      }
+    },
+    "DecisionCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "input",
+        "expected",
+        "expectedWaitMs",
+        "expectedNumber"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "input": {
+          "type": "object"
+        },
+        "expected": {
+          "$ref": "#/definitions/Decision"
+        },
+        "expectedWaitMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "expectedNumber": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "verdict",
+        "rate",
+        "rank",
+        "decision",
+        "jump"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "verdict": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/VerdictCase"
+          }
+        },
+        "rate": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RateCase"
+          }
+        },
+        "rank": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RankCase"
+          }
+        },
+        "decision": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DecisionCase"
+          }
+        },
+        "jump": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/JumpCase"
+          }
+        }
+      }
+    },
+    "JumpCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "automatic",
+        "nowMs",
+        "triedMs",
+        "behindEvents",
+        "savesEvents",
+        "catchUpEvents",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "automatic": {
+          "type": "boolean"
+        },
+        "nowMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "triedMs": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "behindEvents": {
+          "$ref": "#/definitions/Count"
+        },
+        "savesEvents": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "catchUpEvents": {
+          "$ref": "#/definitions/Count"
+        },
+        "expected": {
+          "enum": [
+            "skip",
+            "look",
+            "jump"
+          ]
+        }
+      }
+    }
+  }
+}

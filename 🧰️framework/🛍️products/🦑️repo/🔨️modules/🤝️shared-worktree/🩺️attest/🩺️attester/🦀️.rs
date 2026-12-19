@@ -23,7 +23,7 @@ pub fn reflog_entries(text: &str, limit: usize) -> Vec<String> {
 
 /// 📸️ What the replica states at one tick.
 #[derive(Clone, Debug)]
-pub struct Snapshot { pub sync: bool, pub files: u64, pub expected: Option<u64>, pub unappliable: Option<serde_json::Value>, pub manifest_rows: Option<u64>, pub manifest_digest: Option<String>, pub manifest_finding: Option<String>, pub manifest_explained: Option<serde_json::Value>, pub manifest_judged: Option<serde_json::Value>, pub publish_ground: Option<String>, pub manifest_basis: Option<String>, pub manifest_heads: Option<String>, pub queue_blobs: Vec<String>, pub manifest: String, pub cursors: Cut, pub incoming: u64, pub checkout: u64, pub hlc: String, pub buckets: Option<String>, pub busy: bool }
+pub struct Snapshot { pub sync: bool, pub files: u64, pub expected: Option<u64>, pub unappliable: Option<serde_json::Value>, pub manifest_rows: Option<u64>, pub manifest_digest: Option<String>, pub manifest_finding: Option<String>, pub manifest_explained: Option<serde_json::Value>, pub manifest_judged: Option<serde_json::Value>, pub publish_ground: Option<String>, pub drift_audit: Option<serde_json::Value>, pub manifest_basis: Option<String>, pub manifest_heads: Option<String>, pub queue_blobs: Vec<String>, pub manifest: String, pub cursors: Cut, pub incoming: u64, pub checkout: u64, pub hlc: String, pub buckets: Option<String>, pub busy: bool }
 
 /// 🌿️ What the git module observed.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -248,6 +248,7 @@ impl<P: Ports> Attester<P> {
         if let Some(explained) = snapshot.manifest_explained.as_ref().filter(|value| value.as_object().is_some_and(|map| !map.is_empty())) { record["manifestExplained"] = explained.clone(); }
         if let Some(judged) = &snapshot.manifest_judged { record["manifestJudged"] = judged.clone(); }
         if let Some(ground) = &snapshot.publish_ground { record["publishGround"] = json!(ground); }
+        if let Some(audit) = &snapshot.drift_audit { record["driftAudit"] = audit.clone(); }
         if let Some(heads) = &snapshot.manifest_heads { record["manifestHeads"] = json!(heads); }
         if let Some(basis) = &snapshot.manifest_basis { record["manifestBasis"] = json!(basis); }
         if let Some(finding) = &snapshot.manifest_finding { record["manifestFinding"] = json!(finding); }

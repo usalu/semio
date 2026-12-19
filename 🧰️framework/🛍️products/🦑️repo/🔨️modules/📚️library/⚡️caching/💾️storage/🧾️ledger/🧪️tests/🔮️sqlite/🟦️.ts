@@ -112,7 +112,7 @@ for(const fixture of fixtures.coldFleetSizes)test("initial collection charges th
   const json=JSON.parse(lines.join("\n"));
   expect(json.machine).toMatchObject({usedBytes:expected.used,footprintBytes:expected.used,evictBytes:0});
   expect(json.hostStore.result.collection.totals.totalBytes).toBe(expected.used);
-  expect(stages.filter(stage=>stage===fleet.area)).toEqual([fleet.area]);
+  expect(stages.filter(stage=>stage.startsWith(fleet.area+"-")).map(stage=>stage.replace(/[0-9]+/gu,"#"))).toEqual([fleet.area+"-#-entries-#-MiB"]);
   expect(json.removed).toEqual([]);
   expect(readFileSync(state,"utf8")).toBe("replica state");
   expect(existsSync(sizes)?readFileSync(sizes,"utf8"):null).toBe(before);

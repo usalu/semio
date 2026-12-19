@@ -49,7 +49,11 @@ impl Default for Limits {
 /// `record-answer` carry `at`, the instant the learner acted by the device's clock: a decider lowers it
 /// to five minutes (`CLOCK_LEAD`) past its own clock, so a claim dated further ahead buys no time; the
 /// run starts at its `at`, and a decider raises the `at` of an opening or an answer to the run's start
-/// (or the task's opening). Beyond that lead it never consults its own clock for a time verdict. An
+/// (or the task's opening). Beyond that lead it never consults its own clock for a time verdict. The `at`
+/// of `record-answer` also orders the answers of one task: a decider holds the answer of the latest instant,
+/// so a command older than it, or the same answer again at the same instant, is accepted and changes
+/// nothing (no event) — a retry, a request that hung and lands late and another device of the learner never
+/// overwrite a newer answer; a client sends every answer to a task at a later instant than its former one. An
 /// `at` beyond [`MAX_TIMESTAMP`]
 /// decodes but is refused as `id-invalid`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

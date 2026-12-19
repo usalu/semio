@@ -28,6 +28,9 @@ test("a recovered swap that leaves no original placeholder reports an unpublishe
         expect(await fixedPersistentState(options, {filename: "fixed.dir"}, undefined, true, false)).toBe("unpublished");
         expect(calls).toEqual(["verdict", "recover", "verdict"]);
         expect(existsSync(directory)).toBe(true);
+        calls.length = 0;
+        expect(await fixedPersistentState(options, {filename: "fixed.dir"}, undefined, false, true)).toBe("unpublished");
+        expect(calls).toEqual(["verdict"]);
     } finally {
         rmSync(parent, {recursive: true, force: true});
     }

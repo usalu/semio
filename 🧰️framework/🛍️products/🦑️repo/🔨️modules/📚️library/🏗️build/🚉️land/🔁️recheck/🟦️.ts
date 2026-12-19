@@ -1,4 +1,5 @@
 import {landBareResolverV1,landResolveSpecifierV1} from "../🧭️resolver/🟦️.ts";
+import {javascriptLockInputFilesV1} from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts";
 import {existsSync,realpathSync} from "node:fs";
 import {dirname,isAbsolute,relative,resolve,sep} from "node:path";
 import {landBaseProblemsV1,landHashV1,readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
@@ -40,6 +41,7 @@ export function landGateInputsV1(overlay:string,input:Readonly<{scripts:readonly
  if(input.law.length)inputs["suite-law"]=landClosureV1(overlay,input.law,live);
  for(const file of input.tests)inputs["test:"+file]=landClosureV1(overlay,[file],live);
  if(input.rust)inputs.rust=[EVERY];
+ const locks=javascriptLockInputFilesV1(overlay);if(locks.length)inputs["lock-sync"]=locks;
  return Object.freeze(inputs);
 }
 
@@ -68,7 +70,7 @@ export const landChangedStagedV1=(changeset:LandChangesetV1,snapshot:Pick<LandSn
  * @see ./🧪️tests/🟦️.ts */
 export const landDriftedV1=(root:string,changeset:LandChangesetV1,snapshot:LandSnapshotV1):boolean=>landBaseProblemsV1(root,changeset).length>0||landChangedLiveV1(root,snapshot).length>0;
 
-/** 🎯️ The gates a recheck runs again: those with an input among the changed files (live files, and staged files a rebase merged anew) (the type check also stands for the dangling-import check, any stale test file for the `tests` gate), the Rust gate and the latency check whenever anything changed. Nothing changed: nothing is stale. */
+/** 🎯️ The gates a recheck runs again: those with an input among the changed files (live files, and staged files a rebase merged anew) (the type check also stands for the dangling-import check, any stale test file for the `tests` gate), the lock check when a manifest or lock moved, the Rust gate and the latency check whenever anything changed. Nothing changed: nothing is stale. */
 export function landRecheckScopeV1(snapshot:Pick<LandSnapshotV1,"inputs"|"rows">,changed:readonly string[]):LandRecheckScopeV1{
  const set=new Set(changed),stale=new Set<string>();
  if(set.size){

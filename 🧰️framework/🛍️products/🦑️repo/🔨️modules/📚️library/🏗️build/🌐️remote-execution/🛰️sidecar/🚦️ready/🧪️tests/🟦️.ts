@@ -55,6 +55,14 @@ test("every stage that runs the install takes the newest green generation before
  expect(STAGES.find(stage=>stage.name==="repo-mcp")!.arguments).toEqual(["run","repo-mcp:install"]);
 });
 
+test("every repo stage carries the sealed stage marker (so its command runs the newest settled tree), no bootstrap stage does, and the marker is no part of the recipe digest",async()=>{
+ const sealed=(await import("../../../../🏛️sealed/🔣️.json")).default.promotion.stage,{readyStagePromotionEnvironmentV1,readyStageRecipeV1}=await import("../🟦️.ts");
+ for(const stage of STAGES)expect(readyStagePromotionEnvironmentV1(stage),stage.name).toEqual(stage.kind==="repo"?{[sealed.environment]:sealed.value}:{});
+ expect(STAGES.filter(stage=>stage.kind==="repo").length).toBeGreaterThan(3);
+ const tools=STAGES.find(stage=>stage.name==="tools")!,env={PATH:"/bin"},launch={command:"repo",args:tools.arguments,env};
+ expect(readyStageRecipeV1(tools,{...launch,env:{...env,...readyStagePromotionEnvironmentV1(tools)}})).toBe(readyStageRecipeV1(tools,launch));
+});
+
 test("digests, back-off, jobs, tree size and the decision equal an independent implementation on the authored fixture",()=>{
  const fixture=JSON.parse(readFileSync(fixtureFile,"utf8")) as {digests:{platform:"linux"|"macos"|"windows";files:Record<string,string>}[];backoff:{attempts:number;unit:number}[];jobs:{cores:number;availableMegabytes:number|null}[];tree:{rows:string;root:number}[];decide:{name:string;input:Parameters<typeof readyDecideV1>[0]}[];human:{name:string;input:Parameters<typeof readyHumanVerdictV1>[0]}[]};
  const ours={
@@ -214,10 +222,10 @@ test("a failed stage is recorded with both texts, waits for its back-off exactly
  expect(w.shared.marker).toBe(true);
 });
 
-test("a stage that ends with the retry exit of the repo command (75, run again) waits the first back-off every time instead of doubling it, and a real failure still doubles",async()=>{
- const w=world({outcomes:[{},{},{},{},{exit:75},{exit:75},{exit:75},{exit:7},{exit:7}],stopAfterSleeps:9});
+test("a stage that ends with the retry exit of the repo command (75, run again) waits the first back-off every time instead of doubling it, and a real failure still doubles (the third failed attempt in a row degrades the worker instead, see the degraded rule)",async()=>{
+ const w=world({outcomes:[{},{},{},{},{exit:75},{exit:75},{exit:7},{exit:7}],stopAfterSleeps:8});
  await runReadyV1(w.ports,w.controller.signal);
- expect(w.sleeps.slice(0,3)).toEqual([30000,30000,30000]);expect(w.sleeps[3]!).toBeGreaterThan(60000);
+ expect(w.sleeps.slice(0,2)).toEqual([30000,30000]);expect(w.sleeps[2]!).toBeGreaterThan(60000);
 });
 
 test("a failing machine never loops hot: with a frozen clock a failed stage runs once and waits",async()=>{
@@ -665,6 +673,7 @@ test("ready.json says why a stage was started: first run, inputs changed, previo
  await runReadyV1(again.ports,again.controller.signal);
  expect(again.updates.find(update=>update.state==="running")!.reason!.code).toBe("previous-failed");
  const changed=world({stopAfterSleeps:1,state:{...emptyReadyStateV1(),stages:{native:{digest:"f".repeat(64),doneMs:1}}}});
+ changed.shared.now=P.refreshMaximumAgeMilliseconds+10;
  await runReadyV1(changed.ports,changed.controller.signal);
  const row=changed.updates.find(update=>update.state==="running")!.reason!;
  expect(row.code).toBe("inputs-changed");expect(row.en).toContain("native");expect(row.de).toContain("native");

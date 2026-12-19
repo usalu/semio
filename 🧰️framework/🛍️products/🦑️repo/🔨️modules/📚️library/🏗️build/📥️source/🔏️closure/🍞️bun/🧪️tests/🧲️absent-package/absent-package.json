@@ -1,0 +1,6 @@
+[
+  {"id":"not-installed","layout":"none","drift":false},
+  {"id":"empty-directory","layout":"empty","drift":false},
+  {"id":"manifest-without-its-main","layout":"main-missing","drift":false},
+  {"id":"complete-installation","layout":"complete","drift":true}
+]

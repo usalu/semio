@@ -179,6 +179,261 @@
           "waitedSeconds": 5
         }
       ]
+    },
+    {
+      "name": "16 GB, idle lane: a lent action of 2048 MB takes the free memory above the floor of 3276 MB (6000 - 3276 = 2724)",
+      "lane": true,
+      "topology": {
+        "totalMegabytes": 16384,
+        "floorBasisPoints": 2000,
+        "lane": {
+          "megabytes": 1024,
+          "maximumRequestMegabytes": 1024
+        }
+      },
+      "availableMegabytes": 6000,
+      "grants": [],
+      "waiters": [
+        {
+          "id": "lent-a",
+          "megabytes": 2048,
+          "waitedSeconds": 5,
+          "lent": true
+        }
+      ]
+    },
+    {
+      "name": "16 GB, idle lane: 5000 MB free leave 1724 MB above the floor, a lent action of 2048 MB still waits",
+      "lane": true,
+      "topology": {
+        "totalMegabytes": 16384,
+        "floorBasisPoints": 2000,
+        "lane": {
+          "megabytes": 1024,
+          "maximumRequestMegabytes": 1024
+        }
+      },
+      "availableMegabytes": 5000,
+      "grants": [],
+      "waiters": [
+        {
+          "id": "lent-a",
+          "megabytes": 2048,
+          "waitedSeconds": 5,
+          "lent": true
+        }
+      ]
+    },
+    {
+      "name": "16 GB, no declared lane: the same lent action is admitted at 6000 MB free",
+      "lane": false,
+      "topology": {
+        "totalMegabytes": 16384,
+        "floorBasisPoints": 2000,
+        "lane": {
+          "megabytes": 1024,
+          "maximumRequestMegabytes": 1024
+        }
+      },
+      "availableMegabytes": 6000,
+      "grants": [],
+      "waiters": [
+        {
+          "id": "lent-a",
+          "megabytes": 2048,
+          "waitedSeconds": 5,
+          "lent": true
+        }
+      ]
+    },
+    {
+      "name": "16 GB, a small request waits: the lane is its own (6000 - 3276 - 1024 = 1700), the lent action waits",
+      "lane": true,
+      "topology": {
+        "totalMegabytes": 16384,
+        "floorBasisPoints": 2000,
+        "lane": {
+          "megabytes": 1024,
+          "maximumRequestMegabytes": 1024
+        }
+      },
+      "availableMegabytes": 6000,
+      "grants": [],
+      "waiters": [
+        {
+          "id": "lent-a",
+          "megabytes": 2048,
+          "waitedSeconds": 5,
+          "lent": true
+        },
+        {
+          "id": "light-a",
+          "megabytes": 256,
+          "waitedSeconds": 5
+        }
+      ]
+    },
+    {
+      "name": "16 GB, a small grant of 512 MB runs in the lane: only the rest of the lane stays withheld (6000 - 3276 - 512 = 2212), the lent action of 2048 MB fits",
+      "lane": true,
+      "topology": {
+        "totalMegabytes": 16384,
+        "floorBasisPoints": 2000,
+        "lane": {
+          "megabytes": 1024,
+          "maximumRequestMegabytes": 1024
+        }
+      },
+      "availableMegabytes": 6000,
+      "grants": [
+        {
+          "reservedMegabytes": 512
+        }
+      ],
+      "waiters": [
+        {
+          "id": "lent-a",
+          "megabytes": 2048,
+          "waitedSeconds": 5,
+          "lent": true
+        }
+      ]
+    },
+    {
+      "name": "16 GB, a running lane borrower already holds the lane and nothing is withheld: the lent action sees the plain spare (6000 - 3276 = 2724) and fits",
+      "lane": true,
+      "topology": {
+        "totalMegabytes": 16384,
+        "floorBasisPoints": 2000,
+        "lane": {
+          "megabytes": 1024,
+          "maximumRequestMegabytes": 1024
+        }
+      },
+      "availableMegabytes": 6000,
+      "grants": [
+        {
+          "reservedMegabytes": 2048,
+          "loan": true
+        }
+      ],
+      "waiters": [
+        {
+          "id": "lent-a",
+          "megabytes": 2048,
+          "waitedSeconds": 5,
+          "lent": true
+        }
+      ]
+    },
+    {
+      "name": "16 GB, idle lane: two lent actions of 2048 MB fit beside each other above the floor (8000 - 3276 = 4724)",
+      "lane": true,
+      "topology": {
+        "totalMegabytes": 16384,
+        "floorBasisPoints": 2000,
+        "lane": {
+          "megabytes": 1024,
+          "maximumRequestMegabytes": 1024
+        }
+      },
+      "availableMegabytes": 8000,
+      "grants": [],
+      "waiters": [
+        {
+          "id": "lent-a",
+          "megabytes": 2048,
+          "waitedSeconds": 20,
+          "lent": true
+        },
+        {
+          "id": "lent-b",
+          "megabytes": 2048,
+          "waitedSeconds": 5,
+          "lent": true
+        }
+      ]
+    },
+    {
+      "name": "16 GB, idle lane: only the older of two lent actions fits (7000 - 3276 = 3724)",
+      "lane": true,
+      "topology": {
+        "totalMegabytes": 16384,
+        "floorBasisPoints": 2000,
+        "lane": {
+          "megabytes": 1024,
+          "maximumRequestMegabytes": 1024
+        }
+      },
+      "availableMegabytes": 7000,
+      "grants": [],
+      "waiters": [
+        {
+          "id": "lent-a",
+          "megabytes": 2048,
+          "waitedSeconds": 20,
+          "lent": true
+        },
+        {
+          "id": "lent-b",
+          "megabytes": 2048,
+          "waitedSeconds": 5,
+          "lent": true
+        }
+      ]
+    },
+    {
+      "name": "16 GB, idle lane beside a running remote action of 2048 MB already in the sample: the next lent action is admitted",
+      "lane": true,
+      "topology": {
+        "totalMegabytes": 16384,
+        "floorBasisPoints": 2000,
+        "lane": {
+          "megabytes": 1024,
+          "maximumRequestMegabytes": 1024
+        }
+      },
+      "availableMegabytes": 6000,
+      "grants": [
+        {
+          "reservedMegabytes": 2048,
+          "operation": "remote-execution"
+        }
+      ],
+      "waiters": [
+        {
+          "id": "lent-b",
+          "megabytes": 2048,
+          "waitedSeconds": 5,
+          "lent": true
+        }
+      ]
+    },
+    {
+      "name": "16 GB, a small grant of 512 MB runs in the lane: at 5500 MB free only 1712 MB are left, the lent action waits",
+      "lane": true,
+      "topology": {
+        "totalMegabytes": 16384,
+        "floorBasisPoints": 2000,
+        "lane": {
+          "megabytes": 1024,
+          "maximumRequestMegabytes": 1024
+        }
+      },
+      "availableMegabytes": 5500,
+      "grants": [
+        {
+          "reservedMegabytes": 512
+        }
+      ],
+      "waiters": [
+        {
+          "id": "lent-a",
+          "megabytes": 2048,
+          "waitedSeconds": 5,
+          "lent": true
+        }
+      ]
     }
   ],
   "floorBasisPoints": 1250

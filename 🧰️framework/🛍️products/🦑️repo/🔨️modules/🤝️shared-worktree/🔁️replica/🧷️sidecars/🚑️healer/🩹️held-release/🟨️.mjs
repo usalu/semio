@@ -62,6 +62,9 @@ export function heldReleaseVerdictV1(input,policy=heldReleasePolicyV1){
  return input.sender==="unknown"?"defer":"release";
 }
 
+/** 🚫️ The verdicts of a held put that stays refused for good (a re-assertion of older content, no journal event, no blob, a sender that no longer holds it): its peers that applied it need the authority republish. */
+export const heldReleaseRefusedV1=new Set(["reassert","no-event","no-blob","sender-changed"]);
+
 const hlcKey=hlc=>{const [ms,sequence]=String(hlc).split("-");return [Number(ms)||0,Number(sequence)||0,String(hlc)];};
 export const heldReleaseHlcCompareV1=(left,right)=>hlcCompare(left,right);
 const hlcCompare=(left,right)=>{const a=hlcKey(left),b=hlcKey(right);return a[0]-b[0]||a[1]-b[1]||(a[2]<b[2]?-1:a[2]>b[2]?1:0);};
@@ -136,7 +139,7 @@ export const heldReleaseCurrentV1=(file,policy=heldReleasePolicyV1)=>{
 };
 export const heldReleaseBlobFileV1=(storeRoot,sha)=>join(storeRoot,"v1","blobs",sha.slice(0,2),sha);
 
-/** 🩹️ One round: reads the new rows, judges them and writes the accepted contents. `input`: `worktree`, `storeRoot`, `self`, `roster` (usable roster entries), `call` (mesh call), `directory`, `audit(row)`, `nowMs`, `dryRun`, `signal`, `ignored(paths)`, `listing(origin,paths)`, `log`, `policy`. Resolves to `{idle:true}` on a machine that is no coordinator, else `{idle:false,read,released,deferred,skipped,pending,perOrigin,reasons,planned,rows}`. A dry run changes nothing (no write, no cursor, no audit). */
+/** 🩹️ One round: reads the new rows, judges them and writes the accepted contents. `input`: `worktree`, `storeRoot`, `self`, `roster` (usable roster entries), `call` (mesh call), `directory`, `audit(row)`, `nowMs`, `dryRun`, `signal`, `ignored(paths)`, `listing(origin,paths)`, `log`, `policy`. Resolves to `{idle:true}` on a machine that is no coordinator, else `{idle:false,read,released,deferred,skipped,pending,perOrigin,reasons,planned,rows,refused}` (`refused`: the held puts that stay refused for good, `{origin,path,hlc,sha256,newer}` with `newer` the coordinator's content, which the restore round answers with an authority republish when the held put is the newest event of its path). A dry run changes nothing (no write, no cursor, no audit). */
 export async function heldReleaseRoundV1(input){
  const policy=input.policy??heldReleasePolicyV1,nowMs=input.nowMs??Date.now(),started=Date.now();
  if(!policy.origins.includes(input.self))return {idle:true};
@@ -144,7 +147,7 @@ export async function heldReleaseRoundV1(input){
  const fresh=heldReleaseReadRowsV1(join(input.worktree,".cache","f","held-stale.jsonl"),cursor,nowMs,policy);
  const deferred=(state?.version===1&&Array.isArray(state.deferred)?state.deferred:[]).filter(row=>nowMs-row.firstMs<=policy.deferMilliseconds&&isSha(row.sha256)&&typeof row.path==="string");
  const firstOf=new Map(deferred.map(row=>[`${row.origin}\0${row.path}\0${row.hlc}`,row.firstMs]));
- const candidates=heldReleaseCandidatesV1([...deferred,...fresh.rows]),stats={read:fresh.rows.length,released:0,deferred:0,skipped:0,pending:fresh.pending,perOrigin:{},reasons:{}},planned=[],rows=[],keep=[];
+ const candidates=heldReleaseCandidatesV1([...deferred,...fresh.rows]),stats={read:fresh.rows.length,released:0,deferred:0,skipped:0,pending:fresh.pending,perOrigin:{},reasons:{}},planned=[],rows=[],keep=[],refused=[];
  const count=(origin,field)=>{const row=stats.perOrigin[origin]??={released:0,deferred:0,skipped:0};row[field]++;};
  const skip=(row,reason)=>{stats.skipped++;stats.reasons[reason]=(stats.reasons[reason]??0)+1;count(row.origin,"skipped");};
  const audit=(row,outcome,notice,detail)=>{const entry={version:1,atMs:Date.now(),healer:input.self,peer:row.origin,action:policy.action,outcome,notice,detail};if(input.dryRun!==true)input.audit?.(entry);rows.push(entry);input.log?.(entry);};
@@ -155,7 +158,7 @@ export async function heldReleaseRoundV1(input){
   const file=join(input.worktree,row.path),current=heldReleaseExcludedV1(row.path,policy)?"other":heldReleaseCurrentV1(file,policy),blob=heldReleaseBlobFileV1(input.storeRoot,row.sha256);
   const base={operation:"put",path:row.path,sha256:row.sha256,head:row.head,current,blob:existsSync(blob)&&statSync(blob).size<=policy.maximumFileBytes?"ok":"missing",superseded:row.superseded,ignored:ignoredSet.has(row.path)};
   const verdict=heldReleaseVerdictV1({...base,sender:"has",event:"edit"},policy);
-  if(verdict==="release")judged.push({row,base,file,blob});else skip(row,verdict);
+  if(verdict==="release")judged.push({row,base,file,blob});else{if(heldReleaseRefusedV1.has(verdict))refused.push({origin:row.origin,path:row.path,hlc:row.hlc,sha256:row.sha256,newer:row.head});skip(row,verdict);}
  }
  const byOrigin=new Map();
  for(const item of judged)byOrigin.set(item.row.origin,[...byOrigin.get(item.row.origin)??[],item]);
@@ -171,7 +174,7 @@ export async function heldReleaseRoundV1(input){
   const sender=listing===undefined||listing===null?"unknown":size===expected?"has":"changed",blobBytes=existsSync(item.blob)?statSync(item.blob).size:-1;
   const verdict=events.has(row.origin)?heldReleaseVerdictV1({...item.base,blob:item.base.blob==="ok"&&blobBytes===expected?"ok":"missing",sender,event:event===undefined?"missing":event.reassert?"reassert":"edit"},policy):"defer";
   if(verdict==="defer"||(verdict==="release"&&(released>=policy.maximumReleases||input.signal?.aborted||Date.now()-started>policy.deadlineMilliseconds))){keep.push({...row,firstMs:firstOf.get(`${row.origin}\0${row.path}\0${row.hlc}`)??nowMs});stats.deferred++;count(row.origin,"deferred");continue;}
-  if(verdict!=="release"){skip(row,verdict);continue;}
+  if(verdict!=="release"){if(heldReleaseRefusedV1.has(verdict))refused.push({origin:row.origin,path:row.path,hlc:row.hlc,sha256:row.sha256,newer:row.head});skip(row,verdict);continue;}
   const name=row.path.slice(row.path.lastIndexOf("/")+1);
   if(input.dryRun===true){planned.push({origin:row.origin,path:row.path,sha256:row.sha256,hlc:row.hlc});released++;count(row.origin,"released");audit(row,"planned",heldReleaseNoticeV1("heal.release-held",{peer:row.origin,name,bytes:expected}),{path:row.path,sha256:row.sha256,head:row.head,hlc:row.hlc,dry:true});continue;}
   const stage=join(input.worktree,policy.stageDirectory,`${process.pid}.${randomBytes(6).toString("hex")}.tmp`);
@@ -199,5 +202,5 @@ export async function heldReleaseRoundV1(input){
   mkdirSync(dirname(file),{recursive:true});
   try{writeFileSync(temporary,`${JSON.stringify({version:1,offset:fresh.offset,deferred:keep.slice(-policy.maximumDeferred),released:totals,atMs:nowMs})}\n`);renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
  }
- return {idle:false,...stats,planned,rows};
+ return {idle:false,...stats,planned,rows,refused};
 }

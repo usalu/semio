@@ -260,6 +260,13 @@ fn rings_and_jumps_follow_the_shared_vectors() {
         let held = ring_holds(&ring, row["head"].as_str().unwrap(), row["sha256"].as_str().unwrap(), row["base"].as_str());
         assert_eq!(if held { "hold" } else { "apply" }, row["verdict"].as_str().unwrap(), "{}", row["name"]);
     }
+    assert_eq!(stale_writer_grace_seconds(), 900);
+    for row in fixture()["staleWriters"].as_array().unwrap() {
+        let ring: Vec<String> = row["ring"].as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect();
+        assert_eq!(row["graceSeconds"].as_u64().unwrap(), stale_writer_grace_seconds(), "{}", row["name"]);
+        let held = stale_writer_holds(&ring, row["head"].as_str().unwrap(), row["sha256"].as_str().unwrap(), row["base"].as_str(), row["headAgeSeconds"].as_i64().unwrap(), row["graceSeconds"].as_u64().unwrap());
+        assert_eq!(if held { "hold" } else { "apply" }, row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
     for row in fixture()["absentHeads"].as_array().unwrap() {
         assert_eq!(absent_head_verdict(row["operation"].as_str().unwrap(), row["admitted"].as_bool().unwrap(), row["blobPresent"].as_bool().unwrap()), row["verdict"].as_str().unwrap(), "{}", row["name"]);
     }
@@ -304,6 +311,17 @@ fn rings_and_jumps_follow_the_shared_vectors() {
         let got = rebaseline_verdict(row["active"].as_bool().unwrap(), row["caughtUp"].as_bool().unwrap(), row["head"].as_str().unwrap(), row["same"].as_bool().unwrap());
         assert_eq!(got, row["verdict"].as_str().unwrap(), "{}", row["name"]);
     }
+    for row in fixture()["driftAudits"].as_array().unwrap() {
+        let flag = |key: &str| row[key].as_bool().unwrap();
+        let got = drift_audit_verdict(flag("same"), flag("pending"), flag("held"), row["ageSeconds"].as_u64().unwrap(), row["quietSeconds"].as_u64().unwrap());
+        assert_eq!(got, row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
+    for row in fixture()["driftAuditDues"].as_array().unwrap() {
+        let got = drift_audit_due(row["startedMs"].as_u64(), row["running"].as_bool().unwrap(), row["nowMs"].as_u64().unwrap(), row["cycleSeconds"].as_u64().unwrap());
+        assert_eq!(got, row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
+    assert_eq!(drift_audit_policy()["cycleSeconds"].as_u64(), Some(3600));
+    assert!(drift_audit_bound("sliceMilliseconds") <= 1000 && drift_audit_bound("quietSeconds") > echo_revert_window_seconds());
     for row in fixture()["registerLagVerdicts"].as_array().unwrap() {
         let got = register_lag_verdict(row["manifestLive"].as_u64().unwrap(), row["files"].as_u64().unwrap(), row["queue"].as_u64().unwrap());
         assert_eq!(got, row["verdict"].as_str().unwrap(), "{}", row["name"]);
@@ -388,7 +406,7 @@ fn an_incoming_put_never_overwrites_a_local_edit_without_keeping_it_by_the_share
 fn an_unproven_revert_to_known_content_is_stale_by_the_shared_vectors() {
     for row in fixture()["unprovenReverts"].as_array().unwrap() {
         let register = row["row"].as_object().map(|each| (each["mtimeMs"].as_u64().unwrap(), each["seenMs"].as_u64()));
-        assert_eq!(unproven_revert_is_stale(row["head"].as_str(), row["sha256"].as_str().unwrap(), row["known"].as_bool().unwrap(), register, row["fileMtimeMs"].as_u64().unwrap()), row["stale"].as_bool().unwrap(), "{}", row["name"]);
+        assert_eq!(unproven_revert_is_stale(row["head"].as_str(), row["sha256"].as_str().unwrap(), row["known"].as_bool().unwrap(), register, row["fileMtimeMs"].as_u64().unwrap(), row["resumed"].as_bool().unwrap()), row["stale"].as_bool().unwrap(), "{}", row["name"]);
     }
 }
 

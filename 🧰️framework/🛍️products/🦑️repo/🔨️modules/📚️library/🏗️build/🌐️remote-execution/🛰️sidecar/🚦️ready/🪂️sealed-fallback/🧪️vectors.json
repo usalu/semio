@@ -1,0 +1,30 @@
+{
+ "choices": [
+  {"name": "a first crash stays on the live tree", "crashes": 1, "ranMilliseconds": 800, "active": false, "probe": {"clean": false, "reason": "x"}, "snapshot": true, "expected": {"source": "live", "note": "live"}},
+  {"name": "two startup crashes with a clean probe are no import fault", "crashes": 2, "ranMilliseconds": 800, "active": false, "probe": {"clean": true, "reason": ""}, "snapshot": true, "expected": {"source": "live", "note": "live"}},
+  {"name": "two startup crashes without a probe stay live", "crashes": 2, "ranMilliseconds": 800, "active": false, "probe": null, "snapshot": true, "expected": {"source": "live", "note": "live"}},
+  {"name": "two startup crashes and a torn live tree start the sealed snapshot", "crashes": 2, "ranMilliseconds": 800, "active": false, "probe": {"clean": false, "reason": "Export named 'machineResolvedPathV1' not found"}, "snapshot": true, "expected": {"source": "sealed", "note": "fallback"}},
+  {"name": "a torn live tree without an intact snapshot says none", "crashes": 5, "ranMilliseconds": 100, "active": false, "probe": {"clean": false, "reason": "x"}, "snapshot": false, "expected": {"source": "live", "note": "none"}},
+  {"name": "a child that ran long is no startup crash", "crashes": 3, "ranMilliseconds": 30000, "active": false, "probe": {"clean": false, "reason": "x"}, "snapshot": true, "expected": {"source": "live", "note": "live"}},
+  {"name": "a sealed role stays sealed while the live tree fails", "crashes": 0, "ranMilliseconds": null, "active": true, "probe": {"clean": false, "reason": "x"}, "snapshot": true, "expected": {"source": "sealed", "note": "live"}},
+  {"name": "a sealed role stays sealed without a verdict", "crashes": 0, "ranMilliseconds": null, "active": true, "probe": null, "snapshot": true, "expected": {"source": "sealed", "note": "live"}},
+  {"name": "a sealed role returns once the live tree imports cleanly", "crashes": 0, "ranMilliseconds": null, "active": true, "probe": {"clean": true, "reason": ""}, "snapshot": true, "expected": {"source": "live", "note": "returned"}}
+ ],
+ "reasons": [
+  {"name": "the missing export line wins over the stack", "output": "1 | import x\nSyntaxError: Export named 'machineResolvedPathV1' not found in module '/a/b.ts'.\n    at /a/c.ts:1\n", "exit": 1, "expected": "SyntaxError: Export named 'machineResolvedPathV1' not found in module '/a/b.ts'."},
+  {"name": "the missing module line is found", "output": "\n  Cannot find module './🩹️torn/🟦️.ts' from '/a/b.ts'\n", "exit": 1, "expected": "Cannot find module './🩹️torn/🟦️.ts' from '/a/b.ts'"},
+  {"name": "without an error word the last line is the cause", "output": "first\nlast line\n", "exit": 3, "expected": "last line"},
+  {"name": "no output names the exit status", "output": "", "exit": 9, "expected": "the process ended with status 9 before it served"},
+  {"name": "a long cause is cut to the declared length", "output": "Error: LONG", "exit": 1, "expected": "Error: LONG"}
+ ],
+ "texts": [
+  {"name": "fallback", "note": "fallback", "reason": "boom", "digest": "0ab8901930d95ee4d08bcca55f2b3d6c2e5bb1b5e56c54d8b7fe194425905117", "en": "The live code does not import (boom); the readiness role runs from the newest sealed code snapshot 0ab8901930d9 until the live tree imports cleanly again.", "de": "Der lebende Code lässt sich nicht importieren (boom); die Bereitschaftsrolle läuft aus dem neuesten versiegelten Code-Snapshot 0ab8901930d9, bis der lebende Baum wieder sauber importiert."},
+  {"name": "returned", "note": "returned", "reason": "", "digest": "0ab8901930d95ee4d08bcca55f2b3d6c2e5bb1b5e56c54d8b7fe194425905117", "en": "The live code imports cleanly again; the readiness role returns from the sealed code snapshot 0ab8901930d9 to the live tree.", "de": "Der lebende Code importiert wieder sauber; die Bereitschaftsrolle kehrt aus dem versiegelten Code-Snapshot 0ab8901930d9 in den lebenden Baum zurück."}
+ ],
+ "patches": [
+  {"name": "a fallback and a generation are stamped", "record": {"version": 1, "origin": "g1-m06", "updatedMs": 5}, "patch": {"fallback": {"version": 1, "digest": "d"}, "generation": "g"}, "expected": {"version": 1, "origin": "g1-m06", "updatedMs": 5, "fallback": {"version": 1, "digest": "d"}, "generation": "g"}},
+  {"name": "a null fallback removes the field", "record": {"version": 1, "fallback": {"version": 1}, "generation": "g"}, "patch": {"fallback": null}, "expected": {"version": 1, "generation": "g"}},
+  {"name": "a stamp that changes nothing writes nothing", "record": {"version": 1, "generation": "g"}, "patch": {"generation": "g"}, "expected": null},
+  {"name": "removing an absent fallback writes nothing", "record": {"version": 1}, "patch": {"fallback": null}, "expected": null}
+ ]
+}

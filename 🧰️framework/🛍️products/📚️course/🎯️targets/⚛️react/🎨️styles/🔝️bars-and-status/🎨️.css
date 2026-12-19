@@ -16,6 +16,10 @@
 
 /* 👆️ A touch screen gets finger-sized controls whatever its width: a phone, a tablet in either orientation (a landscape tablet is wider than the system's tablet band and would otherwise stay desktop-sized) and every chip of a card, whose own minimum is the card's chip row. Running text keeps its links. */
 @media (pointer: coarse) {
+  .course-app {
+    --chip-row-height: var(--course-target-min, 3rem);
+  }
+
   .course-app :is(button, select, summary, [role="button"], [role="tab"], input:not([type="hidden"], [type="checkbox"], [type="radio"]), a[href]:not(p a, li a, .course-prose a):not(.sr-only)) {
     min-block-size: var(--layout-touch-min, 2.75rem);
   }
@@ -76,6 +80,12 @@
   font-size: var(--course-body-size, var(--text-base));
 }
 
+/* 🧱️ Both bars are opaque raised surfaces of the grey ramp, so content scrolling beneath them never shows through. */
+.course-app > header,
+.course-app > footer {
+  background: var(--course-surface-raised);
+}
+
 .course-app > header {
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   padding-block-start: env(safe-area-inset-top);
@@ -86,17 +96,12 @@
   padding-block-end: env(safe-area-inset-bottom);
 }
 
-/* 🐾️ While the pets stand on the footer line, every scroller keeps that strip clear beneath its content, so a pet never stands over text or a control. */
-.course-app.course-app[data-pets-lane] {
-  --course-clear-bottom: calc(var(--course-band-bottom) + 3.5rem);
-}
-
 /* 🔘️ A cell of a bar: an icon and its word on one line, filling the band's height; a quiet hover fill, the pressed, current and expanded states tinted (their border is the compositor's), a cell that leads nowhere in muted ink and never at reduced opacity. */
 .course-cell {
   display: inline-flex;
   box-sizing: border-box;
-  min-inline-size: var(--layout-touch-min);
-  min-block-size: var(--layout-touch-min);
+  min-inline-size: max(var(--layout-touch-min), var(--course-touch));
+  min-block-size: max(var(--layout-touch-min), var(--course-touch));
   align-items: center;
   align-self: stretch;
   justify-content: center;
@@ -251,6 +256,12 @@
   max-inline-size: 100%;
 }
 
+.course-app [data-slot="navbar-item"] > .course-status {
+  flex: 1 1 auto;
+  align-self: stretch;
+  max-inline-size: none;
+}
+
 .course-status [data-slot="status-chip"] {
   min-inline-size: 0;
   gap: calc(var(--ui-spacing) * 2);
@@ -273,10 +284,17 @@
 
 /* 📌️ The popover of a bar cell: the framework's menu frame holding cells in one column, at most 22 rem wide and never wider than the screen, its text wrapping instead of being cut. */
 .course-popover {
+  --course-touch: 1.8rem;
   inline-size: min(22rem, 100dvw);
   font-size: var(--text-sm);
   white-space: normal;
   hyphens: none;
+}
+
+@media (pointer: coarse), (max-width: 1023px) {
+  .course-popover {
+    --course-touch: 3rem;
+  }
 }
 
 .course-popover-title {
@@ -285,6 +303,13 @@
 
 .course-popover-action {
   justify-content: flex-start;
+}
+
+/* 👥️ A learner (or the stop cell) of the phone roster: a full-width touch cell whose two lines keep the cell padding from the hairlines. */
+.course-popover-person {
+  min-block-size: var(--course-touch);
+  padding-block: calc(var(--ui-spacing) * 3);
+  text-align: start;
 }
 
 /* ⏳️ The screen while the course has not arrived: its sentence, the way on and the note about this device, as cells of the waiting card. */

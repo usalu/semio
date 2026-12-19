@@ -7,6 +7,10 @@ import{resolveLanguageV1}from"../../../../../📦️packages/🟦️typescript/�
 import{CATALOG_LANGUAGES_V1}from"../../../📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import{CargoLockRefusedV1,ensureCargoLockV1,type CargoLockLanguageV1,type CargoLockOutcomeV1,type CargoLockPortV1,type CargoLockRunV1}from"../../../🦀️cargo-workspace/🔒️lock/🟦️.ts";
 import{lockCurrentForLoadableV1,tolerantMembersV1}from"../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🧰️direct/🟦️.ts";
+import{noteScriptProcessProgressV1}from"../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+import{readLiveHostCapacityReservationV1}from"../../🌡️host-capacity/🎫️gate/🟦️.ts";
+import{readHostCapacityPolicyV1}from"../../🌡️host-capacity/📏️decision/🟦️.ts";
+import buildPolicy from"../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json"with{type:"json"};
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 /** 🔒️ Makes the staged copy of a capture self-consistent before it is sealed: it receives the staging root and the captured file paths (relative, `/`), may rewrite staged files only and returns the relative paths it rewrote. The live tree is never touched; the rewritten files are hashed again and the digest is taken over the settled rows. A capture applies \`settleSnapshotCargoLocksV1\` unless its request names another settler or passes \`settle:false\`. */
@@ -17,6 +21,12 @@ const limits=Object.freeze({maximumBytes:16777216,maximumLines:65536});
 const fill=(template:string,values:Readonly<Record<string,string>>):string=>template.replace(/\{([a-z]+)\}/gu,(_,name:string)=>values[name]??"");
 const say=(key:keyof typeof messages,language:CargoLockLanguageV1,values:Readonly<Record<string,string>>):string=>fill(messages[key][language],values);
 const digestOf=(path:string):string|null=>{try{return createHash("sha256").update(readFileSync(path)).digest("hex");}catch{return null;}};
+
+/** 🧾️ Whether a staged file can decide a workspace lock: a manifest, a lockfile, a toolchain pin or a Cargo configuration; the settlement reads no other file of the copy. */
+export function snapshotCargoInputV1(file:string):boolean{
+ const name=file.slice(file.lastIndexOf("/")+1);
+ return name===policy.manifestName||name===policy.lockName||name==="rust-toolchain"||name==="rust-toolchain.toml"||name==="config.toml"||name==="config";
+}
 
 /** 🧭️ Names the Cargo workspace roots of a staged copy: every folder (`""` for the copy root) that holds a lockfile and a manifest and lies in no excluded folder, sorted.
  * @see ./🧪️tests/🟦️.ts */
@@ -60,8 +70,7 @@ const cargoToolchainV1=():Promise<string>=>toolchainIdentity??=new Promise(done=
 /** 🧮️ The files whose bytes decide one workspace lock: every manifest, toolchain pin and Cargo configuration below its root plus the manifests reached through `path` dependencies outside it, transitively. */
 export function snapshotLockClosureV1(files:readonly string[],root:string,read:(path:string)=>string|undefined):readonly string[]{
  const present=new Set(files),prefix=root===""?"":root+"/",closure=new Set<string>(),queue:string[]=[];
- const decisive=(name:string)=>name===policy.manifestName||name===policy.lockName||name==="rust-toolchain"||name==="rust-toolchain.toml"||name==="config.toml"||name==="config";
- for(const file of files)if(file.startsWith(prefix)&&decisive(file.split("/").at(-1)!)&&!file.slice(prefix.length).split("/").slice(0,-1).some(part=>policy.excludedFolders.includes(part))){closure.add(file);if(file.endsWith(policy.manifestName))queue.push(file);}
+ for(const file of files)if(file.startsWith(prefix)&&snapshotCargoInputV1(file)&&!file.slice(prefix.length).split("/").slice(0,-1).some(part=>policy.excludedFolders.includes(part))){closure.add(file);if(file.endsWith(policy.manifestName))queue.push(file);}
  for(const name of ["rust-toolchain","rust-toolchain.toml",".cargo/config.toml",".cargo/config"])if(present.has(name))closure.add(name);
  while(queue.length){
   const manifest=queue.pop()!,text=read(manifest);
@@ -131,13 +140,24 @@ export const ensureStagedCargoLockV1:SnapshotLockEnsureV1=async input=>{
 
 export type SnapshotLockSettleInputV1=Readonly<{stage:string;files:readonly string[];signal:AbortSignal;onEvent?:(text:string)=>void;ensure?:SnapshotLockEnsureV1;concurrency?:number;strict?:boolean;language?:CargoLockLanguageV1;memo?:SnapshotLockMemoV1|false;scope?:Readonly<{manifests:readonly string[];workspaceManifest:(stage:string,manifest:string)=>string|undefined|Promise<string|undefined>}>}>;
 
+/** 🎟️ How many workspace locks settle at once: one without a live grant of this process, otherwise the lesser of the request, the policy ceiling and the jobs and processors the grant reserved; a quiet grant (no reserved memory), a malformed plan or a grant another process claimed settle serially.
+ * @see ./🧪️tests/concurrency.test.ts */
+export function snapshotLockConcurrencyV1(requested:number|undefined,environment:Readonly<Record<string,string|undefined>>):number{
+ try{
+  const claimed=environment.SEMIO_HOST_CAPACITY_GRANT,grant=readLiveHostCapacityReservationV1(environment,readHostCapacityPolicyV1(buildPolicy.hostCapacity));
+  if(claimed===undefined||grant===undefined||grant.id!==claimed||grant.reservedMegabytes<=0)return schema.definitions.Concurrency.minimum;
+  return Math.max(schema.definitions.Concurrency.minimum,Math.min(requested??policy.concurrency,policy.concurrency,grant.jobs,grant.cpu));
+ }catch{return schema.definitions.Concurrency.minimum;}
+}
+
 /** 🔒️ Settles the lockfiles of a staged copy before it is sealed so the snapshot is self-consistent: a lockfile that lags its manifests is refreshed offline inside the copy and its relative path is returned; one that cannot be settled stays as captured and is reported, or, when `strict`, refuses the capture before any expensive grant is waited for. The live tree is never written.
  * @see ./🧪️tests/🟦️.ts
  * @see https://doc.rust-lang.org/cargo/commands/cargo-update.html */
 export async function settleSnapshotCargoLocksV1(input:SnapshotLockSettleInputV1):Promise<readonly string[]>{
- const concurrency=input.concurrency===undefined?policy.concurrency:input.concurrency;
- if(!Number.isSafeInteger(concurrency)||concurrency<schema.definitions.Concurrency.minimum||concurrency>schema.definitions.Concurrency.maximum||concurrency>policy.concurrency)throw new RangeError("Snapshot lock settlement concurrency outside policy");
- const{stage,files,signal,onEvent,ensure=ensureStagedCargoLockV1,strict=false}=input,language=input.language??resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=(line:string)=>onEvent?.(line);
+ const requested=input.concurrency;
+ if(requested!==undefined&&(!Number.isSafeInteger(requested)||requested<schema.definitions.Concurrency.minimum||requested>schema.definitions.Concurrency.maximum||requested>policy.concurrency))throw new RangeError("Snapshot lock settlement concurrency outside policy");
+ const concurrency=snapshotLockConcurrencyV1(requested,process.env);
+ const{stage,signal,onEvent,ensure=ensureStagedCargoLockV1,strict=false}=input,files=input.files.filter(snapshotCargoInputV1),language=input.language??resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=(line:string)=>onEvent?.(line);
  const roots=input.scope?await scopedSnapshotLockRootsV1({...input.scope,stage,files,signal}):snapshotLockRootsV1(files),changed:string[]=[],failures:Error[]=[];
  const memo=input.memo===false?undefined:input.memo??(input.ensure?undefined:{directory:join(dirname(stage),".lock-memo")});
  const staged=(path:string):string|undefined=>{try{return readFileSync(join(stage,...path.split("/")),"utf8");}catch{return undefined;}};
@@ -163,6 +183,7 @@ export async function settleSnapshotCargoLocksV1(input:SnapshotLockSettleInputV1
      if(remembered&&!broken.length){try{mkdirSync(memo!.directory,{recursive:true});const temporary=remembered+"."+process.pid+"."+next+".tmp";writeFileSync(temporary,readFileSync(lock));renameSync(temporary,remembered);pruneMemo(memo!.directory);}catch{}}
     }
     if(digestOf(lock)!==before){changed.push((root===""?"":root+"/")+policy.lockName);report(say("settled",language,{root:label}));}
+    noteScriptProcessProgressV1();
    }catch(error){
     signal.throwIfAborted();
     if(!(error instanceof CargoLockRefusedV1)&&!(error instanceof Error))throw error;

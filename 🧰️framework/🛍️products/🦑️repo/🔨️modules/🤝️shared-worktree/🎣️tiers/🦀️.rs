@@ -357,12 +357,13 @@ pub fn incoming_fate(differs: bool, same: bool, base: bool, older: bool) -> &'st
     if !differs || same || base { "apply" } else if older { "lost-apply" } else { "merge-or-hold" }
 }
 
-/// ♻️ Whether a local write of known earlier content is stale: the head differs, the history holds the content and the file is not newer than the register row proves.
+/// ♻️ Whether a local write of known earlier content is stale: the head differs, the history holds the content and either the replica has just resumed (a restore or a copy written while it was down is indistinguishable from an edit by any file stamp, so no stamp proves it) or the file is not newer than the register row proves.
 ///
 /// See `🧬️schema/🔣️.json` `UnprovenRevertCase`.
-pub fn unproven_revert_is_stale(head: Option<&str>, sha256: &str, known: bool, register: Option<(u64, Option<u64>)>, file_mtime_ms: u64) -> bool {
+pub fn unproven_revert_is_stale(head: Option<&str>, sha256: &str, known: bool, register: Option<(u64, Option<u64>)>, file_mtime_ms: u64, resumed: bool) -> bool {
     let Some(head) = head else { return false };
     if head == sha256 || !known { return false }
+    if resumed { return true }
     register.is_none_or(|(_, seen)| seen.is_none_or(|seen| file_mtime_ms <= seen))
 }
 
@@ -448,6 +449,18 @@ pub fn ring_holds(ring: &[String], head: &str, sha256: &str, base: Option<&str>)
     sha256 != head && older(sha256) && base.is_none_or(|base| base != head && older(base))
 }
 
+/// 🧓 The stale-writer guard of the machine (schema `StaleWriterPolicy`): how much older than a put its head must be, in seconds, before a write on a superseded base is no concurrent edit.
+pub fn stale_writer_grace_seconds() -> u64 { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["StaleWriterPolicy"]["const"]["graceSeconds"].as_u64().unwrap() }
+
+/// 🧓 The verdict on one put by the base of its writer (schema `StaleWriterCase`): true to hold. The base is an older content of the ring but not the head, so the writer never applied the head, and the head is at least `grace_seconds` older than the put (`head_age_seconds`, hlc against hlc), so the write is no concurrent edit: whatever its content, it would make the head lose the update it never saw.
+///
+/// See `🧬️schema/🔣️.json` `StaleWriterCase`.
+pub fn stale_writer_holds(ring: &[String], head: &str, sha256: &str, base: Option<&str>, head_age_seconds: i64, grace_seconds: u64) -> bool {
+    let limit = ring.iter().position(|item| item == head).unwrap_or(ring.len());
+    let older = |content: &str| ring.iter().position(|item| item == content).is_some_and(|at| at < limit);
+    sha256 != head && base.is_some_and(|base| base != head && older(base)) && head_age_seconds >= grace_seconds as i64
+}
+
 /// 🧬️ The committed-ancestry guard of a replica (schema `AncestryPolicy`, twin of `ANCESTRY_POLICY_V1`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AncestryPolicy { pub enabled: bool, pub max_commits: usize, pub paths: usize, pub refs: Vec<String> }
@@ -526,6 +539,22 @@ pub const OWN_RECORD_FRESH_MILLISECONDS: u64 = 2_000;
 /// 🔁️ Whether a replica resyncs receive-only before its first publish after its own retirement was lifted (schema `LiftResyncCase`, twin of `liftResyncVerdictV1`): the own record is lifted and later than `done`.
 pub fn lift_resync_verdict(record: Option<(&str, bool)>, done: Option<&str>) -> &'static str {
     match record { Some((hlc, false)) if done.is_none_or(|done| hlc > done) => "resync", _ => "none" }
+}
+
+/// 🔭️ The declared bounds of the rolling drift audit (schema `DriftAuditPolicy`): `slice_files`, `slice_bytes`, `slice_milliseconds`, `cycle_seconds` and `quiet_seconds`.
+pub fn drift_audit_policy() -> Value { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["DriftAuditPolicy"]["const"].clone() }
+
+/// 🔭️ One bound of the drift audit by its schema name (schema `DriftAuditPolicy`).
+pub fn drift_audit_bound(name: &str) -> u64 { drift_audit_policy()[name].as_u64().unwrap_or_else(|| panic!("drift audit policy {name}")) }
+
+/// 🔭️ The verdict on one register row of the drift audit (schema `DriftAuditCase`, twin of `driftAuditVerdictV1`): `"match"`, `"pending"`, `"held"`, `"recent"` or `"drift"`.
+pub fn drift_audit_verdict(same: bool, pending: bool, held: bool, age_seconds: u64, quiet_seconds: u64) -> &'static str {
+    if same { "match" } else if pending { "pending" } else if held { "held" } else if age_seconds < quiet_seconds { "recent" } else { "drift" }
+}
+
+/// 🔭️ Whether the drift audit looks at a slice now (schema `DriftAuditDueCase`, twin of `driftAuditDueV1`): `"run"` or `"wait"`.
+pub fn drift_audit_due(started_ms: Option<u64>, running: bool, now_ms: u64, cycle_seconds: u64) -> &'static str {
+    if running || started_ms.is_none_or(|started| now_ms >= started.saturating_add(cycle_seconds * 1000)) { "run" } else { "wait" }
 }
 
 /// 🧮️ How often the register-lag figures are read, in milliseconds (schema `RegisterLagPolicy`).

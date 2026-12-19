@@ -22,18 +22,20 @@ export async function runReplicaCommandV1(args,context){
 const stubs:[string[],string][]=[[["🛡️resilience","🟦️.ts"],"export const selfCheckV1=async()=>({ok:true,error:null});export const startRejectionV1=async()=>null;\n"],[["🩺️attest","🟦️.ts"],"export const codeDigestV1=async()=>\"fake\";\n"]];
 const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
 
+const slot=(base:string,digest:string):string=>base.endsWith(join("f","k"))?digest.slice(0,12):digest;
 function seal(base:string,digest:string,name:string,createdMs:number):void{
+ const at=join(base,slot(base,digest));
  const module=bootModuleRelativeV1.split("/"),files:{path:string;bytes:number;sha256:string}[]=[];
  for(const [path,source] of [[["🔁️replica","⌨️command","🟦️.ts"],daemon(name)],...stubs] as [string[],string][]){
-  mkdirSync(join(base,digest,"files",...module,...path.slice(0,-1)),{recursive:true});writeFileSync(join(base,digest,"files",...module,...path),source);
+  mkdirSync(join(at,"files",...module,...path.slice(0,-1)),{recursive:true});writeFileSync(join(at,"files",...module,...path),source);
   files.push({path:[...module,...path].join("/"),bytes:Buffer.byteLength(source),sha256:sha(source)});
  }
- writeFileSync(join(base,digest,"sealed.json"),JSON.stringify({version:1,digest,createdMs,moduleRoot:module.join("/"),files}));
+ writeFileSync(join(at,"sealed.json"),JSON.stringify({version:1,digest,createdMs,moduleRoot:module.join("/"),files}));
 }
 
 async function scenario(storeMs:number):Promise<{ran:string;output:string}>{
  const root=temp("root"),store=temp("store"),boot=join(root,".cache","f","boot"),local="1".repeat(64),green="2".repeat(64);
- seal(join(root,".cache","f","code"),local,"local",1000);
+ seal(join(root,".cache","f","k"),local,"local",1000);
  seal(join(store,"v1","bootstrap","code"),green,"green",storeMs);
  writeFileSync(join(store,"v1","bootstrap","event-pins.json"),JSON.stringify({version:1,pins:{"1":green}}));
  mkdirSync(boot,{recursive:true});mkdirSync(join(store,"v1","origins","g1-test"),{recursive:true});

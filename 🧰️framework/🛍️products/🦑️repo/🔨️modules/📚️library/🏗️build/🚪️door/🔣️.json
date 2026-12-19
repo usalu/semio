@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "script": "📜️script.ts",
   "passthrough": ["build"],
   "aliases": [{ "command": "test", "operation": "test-file", "launcherPathOperands": true, "launcherAnyOf": ["--dry-run", "--affected"], "insert": ["--affected"] }],
   "fullTargetPrefixes": ["@semio-tech/repo-dashboard-rs:"],

@@ -49,7 +49,7 @@ test("the reader of a fixture store names the sealed snapshot, the last attempt 
  writeFileSync(join(workspace,"tool","edited.ts"),"edited");writeFileSync(join(workspace,"tool","touched.ts"),"same");
  const rows=[["tool/edited.ts",sealedHashV1("original"),"0"],["tool/touched.ts",sealedHashV1("same"),"0"],["tool/gone.ts",sealedHashV1("gone"),"0"]];
  writeFileSync(entry.pointer,JSON.stringify({version:1,entry:entryName,digest,loader,bytes:10,files:3,promotedAtMs:1000,previous:[]}));
- writeFileSync(entry.receipt(digest),JSON.stringify({version:1,entry:entryName,digest,loader,createdAtMs:1000,changes:{previous:null,added:0,removed:0,changed:0,paths:[]},validation:{syntaxFiles:0,syntaxMilliseconds:0,loadMilliseconds:null},tree:{files:rows,directories:[],listings:[],absent:[]}}));
+ writeFileSync(entry.receipt(digest),JSON.stringify({version:2,entry:entryName,digest,loader,createdAtMs:1000,changes:{previous:null,added:0,removed:0,changed:0,paths:[]},validation:{syntaxFiles:0,syntaxMilliseconds:0,loadMilliseconds:null},tree:{files:rows,directories:[],listings:[],absent:[]}}));
  writeFileSync(join(entry.directory,schema.definitions.Policy.const.verificationFile),JSON.stringify({atMs:1,digest:"c".repeat(64),verdict:"commit",reason:"green",tested:null,entries:[]})+"\n"+JSON.stringify({atMs:2000,digest:"d".repeat(64),verdict:"rollback",reason:"moved",tested:null,entries:[]})+"\n");
  const view=readSealedStatusV1(workspace,policy,{});
  expect(view.sealed).toEqual({digest,files:3,promotedAtMs:1000});
@@ -70,10 +70,10 @@ test("`repo capacity status` prints the sealed snapshot, the last attempt and th
  const entryName="tool/door.ts",entry=sealedEntryOfV1(workspace,entryName,sealed),digest="a".repeat(64);
  mkdirSync(join(workspace,"tool"),{recursive:true});mkdirSync(entry.directory,{recursive:true});writeFileSync(join(workspace,"tool","edited.ts"),"edited");
  writeFileSync(entry.pointer,JSON.stringify({version:1,entry:entryName,digest,loader:"b".repeat(64),bytes:10,files:1,promotedAtMs:Date.now()-5000,previous:[]}));
- writeFileSync(entry.receipt(digest),JSON.stringify({version:1,entry:entryName,digest,loader:"b".repeat(64),createdAtMs:1,changes:{previous:null,added:0,removed:0,changed:0,paths:[]},validation:{syntaxFiles:0,syntaxMilliseconds:0,loadMilliseconds:null},tree:{files:[["tool/edited.ts",sealedHashV1("original"),"0"]],directories:[],listings:[],absent:["bun.lock","bun.lockb"]}}));
+ writeFileSync(entry.receipt(digest),JSON.stringify({version:2,entry:entryName,digest,loader:"b".repeat(64),createdAtMs:1,changes:{previous:null,added:0,removed:0,changed:0,paths:[]},validation:{syntaxFiles:0,syntaxMilliseconds:0,loadMilliseconds:null},tree:{files:[["tool/edited.ts",sealedHashV1("original"),"0"]],directories:[],listings:[],absent:["bun.lock","bun.lockb"]}}));
  writeFileSync(join(entry.directory,schema.definitions.Policy.const.verificationFile),JSON.stringify({atMs:Date.now()-1000,digest:"c".repeat(64),verdict:"rollback",reason:"moved",tested:null,entries:[]})+"\n");
  const directory=mkdtempSync(join(tmpdir(),"sealed-status-cap-"));roots.push(directory);
- const host:HostSampleV1={version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:1000};
+ const host:HostSampleV1={version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:1000,attachedImages:null};
  const run=async(args:string[],language:string,root:string|null)=>{const lines:string[]=[];expect(await runCapacityCommandV1(args,{environment:{LANG:language},write:line=>{lines.push(line);},workspace:root,directory,killJournalDirectory:join(directory,"kills"),policy,sample:async()=>({host:{...host,atMs:Date.now()},swappedOutMegabytes:0})})).toBe(0);return lines;};
  const english=await run(["status"],"en_US.UTF-8",workspace),german=await run(["status"],"de_DE.UTF-8",workspace);
  expect(english.some(line=>line.startsWith("Sealed snapshot aaaaaaaaaaaa (1 files)"))).toBe(true);
@@ -96,7 +96,7 @@ test("a verified blocked location survives a staged-door rollback and disappears
  const attempt=fixture.facts.attempt!,door=sealedEntryOfV1(workspace,"tool/door.ts"),kernel=sealedEntryOfV1(workspace,"tool/kernel.ts");
  writeFileSync(join(door.directory,schema.definitions.Policy.const.verificationFile),JSON.stringify({...attempt,tested:{command:["credential-placeholder"]}})+"\n");
  const current=readSealedStatusV1(workspace,sealedPolicyV1,{});
- expect(current).toEqual(fixture.expect.view);
+ expect(JSON.parse(JSON.stringify(current))).toEqual(fixture.expect.view);
  expect(JSON.stringify(current)).not.toContain("credential-placeholder");
  writeFileSync(kernel.pointer,JSON.stringify({version:1,entry:kernel.entry,digest:"f".repeat(64),loader:"d".repeat(64),bytes:10,files:2,promotedAtMs:4000,previous:[]}));
  expect(readSealedStatusV1(workspace,sealedPolicyV1,{}).attempt?.blockedLocation).toBeUndefined();

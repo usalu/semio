@@ -1,0 +1,15 @@
+# Cargo orphan reaping (blocker g1-server-910)
+
+## Cause
+- Every Rust owned launch (`drive_tool` for `repo cargo`, probes, exec, `relay_observed`; `run_observed`/`run_admitted` for native tools, host-capacity runs, the native-fallback build) already started cargo in its own session (`setsid`) and signalled the group on cancel and timeout. Nothing covered the parent itself dying (SIGKILL, crash, host kill): the group of cargo, its `rustc` and build scripts then survived under pid 1 and compiled for nobody (7 rustc, 3.8 GB, up to 55 min). The TypeScript owned execution already registered its children with the reaper sentinel; the Rust side had no twin.
+- There was no way to find build processes that had lost their session (a sentinel-less predecessor, a group left by `setsid` in a build script).
+
+## Fix (schema `termination/🧬️schema/🔣️.json`: `Session`, `SessionTexts`)
+- Token: every owned command, and so everything it starts, carries `SEMIO_OWNED_SESSION_TOKEN=<owner pid>-<creation ms>`. Rust `termination/🧹️session/🦀️.rs` (`tag`) in `drive_tool` (unix and windows) and `run_observed` (unix and windows); TS `🧹️session/🟦️.ts` (`ownedSessionEnvironmentV1`) in `runOwnedCommand` (all TS cargo launches: native fallback, closure checks, native build, rebuilds).
+- Sentinel (Rust twin of the reaper registration, POSIX): `Sentinel::arm(group)` after the spawn starts one `sh` in its own session that reads a pipe only the owner holds. A normal end sends `done`; any other end of the owner (SIGKILL included) closes the pipe and the sentinel ends the whole group (SIGTERM, `graceMilliseconds`, SIGKILL). No fork, no new native code, no dependency. Windows keeps the kill-on-close job object of `ChildJob`. TS keeps `reapWithParentV1`.
+- Sweep (both twins): processes whose program is in `sweepPrograms` (cargo, rustc, rustdoc, clippy-driver, cargo-clippy, rustfmt) and whose token names an owner pid that no longer exists are provably compiling for nobody and are ended (SIGTERM, grace, SIGKILL; TS: graceful tree end). Never by name alone, never a process without a token or with a living owner. macOS reads `ps -E`, Linux `/proc/<pid>/environ`. It runs automatically, at most once per minute per machine (marker `<tmp>/semio-owned-sessions/swept`, shared by both twins), before an owned cargo/rustc starts, and prints a bilingual notice. Limit: macOS hides the environment of Apple platform binaries, which no swept program is.
+- `repo doctor` was not extended (its rule catalogue needs facts, Python oracle and fixtures per rule); the sweep needs no operator action.
+
+## Tests
+- Shared fixture `🧹️session/🧪️tests/🔣️.json`, independent Python oracle `🐍️.py`, Rust `🧪️tests/🦀️.rs`, TS `🧪️tests/🟦️.ts`.
+- Real processes: group of a SIGKILLed owner ended by its sentinel; group of a finished owner left alone; a real `rustc`-named tagged process with a dead owner swept and one with a living owner spared; a real `cargo build` whose build script sleeps, owner SIGKILLed, build script must die (skipped when `CARGO` is not set).

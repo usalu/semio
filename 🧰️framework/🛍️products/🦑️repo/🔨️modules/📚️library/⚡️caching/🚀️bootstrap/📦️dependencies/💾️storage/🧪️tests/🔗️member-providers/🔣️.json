@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {"name": "every member linked", "members": ["a", "@s/b"], "links": {"a": "link", "@s/b": "link"}, "missing": []},
+    {"name": "cross-tree member without link", "members": ["a", "@semio-tech/print"], "links": {"a": "link"}, "missing": ["@semio-tech/print"]},
+    {"name": "dangling link counts as missing", "members": ["a", "@s/b"], "links": {"a": "link", "@s/b": "dangling"}, "missing": ["@s/b"]},
+    {"name": "real directory is a provider", "members": ["a"], "links": {"a": "directory"}, "missing": []},
+    {"name": "member without a name is not linked by name", "members": [null, "a"], "links": {"a": "link"}, "missing": []},
+    {"name": "several missing are sorted by bytes", "members": ["z", "@s/b", "a"], "links": {}, "missing": ["@s/b", "a", "z"]}
+  ],
+  "refusal": {"package": "@semio-tech/print", "range": "workspace:*", "from": "j/07c216e0176dc54f1c7e", "manifest": "♻️mit-bestand/package.json"}
+}

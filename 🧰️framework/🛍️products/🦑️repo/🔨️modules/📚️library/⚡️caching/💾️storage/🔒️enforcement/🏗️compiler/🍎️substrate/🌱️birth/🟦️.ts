@@ -18,7 +18,7 @@ import {NATIVE_STORAGE_SIBLING_V1} from "../../../../../../../../../../🔨️mo
 import {requireDarwinFundedCompilerLayoutV1} from "../📍️layout/🟦️.ts";
 import {captureFundedDarwinSubstrateReceiptV1,DARWIN_RUST_SUBSTRATE_RECEIPT_V1,selectFundedDarwinSubstrateV1} from "./🧾️receipt/🟦️.ts";
 import fundedReceiptSchema from "./🧾️receipt/🧬️schema/🔣️.json" with {type:"json"};
-import {DARWIN_RUST_COMPILER_SUBSTRATE_V1 as purpose} from "../🟦️.ts";
+import {DARWIN_RUST_COMPILER_PARTITION_V1,DARWIN_RUST_COMPILER_SUBSTRATE_V1 as purpose} from "../🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const protocol=schema.definitions.Protocol.const;
@@ -86,7 +86,7 @@ function readBacking(value:unknown,request:RequestV1):BackingV1|undefined{
 export async function stageDarwinRustCompilerSubstrateBirthV1(invocation:ScriptInvocation,control:ResourceLeaseControl,writer:ResourceLeaseWriterProofV1,port:DarwinRustSubstrateBirthPortV1):Promise<StagedV1>{
  const workspace=requireDarwinRustBirthAuthorityV1(invocation,control),reservation=repositoryStrictStorageV1(workspace);
  const {directory,leaseDirectory,filesystemBytes,capacityBytes:maximumPhysicalBytes}=reservation;
- if(directory!==repositoryPartitionBaseDirectoryV1(workspace,purpose.partition)||leaseDirectory!==repositoryLeaseDirectoryV1(workspace)
+ if(directory!==repositoryPartitionBaseDirectoryV1(workspace,DARWIN_RUST_COMPILER_PARTITION_V1)||leaseDirectory!==repositoryLeaseDirectoryV1(workspace)
   ||filesystemBytes%purpose.allocationUnitBytes!==0||maximumPhysicalBytes-filesystemBytes!==purpose.allocationUnitBytes)throw Error("Original Rust partition reservation and lease namespace required");
  const binding=rustBirthBindingV1(leaseDirectory,directory);
  const check=()=>{checkResourceLeaseControl(control);requireResourceLeaseWriterProofV1(writer,binding,control);};
@@ -168,7 +168,7 @@ export async function stageFundedDarwinRustCompilerSubstrateBirthV1(
  const policy=readNativeStorageReservationPolicyV1(reservation,issuance),child=reservation.allocation.child;
  if(!child)throw Error("Exact admitted funded compiler child required");
  const {directory,filesystemBytes,maximumPhysicalBytes}=child,leaseDirectory=repositoryLeaseDirectoryV1(workspace);
- const rustDirectory=repositoryPartitionBaseDirectoryV1(workspace,purpose.partition),legacy=dirname(rustDirectory);
+ const rustDirectory=repositoryPartitionBaseDirectoryV1(workspace,DARWIN_RUST_COMPILER_PARTITION_V1),legacy=dirname(rustDirectory);
  if(policy.leaseDirectory!==leaseDirectory||!Number.isSafeInteger(filesystemBytes)||!Number.isSafeInteger(maximumPhysicalBytes)||
   filesystemBytes<=0||filesystemBytes%purpose.allocationUnitBytes!==0||maximumPhysicalBytes-filesystemBytes!==purpose.allocationUnitBytes)
   throw Error("Exact funded Rust compiler geometry required");

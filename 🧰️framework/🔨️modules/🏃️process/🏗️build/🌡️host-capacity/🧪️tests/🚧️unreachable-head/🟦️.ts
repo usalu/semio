@@ -16,7 +16,7 @@ const request=(id:string,megabytes:number)=>({id,operation:"command",priority:"b
 
 const play=(row:typeof fixture.cases[number],waitedSeconds:number)=>{
  const waited=waitedSeconds*1000,ledger:HostGrantV1[]=row.holder==="present"?[{id:holder,operation:"command",jobs:1,cpu:1,reservedMegabytes:fixture.holderReservedMegabytes,admittedAtMs:now-3_600_000,observedMegabytes:fixture.holderReservedMegabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0}]:[];
- const base:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:0,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760};
+ const base:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:0,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null};
  const host=withUnmanagedHostV1({...base,availableMegabytes:hostFloorMegabytesV1(policy,base)+row.roomMegabytes},ledger);
  const queue:HostWaiterV1[]=[{request:request("head",row.headMegabytes),arrivedAtMs:now-waited,pid:1,startMs:1,...row.unreachableSeconds===null||row.unreachableSeconds===undefined?{}:{unreachableSinceMs:now-row.unreachableSeconds*1000}},...row.smalls.map(small=>({request:request(small.id,small.megabytes),arrivedAtMs:now-waited+1000,pid:1,startMs:1}))];
  return evaluateHostCapacityV1(policy,host,ledger,queue,now).decisions.filter(decision=>decision.verdict==="admit"&&decision.id!=="head").map(decision=>decision.id).sort();

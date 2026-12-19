@@ -1,1 +1,0 @@
-[{"platform":"darwin","profile":"rust","expected":"existing"},{"platform":"darwin","profile":"products","expected":"ordinary"},{"platform":"linux","profile":"rust","expected":"ordinary"},{"platform":"win32","profile":"rust","expected":"ordinary"}]

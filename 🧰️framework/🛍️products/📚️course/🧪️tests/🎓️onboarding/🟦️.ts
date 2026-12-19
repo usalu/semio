@@ -24,7 +24,7 @@ Object.assign(dom.window.Element.prototype, { scrollIntoView: () => undefined, s
 
 const { act, createElement: h } = await import("react");
 const { createRoot } = await import("react-dom/client");
-const { CourseApp, CourseIntroduction, COURSE_LANGUAGE_ANCHOR, HomeScreen, IdentityScreen, ProctorUnavailable, courseIntroduction, courseText, evolveCourseState, homePages, initialCourseState, loadCourseLocales, localStore, memoryStorageOrigin, readPreferences } = await import("@semio-tech/course-react");
+const { CourseApp, CourseIntroduction, COURSE_LANGUAGE_ANCHOR, HomeScreen, IdentityScreen, ProctorUnavailable, courseIntroduction, courseText, evolveCourseState, homePages, initialCourseState, loadCourseLocales, localStore, memoryStorageOrigin, readPreferences, wholeMaterial } = await import("@semio-tech/course-react");
 await loadCourseLocales();
 
 type Vectors = { readonly pages: readonly string[]; readonly visits: readonly { readonly introduced: boolean; readonly identified: boolean; readonly screen: string }[]; readonly anchors: readonly (string | null)[] };
@@ -167,7 +167,7 @@ export default defineTestAdapter({
       subject: async () => {
         const storage = memoryStorageOrigin().tab();
         const store = localStore(storage, course.id);
-        await mount(h(CourseApp, { proctor: "", tenant: course.id, languages: ["en"], storage, transport: () => ({ send: async () => { throw new ProctorUnavailable("test outage"); } }), material: { course: { schema: "semio.course/v1", ...course, quizzes: [], badges: [] }, quizzes: [] }, timing: { minMs: 60_000, maxMs: 60_000 } } as never));
+        await mount(h(CourseApp, { proctor: "", tenant: course.id, languages: ["en"], storage, transport: () => ({ send: async () => { throw new ProctorUnavailable("test outage"); } }), material: wholeMaterial({ schema: "semio.course/v1", ...course, quizzes: [], badges: [] } as never, []), timing: { minMs: 60_000, maxMs: 60_000 } } as never));
         await waitFor(() => [...document.querySelectorAll("h1")].some((heading) => heading.textContent === "Course"));
         const overview = [...document.querySelectorAll("h1")].find((heading) => heading.textContent === "Course")!;
         await waitFor(() => veil() !== null);

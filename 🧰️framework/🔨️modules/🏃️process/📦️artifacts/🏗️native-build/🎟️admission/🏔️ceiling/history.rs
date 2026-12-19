@@ -9,6 +9,15 @@ static OBSERVATION:LazyLock<OwnedJsonSchemaValidator>=LazyLock::new(||{
     OwnedJsonSchemaValidator::compile(&SCHEMA["definitions"]["ObservationV1"].to_string()).expect("compiler observation schema")
 });
 
+/// 🧷️ The `ObservationV1` of the shape before the resident and charged peaks were recorded apart: a complete row of it is dropped as a miss, like `olderObservationShapeV1`.
+static OLDER_OBSERVATION:LazyLock<OwnedJsonSchemaValidator>=LazyLock::new(||{
+    let mut older=SCHEMA["definitions"]["ObservationV1"].clone();
+    let gone=["peakChargedBytes","pressured"];
+    older["required"]=Value::Array(older["required"].as_array().expect("observation required").iter().filter(|name|!gone.iter().any(|g|name.as_str()==Some(g))).cloned().collect());
+    older["properties"].as_object_mut().expect("observation properties").retain(|name,_|!gone.contains(&name.as_str()));
+    OwnedJsonSchemaValidator::compile(&older.to_string()).expect("older compiler observation schema")
+});
+
 pub(super) fn setting(name:&str)->&'static Value {&SCHEMA["definitions"]["LearnedPeaksPolicyV1"]["const"][name]}
 
 /// 📏️ Bounds an optional physical history observation before any ledger parsing.
@@ -60,6 +69,7 @@ pub fn peak_megabytes(bytes:&[u8],unit:&str,cancelled:&dyn Fn()->bool)->Result<O
             if cancelled(){return Err(HistoryError::Cancelled);}
             continue
         };
+        if OLDER_OBSERVATION.validate_value(&row).is_ok(){continue;}
         OBSERVATION.validate_value(&row).map_err(|_|HistoryError::Invalid)?;
         let key=row["key"].as_str().ok_or(HistoryError::Invalid)?;
         if parse_key(key)!=Some((crate_name,target)){continue;}

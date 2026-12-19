@@ -2,7 +2,7 @@
 use std::sync::Mutex;
 use semio_framework_job::{OriginalSourceBinding, OriginalTurnFailure, StepContext};
 use semio_framework_job_native_decode::{OriginalNativeDecodeIssued, OriginalNativeDecodeSource};
-use semio_framework_replication::{OriginalWireSourceIdentity, RetainedWireByteSource};
+use protocol::codec::{OriginalWireSourceIdentity, RetainedWireByteSource};
 use semio_framework_value::{OriginalRetirementFailure, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value_native_owned::native_decoding::{OriginalSourceTurnIdentity, OriginalWorkAuthority};
 use semio_os_history::{HistoryLog, RetainedHistoryDecode, RetainedHistorySourceStep, RetainedHistoryTurn};

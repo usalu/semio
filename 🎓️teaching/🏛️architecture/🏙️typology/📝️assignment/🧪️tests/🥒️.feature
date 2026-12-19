@@ -33,9 +33,10 @@ Feature: One bilingual brief specifies the parametric design of a modular façad
   @id-submission
   @level-fundamental
   @mode-differential
-  Scenario: The individual archive holds twenty-six files with one image per model, module and variant
+  Scenario: The group layout and the individual archive hold twenty-seven files with one image per model, module and variant
     Given the visualization and simulation model, the middle and corner module and variants zero to four
-    Then the archive contains twenty images, one Grasshopper model, four GLB models and one CSV file
+    Then the group uploads the completed layout as one PDF file
+    And the individual archive contains twenty images, four GLB models, one CSV file and one Grasshopper model
     And the image names run from Variante0 to Variante4 for Mittelmodul and Eckmodul, the simulation images with the Simulation suffix
 
   Scenario: Simulation model axonometries show U-values and summer airflow
@@ -57,7 +58,9 @@ Feature: One bilingual brief specifies the parametric design of a modular façad
     And the workflow table lists parts A to D with their subjects
     And every submission file name and example module name is set in monospace
     And the three example axonometries appear in the overview table in both languages
-    And the submission date appears in each language's notation
+    And the submission rows sit under the groups layout, layout drawings and models and data in the fixture order
+    And the submission date appears at least three times in each language's notation
+    And neither language addresses the reader: the German text is impersonal and the English text has no you or we
 
   @id-courseOwnership
   @level-fundamental

@@ -44,7 +44,13 @@ pub trait WindowTransientOwner: Send + Sync + 'static {
     fn build_mutation_retirement_factory()->Arc<dyn store::ArtifactOwnedValueRetirementFactory<Self::Mutation>>{Arc::new(semio_framework_value::factory::OwnedValueRetirementFactory::<Self::Mutation>::default())}
     fn build_owners() -> WindowTransientOwnerBundle<Self::State, Self::Mutation>;
     fn owners_birth_demands() -> RetirementDemand;
+    /// 🔤️ The exact text selection a committed state publishes: the outer `None` marks a state without a representable page, the inner `None` a state that selects nothing.
+    fn committed_text_selection(_state:&Self::State)->Option<Option<CommittedWindowTextSelection>>{Some(None)}
 }
+
+/// 🔤️ One committed text selection with the splice it came from.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct CommittedWindowTextSelection{pub start:u64,pub end:u64,pub splice:u64}
 
 /// 📏️ Quotes the three concrete factory allocations and their shared bundle before original construction.
 pub fn transfer_owners_birth_demands<P:Send+Sync+'static,M:Send+'static>()->RetirementDemand{
@@ -185,6 +191,17 @@ pub struct WindowTransientCommittedRead<'a> {
     pub snapshot: &'a store::os_store::snapshot_read::ErasedSnapshotRead,
 }
 
+impl<'a> WindowTransientCommittedRead<'a> {
+    pub fn operation(&self)->semio_framework_job::OperationId{self.operation}
+    pub fn window_id(&self)->&'a str{self.window_id}
+    pub fn window_kind_id(&self)->&'static str{self.window_kind_id}
+    pub fn document_generation(&self)->u64{self.document_generation}
+    pub fn receipt(&self)->&store::os_store::one_item::LaneItemReceipt{&self.receipt}
+    pub fn get<O: WindowTransientOwner>(&self) -> Option<&O::State> {
+        (self.window_kind_id == O::WINDOW_KIND_ID).then(|| self.snapshot.get::<O::State>()).flatten()
+    }
+}
+
 #[doc(hidden)]
 pub trait ErasedWindowTransientPublication: Send {
     fn as_any_mut(&mut self) -> &mut dyn Any;
@@ -194,6 +211,7 @@ pub trait ErasedWindowTransientPublication: Send {
     fn accepted_receipt(&self)->Option<store::os_store::one_item::LaneItemReceipt>;
     fn request_committed_read(&mut self) -> bool;
     fn committed_read(&self) -> Option<WindowTransientCommittedRead<'_>>;
+    fn committed_text_selection(&self)->Option<Option<CommittedWindowTextSelection>>;
     fn fault(&self) -> Option<&str>;
     fn preparation_refusal(&self) -> Option<&ValueError>;
     fn acknowledge(&mut self) -> bool;
@@ -243,6 +261,8 @@ impl<O: WindowTransientOwner> ErasedWindowTransientPublication for TypedWindowTr
     fn committed_read(&self) -> Option<WindowTransientCommittedRead<'_>> {
         Some(WindowTransientCommittedRead { operation: self.publication.operation(), window_id: &self.window_id, window_kind_id: O::WINDOW_KIND_ID, document_generation: self.document_generation, receipt: self.publication.accepted_receipt()?, snapshot: self.committed_read.as_ref()? })
     }
+
+    fn committed_text_selection(&self)->Option<Option<CommittedWindowTextSelection>>{let read=self.committed_read()?;O::committed_text_selection(read.get::<O>()?)}
 
     fn fault(&self) -> Option<&str> {
         self.publication.fault()

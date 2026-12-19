@@ -104,8 +104,9 @@ export function buildSourceClosureIdentityV1(value:BuildSourceClosureV1):string{
 
 import { sourceClosureLoaderV1 } from "./🍞️bun/🟦️.ts";
 
-/** 🚰️ Executes bounded owned auxiliary DATA without consuming ordinary stdin or mutable source aliases. */
-export const buildSourceClosureStreamLoaderV1=sourceClosureLoaderV1(true);
+/** 🚰️ The stream loader, built by its own leaf and re-exported for the clients of the closure.
+ * @see ./🍞️bun/🚰️stream/🟦️.ts */
+export{buildSourceClosureStreamLoaderV1}from"./🍞️bun/🚰️stream/🟦️.ts";
 
 /** 🔥️ Verifies the pinned door before warming its declared captured images in the receiving process. */
 export const buildSourceClosureWarmLoaderV1=sourceClosureLoaderV1(true,undefined,4,{manifest:"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🔣️.json",retention:"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🟦️.ts",maximumModules:64});

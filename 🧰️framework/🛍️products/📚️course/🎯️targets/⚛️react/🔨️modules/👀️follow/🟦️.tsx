@@ -1,10 +1,11 @@
 /** 👀️ Following is an ephemeral local projection of a public peer view; every local command stays with its owner. */
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useReducer, useRef, type ReactElement, type ReactNode, type RefObject } from "react";
-import { presenceRun, type Place, type PresencePreferences, type PresencePresentation, type PresenceState, type RunView } from "@semio-tech/course";
+import { localesHeld, presenceRun, type Place, type PresencePreferences, type PresencePresentation, type PresenceState, type RunView } from "@semio-tech/course";
 import { type CourseSession } from "../🧭️session/🟦️.ts";
 import { DEFAULT_BOARD, HOME_PAGES, boardKey, type CourseState, type CourseStep } from "../🧭️session/🧮️state/🟦️.ts";
-import { PRESENCE_FRAME_INTERVAL_MS } from "../👥️presence/🔌️socket/🟦️.ts";
-import { type CoursePresence, type CoursePresenceInput, type CoursePresenceSnapshot } from "../👥️presence/🧭️rooms/🟦️.ts";
+import { COURSE_LOCALES } from "../🌐️i18n/🟦️.ts";
+import { PRESENCE_FRAME_INTERVAL_MS } from "../👥️presence/⏱️timing/🟦️.ts";
+import { type PresenceChannel, type CoursePresenceInput, type CoursePresenceSnapshot } from "../👥️presence/🧭️places/🟦️.ts";
 import type { CoursePreferences } from "../🎛️preferences/🟦️.tsx";
 
 /** ⚡️ The learner starts watching a public tag, or returns to their own screen. */
@@ -26,9 +27,9 @@ export function followStep(place: Place, home?: string): CourseStep {
   return { screen: "home", page };
 }
 
-/** 🔓️ The public run shown to peers: randomized sheet, current answers and results, with private identifiers removed. */
+/** 🔓️ The public run shown to peers: randomized sheet, current answers and results, with private identifiers removed. A run whose texts the device holds in fewer languages than the course speaks (the deputy fetches only the language shown) is not shared: peers read both, so the proctor would refuse the whole state. */
 export function publicPresenceRun(run: RunView | undefined): PresencePresentation["run"] {
-  if (run === undefined) return undefined;
+  if (run === undefined || localesHeld(run, COURSE_LOCALES).length < COURSE_LOCALES.length) return undefined;
   return presenceRun(run);
 }
 
@@ -163,8 +164,8 @@ function scroller(root: HTMLElement, following: boolean, swipe: string | undefin
 export class CameraRelay {
   private camera: PresencePresentation["camera"];
   private last: CoursePresenceInput | undefined;
-  private readonly presence: Pick<CoursePresence, "update">;
-  constructor(presence: Pick<CoursePresence, "update">) {this.presence=presence;}
+  private readonly presence: Pick<PresenceChannel, "update">;
+  constructor(presence: Pick<PresenceChannel, "update">) {this.presence=presence;}
   private carried(input: CoursePresenceInput): CoursePresenceInput {
     return input.view === undefined ? input : { ...input, view: { ...input.view, camera: this.camera } };
   }

@@ -1,6 +1,6 @@
 {
- "routine": ["unit-cache", "content-store", "ticket-output", "overlays", "leaked-images", "leaked-processes", "cache-images", "build-outputs"],
+ "routine": ["unit-cache", "content-store", "ticket-output", "overlays", "leaked-images", "leaked-processes", "worktree-cache", "cache-images", "build-outputs"],
  "explicit": ["implementation", "stale-daemon", "repository-partitions"],
  "preview": "content-store-unreferenced",
- "collectorKeys": ["unit-cache", "content-store", "ticket-output", "overlays", "leaked-images", "leaked-processes", "cache-images", "build-outputs", "implementation", "stale-daemon", "repository-partitions"]
+ "collectorKeys": ["unit-cache", "content-store", "ticket-output", "overlays", "leaked-images", "leaked-processes", "worktree-cache", "cache-images", "build-outputs", "implementation", "stale-daemon", "repository-partitions"]
 }

@@ -24,6 +24,11 @@
   line-height: var(--course-lh-label);
 }
 
+.course-app [data-slot="stat-cell"] {
+  padding-inline: var(--course-pad);
+  padding-block: var(--course-pad);
+}
+
 .course-hero-score {
   justify-content: center;
 }
@@ -90,7 +95,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--course-s-2) var(--course-s-3);
-  padding: var(--course-s-2) var(--course-card-pad);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   cursor: pointer;
 }
 
@@ -133,7 +139,12 @@
 }
 
 .course-result-kind {
-  padding: var(--course-s-2) var(--course-card-pad);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
+}
+
+.course-app .course-result {
+  padding: 0;
 }
 
 .course-result {
@@ -154,7 +165,8 @@
 
 .course-result-sub {
   margin: 0;
-  padding: var(--course-s-3) var(--course-card-pad) var(--course-s-2);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   font-size: var(--course-t-item);
   font-weight: 400;
   line-height: var(--course-lh-item);
@@ -163,7 +175,8 @@
 .course-note-line {
   margin: 0;
   max-inline-size: var(--course-measure);
-  padding: 0 var(--course-card-pad) var(--course-s-3);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   color: var(--course-ink-2);
   font-size: var(--course-t-label);
   line-height: var(--course-lh-label);
@@ -174,7 +187,8 @@
   display: flex;
   align-items: center;
   gap: var(--course-s-3);
-  padding: var(--course-s-3) var(--course-card-pad);
+  padding-inline: var(--course-pad);
+  padding-block: calc(var(--course-pad) / 2);
   font-size: var(--course-t-body);
   line-height: var(--course-lh-body);
 }
@@ -211,7 +225,12 @@
   background: var(--course-accent-tint);
 }
 
-/* 🎖️ The badge strip of the overview's tile: glyph cells in one wrapping row. */
+/* 🎖️ The badge strip of the overview's tile: glyph cells in equal columns of one hairline grid; the last line keeps the column width and leaves the rest of its line empty. */
+.course-app ul.course-badge-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+}
+
 .course-badge-cell {
   position: relative;
   min-block-size: 2.5rem;
@@ -264,8 +283,24 @@
   min-block-size: var(--course-touch, 1.5rem);
 }
 
-.course-board-topics {
+.course-app .course-board-topic[data-slot="shared-border-row-cell"]:not(.p-0) {
+  max-inline-size: 100%;
+  padding-block: 0;
+}
+
+.course-app .course-board-choices > .course-board-topics {
+  align-self: stretch;
+  block-size: auto;
   flex: 1 1 14rem;
+  max-inline-size: 100%;
+}
+
+.course-board-topics [data-slot="scroll-area-viewport"] > * {
+  min-block-size: 100%;
+}
+
+.course-board-topics [data-slot="scroll-area-viewport"] > * > * {
+  block-size: 100%;
 }
 
 .course-board-updated {
@@ -288,7 +323,8 @@
 .course-board-line {
   min-block-size: 2.5rem;
   gap: var(--course-s-3);
-  font-size: var(--course-t-body);
+  font-size: var(--course-body-size, var(--text-base));
+  font-variant-numeric: tabular-nums;
 }
 
 .course-board-rank {
@@ -303,7 +339,7 @@
 }
 
 .course-board-own .course-board-name {
-  font-size: var(--course-t-label);
+  font-size: var(--course-body-size, var(--text-base));
 }
 
 .course-sort-heading {

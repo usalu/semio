@@ -31,7 +31,9 @@
         "directivePollMs": 5000,
         "provenOrigins": 2,
         "shareAfterMilliseconds": 120000,
-        "shareEveryMilliseconds": 300000
+        "shareEveryMilliseconds": 300000,
+        "blockStreakWindowMs": 3600000,
+        "blockMaximumDoublings": 6
       }
     },
     "LimitsCase": {
@@ -248,6 +250,21 @@
         }
       }
     },
+    "BlockKillCase": {
+      "description": "EN: One row of the escalating kill limit of a blocked event loop: the record of the last blocked end (`null` when there is none), the clock, the base limits and the streak and limit that every implementation must answer. DE: Eine Zeile des steigenden Abschussgrenzwerts einer blockierten Ereignisschleife.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "record", "nowMs", "killMs", "readyMs", "expectedStreak", "expectedLimitMs"],
+      "properties": {
+        "name": {"type": "string"},
+        "record": {"type": ["object", "null"], "additionalProperties": false, "properties": {"streak": {}, "wallMs": {}}},
+        "nowMs": {"$ref": "#/definitions/Count"},
+        "killMs": {"$ref": "#/definitions/Count"},
+        "readyMs": {"$ref": "#/definitions/Count"},
+        "expectedStreak": {"$ref": "#/definitions/Count"},
+        "expectedLimitMs": {"$ref": "#/definitions/Count"}
+      }
+    },
     "Fixture": {
       "type": "object",
       "additionalProperties": false,
@@ -262,7 +279,8 @@
         "codeSource",
         "upgradeBaseline",
         "upgradeTimer",
-        "exhaustedEscalation"
+        "exhaustedEscalation",
+        "blockKill"
       ],
       "properties": {
         "version": {
@@ -278,6 +296,12 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/StallCase"
+          }
+        },
+        "blockKill": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BlockKillCase"
           }
         },
         "stamp": {

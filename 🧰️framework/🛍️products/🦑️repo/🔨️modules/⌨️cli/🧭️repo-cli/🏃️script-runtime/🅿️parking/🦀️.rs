@@ -88,7 +88,7 @@ pub fn wait(ports: &dyn Ports, limits: &Limits, me: &Ticket, cancelled: &dyn Fn(
 }
 
 /// 🧭️ Tells whether a command is parked at all: only the commands that queue for capacity (never a read, the capacity and scheduler commands, nor the install that unblocks a starved queue) and only when no grant of a parent is inherited.
-pub struct Names { pub grant: String, pub handover: String, pub requester: String }
+pub struct Names { pub grant: String, pub handover: String }
 
 const QUEUEING: [&str; 9] = ["run", "run-many", "affected", "test", "test-file", "typecheck", "units", "cargo", "exec"];
 

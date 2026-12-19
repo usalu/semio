@@ -25,7 +25,7 @@ fn a_request_that_asks_for_a_ramp_slot_is_served_while_the_memory_fits() {
     let mut policy = shipped();
     policy.as_object_mut().unwrap().remove("lightLane");
     let now = 1_000_000.;
-    let host = json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":32768,"availableMegabytes":30000,"unmanagedMegabytes":1000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":0,"openFilesMaximum":1000});
+    let host = json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":32768,"availableMegabytes":30000,"unmanagedMegabytes":1000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":0,"openFilesMaximum":1000,"attachedImages":null});
     let rampers: Vec<Value> = (0..3).map(|at| json!({"id":format!("ramper-{at}xxxxxxxx"),"operation":"cargo","jobs":1,"cpu":1,"reservedMegabytes":1500,"observedMegabytes":700,
         "admittedAtMs":now - 60000.,"rampMilliseconds":300000,"rampSlot":true,"pid":at + 1,"startMs":1,"bootAtMs":1})).collect();
     let waiter = json!({"request":{"id":"ramp-slot-asker","operation":"cargo","priority":"batch","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":500,"perJobMegabytes":500,"cpuPerJob":1,"rampSlot":true},"arrivedAtMs":now - 1000.,"pid":9,"startMs":1});

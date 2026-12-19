@@ -1,4 +1,5 @@
 import {afterAll,expect,test} from "bun:test";
+import {lostCopyV1} from "../🗃️lost-layout/🟦️.ts";
 import {createHash} from "node:crypto";
 import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import Ajv from "ajv";
@@ -15,6 +16,7 @@ import inboundSlice from "./🧫️fixtures/⏳️inbound-slice.json" with {type
 import stateSchema from "../💾️state/🧬️schema/🔣️.json" with {type:"json"};
 import {decodeRecordsV1,frameV1,payloadsV1,readCheckpointV1,scanWalV1,walHeaderV1} from "../💾️state/🟦️.ts";
 import {appendEventsV1,blobPathV1,foldEventsV1,formatHlcV1,readEventsV1,readHeadV1,readNewestSnapshotV1,type FleetEventV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
+import {REBASELINE_POLICY_V1} from "../../🎣️tiers/🟦️.ts";
 import {readLocalConflictsV1} from "../📣️conflicts/🟦️.ts";
 import {checkpointReplicaV1,closeReplicaV1,walkYieldV1,flushRefusalsV1,repairV1,holdInboundForPublishV1,inboundSliceV1,inboundYieldsV1,publishLagV1,CompactTableV1,compactV1,followOnceV1,foldStoreV1,storeHeldFoldV1,joinV1,localPathsV1,openReplicaV1,publishOnceV1,recallV1,ReplicaBookV1,scanDelayV1,ReplicaBusyV1,ReplicaFoldsV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,syncEnabledV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
 import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
@@ -24,7 +26,7 @@ import {ownProcessIdentityV1,readProcessStartV1} from "../../../../../../🔨️
 const ajv=new Ajv({strict:true,allowUnionTypes:true}),validator=(definition:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${definition}`}),headerValidator=ajv.compile({$schema:stateSchema.$schema,definitions:stateSchema.definitions,$ref:"#/definitions/Header"}),python=testPythonV1(),scratch:string[]=[];
 const oracle=join(import.meta.dirname,"🐍️.py"),fixturePath=join(import.meta.dirname,"🧫️fixtures","🔣️.json"),posixTest=process.platform==="win32"?test.skip:test;
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`replica-${label}-`));scratch.push(path);return path;};
-afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});},300_000);
 
 type Machine={name:string;options:ReplicaOptionsV1;events:ReplicaEventV1[];replica?:ReplicaV1};
 const fast={pollMilliseconds:10,scanSeconds:1,debounceMilliseconds:5,persistMilliseconds:0,space:async()=>({free:2**40,total:2**41})};
@@ -59,7 +61,7 @@ function shared(who:Machine):Record<string,string>{
  for(const file of walk(root)){const path=file.slice(root.length+1).split("\\").join("/");if(!hidden(path))rows[path]=lstatSync(file).isSymbolicLink()?`-> ${readlinkSync(file)}`:readFileSync(file,"utf8");}
  return rows;
 }
-const lostFiles=(who:Machine)=>walk(join(who.options.worktree,".cache","f","lost"));
+const lostFiles=(who:Machine)=>walk(join(who.options.worktree,".cache","f","lost")).filter(file=>!file.endsWith("/.lost.json"));
 async function until(condition:()=>boolean,milliseconds=15000):Promise<void>{
  const end=Date.now()+milliseconds;
  while(!condition()){if(Date.now()>end)throw Error("Timed out waiting for the replica");await Bun.sleep(20);}
@@ -429,7 +431,7 @@ test("a read-only copy left under lost by an earlier round is written again inst
  write(a,"s.txt","A is held back again");write(b,"s.txt","B stays again");await publish(a);
  const hlc=a.replica!.files.get("s.txt")?.hlc;
  expect(typeof hlc,"the publisher records the clock of its event").toBe("string");
- const earlier=join(b.options.worktree,".cache","f","lost",hlc as string,"s.txt");mkdirSync(join(earlier,".."),{recursive:true});writeFileSync(earlier,"half");chmodSync(earlier,0o444);
+ const earlier=lostCopyV1(join(b.options.worktree,".cache","f","lost"),hlc as string,"s.txt");mkdirSync(join(earlier,".."),{recursive:true});writeFileSync(earlier,"half");chmodSync(earlier,0o444);
  await follow(b);
  const again=b.events.find(event=>event.event==="held-back"&&event.path==="s.txt"),copy=join(b.options.worktree,".cache","f",again!.lost!);
  expect(copy,"the copy is the one the earlier round left").toBe(earlier);
@@ -444,7 +446,7 @@ test("a .gitignore change is honoured by publish and by the next scan",async()=>
  expect((await publish(b)).published).toBe(0);
  expect(b.events.some(event=>event.event==="ignore-reloaded")).toBe(true);
  expect(await readHeadV1(store,"b")).toBeUndefined();
- write(a,".gitignore",fixture.gitignore);await publish(a);await follow(b);
+ write(a,".gitignore",fixture.gitignore,true);await publish(a);await follow(b);
  expect((await publish(b)).published).toBe(1);
  await follow(a);
  expect(read(a,"scratch.tmp")).toBe("local only");
@@ -1035,8 +1037,9 @@ test("a retired daemon reports one retired event, publishes nothing but keeps ap
   const report=await statusV1(b.options);
   expect(validator("Status")(report),JSON.stringify(validator("Status").errors?.[0])).toBe(true);
   expect(report.retired).toEqual({by:"a",reason:"left the fleet",wallMs:1_700_000_000_000});
-  write(b,"resumed.txt","first put after the undo");
   await writeRetirementV1(store,retirement("b",false,1000));
+  await awaited(()=>existsSync(join(b.options.worktree,REBASELINE_POLICY_V1.resyncedFile))&&!existsSync(join(b.options.worktree,REBASELINE_POLICY_V1.file)));
+  write(b,"resumed.txt","first put after the undo");
   await awaited(()=>existsSync(join(store,"v1","origins","b","head.json")));
   expect(b.events.filter(event=>event.event==="retired")).toHaveLength(1);
   expect(b.events.some(event=>event.event==="sync"&&event.reason==="on")).toBe(true);
@@ -1143,7 +1146,7 @@ test("a file the fleet deleted that reappears untouched on a replica that missed
  await settle([a!,b!]);
  expect(read(a!,"old/stale.txt")).toBeUndefined();
  expect(read(b!,"old/stale.txt")).toBeUndefined();
- expect(lostFiles(b!).some(file=>file.endsWith("old/stale.txt"))).toBe(true);
+ expect(lostFiles(b!).some(file=>file.endsWith("/stale.txt")&&JSON.parse(readFileSync(join(file,"..",".lost.json"),"utf8")).path==="old/stale.txt")).toBe(true);
  expect(read(a!,"old/fresh.txt")).toBe("reborn\n");
  await shut(a!);await shut(b!);
 });
@@ -1275,16 +1278,31 @@ test("a stale copy of a content the own publishes replaced is held",async()=>{
 test("a revert intent publishes the older disk content once over the head, without it the older copy is held",async()=>{
   const {store,machines:[a,b]}=await fleet(["a","b"]);
  try{
-  write(a!,"rv/x.txt","one");await publish(a!);await follow(b!);
+  write(b!,"rv/x.txt","one");await publish(b!);await follow(a!);
   write(b!,"rv/x.txt","two",true);await publish(b!);await follow(a!);
   expect(read(a!,"rv/x.txt")).toBe("two");
-  write(a!,"rv/x.txt","one",true);await publish(a!);await publish(a!);
+  write(a!,"rv/x.txt","one");await publish(a!);await publish(a!);
   expect(a!.replica!.manifest.get("rv/x.txt")?.sha256).toBe(sha("two"));
   const {writeDeleteIntentV1}=await import("../🧯️delete-breaker/🗑️ledger/🟦️.ts");
   await writeDeleteIntentV1(store,{version:1,id:"revert-rv-x",origin:"a",prefix:"rv/x.txt",maximum:1,wallMs:Date.now(),untilMs:Date.now()+600_000,reason:"restore the owner content",kind:"revert"});
   await publish(a!);await publish(a!);
   expect(a!.replica!.manifest.get("rv/x.txt")?.sha256).toBe(sha("one"));
   expect(read(a!,"rv/x.txt")).toBe("one");
+ }finally{await shut(a!);await shut(b!);}
+});
+
+test("a restore of earlier content that the fleet published is held when the replica resumed since, and a write after the last sync is a real revert otherwise",async()=>{
+ const {machines:[a,b]}=await fleet(["a","b"]);
+ try{
+  for(const path of ["rs/held.txt","rs/real.txt"]){write(b!,path,"one");await publish(b!);await follow(a!);write(b!,path,"two",true);await publish(b!);await follow(a!);expect(read(a!,path)).toBe("two");}
+  const fresh=(path:string):void=>{const file=at(a!,path);writeFileSync(file,"one");const stamp=Date.now()/1000;utimesSync(file,stamp,stamp);};
+  fresh("rs/held.txt");fresh("rs/real.txt");await Bun.sleep(30);
+  const {markResumedV1}=await import("../🟦️.ts");markResumedV1(a!.replica!);
+  await publishOnceV1(a!.replica!,undefined,["rs/held.txt"]);await publishOnceV1(a!.replica!,undefined,["rs/held.txt"]);
+  expect(a!.replica!.manifest.get("rs/held.txt")?.sha256).toBe(sha("two"));await follow(a!);await follow(a!);expect(read(a!,"rs/held.txt")).toBe("two");
+  const later=Date.now()/1000+5;utimesSync(at(a!,"rs/real.txt"),later,later);
+  await publishOnceV1(a!.replica!,undefined,["rs/real.txt"]);
+  expect(a!.replica!.manifest.get("rs/real.txt")?.sha256).toBe(sha("one"));
  }finally{await shut(a!);await shut(b!);}
 });
 

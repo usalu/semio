@@ -2,11 +2,11 @@
  * @see ../🧬️schema/🔣️.json `Policy.lost`
  * @see ../../../../🤝️shared-worktree/🚧️boundary/🟦️.ts */
 import {createHash} from "node:crypto";
-import {copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync} from "node:fs";
+import {closeSync,copyFileSync,existsSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {join} from "node:path";
 
-const portsV1={lstat:path=>lstatSync(path),readdir:path=>readdirSync(path,{withFileTypes:true}),exists:path=>existsSync(path),mkdirs:path=>{mkdirSync(path,{recursive:true});},rename:(from,to)=>{renameSync(from,to);},copy:(from,to,link)=>{if(link)symlinkSync(readlinkSync(from),to);else copyFileSync(from,to);},remove:path=>{rmSync(path,{force:true});},read:path=>readFileSync(path),real:path=>realpathSync(path),tracked:worktree=>{const out=spawnSync("git",["-C",worktree,"ls-files","-z","--cached"],{maxBuffer:1<<30});return out.status===0?new Set(out.stdout.toString("utf8").split("\u0000").filter(Boolean).map(path=>path.normalize("NFC"))):null;}};
+const portsV1={lstat:path=>lstatSync(path),readdir:path=>readdirSync(path,{withFileTypes:true}),exists:path=>existsSync(path),mkdirs:path=>{mkdirSync(path,{recursive:true});},rename:(from,to)=>{renameSync(from,to);},copy:(from,to,link)=>{if(link)symlinkSync(readlinkSync(from),to);else copyFileSync(from,to);},remove:path=>{rmSync(path,{force:true});},write:(path,text)=>{writeFileSync(path,text);},digest:path=>{const hash=createHash("sha256"),buffer=Buffer.alloc(1<<20),fd=openSync(path,"r");try{for(let n=readSync(fd,buffer,0,buffer.length,null);n>0;n=readSync(fd,buffer,0,buffer.length,null))hash.update(buffer.subarray(0,n));}finally{closeSync(fd);}return hash.digest("hex");},read:path=>readFileSync(path),real:path=>realpathSync(path),tracked:worktree=>{const out=spawnSync("git",["-C",worktree,"ls-files","-z","--cached"],{maxBuffer:1<<30});return out.status===0?new Set(out.stdout.toString("utf8").split("\u0000").filter(Boolean).map(path=>path.normalize("NFC"))):null;}};
 const kindOf=info=>info.isSymbolicLink()?"l":info.isDirectory()?"d":info.isFile()?"f":"o";
 
 /** 🧭️ Why a worktree-relative path is refused (`empty`, `too-long`, `absolute`, `separator` for a backslash or NUL, `traversal` for a `.` or `..` part or an empty part, `protected` below a root of `policy.protected`, compared without case and in NFC), `null` when it is acceptable. The empty path is the worktree itself and is acceptable only for a directory (`root`). */
@@ -53,10 +53,19 @@ export function lostListV1(worktree,dirs,policy,ports=portsV1){
  return {version:1,rows,rest,entries,truncated};
 }
 
-/** 🧺️ Moves the named files under `<worktree>/.cache/f/lost/<stamp>/<path>`: a path the live source of this worktree tracks (`ports.tracked`, the files of the local git index, read-only; `null` when there is none) is `live` and never moves, whatever the caller listed, so a stale or incomplete list cannot take source out of the tree. At most `maximumPaths` rows `{path,bytes?,mtimeMs?}`; a path the verdict refuses, one below a link or a directory itself is `refused`, one that is gone `missing`, one whose size or modification time differs from the row (the replica wrote it meanwhile) `changed`, one whose target exists `exists`, one the move failed on `failed`; `live` counts the tracked ones. Only files and links move (a link is moved itself, never its target). Answers the counts, the bytes moved and at most `samples` paths of each refusal kind. */
+/** 🗃️ Where the sweep `stamp` keeps `path` below `policy.directory`: the bounded layout of the replica (`<ms>-<digest>/<name>`, `ms` the 13 digits that lead the stamp or zeros, `digest` the first `layout.digestCharacters` hex characters of SHA-256 of `<stamp>\n<path>`, `name` the file name cut to its last `layout.maximumNameCharacters` characters), so the depth of the path never reaches the location; the folder's manifest names the path.
+ * @see ../../../🗃️lost-layout/🧬️schema/🔣️.json
+ * @see ../🧬️schema/🔣️.json `Policy.lost.layout` */
+export function lostPlaceV1(stamp,path,layout){
+ const first=stamp.split("-")[0],ms=/^[0-9]{13}$/u.test(first)?first:layout.zeroMilliseconds,digest=createHash("sha256").update(`${stamp}\n${path}`).digest("hex").slice(0,layout.digestCharacters);
+ const base=path.split("/").at(-1),name=Array.from(base===layout.manifestName?`${layout.reservedPrefix}${base}`:base).slice(-layout.maximumNameCharacters).join("");
+ return {folder:`${ms}-${digest}`,name};
+}
+
+/** 🧺️ Moves the named files under `<worktree>/.cache/f/lost/<ms>-<digest>/<name>` (`lostPlaceV1`, with a `.lost.json` that names the path, the stamp and the digest of the bytes): a path the live source of this worktree tracks (`ports.tracked`, the files of the local git index, read-only; `null` when there is none) is `live` and never moves, whatever the caller listed, so a stale or incomplete list cannot take source out of the tree. At most `maximumPaths` rows `{path,bytes?,mtimeMs?}`; a path the verdict refuses, one below a link or a directory itself is `refused`, one that is gone `missing`, one whose size or modification time differs from the row (the replica wrote it meanwhile) `changed`, one whose target exists `exists`, one the move failed on `failed`; `live` counts the tracked ones. Only files and links move (a link is moved itself, never its target). Answers the counts, the bytes moved and at most `samples` paths of each refusal kind. */
 export function lostSweepV1(worktree,stamp,rows,policy,given={}){
  const ports={...portsV1,...given};
- const report={version:1,stamp,directory:[...policy.directory.split("/"),stamp].join("/"),moved:0,bytes:0,missing:0,changed:0,exists:0,live:0,refused:0,failed:0,samples:{refused:[],failed:[]}};
+ const report={version:1,stamp,directory:policy.directory,moved:0,bytes:0,missing:0,changed:0,exists:0,live:0,refused:0,failed:0,samples:{refused:[],failed:[]}};
  if(!new RegExp(policy.stampPattern,"u").test(stamp))throw Error(`stamp refused / Zeitstempel abgelehnt: ${String(stamp).slice(0,60)}`);
  if(rows.length>policy.maximumPaths)throw Error(`more than ${policy.maximumPaths} paths / mehr als ${policy.maximumPaths} Pfade`);
  const tracked=rows.length===0?null:ports.tracked(worktree);
@@ -72,11 +81,12 @@ export function lostSweepV1(worktree,stamp,rows,policy,given={}){
   try{info=ports.lstat(source);}catch(error){if(error?.code==="ENOENT"||error?.code==="ENOTDIR")report.missing++;else note("failed",path,String(error?.code??"error"));continue;}
   if(!info.isFile()&&!info.isSymbolicLink()){note("refused",path,"not-file");continue;}
   if(typeof row.bytes==="number"&&row.bytes!==info.size||typeof row.mtimeMs==="number"&&row.mtimeMs!==info.mtimeMs){report.changed++;continue;}
-  const target=join(worktree,...policy.directory.split("/"),stamp,...parts);
+  const place=lostPlaceV1(stamp,path,policy.layout),folder=join(worktree,...policy.directory.split("/"),place.folder),target=join(folder,place.name);
   if(ports.exists(target)){report.exists++;continue;}
   try{
-   ports.mkdirs(join(target,".."));
+   ports.mkdirs(folder);
    try{ports.rename(source,target);}catch(error){if(error?.code!=="EXDEV")throw error;ports.copy(source,target,info.isSymbolicLink());ports.remove(source);}
+   ports.write(join(folder,policy.layout.manifestName),`${JSON.stringify({version:1,path,hlc:stamp,origin:policy.layout.origin,name:place.name,bytes:info.isSymbolicLink()?0:info.size,sha256:info.isSymbolicLink()?"":ports.digest(target)})}\n`);
    report.moved++;report.bytes+=info.isSymbolicLink()?0:info.size;
   }catch(error){note("failed",path,String(error?.code??error?.message??"error"));}
  }

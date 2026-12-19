@@ -38,7 +38,8 @@ export async function collectNativeCargoOrZeroV1(store:string,options:Parameters
 /** 🔌️ Runs one `repo` reclaim request that talks over its pipes: every standard output line goes to `onOutput` (which may answer the child on its standard input), every standard error line to `onReport`; tests replace it. */
 export type NativeReclaimRunV1=(request:Readonly<{directory:string;args:readonly string[];signal?:AbortSignal;workspace?:string;onOutput:(line:string,reply:(text:string)=>void)=>void;onReport:(line:string)=>void}>)=>Promise<Readonly<{code:number}>>;
 
-const converse:NativeReclaimRunV1=request=>new Promise((resolve,reject)=>{
+/** 🗣️ The real runner of a native reclaim request: spawns the `repo` binary, relays its lines and answers on its standard input; the default of every caller that has no scripted run. */
+export const converse:NativeReclaimRunV1=request=>new Promise((resolve,reject)=>{
  const child=spawn(process.env.SEMIO_REPO_BINARY||"repo",[...request.args],{cwd:request.directory,windowsHide:true,env:nativeChildEnvironmentV1(process.env,request.workspace),signal:request.signal,stdio:["pipe","pipe","pipe"]});
  const reply=(text:string)=>{if(!child.stdin.destroyed)child.stdin.write(text+"\n");};
  createInterface({input:child.stdout}).on("line",line=>request.onOutput(line,reply));

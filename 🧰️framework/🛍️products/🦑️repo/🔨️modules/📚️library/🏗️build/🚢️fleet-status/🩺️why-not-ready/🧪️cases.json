@@ -289,6 +289,35 @@
    }
   },
   {
+   "name": "a stage failure that waits for its retry is the stage and its fault, not a launcher refusal",
+   "evidence": {
+    "origin": "g1-m13",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": false,
+     "stage": "dependencies",
+     "stageIndex": 3,
+     "stageCount": 6,
+     "refusal": "stage-failed",
+     "reasonCode": "previous-failed",
+     "fault": "boom",
+     "lastFault": null,
+     "lastCode": "stage-failed",
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "stage",
+   "expected": {
+    "kind": "stage",
+    "en": "g1-m13: working in stage dependencies 3/6: boom",
+    "de": "g1-m13: arbeitet in Stufe dependencies 3/6: boom"
+   }
+  },
+  {
    "name": "a working stage without a fault is said plainly",
    "evidence": {
     "origin": "g1-m12",
@@ -342,8 +371,8 @@
    "kind": "stage",
    "expected": {
     "kind": "stage",
-    "en": "g1-m12: working in stage native 1/5: EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
-    "de": "g1-m12: arbeitet in Stufe native 1/5: EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+    "en": "g1-m12: working in stage native 1/5; the previous attempt failed: EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+    "de": "g1-m12: arbeitet in Stufe native 1/5; der vorige Versuch scheiterte: EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
    }
   },
   {
@@ -478,6 +507,151 @@
     "en": "g1-m12: ready but degraded: stage native keeps failing; withholds graph, typecheck, test, retrying in the background.",
     "de": "g1-m12: bereit, aber eingeschränkt: Stufe native scheitert immer wieder; hält graph, typecheck, test zurück, Wiederholung im Hintergrund."
    }
+  },
+  {
+   "name": "a worker on sealed code names the import fault of its live tree",
+   "evidence": {
+    "origin": "g1-m06",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false,
+     "fallback": {
+      "reason": "SyntaxError: Export named 'machineResolvedPathV1' not found in module 'machine-state/🟦️.ts'",
+      "digest": "0ab8901930d95ee4d08bcca55f2b3d6c2e5bb1b5e56c54d8b7fe194425905117"
+     }
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "sealed-fallback",
+   "expected": {
+    "kind": "sealed-fallback",
+    "en": "g1-m06: the readiness role runs from sealed code because the live tree does not import (SyntaxError: Export named 'machineResolvedPathV1' not found in module 'machine-state/🟦️.ts').",
+    "de": "g1-m06: die Bereitschaftsrolle läuft aus versiegeltem Code, weil der lebende Baum nicht importierbar ist (SyntaxError: Export named 'machineResolvedPathV1' not found in module 'machine-state/🟦️.ts')."
+   },
+   "binary": {
+    "state": "unknown",
+    "generation": null,
+    "expected": null
+   }
+  },
+  {
+   "name": "a ready worker on an older repo generation than the server has not adopted the fresh binary",
+   "evidence": {
+    "origin": "g1-m14",
+    "nowMs": 1000000,
+    "expectedGeneration": "516bbe8800000000000000000000000000000000000000000000000000000000",
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false,
+     "generation": "e94f0f4e00000000000000000000000000000000000000000000000000000000"
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "binary-behind",
+   "expected": {
+    "kind": "binary-behind",
+    "en": "g1-m14: reports setup ready but runs repo generation e94f0f4e0000, behind the server's 516bbe880000; it has not adopted the fresh binary.",
+    "de": "g1-m14: meldet Einrichtungsbereitschaft, führt aber die repo-Generation e94f0f4e0000 aus, hinter 516bbe880000 des Servers; das frische Binär ist nicht übernommen."
+   },
+   "binary": {
+    "state": "behind",
+    "generation": "e94f0f4e00000000000000000000000000000000000000000000000000000000",
+    "expected": "516bbe8800000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "name": "a ready worker on the generation of the server is plainly ready",
+   "evidence": {
+    "origin": "g1-m15",
+    "nowMs": 1000000,
+    "expectedGeneration": "516bbe8800000000000000000000000000000000000000000000000000000000",
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false,
+     "generation": "516bbe8800000000000000000000000000000000000000000000000000000000"
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "ready",
+   "expected": {
+    "kind": "ready",
+    "en": "g1-m15: reports setup ready.",
+    "de": "g1-m15: meldet Einrichtungsbereitschaft."
+   },
+   "binary": {
+    "state": "current",
+    "generation": "516bbe8800000000000000000000000000000000000000000000000000000000",
+    "expected": "516bbe8800000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "name": "a ready worker whose role reports no generation is ready and unreported",
+   "evidence": {
+    "origin": "g1-m16",
+    "nowMs": 1000000,
+    "expectedGeneration": "516bbe8800000000000000000000000000000000000000000000000000000000",
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "ready",
+   "expected": {
+    "kind": "ready",
+    "en": "g1-m16: reports setup ready.",
+    "de": "g1-m16: meldet Einrichtungsbereitschaft."
+   },
+   "binary": {
+    "state": "unreported",
+    "generation": null,
+    "expected": "516bbe8800000000000000000000000000000000000000000000000000000000"
+   }
   }
  ],
  "schedulerObservations": [
@@ -513,7 +687,8 @@
      "kind": "no-record",
      "en": "g1-m03: has published no readiness record yet.",
      "de": "g1-m03: hat noch keinen Bereitschaftseintrag veröffentlicht.",
-     "observation": { "atMs": 1, "recordUpdatedMs": null, "heartbeatUpdatedMs": null, "freshness": "absent" }
+     "observation": { "atMs": 1, "recordUpdatedMs": null, "heartbeatUpdatedMs": null, "freshness": "absent" },
+     "binary": { "state": "unknown", "generation": null, "expected": null }
     }
    ]
   },

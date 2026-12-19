@@ -9,13 +9,13 @@ import {fileURLToPath} from "node:url";
 import {Blockers,fingerprint} from "../../../../../../../🚧️blockers/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "../🧪️vectors.json" with {type:"json"};
-import {createReadyBlockerReporterV1,readyBlockerCauseV1,readyBlockerRequestV1,readyBlockerSummaryV1,type ReadyBlockerOccurrenceV1} from "../🟦️.ts";
+import {createReadyBlockerReporterV1,readyBlockerCauseLineV1,readyBlockerCauseV1,readyBlockerFallbackRequestV1,readyBlockerFluxPersistingV1,readyBlockerDeferredRequestV1,readyBlockerFluxRequestV1,readyBlockerRequestV1,readyBlockerSummaryV1,type ReadyBlockerOccurrenceV1} from "../🟦️.ts";
 
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const here=(name:string)=>fileURLToPath(new URL(name,import.meta.url));
 const python=process.env.SEMIO_PYTHON??"python3";
-const model=()=>{const run=spawnSync(python,["-I",here("../🐍️.py"),here("../🧬️schema/🔣️.json"),here("../🧪️vectors.json")],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout) as {summaries:{summary:string;fingerprint:string}[];causes:string[]};};
+const model=()=>{const run=spawnSync(python,["-I",here("../🐍️.py"),here("../🧬️schema/🔣️.json"),here("../🧪️vectors.json")],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout) as {summaries:{summary:string;fingerprint:string}[];causes:string[];causeLines:(string|null)[];flux:{summary:string;severity:string;fingerprint:string;detail:string}[];persistence:boolean[]};};
 const occurrence=(over:Partial<ReadyBlockerOccurrenceV1>={}):ReadyBlockerOccurrenceV1=>({stage:"native",state:"failed",code:"stage-failed",attempts:3,exit:1,lines:["Internal error: Existing lease database required (reference c267f9ab)"],...over});
 
 test("the normalized summary equals the vectors and the independent Python model, fingerprint included",()=>{
@@ -24,7 +24,7 @@ test("the normalized summary equals the vectors and the independent Python model
   const got=readyBlockerSummaryV1(row.line,row.code);
   expect(got,row.name).toBe(row.expected);
   expect(got,row.name).toBe(expected.summaries[index]!.summary);
-  expect(fingerprint("tooling","fleet readiness native",got),row.name).toBe(expected.summaries[index]!.fingerprint);
+  expect(fingerprint("tooling",schema.definitions.ReportPolicy.const.area,got),row.name).toBe(expected.summaries[index]!.fingerprint);
  });
 });
 
@@ -37,10 +37,27 @@ test("the cause line of a stage log skips run endings, exit codes, records and d
  });
 });
 
+test("the emitting side appends a cause line only when the log lacks a declared one, equal to the vectors and the Python model",()=>{
+ const expected=model();
+ vectors.causeLines.forEach((row,index)=>{
+  const got=readyBlockerCauseLineV1(row.lines,row.ending);
+  expect(got,row.name).toBe(row.expected);
+  expect(got,row.name).toBe(expected.causeLines[index]!);
+  if(got!==null)expect(readyBlockerCauseV1([...row.lines,got]),row.name).toBe(got);
+ });
+});
+
+test("a log without any declared cause still gives one stage-independent summary through the appended cause line",()=>{
+ const lines=["repository:command failed with exit code 1","Run 20261218T115318818Z-61490-qv0y0e ended with exit code 1: output and log in /Users/x/runs/x"],ending={en:"exit status 1",de:"Exit-Status 1"};
+ const first=readyBlockerRequestV1("g1-m01",occurrence({stage:"native",lines:[...lines,readyBlockerCauseLineV1(lines,ending)!]}))!,second=readyBlockerRequestV1("g1-m02",occurrence({stage:"dependencies",lines:[...lines,readyBlockerCauseLineV1(lines,ending)!]}))!;
+ expect(first.summary).toBe("the stage ended (exit status 1) and its log holds no cause line");
+ expect(first.summary).toBe(second.summary);
+});
+
 test("the request is fleet scoped, blocking for a failed stage and degrading when degraded, with bilingual suggestion and evidence",()=>{
  const failed=readyBlockerRequestV1("g1-m01",occurrence())!,degraded=readyBlockerRequestV1("g1-m01",occurrence({state:"degraded"}))!;
  expect(failed.severity).toBe("blocking");expect(degraded.severity).toBe("degrading");
- expect(failed.category).toBe("tooling");expect(failed.area).toBe("fleet readiness native");expect(failed.suggestion.scope).toBe("fleet");
+ expect(failed.category).toBe("tooling");expect(failed.area).toBe("fleet readiness");expect(failed.detail).toContain("Stage native / Stufe native");expect(failed.suggestion.scope).toBe("fleet");
  expect(failed.suggestion.summary).toContain("Inspect the log");expect(failed.suggestion.summary).toContain("Das Protokoll");
  expect(failed.suggestion.summary).toContain("v1/origins/g1-m01/ready-log-native-failed.txt");
  expect(failed.evidence).toEqual(["v1/origins/g1-m01/ready-log-native-failed.txt","v1/origins/g1-m01/ready.json"]);
@@ -63,6 +80,20 @@ test("the same fault on many workers is one blocker with occurrences and distinc
  expect(new Blockers(root,"g1-m01").list({},Date.now()).blockers.length).toBe(2);
 });
 
+test("the same cause from different stages and logs is one blocker, a size that differs only by number is the same blocker",()=>{
+ const root=mkdtempSync(join(tmpdir(),"ready-blocker-"));scratch.push(root);
+ const send=(origin:string,stage:string,line:string)=>createReadyBlockerReporterV1({origin,say:()=>{},schedule:run=>run(),submit:request=>{new Blockers(root,origin).report({...request,evidence:[...request.evidence]});}})(occurrence({stage,lines:[line]}));
+ const toml="The package @iarna/toml cannot be resolved because /Users/a/node_modules/@iarna/toml points to /Volumes/img/x which does not exist: the storage image behind it is not attached";
+ send("g1-m20","native",toml);send("g1-m20","dependencies",toml);send("g1-m10","native",toml);send("g1-m10","dependencies",toml);
+ send("g1-m12","native","The \"rust\" cache image needs 24640 MiB but the host volume has only 11087 MiB free.");
+ send("g1-m12","dependencies","The \"rust\" cache image needs 24640 MiB but the host volume has only 11050 MiB free.");
+ const list=new Blockers(root,"g1-m01").list({},Date.now());
+ expect(list.blockers.length).toBe(2);
+ expect(list.blockers.map(row=>row.origins.length).sort()).toEqual([1,2]);
+ expect(list.blockers.map(row=>row.confirmations).sort()).toEqual([1,3]);
+ expect(list.blockers.map(row=>row.area)).toEqual(["fleet readiness","fleet readiness"]);
+});
+
 test("degraded readiness is reported once more as degrading, and a failing submit is swallowed and said, never thrown",async()=>{
  const said:string[]=[],sent:string[]=[];
  const report=createReadyBlockerReporterV1({origin:"g1-m01",say:line=>said.push(line),schedule:run=>run(),submit:request=>{sent.push(request.severity);throw new Error("disk full");}});
@@ -78,4 +109,85 @@ test("the policy declares the categories and severities of the blockers schema",
  const blockers=JSON.parse(readFileSync(here("../../../../../../../🚧️blockers/🧬️schema/🔣️.json"),"utf8")).$defs,P=schema.definitions.ReportPolicy.const;
  expect(blockers.Category.enum).toContain(P.category);expect(blockers.SuggestionScope.enum).toContain(P.scope);expect(blockers.SuggestionKind.enum).toContain(P.suggestionKind);
  for(const severity of Object.values(P.severities))expect(blockers.Severity.enum).toContain(severity);
+});
+
+test("a sealed fallback is one degrading fleet blocker per import fault across workers, bilingual, with the record as evidence",()=>{
+ const fallback=(path:string)=>({digest:"a".repeat(64),crashes:2,exit:1,reason:`SyntaxError: Export named 'machineResolvedPathV1' not found in module '${path}/machine-state/🟦️.ts'.`,en:"English text",de:"Deutscher Text"});
+ const first=readyBlockerFallbackRequestV1("g1-m06",fallback("/Users/a/repo")),second=readyBlockerFallbackRequestV1("g1-m21",fallback("/home/b/checkout"));
+ expect(first).toMatchObject({severity:"degrading",category:"tooling",area:"fleet readiness",evidence:["v1/origins/g1-m06/ready.json"],suggestion:{kind:"fix",scope:"fleet"}});
+ expect(first.summary).toBe(second.summary);
+ expect(fingerprint(first.category,first.area,first.summary)).toBe(fingerprint(second.category,second.area,second.summary));
+ expect(first.summary).toContain("runs from sealed code");expect(first.summary).toContain("<path>");
+ expect(first.suggestion.summary).toContain(" / ");expect(first.suggestion.summary).toContain("Replica");
+ expect(first.detail).toContain("English text");expect(first.detail).toContain("Deutscher Text");expect(first.detail).toContain("snapshot "+"a".repeat(64));
+});
+
+test("an inline JSON tail is folded to its reason, so the numbers of one commitment fault make one blocker per reason",()=>{
+ const root=mkdtempSync(join(tmpdir(),"ready-blocker-"));scratch.push(root);
+ const send=(origin:string,line:string)=>createReadyBlockerReporterV1({origin,say:()=>{},schedule:run=>run(),submit:request=>{new Blockers(root,origin).report({...request,evidence:[...request.evidence]});}})(occurrence({lines:[line]}));
+ const apfs=(reason:string,available:number)=>`APFS host commitment would exceed free space above its reserve: {"version":1,"reason":"${reason}","availableBytes":${available},"floorBytes":24510719591,"heldBytes":8589934592,"requestedBytes":4294967296}`;
+ send("g1-m11",apfs("held-commitments",32982646784));send("g1-m18",apfs("held-commitments",49261187072));send("g1-m12",apfs("insufficient-free-after-floor",30320410624));
+ const list=new Blockers(root,"g1-m01").list({},Date.now());
+ expect(list.blockers.map(row=>row.summary).sort()).toEqual(["APFS host commitment would exceed free space above its reserve (held-commitments)","APFS host commitment would exceed free space above its reserve (insufficient-free-after-floor)"]);
+});
+
+test("a source-in-flux fault is one blocker per file and error code with the severity and detail of the vectors and the Python model",()=>{
+ const expected=model();
+ vectors.flux.forEach((row,index)=>{
+  const request=readyBlockerFluxRequestV1("g1-m01",occurrence({stage:row.stage,state:"in-flux",code:"source-in-flux",file:row.file,errorCode:row.code}),{persisting:row.persisting,...row.writer===undefined?{}:{writer:row.writer}})!;
+  expect(request.summary,row.name).toBe(row.expected.summary);expect(request.severity,row.name).toBe(row.expected.severity);
+  expect(request.summary,row.name).toBe(expected.flux[index]!.summary);expect(request.severity,row.name).toBe(expected.flux[index]!.severity);
+  expect(fingerprint(request.category,request.area,request.summary),row.name).toBe(expected.flux[index]!.fingerprint);
+  expect(request.detail!.startsWith(expected.flux[index]!.detail),row.name).toBe(true);
+  expect(request.detail!.includes(row.writer??"\u0000"),row.name).toBe(row.writer!==undefined);
+ });
+ vectors.persistence.forEach((row,index)=>{
+  expect(readyBlockerFluxPersistingV1(row.firstSeenMs,row.nowMs),row.name).toBe(row.expected);
+  expect(expected.persistence[index],row.name).toBe(row.expected);
+ });
+ expect(readyBlockerFluxRequestV1("g1-m01",occurrence({state:"in-flux"}),{persisting:false})).toBeNull();
+});
+
+test("source-in-flux occurrences of many workers, stages and attempts fold into one friction blocker that turns blocking after the declared duration, with the last writer",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"flux-report-"));scratch.push(root);
+ let now=1_000_000;const pending:(()=>void)[]=[],submitted:{severity:string;detail?:string}[]=[];
+ const make=(origin:string)=>createReadyBlockerReporterV1({origin,say:()=>undefined,schedule:run=>{pending.push(run);},now:()=>now,
+  submit:request=>{submitted.push(request);return new Blockers(root,origin).report({...request,at:now,evidence:[...request.evidence]});},
+  firstSeen:print=>new Blockers(root,origin).list({},now).blockers.find(row=>row.fingerprint===print&&row.status!=="resolved")?.firstAt,
+  writerOf:file=>file==="a/b.rs"?"g1-m15":undefined});
+ const flush=async()=>{while(pending.length>0)pending.shift()!();await new Promise<void>(done=>setTimeout(done,20));};
+ const fault=(stage:string,attempts:number)=>occurrence({stage,state:"in-flux",code:"source-in-flux",attempts,file:"a/b.rs",errorCode:"E0308",lines:["error[E0308]: mismatched types"]});
+ const [one,two]=[make("g1-m01"),make("g1-m02")];
+ one(fault("native",1));one(fault("native",2));one(fault("workspace",1));two(fault("native",1));await flush();
+ expect(submitted.length).toBe(2);
+ const store=new Blockers(root,"g1-m01"),listed=()=>store.list({},now).blockers;
+ expect(listed().length).toBe(1);expect(listed()[0]!.severity).toBe("friction");expect(listed()[0]!.confirmations).toBe(1);
+ now+=schema.definitions.ReportPolicy.const.inFlux.persistMilliseconds;
+ one(fault("native",3));two(fault("native",2));await flush();
+ const after=listed();
+ expect(after.length).toBe(2);expect(after.filter(row=>row.severity==="blocking").length).toBe(1);
+ const blocking=after.find(row=>row.severity==="blocking")!;
+ expect(blocking.summary).toContain("a/b.rs");expect(blocking.summary).toContain("E0308");expect(blocking.detail).toContain("g1-m15");
+});
+
+test("no summary, cause line or request evidence is cut inside an emoji, so every report encodes to well-formed UTF-8",()=>{
+ vectors.summaries.forEach(row=>expect(readyBlockerSummaryV1(row.line,row.code).isWellFormed(),row.name).toBe(true));
+ const line=`Internal error: ${"w".repeat(199)}🚧 tail`,request=readyBlockerRequestV1("g1-m08",occurrence({lines:[line]}));
+ expect(request?.summary.isWellFormed()).toBe(true);
+ expect(JSON.stringify(request).includes("\\ud83d")).toBe(false);
+ const cause=readyBlockerCauseLineV1([`${"w".repeat(299)}🚧 tail`],{en:"ended",de:"beendet"});
+ expect(cause?.isWellFormed()).toBe(true);
+ expect(cause?.includes("🚧")).toBe(true);
+});
+
+test("a persisting deferred promotion is one friction blocker for every worker and stage with the summary and detail of the vectors and the Python model",()=>{
+ const expected=model();
+ vectors.deferred.forEach((row,index)=>{
+  const request=readyBlockerDeferredRequestV1("g1-m01",occurrence({stage:row.stage,state:"deferred",code:"promotion-deferred"}));
+  expect(request.summary,row.name).toBe(row.expected.summary);expect(request.severity,row.name).toBe(row.expected.severity);
+  expect(request.summary,row.name).toBe(expected.deferred[index]!.summary);expect(request.severity,row.name).toBe(expected.deferred[index]!.severity);
+  expect(fingerprint(request.category,request.area,request.summary),row.name).toBe(expected.deferred[index]!.fingerprint);
+  expect(request.detail!.startsWith(expected.deferred[index]!.detail),row.name).toBe(true);
+ });
+ expect(fingerprint("tooling","fleet readiness",readyBlockerDeferredRequestV1("g1-m01",occurrence({stage:"a",state:"deferred"})).summary)).toBe(fingerprint("tooling","fleet readiness",readyBlockerDeferredRequestV1("g1-m02",occurrence({stage:"b",state:"deferred"})).summary));
 });

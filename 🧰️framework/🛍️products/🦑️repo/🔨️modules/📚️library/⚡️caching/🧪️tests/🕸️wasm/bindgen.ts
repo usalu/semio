@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {dirname,basename,sep} from "node:path";
+import {dirname,basename,sep,posix,win32} from "node:path";
 import {createRequire} from "node:module";
 import {resolveWasmBindgenBin,type WasmBindgenToolPortV1} from "../../../🏃️process/🕸️wasm/🔣️policy/🟦️.ts";
-import {wasmBindgenCargoCommandV1,wasmBindgenCommandMatchesV1} from "../../🦀️cargo/🕸️wasm-bindgen/🟦️.ts";
+import {cargoToolCommandV1,wasmBindgenCargoCommandV1,wasmBindgenCommandMatchesV1} from "../../🦀️cargo/🕸️wasm-bindgen/🟦️.ts";
 import {routeRegisteredCommandV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import {runOwnedCommand} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -12,6 +12,7 @@ export async function testWasmBindgenToolSelection(workspace:string,control:Reso
  const require=createRequire(import.meta.url),Ajv=require("ajv").default,semver=require("semver"),crossSpawn=require("cross-spawn"),fixture=JSON.parse(readFileSync(new URL("../🧫️fixtures/🕸️wasm/bindgen.json",import.meta.url),"utf8")),schema=JSON.parse(readFileSync(new URL("../🧫️fixtures/🕸️wasm/bindgen.schema.json",import.meta.url),"utf8"));
  assert.equal(new Ajv({strict:true}).compile(schema)(fixture),true);
  for(const row of fixture.paths)assert.equal(wasmBindgenCargoCommandV1(row.home,row.platform),row.expected);
+ assert.equal(cargoToolCommandV1("/home/u/.cargo","wasm-pack","linux"),posix.join("/home/u/.cargo","bin","wasm-pack"));assert.equal(cargoToolCommandV1("C:\\cargo","wasm-pack","win32"),win32.join("C:\\cargo","bin","wasm-pack.exe"));assert.throws(()=>cargoToolCommandV1("relative","wasm-pack","linux"));
  for(const row of fixture.matches){const match=/^wasm-bindgen (\S+)\s*$/.exec(row.output),oracle=!!match&&semver.valid(match[1])!==null&&semver.eq(match[1],fixture.locked);assert.equal(wasmBindgenCommandMatchesV1(row.output,fixture.locked),row.expected);assert.equal(oracle,row.expected);}
  const owned=dirname(process.execPath)+sep+"."+sep+basename(process.execPath),ambient=process.execPath,lock='[[package]]\nname = "wasm-bindgen"\nversion = "'+fixture.locked+'"\n';
  for(const row of fixture.cases){const port:WasmBindgenToolPortV1={lock:()=>lock,prepared:()=>owned,lookup:()=>ambient,exists:()=>true,probe:command=>({status:0,stdout:command===owned?row.owned:row.ambient})},environment=row.explicit?{SEMIO_TOOL_WASM_BINDGEN:ambient}:{};if(row.expected===null)assert.throws(()=>resolveWasmBindgenBin(workspace,environment,port));else assert.equal(resolveWasmBindgenBin(workspace,environment,port),row.expected==="owned"?owned:ambient);}

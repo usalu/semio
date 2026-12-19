@@ -341,8 +341,8 @@ describe("learner", () => {
       const state = ada([]);
       expect(decideLearner(state, start(10, RUN, "physics", challenge), context(10))).toEqual({ events: [{ type: "run-started", learner: ADA, run: RUN, quiz: "physics", challenge, revision: REVISION, seed: runSeed(RUN), at: 10 }] });
       const started = ada([[start(10, RUN, "physics", challenge), context(10)]]);
-      expect(started.runs).toEqual([{ run: RUN, quiz: "physics", challenge, revision: REVISION, seed: runSeed(RUN), status: "open", answers: {}, recorded: 0, opened: {}, startedAt: 10 }]);
-      expect(Object.keys(started.runs[0]!)).toEqual(["run", "quiz", "challenge", "revision", "seed", "status", "answers", "recorded", "opened", "startedAt"]);
+      expect(started.runs).toEqual([{ run: RUN, quiz: "physics", challenge, revision: REVISION, seed: runSeed(RUN), status: "open", answers: {}, recorded: 0, answered: {}, opened: {}, startedAt: 10 }]);
+      expect(Object.keys(started.runs[0]!)).toEqual(["run", "quiz", "challenge", "revision", "seed", "status", "answers", "recorded", "answered", "opened", "startedAt"]);
     }
   });
 

@@ -7,6 +7,10 @@
   container: course-challenges / inline-size;
 }
 
+.course-pad-cell:has(> .course-challenges) {
+  padding: 0;
+}
+
 .course-challenge-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -461,10 +461,11 @@ export function incomingFateV1(differs:boolean,same:boolean,base:boolean,older:b
  return older?"lost-apply":"merge-or-hold";
 }
 
-/** ♻️ Whether a local write of known earlier content is stale (schema `UnprovenRevertCase`): the head differs, the history holds the content, and the file is not newer than the register row proves.
+/** ♻️ Whether a local write of known earlier content is stale (schema `UnprovenRevertCase`): the head differs, the history holds the content, and either the replica has just resumed (a restore or copy written while it was down looks like an edit by any file stamp, so none proves it) or the file is not newer than the register row proves.
  * @see ./🧬️schema/🔣️.json `UnprovenRevertCase` */
-export function unprovenRevertIsStaleV1(head:string|null,sha256:string,known:boolean,row:Readonly<{mtimeMs:number;seenMs:number|null}>|null,fileMtimeMs:number):boolean{
+export function unprovenRevertIsStaleV1(head:string|null,sha256:string,known:boolean,row:Readonly<{mtimeMs:number;seenMs:number|null}>|null,fileMtimeMs:number,resumed:boolean):boolean{
  if(head===null||head===sha256||!known)return false;
+ if(resumed)return true;
  return row===null||row.seenMs===null||fileMtimeMs<=row.seenMs;
 }
 
@@ -543,6 +544,16 @@ export function ringPushV1(ring:readonly string[],replaced:string,depth:number):
 export function ringVerdictV1(ring:readonly string[],head:string,sha256:string,base:string|null):"apply"|"hold"{
  const older=olderThanHeadV1(ring,head);
  return sha256!==head&&older(sha256)&&(base===null||(base!==head&&older(base)))?"hold":"apply";
+}
+
+/** 🧓 The stale-writer guard of the machine: how much older than a put its head must be before a write on a superseded base is no concurrent edit.
+ * @see ./🧬️schema/🔣️.json `StaleWriterPolicy` */
+export const STALE_WRITER_POLICY_V1=tiersSchema.definitions.StaleWriterPolicy.const;
+
+/** 🧓 The verdict on one put by the base of its writer (schema `StaleWriterCase`): `hold` when the base is an older content of the ring but not the head (the writer never applied the head), the content is not the head and the head is at least `graceSeconds` older than the put (`headAgeSeconds`, hlc against hlc: no concurrent edit); `apply` otherwise. Pure; the Rust twin and the Python oracle play the same vectors.
+ * @see ./🧬️schema/🔣️.json `StaleWriterCase` */
+export function staleWriterVerdictV1(ring:readonly string[],head:string,sha256:string,base:string|null,headAgeSeconds:number,graceSeconds:number):"apply"|"hold"{
+ return sha256!==head&&base!==null&&base!==head&&olderThanHeadV1(ring,head)(base)&&headAgeSeconds>=graceSeconds?"hold":"apply";
 }
 
 /** 🧬️ The committed-ancestry guard of a replica: whether it is `enabled`, how many commits of a path it scans (`maxCommits`), how many paths it caches (`paths`) and the refs naming the archivist line, the first that resolves wins (`refs`).
@@ -662,6 +673,25 @@ export function rebaselineEditVerdictV1(markerAtMs:number|null,mtimeMs:number,ap
  * @see ./🧬️schema/🔣️.json `LiftResyncCase` */
 export function liftResyncVerdictV1(record:Readonly<{hlc:string;retired:boolean}>|null,done:string|null):"none"|"resync"{
  return record!==null&&!record.retired&&(done===null||record.hlc>done)?"resync":"none";
+}
+
+/** 🔭️ The declared bounds of the rolling drift audit of an idle replica: rows, bytes and milliseconds per turn, the cadence of a full cycle and the quiet time of a file before its difference counts as drift.
+ * @see ./🧬️schema/🔣️.json `DriftAuditPolicy` */
+export const DRIFT_AUDIT_POLICY_V1=tiersSchema.definitions.DriftAuditPolicy.const;
+
+/** 🔭️ The verdict on one register row the drift audit looked at: `match` for bytes equal to the head, `pending` for a local edit on its way, `held` for a replica that cannot publish, `recent` for a file written less than `quietSeconds` ago, else `drift` (the head is applied, the local bytes are kept under `lost/`). Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json `DriftAuditCase` */
+export function driftAuditVerdictV1(same:boolean,pending:boolean,held:boolean,ageSeconds:number,quietSeconds:number):"match"|"pending"|"held"|"recent"|"drift"{
+ if(same)return "match";
+ if(pending)return "pending";
+ if(held)return "held";
+ return ageSeconds<quietSeconds?"recent":"drift";
+}
+
+/** 🔭️ Whether the drift audit looks at a slice now: while a cycle runs, when none was started, or once `cycleSeconds` passed since the last start. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json `DriftAuditDueCase` */
+export function driftAuditDueV1(startedMs:number|null,running:boolean,nowMs:number,cycleSeconds:number):"run"|"wait"{
+ return running||startedMs===null||nowMs>=startedMs+cycleSeconds*1000?"run":"wait";
 }
 
 /** 🧮️ The register-lag guard of a replica (`RegisterLagPolicy`).

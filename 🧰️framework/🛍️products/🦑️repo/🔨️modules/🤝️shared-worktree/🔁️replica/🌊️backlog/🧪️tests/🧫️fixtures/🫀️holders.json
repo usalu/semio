@@ -1,0 +1,12 @@
+{
+  "staleHours": 12,
+  "nowMs": 1800000000000,
+  "attestations": [
+    {"origin": "g1-m05", "ageMs": 60000, "sync": true, "holds": true},
+    {"origin": "g1-edge", "ageMs": 43200000, "sync": true, "holds": true},
+    {"origin": "g1-over", "ageMs": 43200001, "sync": true, "holds": false},
+    {"origin": "g1-m19", "ageMs": 864000000, "sync": true, "holds": false},
+    {"origin": "g1-off", "ageMs": 60000, "sync": false, "holds": false},
+    {"origin": "g1-future", "ageMs": -5000, "sync": true, "holds": true}
+  ]
+}

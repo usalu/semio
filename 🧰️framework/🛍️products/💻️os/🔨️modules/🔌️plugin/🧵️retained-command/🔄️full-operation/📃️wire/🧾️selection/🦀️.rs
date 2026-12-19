@@ -12,7 +12,7 @@ impl Decimal {
 pub struct WindowSelectionPageSource<'a>{read:WindowTransientCommittedRead<'a>,numbers:[Decimal;10],instance:u32,selection:Option<CommittedWindowTextSelection>}
 impl<'a> WindowSelectionPageSource<'a>{
  pub(super) fn byte_bound(&self)->Option<usize>{self.read.window_id().len().checked_add(self.read.window_kind_id().len())?.checked_mul(6)?.checked_add(768)}
- pub(crate) fn new(read:WindowTransientCommittedRead<'a>,origin:semio_framework::kernel::MountedUiActionOrigin,operation_generation:u64,instance:u32,selection:Option<CommittedWindowTextSelection>)->Self{
+ pub fn new(read:WindowTransientCommittedRead<'a>,origin:semio_framework::kernel::MountedUiActionOrigin,operation_generation:u64,instance:u32,selection:Option<CommittedWindowTextSelection>)->Self{
   let receipt=read.receipt();let (start,end,splice)=selection.map_or((0,0,0),|s|(s.start,s.end,s.splice));
   Self{numbers:[Decimal::new(origin.activation_generation),Decimal::new(origin.action_sequence),Decimal::new(read.operation().0),Decimal::new(operation_generation),Decimal::new(read.document_generation()),Decimal::new(receipt.generation_before),Decimal::new(receipt.generation_after),Decimal::new(start),Decimal::new(end),Decimal::new(splice)],read,instance,selection:selection.map(|_|CommittedWindowTextSelection{start,end,splice})}
  }

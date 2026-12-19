@@ -40,7 +40,7 @@ const simulate=(scenario:Scenario):Event[]=>{
   const ledger:HostGrantV1[]=rows.flatMap(entry=>[{id:entry.id,operation:entry.kind==="job"?"cargo":"command",jobs:1,cpu:1,reservedMegabytes:entry.grant,admittedAtMs:origin+entry.admitAt*1000,observedMegabytes:entry.grant,pid:1,startMs:1,bootAtMs:0,priority:entry.priority,label:entry.id} as HostGrantV1,...entry.state==="grown"?[{id:`${entry.id}-grow`,operation:"cargo-growth",jobs:1,cpu:1,reservedMegabytes:entry.grown,admittedAtMs:origin+(entry.end-entry.work)*1000,observedMegabytes:entry.grown,pid:1,startMs:1,bootAtMs:0,priority:"batch",label:hostGrowthLabelV1(entry.id)} as HostGrantV1]:[]]);
   const request=(id:string,operation:string,priority:"batch"|"interactive",megabytes:number,more:object={})=>({id,operation,priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...more});
   const waiters:HostWaiterV1[]=[...entries.values()].flatMap(entry=>entry.state==="asked"?[{request:request(`${entry.id}-ask`,"cargo-growth","batch",entry.extra,{label:hostGrowthLabelV1(entry.id),...entry.floor===undefined?{}:{minimumMegabytes:entry.extra,floorMegabytes:entry.floor}}),arrivedAtMs:origin+entry.askedAt*1000,pid:1,startMs:1}]:entry.state==="queued"?[{request:request(entry.id,entry.kind==="job"?"cargo":"command",entry.priority,entry.grant,entry.minimum?{minimumMegabytes:entry.grant}:{}),arrivedAtMs:origin+entry.arrive*1000,pid:1,startMs:1}]:[]);
-  const used=ledger.reduce((sum,row)=>sum+row.reservedMegabytes,0),host:HostSampleV1={version:1,atMs:nowMs,platform:"darwin",cores:16,totalMegabytes:scenario.totalMegabytes,availableMegabytes:scenario.totalMegabytes-scenario.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760} as never;
+  const used=ledger.reduce((sum,row)=>sum+row.reservedMegabytes,0),host:HostSampleV1={version:1,atMs:nowMs,platform:"darwin",cores:16,totalMegabytes:scenario.totalMegabytes,availableMegabytes:scenario.totalMegabytes-scenario.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null} as never;
   const evaluation=evaluateHostCapacityV1(policy,host,ledger,waiters,nowMs),verdict=new Map(evaluation.decisions.map(row=>[row.id,row] as const));
   for(const row of evaluation.decisions)if(row.verdict==="admit"){
    const growth=row.id.endsWith("-ask"),entry=entries.get(growth?row.id.slice(0,-4):row.id)!;
@@ -55,7 +55,12 @@ const simulate=(scenario:Scenario):Event[]=>{
    if(verdict.get(waiter.request.id)?.verdict!=="wait")continue;
    const next=hostUnreachableSinceV1(since.get(waiter.request.id),{leastMegabytes:hostLeastMegabytesV1(policy,waiter.request),possibleMegabytes:reach.possibleMegabytes,nowMs});
    since.set(waiter.request.id,next);
-   if(hostRequestUnreachableV1(policy,next,nowMs)){events.push([second,"refuse",waiter.request.id.replace(/-ask$/u,""),0]);entries.get(waiter.request.id.replace(/-ask$/u,""))!.state="refused";}
+   if(hostRequestUnreachableV1(policy,next,nowMs)){
+    const entry=entries.get(waiter.request.id.replace(/-ask$/u,""))!;
+    if(entry.kind==="plain"){
+     if(reach.possibleMegabytes>=policy.estimates.minimumMegabytes){Object.assign(entry,{state:"running",grant:reach.possibleMegabytes,admitAt:second,end:second+entry.work});since.delete(waiter.request.id);events.push([second,"admit",entry.id,reach.possibleMegabytes]);}
+    }else{events.push([second,"refuse",entry.id,0]);entry.state="refused";}
+   }
   }
  }
  return events.sort((left,right)=>left[0]-right[0]||ORDER.indexOf(left[1])-ORDER.indexOf(right[1])||(left[2]<right[2]?-1:left[2]>right[2]?1:0));
@@ -87,11 +92,11 @@ test("a growth that accepts a lower memory budget starts reduced and nothing is 
  expect(events.find(row=>row[1]==="grow"&&row[2]==="job-2-hold")![3]).toBeLessThan(2200);
 });
 
-test("a request that does not fit above the floor beside other applications starts alone below it once nothing of ours runs and the free memory holds it, while smaller ones run before",()=>{
+test("a request that never fits beside other applications is reshaped to what the host could give out once the unreachable time passed and admitted at that size, while smaller ones run before",()=>{
  const events=find("unsatisfiable-request");
  expect(events.filter(row=>row[1]==="refuse")).toEqual([]);
  expect(events.filter(row=>row[1]==="admit").map(row=>row[2])).toEqual(["request-small-2","request-small-3","command-big-1"]);
- expect(events.find(row=>row[1]==="admit"&&row[2]==="command-big-1")![0]).toBe(120);
+ expect(events.find(row=>row[1]==="admit"&&row[2]==="command-big-1")).toEqual([180,"admit","command-big-1",2788]);
 });
 
 test("a large request is admitted past a saturating stream once it held the line (head of the line time), and starves without a head of the line",()=>{

@@ -901,7 +901,7 @@ test("checkout admission resamples the reported physical metric and honors cance
  const path=join(temporary(),"host.json"),environment={SEMIO_REMOTE_EXECUTION_HOST_VIEW:path,SEMIO_HOST_CAPACITY_DIRECTORY:dirname(path)};
  const signal=new AbortController().signal;
  for(const availableMegabytes of [4096,139]){
-  const host={version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:null,openFiles:1000,openFilesMaximum:200000};
+  const host={version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:null,openFiles:1000,openFilesMaximum:200000,attachedImages:null};
   writeFileSync(path,JSON.stringify({host,grants:[],waiters:[]}));
   expect(await remoteExecutionAvailableMegabytesV1(environment,signal)).toBe(availableMegabytes);
  }

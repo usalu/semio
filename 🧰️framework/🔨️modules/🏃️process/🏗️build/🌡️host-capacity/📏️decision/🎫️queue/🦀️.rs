@@ -115,7 +115,7 @@ struct Barrier{extra:Number,soft:bool,interactive:bool,aged:bool,head:Head}
 #[derive(Clone,Copy)]
 struct Budget{
     floor:Number, cap:Number, observed:Number, budget:Number, ceiling:Number, drain:Number, idle_drain:Number, load:Number,
-    unmanaged:Number, unrealized:Number,
+    unmanaged:Number, unrealized:Number, reserve:Number,
 }
 
 #[derive(Clone,Copy)]
@@ -225,7 +225,7 @@ fn memory_budget<'a>(policy:&Value,host:&Value,ledger:&'a [Value],now:Number)->(
     let cpu=active.iter().filter(|grant|charge::idle(&policy["memory"],grant.row,now).is_none()).map(|grant|grant.row.number("cpu")).sum::<Number>();
     let load=if !host.has("load")||host["load"].is_null(){if cpu==0.{Number::INFINITY}else{ceiling-cpu}}
         else{ceiling-host.number("load").max(cpu)};
-    (Budget{floor,cap,observed:observed_room,budget,ceiling,drain:drain.min(budget_cap-persistent),idle_drain,load,unmanaged,unrealized},active)
+    (Budget{floor,cap,observed:observed_room,budget,ceiling,drain:drain.min(budget_cap-persistent),idle_drain,load,unmanaged,unrealized,reserve},active)
 }
 
 /// 🎰️ How many grants sized below the default (`rampSlot`) may ramp at once: `memory.maximumRamping` or the default cargo reservations (`gates.cargo.megabytes`) that fit above the floor (`cap`), whichever is more.
@@ -384,11 +384,11 @@ pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],w
         let essential=(request.yes("essential")&&elastic||request.yes("prerequisite"))&&replaced.is_none()
             &&!active.iter().any(|grant|grant.row["label"]==request["label"]&&grant.row["holder"]==request["holder"]&&grant.row.named("session")==waiter.session()&&grant.row.text("id")!=waiter.id);
         let minimum=minimum(waiter);
-        let heavy=super::ladder::heavy_waiter(policy,b.cap,waiter.row);
+        let heavy=super::ladder::heavy_waiter(policy,b.cap,waiter.row,b.drain);
         let heavy_blocked=heavy&&(state.heavy_taken||active.iter().any(|grant|grant.row.text("id")!=waiter.id&&grant.row.yes("heavy")));
         let least=if heavy{waiter.need(waiter.preferred())}else{minimum.unwrap_or_else(||waiter.need(waiter.min_jobs()))};
         let limit=fraction(b.cap,basis).floor();
-        let infeasible=least>limit;
+        let infeasible=least>fraction((b.cap-b.reserve).max(0.),basis).floor();
         let mut turn=Turn{waiter,booked,observed:free_observed,budget:free_budget,install_observed,install_budget,load:free_load,rampers:free_rampers,held,credit,slack,cap:b.cap,limit,drained:b.drain,idle_drained:b.idle_drain,yielding:waiter.yields(wait,now),least,essential,hard,quiet,grows,elastic,backfilling:false,growth:waiter.growth,resumed,at,rebuild,heavy,heavy_blocked};
         let past_starvation=waited>=wait.optional("starvedMilliseconds").unwrap_or(Number::INFINITY);
         let active_others=active.len().saturating_sub(usize::from(booked.is_some()));
@@ -444,7 +444,7 @@ pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],w
             .and_then(|line|easy(&state,head_need,now-line.queued()));
         let mut easy_cap=line_easy.unwrap_or(Number::INFINITY);
         if line.is_some_and(|line|line_easy.is_none()&&!line.occupied_by_other(&state.occupied)&&!std::ptr::eq(line.row,waiter.row)&&(waiter.queued()>line.queued()||line.priority=="top")
-            &&waiter.priority!="lent"&&!service(waiter)&&!light(waiter)&&!(wait.yes("interactiveAhead")&&waiter.interactive()&&line.priority=="batch")&&!(plan&&line.request.text("operation")!="graph-plan")
+            &&waiter.priority!="lent"&&!service(waiter)&&!light(waiter)&&!class_flag(waiter.priority,"outranksLine")&&!(wait.yes("interactiveAhead")&&waiter.interactive()&&line.priority=="batch")&&!(plan&&line.request.text("operation")!="graph-plan")
             &&booked.is_none()&&!(waiter.growth&&line.priority!="top"&&owner.is_some_and(|grant|grant.row.number("admittedAtMs")<line.arrived))&&!(line.priority!="top"&&turn.observed_cost(jobs)+head_need<=free_observed&&(waiter.growth||turn.budget_cost(jobs)+head_need<=free_budget))
             &&!(line.priority!="top"&&now-line.queued()>=reserve_end_of(head_need)&&!state.decisions.iter().any(|row|row.text("id")==line.id&&row.text("verdict")=="admit")&&need<=b.drain-head_need
                 -ledger.iter().filter(|grant|grant.text("id")!=line.id&&grant.number("admittedAtMs")>=line.arrived).map(|grant|charge.committed(grant)).sum::<Number>()
@@ -487,7 +487,7 @@ pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],w
             let booking=reserved(replaced).max(need.min(held+free_observed).min(free_budget));
             if booking>=minimum{admit(&mut state,turn,jobs,"shrunk",booking,max_bypasses);continue;}
         }
-        if let Some((minimum,replaced))=minimum.zip(replaced).filter(|_|waiter.row.yes("upgrade")&&!rebuild&&plan&&booked.is_some()&&!turn.fits(jobs)&&pause.is_none()){
+        if let Some((minimum,replaced))=minimum.zip(replaced).filter(|_|waiter.row.yes("upgrade")&&!rebuild&&booked.is_some()&&!turn.fits(jobs)&&pause.is_none()){
             let booking=need.min(held+free_observed).min(free_budget);
             if booking>=minimum&&booking>reserved(replaced){admit(&mut state,turn,jobs,"shrunk",booking,max_bypasses);continue;}
         }

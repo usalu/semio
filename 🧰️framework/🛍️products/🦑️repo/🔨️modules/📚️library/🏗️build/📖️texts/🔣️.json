@@ -2082,6 +2082,10 @@
       "en": "Actual held snapshot lease required",
       "de": "Tatsächlicher gehaltener Snapshot-Lease erforderlich"
     },
+    "snapshot.lane-retiring": {
+      "en": "The source snapshot lane this command reads from is being retired",
+      "de": "Die Quelltext-Momentaufnahme-Lane, aus der dieser Befehl liest, wird gerade entfernt"
+    },
     "snapshot.invalid-packed-json-table": {
       "en": "Invalid packed JSON table",
       "de": "Ungültige gepackte JSON-Tabelle"

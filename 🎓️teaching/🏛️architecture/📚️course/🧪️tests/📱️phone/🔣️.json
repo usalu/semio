@@ -3,7 +3,6 @@
   "height": 640,
   "minimumTouchTarget": 44,
   "rootGrids": 1,
-  "maximumClipCardPosters": 1,
   "visibleClip": "clip-physical-fundamentals",
   "directClip": "clip-optimization-algorithms",
   "assignment": "parametrization",

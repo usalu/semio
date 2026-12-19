@@ -8,6 +8,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import unitSchema from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json" with {type:"json"};
 import {compileJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {readCasPinsV1,readCasTransientsV1} from "../📌️pins/🟦️.ts";
+import {CAS_SLICE_PORTS_V1,runCasSlicedV1} from "./⏱️slice/🟦️.ts";
 import type {CasPolicyV1} from "../🧬️schema/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
@@ -206,11 +207,11 @@ export function dropCasKeepersSyncV1(root:string,policy:Pick<CasPolicyV1,"fanOut
  return dropped;
 }
 
-/** 🔗️ Aligns the keeper links with the live entries: every held object has its link, every link whose holder no longer names the object (or whose holder is gone) is released. Sequential and bounded by the held set. Links are made 256 at a time with a turn of the event loop between, so a server that collects in-process keeps answering. Returns the links created and released. */
+/** 🔗️ Aligns the keeper links with the live entries: every held object has its link, every link whose holder no longer names the object (or whose holder is gone) is released. Sequential and bounded by the held set. Links are made in slices of at most the authored milliseconds (`./⏱️slice/🧬️schema/🔣️.json`) with a turn of the event loop between, so a server that collects in-process keeps answering even when a link takes tens of milliseconds on a contended volume. Returns the links created and released. */
 export async function reconcileCasKeepersV1(root:string,policy:Pick<CasPolicyV1,"fanOutHexLength">,held:CasHeldV1,signal?:AbortSignal):Promise<{linked:number;released:number}>{
  const mine=new Map<string,Set<string>>();let linked=0,released=0;
  for(const entry of held.entries){let set=mine.get(entry.holder);if(!set){set=new Set();mine.set(entry.holder,set);}for(const digest of entry.digests)set.add(digest);}
- for(const [holder,digests] of mine){const all=[...digests];for(let start=0;start<all.length;start+=256){signal?.throwIfAborted();linked+=keepCasObjectsSyncV1(root,policy,holder,all.slice(start,start+256));await new Promise<void>(resume=>setImmediate(resume));}}
+ for(const [holder,digests] of mine)await runCasSlicedV1(digests,digest=>{linked+=keepCasObjectsSyncV1(root,policy,holder,[digest]);},{...CAS_SLICE_PORTS_V1,...signal===undefined?{}:{signal}});
  const base=casKeeperDirectoryV1(root);let holders:string[];try{holders=await readdir(base);}catch{return{linked,released};}
  for(const holder of holders){
   const keep=mine.get(holder);let shards:string[];try{shards=await readdir(join(base,holder));}catch{continue;}

@@ -8,8 +8,9 @@ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import { testPythonV1 } from "../../../🧰️toolchain/🟦️.ts";
 import { sandboxParentsV1 } from "../../📐️layout/🟦️.ts";
+import { createTestSandboxV1 } from "../../📁️root/🟦️.ts";
 import { attachedDiskImagesV1 } from "../../🖼️images/🟦️.ts";
-import { classifyAttachedImagesV1, describeImageSplitV1, describeLeakedSandboxesV1, processStartV1, readSandboxOwnerV1, recordSandboxImagesV1, releaseSandboxRootV1, sandboxOwnerAliveV1, sandboxRootAliveV1, sandboxVerdictV1, sweepLeakedSandboxImagesV1, sweepSandboxParentsV1, writeSandboxOwnerV1 } from "../🟦️.ts";
+import { assertNoSandboxImagesAttachedV1, classifyAttachedImagesV1, describeImageSplitV1, describeLeakedSandboxesV1, processStartV1, readSandboxOwnerV1, recordSandboxImagesV1, releaseSandboxRootV1, sandboxOwnerAliveV1, sandboxRootAliveV1, sandboxVerdictV1, sweepLeakedSandboxImagesV1, sweepSandboxParentsV1, writeSandboxOwnerV1 } from "../🟦️.ts";
 
 const hdiutil = (...args: string[]) => spawnSync("/usr/bin/hdiutil", args, { encoding: "utf8" });
 const base = realpathSync(mkdtempSync(join(tmpdir(), "sw-")));
@@ -37,7 +38,7 @@ describe("owner identity", () => {
     expect(sandboxOwnerAliveV1(owner)).toBe(true);
     expect(sandboxOwnerAliveV1({ ...owner, start: "Mon Jan  1 00:00:00 2001" })).toBe(false);
     writeFileSync(join(root, ".owner"), String(process.pid));
-    expect(readSandboxOwnerV1(root)).toEqual({ version: 1, pid: process.pid, start: null });
+    expect(readSandboxOwnerV1(root)).toEqual({ version: 1, pid: process.pid, start: null, run: null });
     expect(Object.keys(schema.definitions.Owner.properties).sort()).toEqual(Object.keys(owner).sort());
   });
   test("the start time of a process agrees with the system tool", () => {
@@ -164,6 +165,31 @@ describe("the sweep of every sandbox parent with injected images", () => {
     expect(seen).toEqual(["/a/st", "/b/st501"]);
     expect(report.detached).toBe(3);
   });
+  test("a sandbox whose own pid still lives but whose test run runner is gone is leaked and its images are detached nested first", () => {
+    const parent = join(realOf(mkdtempSync(join(base, "k-"))), "sg"), orphan = sandbox(parent, "rOrph01", "dead"), kept = sandbox(parent, "rKept01", "dead");
+    writeSandboxOwnerV1(orphan.root, process.pid, processStartV1(process.pid), `${2 ** 22 + 31}-0a1b2c3d`);
+    writeSandboxOwnerV1(kept.root, process.pid, processStartV1(process.pid), `${process.pid}-0a1b2c3d`);
+    const fake = fakes([orphan.outer, orphan.inner, kept.outer, kept.inner]);
+    const report = sweepSandboxParentsV1({ parents: { roots: [parent], sessions: [] }, leaked: { images: fake.images, detach: fake.detach } });
+    expect(report).toMatchObject({ leaked: 2, ours: 2, detached: 2, failed: 0, sandboxesRemoved: 1, sandboxesKept: 1 });
+    expect(fake.order).toEqual([orphan.inner.image, orphan.outer.image]);
+    expect(existsSync(orphan.root)).toBe(false);
+    expect(existsSync(kept.root)).toBe(true);
+  });
+  test("every ledger row carries the test run token of the registering process", () => {
+    const parent = realOf(mkdtempSync(join(base, "l-"))), made = sandbox(parent, "rLedg01", "dead");
+    writeSandboxOwnerV1(made.root, process.pid, processStartV1(process.pid), "4242-feedbeef");
+    expect(recordSandboxImagesV1(made.root, [made.outer])).toBe(1);
+    const row = JSON.parse(readFileSync(join(made.root, ".images.jsonl"), "utf8").trim()) as { run: string | null };
+    expect(row.run).toBe("4242-feedbeef");
+  });
+  test("the harness assertion names the images a test left attached in both languages and passes when none is left", () => {
+    const parent = realOf(mkdtempSync(join(base, "h-"))), made = sandbox(parent, "rAsrt01", "live");
+    const list = `${made.outer.image}, ${made.inner.image}`;
+    expect(() => assertNoSandboxImagesAttachedV1(made.root, () => [made.outer, made.inner])).toThrow(`a test left disk images attached below ${made.root}: ${list} / ein Test ließ Disk-Images eingehängt unter ${made.root}: ${list}`);
+    expect(() => assertNoSandboxImagesAttachedV1(made.root, () => [])).not.toThrow();
+    expect(() => assertNoSandboxImagesAttachedV1(made.root, () => [{ image: join(parent, "elsewhere", "fixed.dmg") }])).not.toThrow();
+  });
   test("a root is released only once no image stays attached, so a busy image keeps its owner row", () => {
     const parent = realOf(mkdtempSync(join(base, "q-"))), busy = sandbox(parent, "rBusy01", "dead"), free = sandbox(parent, "rFree01", "dead");
     writeSandboxOwnerV1(busy.root);
@@ -193,5 +219,28 @@ describe.skipIf(process.platform !== "darwin")("real attached images", () => {
     expect(listed(live.outer) && listed(live.inner)).toBe(true);
     expect(existsSync(live.sandbox)).toBe(true);
     expect(sweepLeakedSandboxImagesV1({ parents: [join(base, ".cache", "test-sandbox")], under: base })).toMatchObject({ leaked: 0, detached: 0 });
+  }, 120000);
+  test("releasing a sandbox root detaches its attached images before it is removed, and the harness assertion then finds none", () => {
+    const made = attachPair("rRelea1", process.pid);
+    expect(listed(made.outer) && listed(made.inner)).toBe(true);
+    expect(() => assertNoSandboxImagesAttachedV1(made.sandbox)).toThrow(made.outer);
+    expect(releaseSandboxRootV1(made.sandbox)).toBe(true);
+    expect(listed(made.outer) || listed(made.inner)).toBe(false);
+    expect(existsSync(made.sandbox)).toBe(false);
+    expect(() => assertNoSandboxImagesAttachedV1(made.sandbox)).not.toThrow();
+  }, 120000);
+  test("disposing a test sandbox with an attached image detaches it and removes the root", () => {
+    const shortParent = realpathSync(mkdtempSync("/tmp/sd-"));
+    const sandboxRoot = createTestSandboxV1({ route: "image-release", parent: shortParent, heartbeat: false, reclaim: false, disposeAtTestEnd: false, session: { id: "image-release", worktree: base, resources: { tests: { root: "ir" } } } });
+    const mount = join(sandboxRoot.root, "cache", "m"), image = join(sandboxRoot.root, "cache", "fixed.dmg");
+    mkdirSync(mount, { recursive: true });
+    expect(hdiutil("create", "-size", "4m", "-fs", "HFS+", "-volname", "swd", image).status).toBe(0);
+    expect(hdiutil("attach", "-nobrowse", "-mountpoint", mount, image).status).toBe(0);
+    const real = realpathSync(image);
+    expect(listed(real)).toBe(true);
+    sandboxRoot.dispose();
+    expect(listed(real)).toBe(false);
+    expect(existsSync(sandboxRoot.root)).toBe(false);
+    rmSync(shortParent, { recursive: true, force: true });
   }, 120000);
 });

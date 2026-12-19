@@ -47,21 +47,24 @@ out.panMoved = { before: scrollBefore, after: await page.evaluate(() => document
 const m2 = await page.evaluate(() => performance.now());
 await startFrames(page);
 const t0 = Date.now();
-const start = page.locator("button[data-overview-card-action=primary]", { hasText: /Starten/u }).first();
-await start.scrollIntoViewIfNeeded().catch(() => {});
-await start.click({ timeout: 30000 }).catch((e) => { out.openError = String(e).slice(0, 150); });
-await page.waitForFunction(() => /#|run|quiz/u.test(location.hash) || document.querySelector("[data-task],[data-run],[data-quiz-page]"), null, { timeout: 30000 }).catch(() => {});
+await page.evaluate(() => { location.hash = "energy"; });
 await sleep(2500);
+const start = page.getByRole("button", { name: /Starten/u }).first();
+await start.click({ timeout: 15000 }).catch((e) => { out.startError = String(e).slice(0, 150); });
+for (const name of [/Weiter/u, /Anmelden/u]) { await page.getByRole("dialog").getByRole("button", { name }).click({ timeout: 6000 }).catch(() => {}); await sleep(1200); }
+await page.waitForSelector("main select.course-select", { timeout: 20000 }).catch(async (e) => { out.runError = String(e).slice(0, 120); await page.screenshot({ path: decodeURIComponent(new URL("../🗑️generated/perf2/run-error.png", import.meta.url).pathname) }); });
+await sleep(1500);
 out.open = await stopFrames(page);
 out.openWallMs = Date.now() - t0;
 out.openHash = await page.evaluate(() => location.hash);
 const answers = [];
 for (let i = 0; i < 6; i++) {
-  const choice = page.locator("[role=radio],[role=option],[data-option],[data-choice],button[data-answer]").first();
-  const target = (await choice.count()) ? choice : page.locator("main button").first();
+  const select = page.locator("main select.course-select").nth(i);
+  const steps = [/Jetzt schon anzeigen|Show now/u, /Nächste Aufgabe|Next task/u, /Vorherige Aufgabe|Previous task/u];
+  const act = async () => ((await select.count()) ? select.selectOption({ index: 1 + (i % 2) }, { timeout: 8000 }) : page.getByRole("button", { name: steps[i % steps.length] }).first().click({ timeout: 8000 }));
   const a0 = Date.now();
   await startFrames(page);
-  await target.click({ timeout: 8000 }).catch(() => {});
+  await act().catch(() => {});
   await sleep(700);
   const f = await stopFrames(page);
   answers.push({ ms: Date.now() - a0, worst: Math.round(f.worst), fps: f.fps });

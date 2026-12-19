@@ -1,14 +1,14 @@
 # 🩹 First Errors of `semio-framework-pixels-vp8l-huffman` (tests)
 
-Workspace `Cargo.toml`, revision `tree-20261215T0000`, checked on g1-server at 2026-12-15T01:50:32Z.
+Workspace `Cargo.toml`, revision `tree-20261218T1200`, checked on g1-m14 at 2026-12-18T17:41:39Z.
 
-Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-process-stdio -p semio-framework-physical-lock -p semio-framework-process-lease-status -p semio-framework-process-lease-transaction -p semio-framework-process-identity -p semio-framework-tool-registry -p semio-framework-process-owned-child -p semio-framework-agent-sessions -p semio-framework-agent-sessions-tests -p semio-framework-filesystem-file-claims -p semio-framework-filesystem-folder-watch -p semio-framework-watch-policy -p semio-framework-event-log -p semio-framework-store-gate -p semio-framework-toml-syntax -p semio-framework-ecma-syntax -p semio-framework-rust-syntax -p semio-framework-pixels-gif -p semio-framework-pixels-png -p semio-framework-pixels-jpeg -p semio-framework-pixels-image -p semio-framework-pixels-vp8l-job -p semio-framework-pixels-vp8l-entropy -p semio-framework-pixels-vp8l-huffman`
+Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-pixels-vp8l-entropy -p semio-framework-pixels-vp8l-huffman -p semio-framework-pixels-vp8l -p semio-framework-pixels-raster -p semio-framework-io-sqlite-snapshot-testing-backing -p semio-framework-test-transient-preparation-law -p semio-framework-test-typed-input-law -p semio-framework-test-original-snapshot-owners -p semio-framework-pets -p semio-framework-pets-kinematics -p semio-framework-pets-staging -p semio-framework-pets-character -p semio-framework-pets-contract -p semio-framework-pets-staging-draft -p semio-framework-pets-interaction -p semio-framework-pets-clearance -p semio-framework-pets-traversal -p semio-os-config -p semio-os-config-tests-1 -p semio-os-config-tests-2 -p semio-os-config-merge-policy -p semio-os-kernel -p semio-os-infinite-world-bridge -p semio-os-infinite-world-host`
 
-## Error 1 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️description/🦀️.rs:79)
+## Error 1 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️description/🦀️.rs:79)
 
 ```text
 error[E0433]: cannot find `job` in `crate`
-  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️description/🦀️.rs:79:52
+  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️description/🦀️.rs:79:52
    |
 79 |     pub(crate) fn retirement_demand(&self)->crate::job::retire_one::Quote{if self.source.capacity()!=0{crate::job::retire_one::vecto...
    |                                                    ^^^ unresolved import
@@ -19,11 +19,11 @@ help: a similar path exists
    |                                                    +++++++++++++++++++++++++++++
 ```
 
-## Error 2 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️description/🦀️.rs:79)
+## Error 2 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️description/🦀️.rs:79)
 
 ```text
 error[E0433]: cannot find `job` in `crate`
-  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️description/🦀️.rs:79:111
+  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️description/🦀️.rs:79:111
    |
 79 | ...retire_one::Quote{if self.source.capacity()!=0{crate::job::retire_one::vector(&self.source)}else{crate::job::retire_one::vector(&...
    |                                                          ^^^ unresolved import
@@ -34,11 +34,11 @@ help: a similar path exists
    |                                                                                                               +++++++++++++++++++++++++++++
 ```
 
-## Error 3 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️description/🦀️.rs:79)
+## Error 3 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️description/🦀️.rs:79)
 
 ```text
 error[E0433]: cannot find `job` in `crate`
-  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️description/🦀️.rs:79:161
+  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️description/🦀️.rs:79:161
    |
 79 | ...te::job::retire_one::vector(&self.source)}else{crate::job::retire_one::vector(&self.roster)}}
    |                                                          ^^^ unresolved import
@@ -49,11 +49,11 @@ help: a similar path exists
    |                                                                                                                                                                 +++++++++++++++++++++++++++++
 ```
 
-## Error 4 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️description/🦀️.rs:80)
+## Error 4 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️description/🦀️.rs:80)
 
 ```text
 error[E0433]: cannot find `job` in `crate`
-  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️description/🦀️.rs:80:168
+  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️description/🦀️.rs:80:168
    |
 80 | ...ress>,ValueError>{if self.source.capacity()!=0{crate::job::retire_one::release_vec(&mut self.source,effect)}else{crate::job::reti...
    |                                                          ^^^ unresolved import
@@ -64,11 +64,11 @@ help: a similar path exists
    |                                                                                                                                                                        +++++++++++++++++++++++++++++
 ```
 
-## Error 5 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️description/🦀️.rs:80)
+## Error 5 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️description/🦀️.rs:80)
 
 ```text
 error[E0433]: cannot find `job` in `crate`
-  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️description/🦀️.rs:80:234
+  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️description/🦀️.rs:80:234
    |
 80 | ...one::release_vec(&mut self.source,effect)}else{crate::job::retire_one::release_vec(&mut self.roster,effect)}}
    |                                                          ^^^ unresolved import
@@ -79,31 +79,31 @@ help: a similar path exists
    |                                                                                                                                                                                                                                          +++++++++++++++++++++++++++++
 ```
 
-## Error 6 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️dispatch/🦀️.rs:31)
+## Error 6 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️dispatch/🦀️.rs:31)
 
 ```text
 error[E0433]: too many leading `super` keywords within `crate::dispatch`
-  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️dispatch/🦀️.rs:31:97
+  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️dispatch/🦀️.rs:31:97
    |
 31 | ...chError::Truncated)}else{let bit=super::super::source_bit(self.source,self.position).expect("admitted prefix source");self.positi...
    |                                            ^^^^^ this `super` would go above the crate root
 ```
 
-## Error 7 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️simple/🦀️.rs:38)
+## Error 7 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️simple/🦀️.rs:38)
 
 ```text
 error[E0433]: too many leading `super` keywords within `crate::simple`
-  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️simple/🦀️.rs:38:30
+  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️simple/🦀️.rs:38:30
    |
 38 |             let bit = super::super::source_bit(self.source, self.position).expect("admitted simple-code bit extent");
    |                              ^^^^^ this `super` would go above the crate root
 ```
 
-## Error 8 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️normal/📋️roster/🦀️.rs:63)
+## Error 8 (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️normal/📋️roster/🦀️.rs:63)
 
 ```text
 error[E0433]: too many leading `super` keywords within `crate::normal::roster`
-  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️normal/📋️roster/🦀️.rs:63:45
+  --> 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️normal/📋️roster/🦀️.rs:63:45
    |
 63 |                     let bit = super::super::super::source_bit(self.source, self.position).expect("admitted normal roster source");
    |                                             ^^^^^ this `super` would go above the crate root

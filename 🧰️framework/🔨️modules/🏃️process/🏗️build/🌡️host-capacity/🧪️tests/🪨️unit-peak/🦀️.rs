@@ -7,7 +7,9 @@ use serde_json::{json, Value};
 fn fixture() -> Value { serde_json::from_str(include_str!("🧫️fixtures.json")).unwrap() }
 
 fn shipped() -> Value {
-    serde_json::from_str::<Value>(include_str!("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap()["hostCapacity"].clone()
+    let mut policy = serde_json::from_str::<Value>(include_str!("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap()["hostCapacity"].clone();
+    policy.as_object_mut().unwrap().remove("lightLane");
+    policy
 }
 
 fn plain() -> Value {

@@ -16,7 +16,7 @@ const site = join(workspace, "🎓️teaching/🏛️architecture/📚️course"
 const course = JSON.parse(readFileSync(join(site, "🔣️.json"), "utf8"));
 const deployment = JSON.parse(readFileSync(join(site, "🚀️deploy/🔣️.json"), "utf8"));
 const cache = join(workspace, ".cache", "b", "p", "m", "vite", mode!, "architecture-course-direct");
-const pdfs = join(workspace, ".cache", "b", "p", "m", "vite", "architecture-course-direct-pdfs");
+const pdfs = process.env.SITE_DIRECT_PDFS ?? join(import.meta.dirname, "🗑️generated", "pdfs");
 mkdirSync(cache, { recursive: true });
 mkdirSync(pdfs, { recursive: true });
 const placeholder = new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
@@ -68,7 +68,8 @@ if (command === "dev" && !(await answers())) void (async () => {
 })().catch(error => console.log(`[site-direct] no proctor: ${error instanceof Error ? error.message : String(error)}; the site stays up and waits for one on port ${proctorPort}`));
 const channels = JSON.stringify([{ name: "course-assignment-pdfs", endpoint: `http://127.0.0.1:${address.port}/pdfs`, secret }]);
 const args = ["tools", "exec", "vite", "--", ...(command === "build" ? ["build"] : ["--host", "127.0.0.1", "--port", process.env.TEACHING_ARCHITECTURE_COURSE_PORT ?? "6061", "--strictPort"]), "--mode", mode!, ...(process.env.SITE_DIRECT_VITE_ARGS?.split(" ").filter(Boolean) ?? []), "--configLoader", "native", "--config", "../../🏗️builder/🌐️vite/🟦️.ts"];
-const vite = spawn("repo", args, { cwd: join(site, "📦️packages/🟦️typescript"), stdio: "inherit", env: { ...process.env, PROCTOR_PORT: proctorPort, SEMIO_BUILD_MODE: mode, SEMIO_VITE_CACHE_DIRECTORY: cache, SEMIO_VITE_RUNTIME_CHANNELS_V1: channels } });
+const [executable, argv] = process.env.SITE_DIRECT_RUNTIME === "node" ? [process.execPath, [join(workspace, "node_modules/vite/bin/vite.js"), ...args.slice(4).map(arg => arg === "native" ? "runner" : arg)]] : ["repo", args];
+const vite = spawn(executable, argv, { cwd: join(site, "📦️packages/🟦️typescript"), stdio: "inherit", env: { ...process.env, PROCTOR_PORT: proctorPort, SEMIO_BUILD_MODE: mode, SEMIO_VITE_CACHE_DIRECTORY: cache, SEMIO_VITE_RUNTIME_CHANNELS_V1: channels } });
 children.push(vite);
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => stop(130));
 vite.on("exit", status => stop(status ?? 1));

@@ -13,7 +13,7 @@ pub struct Request<'a> {
 
 pub enum Operation<'a> {
     Lock,
-    Cargo { kind: CargoKind, store: &'a str, configuration: &'a str, manifest: &'a str, args: &'a [String] },
+    Cargo { kind: CargoKind, store: &'a str, configuration: &'a str, manifest: &'a str, args: &'a [String], targets: Vec<&'a str> },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -97,12 +97,12 @@ pub fn parse(args: &[String]) -> Option<Request<'_>> {
         ("lock", Some(index)) if args.len() == index + 1 => Operation::Lock,
         ("cargo", Some(index)) => {
             let args = &args[index + 1..];
-            let (kind, manifest) = if let Some(manifest) = metadata(args) {
-                (CargoKind::Metadata, manifest)
+            let (kind, manifest, targets) = if let Some(manifest) = metadata(args) {
+                (CargoKind::Metadata, manifest, Vec::new())
             } else {
                 compiler(args)?
             };
-            Operation::Cargo { kind, store, configuration, manifest, args }
+            Operation::Cargo { kind, store, configuration, manifest, args, targets }
         }
         _ => return None,
     };
@@ -135,20 +135,33 @@ fn portable_manifest<'a>(value: &'a str, leaf: &str) -> Option<&'a str> {
     (super::document::portable(value) && value.rsplit('/').next() == Some(leaf)).then_some(value)
 }
 
-fn compiler(args: &[String]) -> Option<(CargoKind, &str)> {
+fn compiler(args: &[String]) -> Option<(CargoKind, &str, Vec<&str>)> {
     let rule = &SCHEMA["definitions"]["NativeCompiler"]["const"];
     let leaf = rule["manifest"].as_str()?;
-    let mut words = args.iter().map(String::as_str);
+    let mut words = args.iter().map(String::as_str).peekable();
     let command = words.next()?;
     if !rule["commands"].as_array()?.iter().any(|entry| entry == command) { return None; }
     let kind = match command { "build" => CargoKind::Build, "check" => CargoKind::Check, "test" => CargoKind::Test, _ => return None };
     let immutable = rule["immutableOffline"].as_array()?;
     let equivalent = rule["equivalent"].as_array()?;
+    let listed = |name: &str, word: &str| rule[name].as_array().is_some_and(|list| list.iter().any(|entry| entry == word));
     let mut flags = std::collections::BTreeSet::new();
+    let mut targets: Vec<&str> = Vec::new();
     let mut manifest = None;
     while let Some(word) = words.next() {
+        let (key, inline) = word.split_once('=').map_or((word, None), |(key, value)| (key, Some(value)));
         if immutable.iter().chain(equivalent).any(|flag| flag == word) {
             if !flags.insert(word) { return None; }
+        } else if inline.is_none() && (listed("targets", word) || listed("doctestCommands", command) && word == rule["doctest"].as_str()?) {
+            if targets.contains(&word) { return None; }
+            targets.push(word);
+        } else if listed("named", key) {
+            targets.push(word);
+            match inline {
+                Some("") => return None,
+                Some(_) => (),
+                None => if let Some(value) = words.next_if(|next| !next.starts_with('-')) { targets.push(value); },
+            }
         } else if manifest.is_none() {
             let path = if word == "--manifest-path" { words.next()? } else { word.strip_prefix("--manifest-path=")? };
             manifest = Some(portable_manifest(path, leaf)?);
@@ -156,15 +169,15 @@ fn compiler(args: &[String]) -> Option<(CargoKind, &str)> {
     }
     [immutable, equivalent].into_iter().any(|form| {
         flags.len() == form.len() && form.iter().all(|flag| flag.as_str().is_some_and(|flag| flags.contains(flag)))
-    }).then_some((kind, manifest.unwrap_or(leaf)))
+    }).then_some((kind, manifest.unwrap_or(leaf), targets))
 }
 
 /// 🧷 Supplies the immutable offline compiler arguments for the verified physical overlay.
-pub fn compiler_arguments(kind: CargoKind, manifest: &str) -> Vec<&str> {
+pub fn compiler_arguments<'a>(kind: CargoKind, targets: &[&'a str], manifest: &'a str) -> Vec<&'a str> {
     let rule = &SCHEMA["definitions"]["NativeCompiler"]["const"];
     std::iter::once(kind.command())
         .chain(rule["immutableOffline"].as_array().expect("Stage compiler custody").iter().map(|word| word.as_str().expect("Stage compiler flag")))
-        .chain(["--manifest-path", manifest]).collect()
+        .chain(targets.iter().copied()).chain(["--manifest-path", manifest]).collect()
 }
 
 /// 🦀️ Returns the schema-owned source extension admitted by the compiler overlay.
@@ -189,6 +202,9 @@ mod tests {
                 json!({"command":request.operation.name(),"stage":request.stage,"json":request.json,"arguments":arguments})
             });
             assert_eq!(json!(observed), row["selection"], "{}", row["name"]);
+            if let (Some(expected), Some(Request { operation: Operation::Cargo { kind, targets, .. }, .. })) = (row.get("compilerArgv"), parse(&args)) {
+                assert_eq!(json!(compiler_arguments(kind, &targets, "held/Cargo.toml")), *expected, "{}", row["name"]);
+            }
         }
     }
 
@@ -196,7 +212,7 @@ mod tests {
     fn compiler_arguments_keep_the_selected_operation_and_schema_custody() {
         for (kind, command) in [(CargoKind::Build, "build"), (CargoKind::Check, "check"), (CargoKind::Test, "test")] {
             assert!(kind.compiler());
-            assert_eq!(compiler_arguments(kind, "crates/a/Cargo.toml"), [command, "--frozen", "--manifest-path", "crates/a/Cargo.toml"]);
+            assert_eq!(compiler_arguments(kind, &["--lib", "--bin", "a"], "crates/a/Cargo.toml"), [command, "--frozen", "--lib", "--bin", "a", "--manifest-path", "crates/a/Cargo.toml"]);
         }
         assert!(!CargoKind::Metadata.compiler());
         assert_eq!(compiler_source_extension(), ".rs");

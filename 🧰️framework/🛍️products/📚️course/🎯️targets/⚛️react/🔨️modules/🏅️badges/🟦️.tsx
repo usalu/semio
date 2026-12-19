@@ -8,12 +8,11 @@
 
 import { useId, type ReactElement } from "react";
 import { CardGrid, CardGridCell, Icon, OverviewCard, Progress, SharedBorderRow, SharedBorderRowCell, overviewCardChipClass } from "@semio-tech/ui-react/chrome";
-import { roomScope, type BadgeAward, type CourseBadgeView, type Slug } from "@semio-tech/course";
+import { type BadgeAward, type CourseBadgeView, type Slug } from "@semio-tech/course";
 import { localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { formatDate } from "../📏️quantity/🟦️.ts";
 import { CourseCard, Glyph, PageFrame, PageHeader, cn, type PaneView } from "../🪟️chrome/🟦️.tsx";
 import { HOME_PAGES, type CourseState } from "../🧭️session/🧮️state/🟦️.ts";
-import { PanePeers } from "../👥️presence/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 
 /** 🎗️ The award of `badge` the learner holds, if any. */
@@ -84,7 +83,7 @@ export function BadgesPage(props: { readonly state: CourseState; readonly text: 
   const badges = state.course?.badges ?? [];
   const earned = badges.filter((badge) => awardOf(state, badge.id) !== undefined).length;
   return (
-    <PageFrame page={HOME_PAGES.badges} overlay={<PanePeers scope={state.course === undefined ? undefined : roomScope(state.course.id, { screen: "badges" })} opened={view.opened} />}>
+    <PageFrame page={HOME_PAGES.badges}>
       <section aria-labelledby={`${id}-title`} data-card="all-badges" data-presence-anchor={PRESENCE_ANCHORS.badges} className="course-badges">
         <PageHeader id={`${id}-title`} icon="award" title={text("course.home.badges")} caption={<span id={`${id}-count`}>{text("course.home.badgesEarned", { earned, total: badges.length })}</span>} />
         <SharedBorderRow framed orientation="horizontal" className="course-badges-progress">

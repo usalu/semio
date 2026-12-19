@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kept",
+    "removed",
+    "invalidates",
+    "keptAfterPrune",
+    "removedAfterPrune"
+  ],
+  "properties": {
+    "kept": {
+      "type": "string",
+      "minLength": 1
+    },
+    "removed": {
+      "type": "string",
+      "minLength": 1
+    },
+    "invalidates": {
+      "const": true
+    },
+    "keptAfterPrune": {
+      "const": true
+    },
+    "removedAfterPrune": {
+      "const": false
+    }
+  }
+}

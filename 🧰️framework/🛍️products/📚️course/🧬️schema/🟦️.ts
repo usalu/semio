@@ -26,10 +26,10 @@ export const MAX_TIMESTAMP: Timestamp = Number.MAX_SAFE_INTEGER;
 
 /** 🤝️ The version of this contract on the wire: the `version` of every quiz envelope and of every quiz kind a proctor
  * declares; raised with every change of the contract beyond its prose. */
-export type WireVersion = 10;
+export type WireVersion = 11;
 
 /** 📡️ The wire version of this contract (`$defs/WireVersion`). */
-export const WIRE_VERSION: WireVersion = 10;
+export const WIRE_VERSION: WireVersion = 11;
 
 /** 💯️ A score or credit in [0, 1]. */
 export type Score = number;
@@ -476,7 +476,7 @@ export type Hint = CompareHint | ProfileHint | GroupHint | CategoryHint;
 /** 🥇️ The best submitted run of a quiz: the one with the most points (the earliest of equals), with its challenge and score. */
 export type Best = { readonly challenge: Challenge; readonly score: Score; readonly points: number };
 
-/** 🏃️ One run with its sheet, answers and, once submitted, its result; on a timed run also when each opened task was opened, and while it is open at a challenge that hints the hints per task. */
+/** 🏃️ One run with its sheet, answers and, once submitted, its result; on a timed run also when each opened task was opened, the instant of the answer held per task (the one answers are ordered by) and while it is open at a challenge that hints the hints per task. */
 export type RunView = {
   readonly run: Id;
   readonly learner: Id;
@@ -488,6 +488,7 @@ export type RunView = {
   readonly startedAt: Timestamp;
   readonly submittedAt?: Timestamp;
   readonly opened?: Readonly<Record<Slug, Timestamp>>;
+  readonly answeredAt?: Readonly<Record<Slug, Timestamp>>;
   readonly hints?: Readonly<Record<Slug, readonly Hint[]>>;
 };
 
@@ -603,7 +604,6 @@ export type PresencePreferences = {
   readonly petsChosen?: boolean;
   readonly petsLiveliness?: "still" | "calm" | "lively";
   readonly petsPlay?: boolean;
-  readonly petsMischief?: boolean;
   readonly challenges?: Readonly<Record<Slug, Challenge>>;
 };
 

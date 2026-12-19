@@ -11,7 +11,7 @@ export function groupWorldV1(overrides:Partial<SealedPolicyV1>={},loader="loader
   const entry=sealedEntryOfV1(root,name,policy),text=JSON.stringify({version:1,root,entry:name,files:[{label}]}),digest=sealedHashV1(text),loaderHash=sealedHashV1(loader);
   const value={version:1 as const,entry:name,digest,loader:loaderHash,bytes:Buffer.byteLength(text),files:1,promotedAtMs,previous:[]},tree={files:[["shared",sealedHashV1(shared),"stamp"]],directories:[],listings:[],absent:[]};
   writeSealedFileV1(entry.snapshot(digest),text);writeSealedFileV1(entry.loader(loaderHash),loader);
-  writeSealedFileV1(entry.receipt(digest),JSON.stringify({version:1,entry:name,digest,loader:loaderHash,createdAtMs:1,changes:{previous:null,added:1,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:0,loadMilliseconds:0},tree}));
+  writeSealedFileV1(entry.receipt(digest),JSON.stringify({version:2,entry:name,digest,loader:loaderHash,createdAtMs:1,changes:{previous:null,added:1,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:0,loadMilliseconds:0},tree}));
   writeSealedFileV1(entry.pointer,JSON.stringify(value));return value;
  };
  return Object.freeze({root,policy,install,dispose:()=>rmSync(root,{recursive:true,force:true})});

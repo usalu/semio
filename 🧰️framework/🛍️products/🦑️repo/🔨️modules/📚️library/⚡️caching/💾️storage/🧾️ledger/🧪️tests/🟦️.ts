@@ -81,7 +81,11 @@ test("budgets resolve exactly: explicit bytes, a share of the partition, and the
  expect(bytes("control")).toBeNull();
  const loose=ledger.areas.filter(area=>area.root==="repository"&&area.kind==="tree").reduce((sum,area)=>sum+(bytes(area.id)??0),0);
  expect(loose).toBeLessThanOrEqual(ledger.roots.repository.maximumBytes);
- expect(ledger.areas.filter(area=>area.kind==="partition").map(area=>area.partition).sort()).toEqual(Object.keys(budgetPolicy.partitions).sort());
+ const placed=Object.entries(budgetPolicy.partitions as Record<string,{placement?:string}>),checkoutPlaced=placed.filter(([,row])=>row.placement!=="short-root").map(([id])=>id).sort(),shortRooted=placed.filter(([,row])=>row.placement==="short-root").map(([id])=>id);
+ expect(ledger.areas.filter(area=>area.kind==="partition").map(area=>area.partition).sort()).toEqual(checkoutPlaced);
+ expect(shortRooted).toEqual(["darwinCompilerParent"]);
+ const checkoutNamespaces=ledger.areas.find(area=>area.root==="host"&&area.collect?.guard==="snapshot")!;
+ expect(new RegExp(checkoutNamespaces.pattern!).test("3f08")).toBe(true);
  expect(cacheAreaDirectoryV1("/w",ledger,ledger.areas.find(area=>area.id==="nx-artifacts")!)).toBe("/w/"+budgetPolicy.partitions.rust.directory+"/m/nx/artifacts");
  expect(cacheAreaDirectoryV1("/w",ledger,ledger.areas.find(area=>area.id==="cargo-store")!)).toBe("/w/"+budgetPolicy.partitions.rust.directory+"/m");
  expect(cacheAreaDirectoryV1("/w",ledger,ledger.areas.find(area=>area.id==="query-index")!)).toBeNull();

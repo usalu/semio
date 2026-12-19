@@ -50,7 +50,7 @@ function submission(useOracle: boolean): unknown {
   };
 }
 
-/** 🌐 Verifies both languages present the same assignment with the same tables, files and figures. */
+/** 🌐 Verifies both languages present the same assignment with the same tables, grouped submission files, figures and impersonal address. */
 function languages(): unknown {
   const shapes = fixture.languages.map((language: "en" | "de") => {
     assert.equal(read(language + ".tex"), `\\documentclass[theme=light,language=${language}]{assignment}\n\\input{${language}.content.tex}\n`);
@@ -66,13 +66,18 @@ function languages(): unknown {
     const tables = [...content.matchAll(/\\begin\{Table\}\[title=([^,\]]+)[^\]]*\]\s*\\begin\{SemioTable\}\{([^}]+)\}([\s\S]*?)\\end\{SemioTable\}\s*\\end\{Table\}/g)];
     assert.deepEqual(tables.map(table => table[1]), contract.tables);
     for (const table of tables) assert.ok(Math.abs(table[2]!.split(",").reduce((sum, value) => sum + Number(value), 0) - 1) < 1e-9);
-    assert.ok(content.includes(contract.date));
+    assert.ok((content.match(new RegExp(contract.date.replaceAll(".", "\\."), "g")) ?? []).length >= 3);
     const monospace = new Set([...content.matchAll(/\\texttt\{([^}]+)\}/g)].map(match => match[1]!.replaceAll("\\_", "_")));
     for (const file of [fixture.submission.group, fixture.submission.archive, fixture.submission.example, ...fixture.submission.rows.flatMap((row: { files: string[] }) => row.files), ...fixture.example.map((row: { name: string }) => row.name)]) assert.ok(monospace.has(file), language + " " + file);
     const images = [...content.matchAll(/\\AssignmentContrastImage\[[^\]]*\]\{([^}]+)\}/g)].map(match => match[1]);
     assert.deepEqual(images, fixture.example.map((row: { image: string }) => row.image));
     const workflow = [...tables[0]![3]!.matchAll(/\\SemioTableRow\{([A-Z]) & (dMA|NGS) &/g)].map(match => match[1]! + match[2]!);
     assert.deepEqual(workflow, fixture.parts.map((part: { id: string; subject: string }) => part.id + part.subject));
+    let group = "";
+    const grouped = [...tables[3]![3]!.matchAll(/\\SemioTableRow\{(?:\\textbf\{([A-Z])\\quad[^}]+\} & & |[^&]+& (\w+) &)/g)].flatMap(match => match[1] ? (group = match[1], []) : [group + match[2]]);
+    assert.deepEqual(grouped, fixture.submission.rows.map((row: { group: string; format: string }) => row.group + row.format));
+    const prose = content.slice(content.indexOf("\\begin{document}")).replace(/\\texttt\{[^}]*\}/g, "");
+    for (const word of fixture.address[language]) assert.equal(new RegExp("(?<![\\p{L}])" + word + "(?![\\p{L}])", "iu").test(prose), false, language + " " + word);
     assert.equal(/\\(?:qty|SI|enquote)\b/.test(content), false);
     return tables.map(table => (table[3]!.match(/\\SemioTable(?:Header)?Row\{/g) ?? []).length);
   });
@@ -117,6 +122,8 @@ export function verifyTypologyAssignmentContentV1(): void {
     (entry: any) => { entry.parts[0].subject = "BIM"; },
     (entry: any) => { entry.example[0].name = "mb1q"; },
     (entry: any) => { entry.submission.rows[0].format = "JPG"; },
+    (entry: any) => { entry.submission.rows[1].group = "D"; },
+    (entry: any) => { entry.address.de.push("Du"); },
     (entry: any) => { entry.ownership.topic = "energy"; },
     (entry: any) => { entry.ownership.documents.en.namespace = "print"; },
     (entry: any) => { delete entry.content.de; },
@@ -134,6 +141,7 @@ export function verifyTypologyAssignmentContentV1(): void {
   const expanded = submission(false) as { images: string[]; ranges: string[][] };
   assert.deepEqual(expanded.ranges, expanded.ranges.map((_, index) => [expanded.images[index * fixture.variants.length], expanded.images[(index + 1) * fixture.variants.length - 1]]));
   assert.equal(expanded.images.length, fixture.submission.imageModels.length * modules.length * fixture.variants.length);
+  assert.equal((submission(false) as { files: number }).files, fixture.submission.files);
   languages();
   verifyTypologyOwnership();
 }

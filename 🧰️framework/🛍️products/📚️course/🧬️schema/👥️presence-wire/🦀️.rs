@@ -113,8 +113,6 @@ pub struct PresencePreferences {
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "present")]
     pub pets_play: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "present")]
-    pub pets_mischief: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "present")]
     pub challenges: Option<BTreeMap<Slug, Challenge>>,
 }
 

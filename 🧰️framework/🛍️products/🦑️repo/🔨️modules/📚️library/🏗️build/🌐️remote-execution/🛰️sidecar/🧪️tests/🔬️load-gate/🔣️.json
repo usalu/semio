@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "cases": [
+    {"id": "an-intact-module-loads", "files": {"main.ts": "import {a} from \"./a.ts\";\nexport const run=a+1;\n", "a.ts": "export const a=1;\n"}, "loads": true},
+    {"id": "a-syntax-error-does-not-load", "files": {"main.ts": "import {a} from \"./a.ts\";\nexport const = a;\n", "a.ts": "export const a=1;\n"}, "loads": false},
+    {"id": "a-missing-file-does-not-load", "files": {"main.ts": "import {a} from \"./gone.ts\";\nexport const run=a;\n"}, "loads": false},
+    {"id": "a-missing-named-export-does-not-load", "files": {"main.ts": "import {b} from \"./a.ts\";\nexport const run=b;\n", "a.ts": "export const a=1;\n"}, "loads": false},
+    {"id": "a-type-error-still-loads-because-the-runtime-does-not-check-types", "files": {"main.ts": "export const run:number=\"text\" as unknown as number;\n"}, "loads": true}
+  ]
+}

@@ -1,0 +1,13 @@
+{"bound":{"silentMilliseconds":300000,"holderSilentMilliseconds":900000,"holderNoProgressMilliseconds":900000},"cases":[
+ {"id":"renewing-and-progressing","silentMs":2000,"progressSilentMs":1000,"verdict":null},
+ {"id":"renewing-without-progress-info","silentMs":2000,"verdict":null},
+ {"id":"long-hold-that-keeps-renewing","silentMs":30000,"progressSilentMs":120000,"verdict":null},
+ {"id":"incident-348-s-silent-with-recent-progress","silentMs":348000,"progressSilentMs":60000,"verdict":null},
+ {"id":"silent-just-below-the-bound","silentMs":899999,"verdict":null},
+ {"id":"silent-for-the-bound","silentMs":900000,"verdict":"silent"},
+ {"id":"silent-for-hours","silentMs":14500000,"progressSilentMs":14500000,"verdict":"silent"},
+ {"id":"renews-but-no-progress-for-the-bound-yet-not-silent","silentMs":10000,"progressSilentMs":3600000,"verdict":null},
+ {"id":"silent-and-no-progress","silentMs":348000,"progressSilentMs":900000,"verdict":"no-progress"},
+ {"id":"silent-and-no-progress-just-below","silentMs":348000,"progressSilentMs":899999,"verdict":null},
+ {"id":"progress-silent-but-registration-fresher-than-the-silent-bound","silentMs":299999,"progressSilentMs":5000000,"verdict":null}
+]}

@@ -1,0 +1,705 @@
+{
+  "note": "Show modes: which ids a client lists open or as a locked preview at an instant. Every id not listed is hidden. A topic ships when one of its quizzes is in the course, a clip when it has an address, everything else always. No learner progress gates anything.",
+  "values": [
+    {
+      "show": null,
+      "mode": "normal"
+    },
+    {
+      "show": "",
+      "mode": "normal"
+    },
+    {
+      "show": "normal",
+      "mode": "normal"
+    },
+    {
+      "show": "peak",
+      "mode": "peak"
+    },
+    {
+      "show": "everything",
+      "mode": "everything"
+    },
+    {
+      "show": "Peak",
+      "mode": "normal"
+    },
+    {
+      "show": "all",
+      "mode": "normal"
+    },
+    {
+      "show": "everything ",
+      "mode": "normal"
+    }
+  ],
+  "urls": [
+    {
+      "search": "",
+      "mode": "normal"
+    },
+    {
+      "search": "?show=peak",
+      "mode": "peak"
+    },
+    {
+      "search": "?show",
+      "mode": "normal"
+    },
+    {
+      "search": "?lang=de&show=everything",
+      "mode": "everything"
+    },
+    {
+      "search": "?show=peak&show=everything",
+      "mode": "peak"
+    },
+    {
+      "search": "?preview=1",
+      "mode": "normal"
+    },
+    {
+      "search": "?show=unknown",
+      "mode": "normal"
+    }
+  ],
+  "vectors": [
+    {
+      "name": "an unscheduled course shows everything open in every mode",
+      "course": {
+        "topics": [
+          {
+            "id": "energy",
+            "quizzes": [
+              "physics",
+              "heating"
+            ]
+          },
+          {
+            "id": "parametric",
+            "quizzes": [
+              "parametric-design"
+            ]
+          },
+          {
+            "id": "ai",
+            "quizzes": []
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "physics",
+            "tasks": [
+              "powers",
+              "energies"
+            ]
+          },
+          {
+            "id": "heating",
+            "tasks": [
+              "loads"
+            ]
+          },
+          {
+            "id": "parametric-design",
+            "tasks": [
+              "domains"
+            ]
+          }
+        ],
+        "assignments": [
+          {
+            "id": "heating-cooling",
+            "topic": "energy"
+          },
+          {
+            "id": "parametrization",
+            "topic": "parametric"
+          },
+          {
+            "id": "llm",
+            "topic": "ai"
+          }
+        ],
+        "clips": [
+          {
+            "id": "clip-heat",
+            "topic": "energy",
+            "hosted": true
+          },
+          {
+            "id": "clip-energy-pending",
+            "topic": "energy",
+            "hosted": false
+          },
+          {
+            "id": "clip-param",
+            "topic": "parametric",
+            "hosted": false
+          }
+        ],
+        "unlocks": {}
+      },
+      "at": 1000,
+      "expect": {
+        "normal": {
+          "open": [
+            "ai",
+            "clip-energy-pending",
+            "clip-heat",
+            "clip-param",
+            "energy",
+            "heating",
+            "heating-cooling",
+            "heating/loads",
+            "llm",
+            "parametric",
+            "parametric-design",
+            "parametric-design/domains",
+            "parametrization",
+            "physics",
+            "physics/energies",
+            "physics/powers"
+          ],
+          "locked": []
+        },
+        "peak": {
+          "open": [
+            "ai",
+            "clip-energy-pending",
+            "clip-heat",
+            "clip-param",
+            "energy",
+            "heating",
+            "heating-cooling",
+            "heating/loads",
+            "llm",
+            "parametric",
+            "parametric-design",
+            "parametric-design/domains",
+            "parametrization",
+            "physics",
+            "physics/energies",
+            "physics/powers"
+          ],
+          "locked": []
+        },
+        "everything": {
+          "open": [
+            "ai",
+            "clip-energy-pending",
+            "clip-heat",
+            "clip-param",
+            "energy",
+            "heating",
+            "heating-cooling",
+            "heating/loads",
+            "llm",
+            "parametric",
+            "parametric-design",
+            "parametric-design/domains",
+            "parametrization",
+            "physics",
+            "physics/energies",
+            "physics/powers"
+          ],
+          "locked": []
+        }
+      }
+    },
+    {
+      "name": "a schedule before any release",
+      "course": {
+        "topics": [
+          {
+            "id": "energy",
+            "quizzes": [
+              "physics",
+              "heating"
+            ]
+          },
+          {
+            "id": "parametric",
+            "quizzes": [
+              "parametric-design"
+            ]
+          },
+          {
+            "id": "ai",
+            "quizzes": []
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "physics",
+            "tasks": [
+              "powers",
+              "energies"
+            ]
+          },
+          {
+            "id": "heating",
+            "tasks": [
+              "loads"
+            ]
+          },
+          {
+            "id": "parametric-design",
+            "tasks": [
+              "domains"
+            ]
+          }
+        ],
+        "assignments": [
+          {
+            "id": "heating-cooling",
+            "topic": "energy"
+          },
+          {
+            "id": "parametrization",
+            "topic": "parametric"
+          },
+          {
+            "id": "llm",
+            "topic": "ai"
+          }
+        ],
+        "clips": [
+          {
+            "id": "clip-heat",
+            "topic": "energy",
+            "hosted": true
+          },
+          {
+            "id": "clip-energy-pending",
+            "topic": "energy",
+            "hosted": false
+          },
+          {
+            "id": "clip-param",
+            "topic": "parametric",
+            "hosted": false
+          }
+        ],
+        "unlocks": {
+          "energy": 0,
+          "parametric": null,
+          "ai": null,
+          "physics/powers": 2000,
+          "heating": 1500
+        }
+      },
+      "at": 1000,
+      "expect": {
+        "normal": {
+          "open": [
+            "clip-energy-pending",
+            "clip-heat",
+            "energy",
+            "heating-cooling",
+            "physics",
+            "physics/energies"
+          ],
+          "locked": []
+        },
+        "peak": {
+          "open": [
+            "clip-energy-pending",
+            "clip-heat",
+            "energy",
+            "heating-cooling",
+            "physics",
+            "physics/energies"
+          ],
+          "locked": [
+            "ai",
+            "clip-param",
+            "heating",
+            "heating/loads",
+            "llm",
+            "parametric",
+            "parametric-design",
+            "parametric-design/domains",
+            "parametrization",
+            "physics/powers"
+          ]
+        },
+        "everything": {
+          "open": [
+            "clip-energy-pending",
+            "clip-heat",
+            "energy",
+            "heating",
+            "heating-cooling",
+            "heating/loads",
+            "llm",
+            "parametric",
+            "parametric-design",
+            "parametric-design/domains",
+            "parametrization",
+            "physics",
+            "physics/energies",
+            "physics/powers"
+          ],
+          "locked": [
+            "ai",
+            "clip-param"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a quiz released after its topic",
+      "course": {
+        "topics": [
+          {
+            "id": "energy",
+            "quizzes": [
+              "physics",
+              "heating"
+            ]
+          },
+          {
+            "id": "parametric",
+            "quizzes": [
+              "parametric-design"
+            ]
+          },
+          {
+            "id": "ai",
+            "quizzes": []
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "physics",
+            "tasks": [
+              "powers",
+              "energies"
+            ]
+          },
+          {
+            "id": "heating",
+            "tasks": [
+              "loads"
+            ]
+          },
+          {
+            "id": "parametric-design",
+            "tasks": [
+              "domains"
+            ]
+          }
+        ],
+        "assignments": [
+          {
+            "id": "heating-cooling",
+            "topic": "energy"
+          },
+          {
+            "id": "parametrization",
+            "topic": "parametric"
+          },
+          {
+            "id": "llm",
+            "topic": "ai"
+          }
+        ],
+        "clips": [
+          {
+            "id": "clip-heat",
+            "topic": "energy",
+            "hosted": true
+          },
+          {
+            "id": "clip-energy-pending",
+            "topic": "energy",
+            "hosted": false
+          },
+          {
+            "id": "clip-param",
+            "topic": "parametric",
+            "hosted": false
+          }
+        ],
+        "unlocks": {
+          "energy": 0,
+          "parametric": null,
+          "ai": null,
+          "physics/powers": 2000,
+          "heating": 1500
+        }
+      },
+      "at": 1500,
+      "expect": {
+        "normal": {
+          "open": [
+            "clip-energy-pending",
+            "clip-heat",
+            "energy",
+            "heating",
+            "heating-cooling",
+            "heating/loads",
+            "physics",
+            "physics/energies"
+          ],
+          "locked": []
+        },
+        "peak": {
+          "open": [
+            "clip-energy-pending",
+            "clip-heat",
+            "energy",
+            "heating",
+            "heating-cooling",
+            "heating/loads",
+            "physics",
+            "physics/energies"
+          ],
+          "locked": [
+            "ai",
+            "clip-param",
+            "llm",
+            "parametric",
+            "parametric-design",
+            "parametric-design/domains",
+            "parametrization",
+            "physics/powers"
+          ]
+        },
+        "everything": {
+          "open": [
+            "clip-energy-pending",
+            "clip-heat",
+            "energy",
+            "heating",
+            "heating-cooling",
+            "heating/loads",
+            "llm",
+            "parametric",
+            "parametric-design",
+            "parametric-design/domains",
+            "parametrization",
+            "physics",
+            "physics/energies",
+            "physics/powers"
+          ],
+          "locked": [
+            "ai",
+            "clip-param"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a question released last",
+      "course": {
+        "topics": [
+          {
+            "id": "energy",
+            "quizzes": [
+              "physics",
+              "heating"
+            ]
+          },
+          {
+            "id": "parametric",
+            "quizzes": [
+              "parametric-design"
+            ]
+          },
+          {
+            "id": "ai",
+            "quizzes": []
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "physics",
+            "tasks": [
+              "powers",
+              "energies"
+            ]
+          },
+          {
+            "id": "heating",
+            "tasks": [
+              "loads"
+            ]
+          },
+          {
+            "id": "parametric-design",
+            "tasks": [
+              "domains"
+            ]
+          }
+        ],
+        "assignments": [
+          {
+            "id": "heating-cooling",
+            "topic": "energy"
+          },
+          {
+            "id": "parametrization",
+            "topic": "parametric"
+          },
+          {
+            "id": "llm",
+            "topic": "ai"
+          }
+        ],
+        "clips": [
+          {
+            "id": "clip-heat",
+            "topic": "energy",
+            "hosted": true
+          },
+          {
+            "id": "clip-energy-pending",
+            "topic": "energy",
+            "hosted": false
+          },
+          {
+            "id": "clip-param",
+            "topic": "parametric",
+            "hosted": false
+          }
+        ],
+        "unlocks": {
+          "energy": 0,
+          "parametric": null,
+          "ai": null,
+          "physics/powers": 2000,
+          "heating": 1500
+        }
+      },
+      "at": 2000,
+      "expect": {
+        "normal": {
+          "open": [
+            "clip-energy-pending",
+            "clip-heat",
+            "energy",
+            "heating",
+            "heating-cooling",
+            "heating/loads",
+            "physics",
+            "physics/energies",
+            "physics/powers"
+          ],
+          "locked": []
+        },
+        "peak": {
+          "open": [
+            "clip-energy-pending",
+            "clip-heat",
+            "energy",
+            "heating",
+            "heating-cooling",
+            "heating/loads",
+            "physics",
+            "physics/energies",
+            "physics/powers"
+          ],
+          "locked": [
+            "ai",
+            "clip-param",
+            "llm",
+            "parametric",
+            "parametric-design",
+            "parametric-design/domains",
+            "parametrization"
+          ]
+        },
+        "everything": {
+          "open": [
+            "clip-energy-pending",
+            "clip-heat",
+            "energy",
+            "heating",
+            "heating-cooling",
+            "heating/loads",
+            "llm",
+            "parametric",
+            "parametric-design",
+            "parametric-design/domains",
+            "parametrization",
+            "physics",
+            "physics/energies",
+            "physics/powers"
+          ],
+          "locked": [
+            "ai",
+            "clip-param"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a quiz awaiting its schedule inside a released topic",
+      "course": {
+        "topics": [
+          {
+            "id": "t",
+            "quizzes": [
+              "q1",
+              "q2"
+            ]
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "q1",
+            "tasks": [
+              "a"
+            ]
+          },
+          {
+            "id": "q2",
+            "tasks": [
+              "b"
+            ]
+          }
+        ],
+        "assignments": [],
+        "clips": [],
+        "unlocks": {
+          "q2": null
+        }
+      },
+      "at": 5,
+      "expect": {
+        "normal": {
+          "open": [
+            "q1",
+            "q1/a",
+            "t"
+          ],
+          "locked": []
+        },
+        "peak": {
+          "open": [
+            "q1",
+            "q1/a",
+            "t"
+          ],
+          "locked": [
+            "q2",
+            "q2/b"
+          ]
+        },
+        "everything": {
+          "open": [
+            "q1",
+            "q1/a",
+            "q2",
+            "q2/b",
+            "t"
+          ],
+          "locked": []
+        }
+      }
+    }
+  ]
+}

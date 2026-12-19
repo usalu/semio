@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "id": "pruned-after-capture",
+      "presentAtStart": true,
+      "pruned": true,
+      "cancelled": false,
+      "oldReader": true,
+      "newReader": false
+    },
+    {
+      "id": "missing-before-capture",
+      "presentAtStart": false,
+      "pruned": false,
+      "cancelled": false,
+      "oldReader": false,
+      "newReader": false
+    },
+    {
+      "id": "cancelled-capture",
+      "presentAtStart": true,
+      "pruned": true,
+      "cancelled": true,
+      "oldReader": false,
+      "newReader": false
+    },
+    {
+      "id": "unchanged",
+      "presentAtStart": true,
+      "pruned": false,
+      "cancelled": false,
+      "oldReader": true,
+      "newReader": true
+    }
+  ]
+}

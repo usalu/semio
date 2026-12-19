@@ -1,5 +1,5 @@
 {
-  "sample": {"version":1,"platform":"darwin","cores":8,"totalMegabytes":16384,"availableMegabytes":8192,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":10,"openFilesMaximum":1000},
+  "sample": {"version":1,"platform":"darwin","cores":8,"totalMegabytes":16384,"availableMegabytes":8192,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":10,"openFilesMaximum":1000,"attachedImages":null},
   "owner": {"id":"owned-test","operation":"command","jobs":1,"cpu":1,"reservedMegabytes":2048,"observedMegabytes":null,"retainReservation":true},
   "stats": {"peakMegabytes":1600,"observations":6,"deviationMegabytes":20},
   "foreign": {"id":"foreign-test","format":9,"reservedMegabytes":512},

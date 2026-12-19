@@ -1,9 +1,9 @@
 import {createHash} from "node:crypto";
-import {existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from "node:fs";
+import {closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync} from "node:fs";
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {FLEET_WORKER_HOME_PLACEHOLDER_V1, FLEET_WORKER_USER_PLACEHOLDER_V1, workerPartsV1, type FleetTopologyV1} from "../../🗺️topology/🟦️.ts";
-import {settleWorkerStatusV1, workerStatusFreshV1, workerStatusImplementationV1, workerStatusServiceV1} from "../🟨️status.mjs";
+import {bootWorkerStatusV1, settleWorkerStatusV1, workerStatusImplementationV1, workerStatusServiceV1} from "../🟨️status.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sources = (): string[] => readdirSync(here).filter(name => name.endsWith(".swift")).sort().map(name => join(here, name));
@@ -17,6 +17,7 @@ export type WorkerStatusPortsV1 = Readonly<{
   directory: string;
   run: (command: string, args: readonly string[], environment?: Readonly<Record<string, string>>) => Readonly<{status: number; stdout: string; stderr: string}>;
   identity: () => Promise<WorkerStatusIdentityV1 | undefined>;
+  probe?: () => Promise<string>;
   drain: () => Promise<boolean>;
   sign?: (bundle: string) => Promise<Readonly<{state: string; reason?: string}>>;
   sleep: (milliseconds: number) => Promise<void>;
@@ -102,13 +103,57 @@ const bootout = async (ports: WorkerStatusPortsV1): Promise<void> => {
   if (loadedPid(ports).loaded) ports.run("launchctl", ["bootout", `gui/${ports.uid}/${LABEL}`]);
 };
 
-const boot = async (ports: WorkerStatusPortsV1): Promise<WorkerStatusIdentityV1 | undefined> => {
-  const domain = `gui/${ports.uid}`, sinceMs = Date.now();
-  if (!loadedPid(ports).loaded) ports.run("launchctl", ["bootstrap", domain, paths(ports).target]);
-  ports.run("launchctl", ["kickstart", `${domain}/${LABEL}`]);
-  const identity = await settleWorkerStatusV1(ports, {sinceMs});
-  return workerStatusFreshV1(identity, sinceMs) ? identity : undefined;
+const AGENT_LOG = (ports: WorkerStatusPortsV1): string => join(ports.home, "Library", "Logs", "semio-fleet-worker-status.log");
+const logSize = (ports: WorkerStatusPortsV1): number => {try {return statSync(AGENT_LOG(ports)).size;} catch {return 0;}};
+
+const logSince = (ports: WorkerStatusPortsV1, from: number): readonly string[] => {
+  let handle: number | undefined;
+  try {
+    handle = openSync(AGENT_LOG(ports), "r");
+    const size = fstatSync(handle).size, start = size < from ? 0 : Math.max(from, size - 4096), buffer = Buffer.alloc(size - start);
+    readSync(handle, buffer, 0, buffer.length, start);
+    return buffer.toString("utf8").split("\n").map(line => line.trim()).filter(line => line !== "").slice(-5).map(line => line.slice(0, 240));
+  } catch {return [];} finally {if (handle !== undefined) try {closeSync(handle);} catch {}}
 };
+
+/** 🩻️ The concrete trouble of a service that stays silent, never empty: what `launchctl` refused, the launchd job state (state, pid, runs, last exit code, last terminating signal), what the socket probe met and the last lines the agent wrote to its log after `logFrom`. */
+export async function workerStatusTroubleV1(ports: WorkerStatusPortsV1, launch: string, logFrom: number): Promise<string> {
+  const printed = ports.run("launchctl", ["print", `gui/${ports.uid}/${LABEL}`]), fields = ["state", "pid", "runs", "last exit code", "last terminating signal", "job state"];
+  const job = printed.status !== 0 ? `launchd: not loaded (${printed.status}: ${printed.stderr.trim().slice(0, 120)})` : `launchd ${fields.flatMap(field => {const hit = new RegExp(`^\\s*${field} = (.+)$`, "mu").exec(printed.stdout); return hit === null ? [] : [`${field}=${hit[1]!.trim()}`];}).join(" ")}`;
+  const probed = ports.probe === undefined ? "" : await ports.probe().catch((error: unknown) => `probe failed: ${String(error)}`);
+  const lines = logSince(ports, logFrom);
+  return [launch, job, probed === "" ? "" : `socket ${probed}`, lines.length === 0 ? "agent log: nothing written since the start" : `agent log: ${lines.join(" | ")}`].filter(part => part !== "").join("; ");
+}
+
+const boot = async (ports: WorkerStatusPortsV1): Promise<Readonly<{identity: WorkerStatusIdentityV1 | undefined; trouble: string}>> => {
+  const domain = `gui/${ports.uid}`, logFrom = logSize(ports);
+  const booted = await bootWorkerStatusV1(ports, () => {
+    const trouble: string[] = [], failed = (command: string, out: Readonly<{status: number; stderr: string}>) => {if (out.status !== 0) trouble.push(`launchctl ${command} ${out.status}: ${out.stderr.trim().slice(0, 200)}`);};
+    if (!loadedPid(ports).loaded) failed("bootstrap", ports.run("launchctl", ["bootstrap", domain, paths(ports).target]));
+    failed("kickstart", ports.run("launchctl", ["kickstart", `${domain}/${LABEL}`]));
+    return trouble.join("; ");
+  });
+  return booted.identity === undefined ? {identity: undefined, trouble: await workerStatusTroubleV1(ports, booted.trouble, logFrom)} : booted;
+};
+
+const silent = (trouble: string): Readonly<{en: string; de: string}> => notice(`the new service did not answer: ${trouble}`, `der neue Dienst antwortete nicht: ${trouble}`);
+
+/** 🔍️ The programs the agent may run, most wanted first: the link `/usr/local/bin/repo` that the service definitions name, the launcher of the account and the command of the account. The native dispatcher refuses to run through a link outside its installation (`Managed repository installation required`), so a link that points at it cannot start any service. */
+export const workerStatusProgramsV1 = (home: string): readonly string[] => ["/usr/local/bin/repo", join(home, ".local", "share", "semio", "launcher", "bin", "repo"), join(home, ".local", "bin", "repo")];
+
+/** 🧪️ The first of `candidates` that answers `--version` with 0, or the refusal of every one of them. */
+export function pickWorkerStatusProgramV1(run: WorkerStatusPortsV1["run"], candidates: readonly string[]): Readonly<{program: string} | {error: string}> {
+  const refusals: string[] = [];
+  for (const candidate of candidates) {
+    const out = run(candidate, ["--version"]);
+    if (out.status === 0) return {program: candidate};
+    refusals.push(`${candidate}: ${out.status} ${(out.stderr.trim() || out.stdout.trim()).split("\n")[0]!.slice(0, 160)}`);
+  }
+  return {error: refusals.join("; ")};
+}
+
+/** 🧵️ The agent definition with `program` as the executable of its `ProgramArguments`. */
+export const withWorkerStatusProgramV1 = (plist: string, program: string): string => plist.replace(/(<key>ProgramArguments<\/key><array><string>)[^<]*(<\/string>)/u, (_, head: string, tail: string) => `${head}${xml(program)}${tail}`);
 
 const place = (ports: WorkerStatusPortsV1, app: string, plist: string): void => {
   const at = paths(ports), next = `${at.installed}.next`;
@@ -122,10 +167,13 @@ const place = (ports: WorkerStatusPortsV1, app: string, plist: string): void => 
   renameSync(`${at.target}.next`, at.target);
 };
 
-/** 📥️ Installs or refreshes the service of this account: builds and proves the client, keeps the installed client and agent as `previous/`, drains the running instance, swaps both in, boots the agent and waits until a freshly started service answers (`🧬️service.json#/$defs/lifecycle`); when it does not, the previous pair is put back and started (`restored`), and without one the agent is removed (`failed`). An unchanged pair whose service answers is left alone. */
-export async function installWorkerStatusV1(ports: WorkerStatusPortsV1, plist: string, language: "en" | "de"): Promise<WorkerStatusResultV1> {
+/** 📥️ Installs or refreshes the service of this account: builds and proves the client, keeps the installed client and agent as `previous/`, drains the running instance, swaps both in, boots the agent and waits until a freshly started service answers (`🧬️service.json#/$defs/lifecycle`); a silent service is started again with a doubling backoff (`bootWorkerStatusV1`) and the launchctl trouble goes into the notice; when it stays silent, the previous pair is put back and started (`restored`), and without one the agent stays loaded for launchd and the next attempt (`failed`). An unchanged pair whose service answers is left alone. */
+export async function installWorkerStatusV1(ports: WorkerStatusPortsV1, rendered: string, language: "en" | "de"): Promise<WorkerStatusResultV1> {
   const built = await buildWorkerStatusClientV1(ports, language);
   if ("error" in built) return result(ports, "failed", await ports.identity(), notice(`The menu bar client could not be built: ${built.error}`, `Der Menüleisten-Client konnte nicht gebaut werden: ${built.error}`));
+  const chosen = pickWorkerStatusProgramV1(ports.run, workerStatusProgramsV1(ports.home));
+  if ("error" in chosen) return result(ports, "failed", await ports.identity(), notice(`No repo program can run the service, the running one is left alone: ${chosen.error}`, `Kein repo-Programm kann den Dienst ausführen, der laufende bleibt unberührt: ${chosen.error}`));
+  const plist = withWorkerStatusProgramV1(rendered, chosen.program);
   const at = paths(ports), current = (() => {try {return readFileSync(at.target, "utf8");} catch {return undefined;}})(), running = await ports.identity();
   if (current === plist && digestOf(at.installed) === built.digest && running !== undefined && running.implementation === workerStatusImplementationV1() && !running.draining) return result(ports, "unchanged", running, notice("The worker status service is current and running", "Der Worker-Status-Dienst ist aktuell und läuft"));
   rmSync(at.previous, {recursive: true, force: true});
@@ -134,29 +182,28 @@ export async function installWorkerStatusV1(ports: WorkerStatusPortsV1, plist: s
   if (current !== undefined) writeFileSync(join(at.previous, "agent.plist"), current);
   await bootout(ports);
   place(ports, built.app, plist);
-  const identity = await boot(ports);
+  const {identity, trouble} = await boot(ports);
   if (identity !== undefined) return result(ports, "installed", identity, notice(`The worker status service runs as pid ${identity.pid} with client ${built.digest}`, `Der Worker-Status-Dienst läuft als PID ${identity.pid} mit Client ${built.digest}`));
-  return restore(ports, "the new service did not answer", "der neue Dienst antwortete nicht");
+  const reason = silent(trouble);
+  return restore(ports, reason.en, reason.de);
 }
 
 async function restore(ports: WorkerStatusPortsV1, en: string, de: string): Promise<WorkerStatusResultV1> {
   const at = paths(ports), app = join(at.previous, APP), agent = join(at.previous, "agent.plist");
+  if (!existsSync(agent)) return result(ports, "failed", await ports.identity(), notice(`The worker status service failed (${en}); there was no previous one, so its agent stays loaded and the next attempt starts it again`, `Der Worker-Status-Dienst ist fehlgeschlagen (${de}); es gab keinen vorherigen, daher bleibt sein Agent geladen und der nächste Versuch startet ihn erneut`));
   await bootout(ports);
-  if (!existsSync(agent)) {
-    rmSync(at.target, {force: true});
-    return result(ports, "failed", undefined, notice(`The worker status service failed (${en}); there was no previous one, so its agent was removed`, `Der Worker-Status-Dienst ist fehlgeschlagen (${de}); es gab keinen vorherigen, daher wurde sein Agent entfernt`));
-  }
   place(ports, existsSync(app) ? app : at.installed, readFileSync(agent, "utf8"));
-  ports.run("launchctl", ["bootstrap", `gui/${ports.uid}`, at.target]);
-  ports.run("launchctl", ["kickstart", `gui/${ports.uid}/${LABEL}`]);
-  return result(ports, "restored", await ports.identity(), notice(`The worker status service failed (${en}); the previous one was put back`, `Der Worker-Status-Dienst ist fehlgeschlagen (${de}); der vorherige wurde wiederhergestellt`));
+  const {identity, trouble} = await boot(ports);
+  return result(ports, "restored", identity, identity === undefined
+    ? notice(`The worker status service failed (${en}); the previous one was put back but does not answer either: ${trouble}`, `Der Worker-Status-Dienst ist fehlgeschlagen (${de}); der vorherige wurde wiederhergestellt, antwortet aber ebenfalls nicht: ${trouble}`)
+    : notice(`The worker status service failed (${en}); the previous one was put back and runs as pid ${identity.pid}`, `Der Worker-Status-Dienst ist fehlgeschlagen (${de}); der vorherige wurde wiederhergestellt und läuft als PID ${identity.pid}`));
 }
 
 /** ▶️ Loads the installed agent when needed and starts it; `started` when a freshly started service answers. */
 export async function startWorkerStatusV1(ports: WorkerStatusPortsV1): Promise<WorkerStatusResultV1> {
   if (!existsSync(paths(ports).target)) return result(ports, "refused", undefined, notice("The worker status service is not installed: run install first", "Der Worker-Status-Dienst ist nicht installiert: zuerst install ausführen"));
-  const identity = await boot(ports);
-  return identity === undefined ? result(ports, "failed", await ports.identity(), notice("The worker status service did not answer after its start", "Der Worker-Status-Dienst antwortete nach dem Start nicht"))
+  const {identity, trouble} = await boot(ports);
+  return identity === undefined ? result(ports, "failed", await ports.identity(), notice(`The worker status service did not answer after its start: ${trouble}`, `Der Worker-Status-Dienst antwortete nach dem Start nicht: ${trouble}`))
     : result(ports, "started", identity, notice(`The worker status service runs as pid ${identity.pid}`, `Der Worker-Status-Dienst läuft als PID ${identity.pid}`));
 }
 
@@ -192,7 +239,7 @@ export async function rollbackWorkerStatusV1(ports: WorkerStatusPortsV1): Promis
   place(ports, existsSync(app) ? app : at.installed, readFileSync(agent, "utf8"));
   rmSync(at.previous, {recursive: true, force: true});
   renameSync(swap, at.previous);
-  const identity = await boot(ports);
-  return result(ports, identity === undefined ? "failed" : "rolled-back", identity, identity === undefined ? notice("The previous worker status service did not answer", "Der vorherige Worker-Status-Dienst antwortete nicht")
+  const {identity, trouble} = await boot(ports);
+  return result(ports, identity === undefined ? "failed" : "rolled-back", identity, identity === undefined ? notice(`The previous worker status service did not answer: ${trouble}`, `Der vorherige Worker-Status-Dienst antwortete nicht: ${trouble}`)
     : notice(`Rolled back: the previous worker status service runs as pid ${identity.pid}`, `Zurückgesetzt: der vorherige Worker-Status-Dienst läuft als PID ${identity.pid}`));
 }

@@ -32,7 +32,7 @@ test("a critical host admits nothing: a new request, an essential one, a quiet o
 
 test("the sum of all reservations never passes the machine ceiling, from an empty ledger or beside earlier grants of other sessions",()=>{
  fixture.totals.forEach((total,index)=>{
-  const host:HostSampleV1={version:1,atMs:1000000,platform:"darwin",cores:64,totalMegabytes:total,availableMegabytes:total,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760} as never;
+  const host:HostSampleV1={version:1,atMs:1000000,platform:"darwin",cores:64,totalMegabytes:total,availableMegabytes:total,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null} as never;
   const ceiling=oracle.ceiling[index]!;
   for(const earlier of[0,Math.floor(ceiling/4)]){
    const ledger=earlier>0?[grant("earlier0000",earlier)]:[],queue=Array.from({length:40},(_,at)=>waiter(`request${String(at).padStart(4,"0")}`,Math.max(64,Math.floor(ceiling/5)),at));

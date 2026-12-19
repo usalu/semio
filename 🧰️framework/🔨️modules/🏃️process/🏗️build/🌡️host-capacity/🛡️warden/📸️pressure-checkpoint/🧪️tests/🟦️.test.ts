@@ -16,5 +16,5 @@ test("pressure transitions follow the independent SQLite schedule and closed slo
 test("pending writes coalesce by level and failures do not block later checkpoints",async()=>{
  let release!:()=>void;const blocked=new Promise<void>(done=>{release=done;}),seen:any[]=[];let calls=0;
  const checkpoint=createPressureCheckpointsV1("/fixture","proof",async(_path,text)=>{calls++;seen.push(JSON.parse(text));if(calls===1){await blocked;throw Error("unavailable");}});
- checkpoint(sample(90000,"guard","available") as never);checkpoint(sample(91000,"danger","critical") as never);checkpoint(sample(92000,"danger","swap") as never);checkpoint(sample(93000,"calm",null) as never);await Promise.resolve();expect(calls).toBe(1);release();await Bun.sleep(10);expect(seen.map(row=>[row.level,row.atMs])).toEqual([["guard",90000],["danger",92000],["calm",93000]]);
+ const quiet=(result:Promise<void>)=>result.catch(()=>undefined);quiet(checkpoint(sample(90000,"guard","available") as never));quiet(checkpoint(sample(91000,"danger","critical") as never));quiet(checkpoint(sample(92000,"danger","swap") as never));quiet(checkpoint(sample(93000,"calm",null) as never));await Promise.resolve();expect(calls).toBe(1);release();await Bun.sleep(10);expect(seen.map(row=>[row.level,row.atMs])).toEqual([["guard",90000],["danger",92000],["calm",93000]]);
 });

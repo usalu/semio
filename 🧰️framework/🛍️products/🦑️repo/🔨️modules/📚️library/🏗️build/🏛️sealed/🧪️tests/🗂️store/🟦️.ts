@@ -437,3 +437,38 @@ test("the adoption fallback of a refused current command is declared by the poli
  for(const source of adoption.from)expect(sealedAdoptionEnvironmentV1({[adoption.environment]:source}),source).toEqual({[adoption.environment]:adoption.to});
  for(const environment of[{},{[adoption.environment]:""},{[adoption.environment]:green.sourceLive},{[adoption.environment]:adoption.to},{SEMIO_OTHER:"green"}])expect(sealedAdoptionEnvironmentV1(environment),JSON.stringify(environment)).toBeUndefined();
 });
+
+test("a readiness stage command promotes a drifted tree that was quiet for the stage window at once (no check window, no background refresh), keeps the snapshot of a moving or blocked tree, and the stage window is the quiet window of the source-in-flux gate",async()=>{
+ const{sealedExplicitActionV1,sealedStageCommandV1}=await import("../../🟦️.ts"),flux=(await import("../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🌬️source-in-flux/🧬️schema/🔣️.json")).default.definitions.Policy.const,stage=policyData.promotion.stage,now=10_000_000_000_000;
+ expect(stage.settleMilliseconds).toBe(flux.settleMilliseconds);
+ expect(sealedStageCommandV1({[stage.environment]:stage.value})).toBe(true);
+ for(const other of[undefined,"","0","true"])expect(sealedStageCommandV1({[stage.environment]:other}),String(other)).toBe(false);
+ const base={now,promotedAtMs:now-stage.reuseMilliseconds,checked:{atMs:now-1_000,drifted:false},restarted:false,drifted:()=>true,changedAtMs:()=>now-stage.settleMilliseconds,blocked:()=>false};
+ expect(sealedExplicitActionV1(base),"an ordinary command inside the notice window does not even look").toMatchObject({action:"run",probed:false});
+ expect(sealedExplicitActionV1({...base,stage:true}),"a stage looks at once and promotes a quiet tree").toMatchObject({action:"promote",probed:true,drifted:true,notice:false});
+ expect(sealedExplicitActionV1({...base,stage:true,changedAtMs:()=>now-stage.settleMilliseconds+1}),"a tree still moving keeps the snapshot and is announced").toMatchObject({action:"run",probed:true,drifted:true,notice:true});
+ expect(sealedExplicitActionV1({...base,stage:true,blocked:()=>true}),"a tree known to be blocked keeps the snapshot").toMatchObject({action:"run",notice:true});
+ expect(sealedExplicitActionV1({...base,stage:true,drifted:()=>false}),"an unchanged tree needs no promotion").toMatchObject({action:"run",drifted:false});
+ expect(sealedExplicitActionV1({...base,stage:true,changedAtMs:()=>now-1,restarted:true}),"a restart promotes whatever the quiet time").toMatchObject({action:"promote"});
+ const young={...base,promotedAtMs:now-stage.reuseMilliseconds+1,stage:true};
+ expect(sealedExplicitActionV1(young),"a snapshot younger than the reuse window is shared by the stages of one round: no look at the tree, no promotion").toMatchObject({action:"run",probed:false,notice:false});
+ expect(sealedExplicitActionV1({...young,restarted:true}),"a restart promotes a young snapshot too").toMatchObject({action:"promote"});
+ expect(sealedExplicitActionV1({...young,current:true}),"a current command promotes whatever the age").toMatchObject({action:"promote"});
+ expect(sealedExplicitActionV1({...young,promotedAtMs:now-policyData.promotion.agedMilliseconds}),"an aged snapshot promotes").toMatchObject({action:"promote"});
+ expect(stage.reuseMilliseconds).toBeLessThan(policyData.promotion.agedMilliseconds);
+});
+
+test("a summary promotion judges a stored snapshot by its identity and never reads its text or loader, a changed tree still promotes, and the pointer equals the full answer",async()=>{
+ const w=world(),load=async()=>({ok:true as const,milliseconds:1});
+ const first=await w.run({load,summary:true});
+ expect(first.status).toBe("promoted");
+ const pointer=readSealedPointerV1(w.entry)!,full=await w.run({load});
+ expect(full.status).toBe("fresh");expect(full.pointer).toEqual(pointer);expect(full.text.length).toBeGreaterThan(0);
+ const reads=w.count.captures,summary=await w.run({load,summary:true});
+ expect(summary.status).toBe("fresh");expect(summary.pointer).toEqual(pointer);expect(summary.text).toBe("");expect(summary.loader).toBe("");expect(w.count.captures).toBe(reads);
+ setFixtureTreeV1(w.root,"B");
+ const changed=await w.run({load,summary:true});
+ expect(["promoted","refreshed"]).toContain(changed.status);expect(changed.pointer.digest).not.toBe(pointer.digest);
+ rmSync(w.entry.snapshot(changed.pointer.digest),{force:true});
+ expect((await w.run({load,summary:true})).status).not.toBe("fresh");
+});

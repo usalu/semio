@@ -27,7 +27,7 @@ test("the real scheduler places a test file only on a worker that offers checkou
  let peers:readonly string[]|undefined;
  const stopReports=new AbortController(),reporters:Promise<unknown>[]=[];
  const reportNeed=(origin:string)=>{
-  const host={version:1,atMs:Date.now()+86_400_000,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:1000,openFilesMaximum:200000};
+  const host={version:1,atMs:Date.now()+86_400_000,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:1000,openFilesMaximum:200000,attachedImages:null};
   const report=async()=>buildRemoteExecutionLoadReportV1({origin,identity:remoteExecutionPlatformIdentityV1("darwin","arm64","29a34002290ca2fc","aarch64-apple-darwin"),view:{host,grants:[],waiters:[]} as never,worker:{state:"idle",concurrency:2,running:0,sandbox:"darwin-sandbox",confinement:"full",network:"denied"},counters:readRemoteExecutionCountersV1(temporary()),nowMs:Date.now(),need:{admits:true,availableMegabytes:9000,floorMegabytes:2048,swapOutMegabytesPerSecond:0,warden:null,background:[]}});
   reporters.push(runRemoteExecutionReporterV1({scheduler:cluster.server.workerUrl,token:undefined,fetch,intervalSeconds:1,signal:stopReports.signal,report}));
  };

@@ -37,6 +37,7 @@ export const reclaimPortsV1=(base,policy)=>({
   open(path);const second=base.empty(path,deadline,cancelled);return {bytes:first.bytes+second.bytes,files:first.files+second.files,done:second.done};
  },
  isLink:path=>{try{return lstatSync(path).isSymbolicLink();}catch{return false;}},
+ machine:worktree=>{try{return JSON.parse(readFileSync(join(worktree,".cache","f","machine.json"),"utf8"));}catch{return null;}},
  thin:args=>{const ran=spawnSync(policy.snapshots.command,args,{encoding:"utf8",timeout:policy.snapshots.milliseconds,windowsHide:true});return {status:ran.status,error:String(ran.stderr||ran.error?.message||"").trim().slice(0,200)};},
  mountsOf:()=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8",timeout:policy.overlayVolume.milliseconds,windowsHide:true});return ran.status===0?String(ran.stdout).split("\n").map(line=>/^(\S+) on (.+?) \(/u.exec(line)).filter(match=>match!==null).map(match=>({device:match[1],path:match[2]})):null;},
  unlink:path=>unlinkSync(path),
@@ -86,7 +87,7 @@ export function reclaimCachesV1(request,ports,say=()=>{}){
  return {active:true,rows,bytes,files,...note===undefined?{}:{note}};
 }
 
-/** 🗄️ Removes the children of a replica folder (`lost`: rounds, `runs`: run records) that are older than `days` and that no process holds, oldest first, as one row for the folder. */
+/** 🗄️ Removes the children of a replica folder (`lost`: rounds, `runs`: run records) that are older than `days` and that no process holds, oldest first, as one row for the folder; then the provisioning leftover of this machine (`setup` of the policy): the folder `<home>/semio-<origin>-setup` of the origin that `.cache/f/machine.json` names, only once the machine has joined, only as a real directory without a `.git`, and only when no process holds anything inside and nothing inside was written for `setup.days`. */
 export function reclaimLeftoversV1(request,ports,say=()=>{}){
  const {policy,floorBytes}=request,rows=[],open=ports.open(),result={active:true,rows,bytes:0,files:0};
  if(ports.free()===null||ports.free()>=floorBytes)return {...result,active:false};
@@ -109,6 +110,22 @@ export function reclaimLeftoversV1(request,ports,say=()=>{}){
   if(removed+kept+failed===0)continue;
   const value={id:kind,kind,state:request.dryRun===true?"would-remove":removed>0?"removed":failed>0?"failed":"kept",bytes,freedBytes:bytes,key:"mesh.emergency-leftovers",params:{name:rule.directory,size:mib(bytes),removed:String(removed),kept:String(kept),days:String(rule.days),failed:failed===0?"":`; failed / fehlgeschlagen: ${failed} (${first})`}};
   rows.push(value);say(value);result.bytes+=bytes;result.files+=files;
+ }
+ const rule=policy.setup,machine=rule===undefined||typeof request.worktree!=="string"?null:ports.machine(request.worktree);
+ if(rule!==undefined&&typeof machine?.origin==="string"&&new RegExp(rule.origin,"u").test(machine.origin)&&!request.cancelled?.()&&Date.now()<request.deadline&&ports.free()<request.targetBytes){
+  const name=rule.name.replace("{origin}",machine.origin),path=join(request.home,name),limit=rule.days*DAY;
+  if(ports.exists(path)&&!ports.isLink(path)){
+   const sized=ports.size(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds)),row=(state,freedBytes,key,params={})=>{const value={id:"setup",kind:"setup",state,bytes:sized.bytes,freedBytes,key,params:{name,size:mib(sized.bytes),days:String(rule.days),origin:machine.origin,...params}};rows.push(value);say(value);};
+   const holders=open===null?null:emergencyHoldersV1(open,[path,ports.realpath(path)],ports.self),found=holders!==null&&holders.length===0?ports.newest(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds),request.nowMs-limit):{newestMs:0,partial:false};
+   const verdict=rule.keep.some(entry=>ports.exists(join(path,entry)))?"checkout":reclaimVerdictV1({holders,partial:found.partial,newestMs:found.newestMs,nowMs:request.nowMs},limit);
+   if(verdict==="checkout")row("kept",0,"mesh.emergency-setup-checkout");
+   else if(verdict==="holders-unknown")row("kept",0,"mesh.emergency-holders-unknown");
+   else if(verdict==="held")row("kept",0,"mesh.emergency-held",{holders:holders.map(holder=>`${holder} ${open.find(item=>item.pid===holder)?.command??""}`.trim()).join(", ")});
+   else if(verdict==="timed-out")row("timed-out",0,"mesh.emergency-scan-timed-out");
+   else if(verdict==="young")row("kept",0,"mesh.emergency-setup-young",{age:String(Math.floor((request.nowMs-found.newestMs)/60_000)),limit:String(Math.floor(limit/60_000))});
+   else if(request.dryRun===true)row("would-remove",0,"mesh.emergency-setup-would");
+   else{const done=ports.empty(path,request.deadline,request.cancelled??(()=>false));result.bytes+=done.bytes;result.files+=done.files;if(done.done&&ports.remove(path))row("removed",done.bytes,"mesh.emergency-setup-removed",{size:mib(done.bytes)});else row("failed",done.bytes,"mesh.emergency-failed",{error:"not everything could be removed"});}
+  }
  }
  return result;
 }

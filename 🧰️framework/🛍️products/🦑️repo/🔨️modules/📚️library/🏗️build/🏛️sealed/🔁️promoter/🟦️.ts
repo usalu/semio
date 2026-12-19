@@ -1,5 +1,5 @@
 import{join,resolve}from"node:path";
-import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBase64V1,nxAuthorizerCapturedByteLengthV1,nxAuthorizerCapturedHeldV1,nxAuthorizerCapturedImportsV1,requireNxAuthorizerCapturedEntrypointsV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
+import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBase64V1,nxAuthorizerCapturedByteLengthV1,nxAuthorizerCapturedHeldV1,nxAuthorizerCapturedStructureV1,nxAuthorizerCapturedHolesV1,nxAuthorizerCapturedImportsV1,requireNxAuthorizerCapturedEntrypointsV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
 import{withNxAuthorizerReadSessionV1,type NxAuthorizerReadSessionV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
 import{nxAuthorizerMemoBaseV1,nxAuthorizerMemoFileV1,readNxAuthorizerMemoV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧊️memo/🟦️.ts";
 import{buildSourceClosureStreamLoaderV1}from"../../📥️source/🔏️closure/🟦️.ts";
@@ -15,15 +15,18 @@ export function isolatedSealedRootsV1(source:string,store:string,stage:boolean):
  return Object.freeze({source,store});
 }
 /** 🕰️ When each read generation first began to capture: the stamp of a file that changed after it is never taken as the stamp of the bytes the generation read. */
+/** 🧷️ The capture options of one promotion: a workspace-source capture never touches the ordinary installed memo (the authorizer refuses the pair), every other capture is served by it.
+ * @see ../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts `NxAuthorizerCaptureOptionsV1` */
+export function sealedCaptureOptionsV1(workspaceSources:boolean|undefined,memo:string):Readonly<{installed:true;workspaceSources:true}|{installed:true;memo:{file:string}}>{return workspaceSources===true?{installed:true,workspaceSources:true}:{installed:true,memo:{file:memo}};}
 const generationStartsV1=new WeakMap<object,number>();
 /** 🔁️ Promotes the live tree of a workspace to the sealed snapshot of the one entry, from LIVE code and without an invocation envelope: the front-door trampoline calls this when the tree drifted, so a bug or a half-finished edit in the promoter can only stop a promotion (the last good snapshot keeps running and the failure is reported) and can never stop a command, and a promoter that is itself fixed in the live tree is used the moment it is fixed (a sealed promoter could not heal itself). It captures like the compiler capture does (same closure, same file rows, same memo), then lets the store decide: re-check after the lock, parse, boot, publish.
  * @see ../🟦️.ts the store, ../📤️promotion/🟦️.ts the protocol, ../🚦️trampoline/🟦️.ts the caller */
-export async function promoteLiveTreeV1(root:string,entry:string,environment:Readonly<Record<string,string|undefined>>,write:(text:string)=>void,signal?:AbortSignal,options:Readonly<{stage?:boolean;generation?:NxAuthorizerReadSessionV1;isolatedStore?:string;current?:boolean;commandStartedMs?:number;workspaceSources?:boolean;step?:(name:string)=>void|Promise<void>;due?:()=>Promise<void>}>={}):Promise<SealedResolutionV1>{
- const workspace=resolve(root),roots=options.isolatedStore===undefined?{source:workspace,store:workspace}:isolatedSealedRootsV1(workspace,options.isolatedStore,options.stage===true),store=sealedEntryOfV1(roots.store,entry),memo=nxAuthorizerMemoFileV1(nxAuthorizerMemoBaseV1(environment),workspace,entry,true);
+export async function promoteLiveTreeV1(root:string,entry:string,environment:Readonly<Record<string,string|undefined>>,write:(text:string)=>void,signal?:AbortSignal,options:Readonly<{stage?:boolean;generation?:NxAuthorizerReadSessionV1;isolatedStore?:string;current?:boolean;commandStartedMs?:number;workspaceSources?:boolean;step?:(name:string)=>void|Promise<void>;due?:()=>Promise<void>;summary?:boolean}>={}):Promise<SealedResolutionV1>{
+ const workspace=resolve(root),roots=options.isolatedStore===undefined?{source:workspace,store:workspace}:isolatedSealedRootsV1(workspace,options.isolatedStore,options.stage===true),store=sealedEntryOfV1(roots.store,entry,undefined,roots.source),memo=nxAuthorizerMemoFileV1(nxAuthorizerMemoBaseV1(environment),workspace,entry,true);
  const generationStartedMs=options.generation===undefined?undefined:generationStartsV1.get(options.generation)??Date.now();
  if(options.generation!==undefined&&!generationStartsV1.has(options.generation))generationStartsV1.set(options.generation,generationStartedMs!);
  const capture=async(stop:AbortSignal,proven?:(path:string)=>Uint8Array|undefined):Promise<SealedCandidateV1>=>{
-  const read=()=>captureNxAuthorizerSourcesV1(workspace,entry,stop,{installed:true,...proven?{proven}:{},...options.workspaceSources===true?{workspaceSources:true}:{},memo:{file:memo}}),captured=await(options.generation===undefined?read():withNxAuthorizerReadSessionV1(options.generation,read)),policy=closureSchema.definitions.Policy.const;
+  const read=()=>captureNxAuthorizerSourcesV1(workspace,entry,stop,{...sealedCaptureOptionsV1(options.workspaceSources,memo),...proven?{proven}:{}}),captured=await(options.generation===undefined?read():withNxAuthorizerReadSessionV1(options.generation,read)),policy=closureSchema.definitions.Policy.const;
   const manifest=captured.manifest.sources,imports=nxAuthorizerCapturedImportsV1(workspace,captured);
   let total=0,projected=Buffer.byteLength(JSON.stringify({version:1,root:workspace,entry,files:[]}));
   requireNxAuthorizerCapturedEntrypointsV1(captured,environment);
@@ -35,10 +38,11 @@ export async function promoteLiveTreeV1(root:string,entry:string,environment:Rea
    if(!buildSourceCapacityV1(manifest.length,total,projected))throw Error(sealedTextV1(sealedLanguagesV1(),"compilerClosureBounded"));
   }
   const files=manifest.map(row=>{stop.throwIfAborted();return Object.freeze({...row,base64:nxAuthorizerCapturedBase64V1(captured,row.path),imports:imports.get(row.path)!});});
-  const stored=await readNxAuthorizerMemoV1(memo),kept=[...nxAuthorizerCapturedHeldV1(captured)].map(([path,live])=>({path,base64:Buffer.from(live).toString("base64")}));
-  return{snapshot:Object.freeze({version:1 as const,root:workspace,entry,files:Object.freeze(files)}),...(kept.length?{held:kept}:{}),...(stored?{structure:{directories:stored.directories,observations:stored.observations}}:{})};
+  const stored=options.workspaceSources===true?nxAuthorizerCapturedStructureV1(captured):await readNxAuthorizerMemoV1(memo),kept=[...nxAuthorizerCapturedHeldV1(captured)].map(([path,live])=>({path,base64:Buffer.from(live).toString("base64")}));
+  const holes=nxAuthorizerCapturedHolesV1(captured);
+  return{snapshot:Object.freeze({version:1 as const,root:workspace,entry,files:Object.freeze(files)}),...(kept.length?{held:kept}:{}),...(holes.length?{holes}:{}),...(stored?{structure:{directories:stored.directories,observations:stored.observations}}:{})};
  };
- return resolveSealedImplementationV1(workspace,store,{capture,loader:buildSourceClosureStreamLoaderV1,environment,...(signal?{signal}:{}),...(options.stage?{stage:true}:{}),...(options.current?{current:true}:{}),...(options.commandStartedMs!==undefined?{commandStartedMs:options.commandStartedMs}:{}),...(options.step?{step:options.step}:{}),...(options.due?{due:options.due}:{}),...(generationStartedMs!==undefined?{generation:true,generationStartedMs}:{}),write});
+ return resolveSealedImplementationV1(workspace,store,{capture,loader:buildSourceClosureStreamLoaderV1,environment,...(signal?{signal}:{}),...(options.stage?{stage:true}:{}),...(options.current?{current:true}:{}),...(options.commandStartedMs!==undefined?{commandStartedMs:options.commandStartedMs}:{}),...(options.step?{step:options.step}:{}),...(options.due?{due:options.due}:{}),...(options.summary?{summary:true}:{}),...(generationStartedMs!==undefined?{generation:true,generationStartedMs}:{}),write});
 }
 
 /** 🧪️ Moves the pointer of a candidate that {@link promoteLiveTreeV1} staged (`stage`), after the suites passed against it; `moved` when a peer promoted meanwhile. */

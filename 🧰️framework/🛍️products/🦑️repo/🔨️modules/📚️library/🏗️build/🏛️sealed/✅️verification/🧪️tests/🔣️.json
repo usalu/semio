@@ -565,7 +565,8 @@
      "status"
     ]
    ],
-   "commandMilliseconds": 60000
+   "commandMilliseconds": 60000,
+   "selfCheckVariable": "SEMIO_SEALED_SELF_CHECK"
   },
   "operations": [
    "test-file",

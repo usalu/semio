@@ -2,7 +2,7 @@
  "$schema": "http://json-schema.org/draft-07/schema#",
  "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/blocker-report.json",
  "title": "Ready Blocker Report",
- "description": "EN: How the readiness supervisor reports a failed stage or degraded readiness to the blockers domain: the summary normalization that makes the same fault on many workers one blocker, the severities, the bilingual suggestion and the evidence paths. DE: Wie der Bereitschafts-Aufseher eine fehlgeschlagene Stufe oder eingeschränkte Bereitschaft an die Blocker-Domäne meldet: die Normalisierung der Zusammenfassung, die denselben Fehler vieler Worker zu einem Blocker macht, die Schweregrade, der zweisprachige Vorschlag und die Belegpfade.",
+ "description": "EN: How the readiness supervisor reports a failed stage or degraded readiness to the blockers domain: the summary normalization (time stamps, ids, paths, digests and sizes or durations stripped) and the stage-independent area that make the same fault on many workers and stages one blocker, the severities, the bilingual suggestion and the evidence paths. DE: Wie der Bereitschafts-Aufseher eine fehlgeschlagene Stufe oder eingeschränkte Bereitschaft an die Blocker-Domäne meldet: die Normalisierung der Zusammenfassung (Zeitstempel, Ids, Pfade, Digests sowie Größen und Dauern entfernt) und der stufenunabhängige Bereich, die denselben Fehler vieler Worker und Stufen zu einem Blocker machen, die Schweregrade, der zweisprachige Vorschlag und die Belegpfade.",
  "definitions": {
   "ReportPolicy": {
    "const": {
@@ -11,10 +11,49 @@
     "category": "tooling",
     "scope": "fleet",
     "suggestionKind": "fix",
-    "areaPrefix": "fleet readiness",
+    "area": "fleet readiness",
     "severities": {
      "failed": "blocking",
      "degraded": "degrading"
+    },
+    "inFlux": {
+     "persistMilliseconds": 1800000,
+     "severities": {
+      "watching": "friction",
+      "persisting": "blocking"
+     },
+     "texts": {
+      "summary": {
+       "watching": "Source in flux: {file} ({code})",
+       "persisting": "Source in flux for more than {minutes} minutes: {file} ({code})"
+      },
+      "detail": {
+       "en": "Stage {stage} failed on {code} in {file}, which changed shortly before; the worker keeps its newest green generation and retries after the tree was quiet.",
+       "de": "Stufe {stage} scheiterte an {code} in {file}, die sich kurz zuvor änderte; der Worker behält seine neueste grüne Generation und versucht es neu, nachdem der Baum ruhig war."
+      },
+      "writer": {
+       "en": "Last writer: {origin}",
+       "de": "Letzter Schreiber: {origin}"
+      },
+      "suggestion": {
+       "en": "Finish the edit of {file} (and the files that belong to it) so the tree compiles again; one report covers every worker, so no per-worker action is needed while it is a friction.",
+       "de": "Die Änderung an {file} (und den dazugehörigen Dateien) abschließen, damit der Baum wieder übersetzt; eine Meldung deckt alle Worker ab, solange sie nur Reibung ist, ist pro Worker nichts zu tun."
+      }
+     }
+    },
+    "deferred": {
+     "severity": "friction",
+     "texts": {
+      "summary": "Promotion deferred for memory: a start waited for the tooling publication",
+      "detail": {
+       "en": "Stage {stage} ended with exit 75 again and again because the tooling publication of this worker did not get its memory; the worker keeps its newest green generation and retries, so this is a friction, not a failure.",
+       "de": "Stufe {stage} endete immer wieder mit Exit 75, weil die Veröffentlichung der Werkzeuge dieses Workers ihren Speicher nicht erhielt; der Worker behält seine neueste grüne Generation und versucht es neu, das ist Reibung und kein Fehler."
+      },
+      "suggestion": {
+       "en": "Look at the memory held on this worker (graph service, worker status, other grants) in {record}; the publication reshapes to the host by itself, so a deferral that persists means the host is starved.",
+       "de": "Den auf diesem Worker belegten Speicher (Graph-Dienst, Worker-Status, andere Zusagen) in {record} ansehen; die Veröffentlichung passt sich dem Host selbst an, eine anhaltende Zurückstellung heißt, der Host ist ausgehungert."
+      }
+     }
     },
     "ignoredCodes": [
      "interrupted",
@@ -46,11 +85,11 @@
       "replacement": ""
      },
      {
-      "pattern": " / .*$",
+      "pattern": " [/|] .*$",
       "replacement": ""
      },
      {
-      "pattern": "(?:/[^\\s/()'\"]+)+/?",
+      "pattern": "(?<![\\w@.])(?:/[^\\s/()'\"]+)+/?",
       "replacement": "<path>"
      },
      {
@@ -58,7 +97,23 @@
       "replacement": ""
      },
      {
-      "pattern": "^\\s*(?:First failure|Internal error|Interner Fehler): ",
+      "pattern": "\\b\\d+(?:\\.\\d+)?(?=\\s*(?:[KMGT]i?B|[Bb]ytes?|ms|seconds?|min(?:utes?)?|hours?)\\b|%)",
+      "replacement": "<n>"
+     },
+     {
+      "pattern": ": \\{\"version\":\\d+,\"reason\":\"(?=[a-z-]+\")",
+      "replacement": " ("
+     },
+     {
+      "pattern": "\",\"[A-Za-z]+\":[^}]*\\}?",
+      "replacement": ")"
+     },
+     {
+      "pattern": "^\\s*(?:Cause|Ursache): ",
+      "replacement": ""
+     },
+     {
+      "pattern": "^\\s*First failure(?: \\([^)]*\\))?: ",
       "replacement": ""
      },
      {
@@ -72,12 +127,29 @@
     ],
     "maximumSummaryCharacters": 200,
     "maximumDetailLines": 20,
+    "maximumCauseCharacters": 300,
     "logPath": "v1/origins/{origin}/ready-log-{stage}-failed.txt",
     "recordPath": "v1/origins/{origin}/ready.json",
     "texts": {
+     "stage": {
+      "en": "Stage {stage}",
+      "de": "Stufe {stage}"
+     },
      "suggestion": {
       "en": "Inspect the log {log} of the fleet store and fix the cause of stage {stage}.",
       "de": "Das Protokoll {log} des Flottenspeichers prüfen und die Ursache der Stufe {stage} beheben."
+     },
+     "fallback": {
+      "summary": "The readiness role runs from sealed code because the live tree does not import: {cause}",
+      "suggestion": {
+       "en": "Let the replica of this worker catch up or fix the import named in {record} (fallback.reason); the role returns to the live tree by itself once it imports cleanly.",
+       "de": "Die Replica dieses Arbeiters aufholen lassen oder den in {record} (fallback.reason) genannten Import beheben; die Rolle kehrt von selbst in den lebenden Baum zurück, sobald er sauber importiert."
+      }
+     },
+     "causeLog": "Cause: {line}",
+     "causeNone": {
+      "en": "Cause: the stage ended ({ending}) and its log holds no cause line",
+      "de": "Ursache: die Stufe endete ({ending}) und ihr Protokoll enthält keine Ursachenzeile"
      },
      "failed": {
       "en": "Blocker report failed: {reason}",
@@ -85,16 +157,36 @@
      }
     },
     "causePatterns": [
-     "^\\s*First failure: ",
-     "^\\s*(?:Internal error|Interner Fehler): "
+     "^\\s*(?:Cause|Ursache): ",
+     "^\\s*First failure(?: \\([^)]*\\))?: ",
+     "^\\s*(?:Internal error|Interner Fehler): ",
+     "^\\s*This process \\(.*\\) made no progress",
+     "^\\s*The stage wrapper received no signal",
+     "^\\s*Ended by the host warden ",
+     "^\\s*The worker status service failed",
+     "^\\s*The published \\S+ partition is missing",
+     "^\\s*Cache partition \\S+ has a mount",
+     "^\\s*The partition \\S+ is not attached",
+     "^\\s*The tool \\S+ was not set up",
+     "^\\s*Import refused: ",
+     "^\\s*Repository runtime registry handoff refused",
+     "^\\s*Das Build-Werkzeug des Arbeitsbaums lädt nicht",
+     "^\\s*Exact qualified dependency graph status required"
     ],
     "noisePatterns": [
      "^\\s*(?:Run|Lauf) \\S+ (?:ended|endete) ",
+     "^\\s*(?:Run|Lauf) \\S+: ",
      "^\\s*\\S+ failed with exit code \\d+\\s*$",
      "^\\s*The repo install failed",
      "^\\s*[\\[{]",
      "^\\s*disk facts",
      "^\\s*/",
+     "^\\s*[A-Za-z]:\\\\",
+     "^\\s*(?:info|warning): ",
+     "^\\s*Bun v\\d",
+     "^\\s*Partition \\S+ has [\\d.]+ \\S+ free; the command starts",
+     "^\\s*graph: heap census",
+     "^\\s*Waiting for ",
      "^\\s*(?:Process|Prozess) \\d+ (?:received|erhielt) ",
      "^\\s*Signal ",
      "^\\s*(?:stage|Stufe) \\S+ \\((?:process|Prozess) \\d+\\) (?:started|gestartet) "

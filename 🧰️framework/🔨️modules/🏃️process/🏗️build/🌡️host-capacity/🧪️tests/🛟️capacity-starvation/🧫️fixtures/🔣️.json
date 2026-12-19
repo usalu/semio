@@ -31,6 +31,66 @@
     {"id": "gis-component", "operation": "graph-plan", "priority": "interactive", "fixedMegabytes": 2925, "perJobMegabytes": 0, "minimumJobs": 1, "preferredJobs": 1, "minimumMegabytes": 2048, "waitedSeconds": 52231, "upgrade": true}
    ],
    "expect": {"cargoUnreachable": false, "cargoVerdict": "wait", "admitted": ["gis-component"], "reservedMegabytes": 2324}
+  },
+  {
+   "name": "run-many-upgrade-takes-its-minimum-on-a-16-gb-host",
+   "defect": "D",
+   "availableMegabytes": 5600,
+   "grants": [
+    {"id": "run-many-workspace", "operation": "run-many", "reservedMegabytes": 512, "observedMegabytes": 400, "retainReservation": true},
+    {"id": "graph-service", "operation": "interactive-service", "reservedMegabytes": 1536, "observedMegabytes": 1536, "retainReservation": true},
+    {"id": "worker-status", "operation": "interactive-service", "reservedMegabytes": 1024, "observedMegabytes": 1024, "retainReservation": true},
+    {"id": "cargo-batch", "operation": "cargo", "reservedMegabytes": 1024, "observedMegabytes": 1024}
+   ],
+   "waiters": [
+    {"id": "run-many-workspace", "operation": "run-many", "priority": "batch", "fixedMegabytes": 1536, "perJobMegabytes": 2751, "minimumJobs": 1, "preferredJobs": 1, "minimumMegabytes": 2304, "waitedSeconds": 1587, "upgrade": true}
+   ],
+   "expect": {"cargoUnreachable": false, "cargoVerdict": "wait", "admitted": ["run-many-workspace"], "reservedMegabytes": 2724}
+  },
+  {
+   "name": "run-many-upgrade-below-its-minimum-keeps-waiting",
+   "defect": "D",
+   "availableMegabytes": 4200,
+   "grants": [
+    {"id": "run-many-workspace", "operation": "run-many", "reservedMegabytes": 512, "observedMegabytes": 400, "retainReservation": true},
+    {"id": "graph-service", "operation": "interactive-service", "reservedMegabytes": 1536, "observedMegabytes": 1536, "retainReservation": true},
+    {"id": "worker-status", "operation": "interactive-service", "reservedMegabytes": 1024, "observedMegabytes": 1024, "retainReservation": true},
+    {"id": "cargo-batch", "operation": "cargo", "reservedMegabytes": 1024, "observedMegabytes": 1024}
+   ],
+   "waiters": [
+    {"id": "run-many-workspace", "operation": "run-many", "priority": "batch", "fixedMegabytes": 1536, "perJobMegabytes": 2751, "minimumJobs": 1, "preferredJobs": 1, "minimumMegabytes": 2304, "waitedSeconds": 1587, "upgrade": true}
+   ],
+   "expect": {"cargoUnreachable": false, "cargoVerdict": "wait", "admitted": []}
+  },
+  {
+   "name": "run-many-upgrade-is-admitted-on-a-16-gb-worker-with-8-gb-available-beside-the-resident-services",
+   "defect": "D",
+   "availableMegabytes": 8400,
+   "grants": [
+    {"id": "run-many-workspace", "operation": "run-many", "reservedMegabytes": 512, "observedMegabytes": 400, "retainReservation": true},
+    {"id": "graph-service", "operation": "interactive-service", "reservedMegabytes": 1536, "observedMegabytes": 901, "retainReservation": true},
+    {"id": "worker-status", "operation": "unadmitted-run", "reservedMegabytes": 1024, "observedMegabytes": 104, "retainReservation": true},
+    {"id": "cargo-batch", "operation": "cargo", "reservedMegabytes": 1472, "observedMegabytes": 1472}
+   ],
+   "waiters": [
+    {"id": "run-many-workspace", "operation": "run-many", "priority": "batch", "fixedMegabytes": 1536, "perJobMegabytes": 2751, "minimumJobs": 1, "preferredJobs": 1, "minimumMegabytes": 2304, "waitedSeconds": 1587, "upgrade": true}
+   ],
+   "expect": {"cargoUnreachable": false, "cargoVerdict": "wait", "admitted": ["run-many-workspace"]}
+  },
+  {
+   "name": "run-many-upgrade-keeps-waiting-while-the-status-app-leaks-3-gb-on-a-16-gb-worker",
+   "defect": "D",
+   "availableMegabytes": 4733,
+   "grants": [
+    {"id": "run-many-workspace", "operation": "run-many", "reservedMegabytes": 512, "observedMegabytes": 400, "retainReservation": true},
+    {"id": "graph-service", "operation": "interactive-service", "reservedMegabytes": 1536, "observedMegabytes": 901, "retainReservation": true},
+    {"id": "worker-status", "operation": "unadmitted-run", "reservedMegabytes": 2482, "observedMegabytes": 3525, "retainReservation": true},
+    {"id": "cargo-batch", "operation": "cargo", "reservedMegabytes": 1472, "observedMegabytes": 1472}
+   ],
+   "waiters": [
+    {"id": "run-many-workspace", "operation": "run-many", "priority": "batch", "fixedMegabytes": 1536, "perJobMegabytes": 2751, "minimumJobs": 1, "preferredJobs": 1, "minimumMegabytes": 2304, "waitedSeconds": 1587, "upgrade": true}
+   ],
+   "expect": {"cargoUnreachable": false, "cargoVerdict": "wait", "admitted": []}
   }
  ],
  "deadlines": [

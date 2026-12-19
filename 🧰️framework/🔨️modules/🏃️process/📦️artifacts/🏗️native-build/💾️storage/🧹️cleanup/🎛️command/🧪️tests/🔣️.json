@@ -418,6 +418,13 @@
       "live": false,
       "final": true,
       "decision": "foreign"
-    }
+    },
+    {"id": "repo-stable-unfunded", "message": "Exact original parent child allocation required: no funded child at /x below /y", "attached": true, "foreign": true, "live": false, "decision": "orphan", "final": false, "repoError": true},
+    {"id": "repo-retire-race-detached", "message": "Exact original parent child allocation required: no funded child at /x below /y", "attached": false, "foreign": false, "live": false, "decision": "other", "final": false, "repoError": true},
+    {"id": "repo-disposable-fixture-child", "message": "Exact original parent child allocation required: no funded child at /x below /y", "attached": true, "live": true, "foreign": true, "decision": "live", "final": false, "repoError": true},
+    {"id": "repo-detached-live-user", "message": "Exact original parent child allocation required: no funded child at /x below /y", "attached": false, "live": true, "foreign": false, "decision": "other", "final": false, "repoError": true},
+    {"id": "repo-retire-race-detached-final", "message": "Exact original parent child allocation required: no funded child at /x below /y", "attached": false, "foreign": false, "live": false, "final": true, "decision": "orphan", "repoError": true},
+    {"id": "repo-detached-live-user-final", "message": "Exact original parent child allocation required: no funded child at /x below /y", "attached": false, "foreign": false, "live": true, "final": true, "decision": "other", "repoError": true},
+    {"id": "repo-duplicate-allocation-is-never-an-orphan", "message": "Exact original parent child allocation required: duplicate at /x below /y", "attached": true, "foreign": true, "live": false, "final": true, "decision": "foreign", "repoError": true}
   ]
 }

@@ -66,6 +66,7 @@ impl Blockers {
         let store = self.store(origin);
         match store.replay(interrupt) {
             Err(StoreError::Io(_)) if !store.path.exists() => Ok(Vec::new()),
+            Err(StoreError::Corrupt(detail)) => Err(StoreError::Corrupt(format!("{origin} {detail}")).into()),
             other => Ok(other?),
         }
     }

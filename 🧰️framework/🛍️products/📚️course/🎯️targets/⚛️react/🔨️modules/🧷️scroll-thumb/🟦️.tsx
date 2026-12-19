@@ -69,7 +69,7 @@ export function ScrollThumb(): ReactElement {
       const style = view.getComputedStyle(row);
       const top = pixels(style.top);
       const app = scroller.closest<HTMLElement>(".course-app");
-      const bottom = app === null ? 0 : pixels(view.getComputedStyle(app).getPropertyValue("--course-band-bottom"));
+      const bottom = app === null ? 0 : pixels(view.getComputedStyle(app).getPropertyValue("--course-clear-bottom"));
       return { scrollTop: scroller.scrollTop, scrollHeight: scroller.scrollHeight, clientHeight: scroller.clientHeight, top, bottom, minimum: MINIMUM_PX };
     };
     let frame = 0;

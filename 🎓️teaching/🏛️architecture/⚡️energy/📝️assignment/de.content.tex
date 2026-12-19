@@ -1,8 +1,18 @@
+\hyphenation{Jahres-heiz-wär-me-be-darf Heiz-ener-gie-kos-ten Gebäu-de-hül-le Luft-wär-me-pum-pe}
 \title{Fingerübung Heizen + Kühlen}
 \author{Architektur und Technologie}
 \date{}
-\SemioAssignmentSetup{course={Architektur und Technologie},number={Fingerübung},cover-content={\EnergyCoverAxonometry},cover-title={Tiny Home in Rhino und Grasshopper},submission={CSV-Datei auf Stud.IP bis Freitag, 10:00 Uhr}}
+\SemioAssignmentSetup{course={Architektur \& Technologie (A\&T)},number={Fingerübung},institution={Leibniz Universität Hannover (LUH)},institution-label={LUH},faculty={Fakultät für Architektur und Landschaft (Archland)},faculty-label={Archland},logo={assets/logo/luh/logo.png},cover-content={\EnergyCoverAxonometry},cover-title={Tiny Home in Rhino und Grasshopper},submission={CSV-Datei auf Stud.IP bis Freitag, 10:00 Uhr}}
+\SemioAssignmentCoverFact{Modul}{Pflichtmodul}
+\SemioAssignmentCoverFact{Studiengang}{5. Semester BSc Architektur}
+\SemioAssignmentCoverFact{Semester}{Wintersemester 2026/27}
+\SemioAssignmentCoverFact{Abgabe}{Freitag, 10:00~Uhr}
+\SemioAssignmentCoverPartner{NGS}{%
+  \AddressOrg{Institut für Entwerfen und Konstruieren (IEK)\\Abteilung Nachhaltige Gebäudesysteme (NGS)}%
+  \AddressPeople{Prof. Dr.-Ing. Philipp Geyer\\Wissenschaftlicher Mitarbeiter: Ueli Saluz\\Tutor:innen: Timon Jörns \& Niloufar Ghandeharioun}%
+}
 \SemioHeaderSetup{left={Architektur und Technologie},center={Fingerübung},right={Heizen + Kühlen}}
+\footerlogos{assets/logo/luh/logo.png}
 \newcommand{\EnergyDecimal}{{,}}
 \newcommand{\EnergyWordElement}{Element}
 \newcommand{\EnergyWordEnvelope}{Gebäudehülle}
@@ -16,56 +26,62 @@
 \newcommand{\EnergyWordCanopy}{Vordach}
 \begin{document}
 \makeassignmentcover
-\section{Aufgabe}
-Bestimme den Jahresheizwärmebedarf und die zugehörigen Heizenergiekosten dieses Tiny Homes mit einem kleinen Rhino-Grasshopper-Skript. Implementiere zusätzlich die Kühllast für die gläserne Schiebetür und das große Fenster im Süden und bestimme den erforderlichen Rohrdurchmesser einer Lüftungsanlage. Wir empfehlen dir, die gesamte Übung direkt in Grasshopper umzusetzen: Geometrie, Berechnung und Export in einer Definition.
-
+\section{Aufgabenstellung}
+Für dieses Tiny Home sind mit einem kleinen Rhino-Grasshopper-Skript der Jahresheizwärmebedarf und die zugehörigen Heizenergiekosten zu bestimmen. Zusätzlich ist die Kühllast für die gläserne Schiebetür und das große Fenster im Süden zu implementieren und der erforderliche Rohrdurchmesser einer Lüftungsanlage zu bestimmen. Empfohlen ist, die gesamte Übung direkt in Grasshopper umzusetzen: Geometrie, Berechnung und Export in einer Definition.
 \subsection{Vorgegeben}
-Exakt einzuhalten sind nur zwei Dinge: die \textbf{Geometrie} (Abschnitt 2) und der \textbf{Aufbau der CSV-Datei} (Abschnitt 4). Zusätzlich gilt als Rahmen: Das Haus steht in Hannover, es wird mit einer Luftwärmepumpe beheizt und hat eine normale Isolierverglasung, also keine Sonnenschutzverglasung.
-
+Exakt einzuhalten sind nur zwei Dinge: die \textbf{Geometrie} (Abschnitt~\ref{sec:geometrie}) und der \textbf{Aufbau der CSV-Datei} (Abschnitt~\ref{sec:abgabe}). Zusätzlich gilt als Rahmen: Das Haus steht in Hannover, es wird mit einer Luftwärmepumpe beheizt und hat eine normale Isolierverglasung, also keine Sonnenschutzverglasung.
 \subsection{Nicht vorgegeben}
-Konkrete Energiewerte nennt dieses Blatt bewusst nicht; sie zu finden, ist Teil der Übung. Das betrifft alle Kennwerte der Bilanz: Klimadaten des Standorts, U-Werte der Bauteile, Luftwechsel und Luftkennwerte, das Verhältnis von Innen- zu Außenvolumen, solare Einstrahlung und Abminderungsfaktoren, interne Gewinne, Jahresarbeitszahl, Strompreis, Gesamtenergiedurchlassgrad, Auslegungseinstrahlung, Temperaturdifferenz der Zuluft und zulässige Luftgeschwindigkeit. Entnimm diese Werte der Vorlesung, den dort genannten Normen oder einer eigenen Recherche. Lege jeden Wert als benannte Eingabe an und halte die Quelle in der Definition fest.
-\section{Geometrie}
-Alle Angaben sind Koordinaten in Metern im Weltkoordinatensystem von Rhino: $x$ zeigt nach Osten, $y$ nach Norden, $z$ nach oben. Modelliere exakt diese Geometrie.
+Konkrete Energiewerte nennt dieses Blatt bewusst nicht; sie zu finden, ist Teil der Übung. Das betrifft alle Kennwerte der Bilanz: Klimadaten des Standorts, U-Werte der Bauteile, Luftwechsel und Luftkennwerte, das Verhältnis von Innen- zu Außenvolumen, solare Einstrahlung und Abminderungsfaktoren, interne Gewinne, Jahresarbeitszahl, Strompreis, Gesamtenergiedurchlassgrad, Auslegungseinstrahlung, Temperaturdifferenz der Zuluft und zulässige Luftgeschwindigkeit. Diese Werte sind der Vorlesung, den dort genannten Normen oder einer eigenen Recherche zu entnehmen. Jeder Wert ist als benannte Eingabe anzulegen; seine Quelle ist in der Definition festzuhalten.
+\subsection{Geometrie}\label{sec:geometrie}
+Alle Angaben sind Koordinaten in Metern im Weltkoordinatensystem von Rhino: $x$ zeigt nach Osten, $y$ nach Norden, $z$ nach oben. Genau diese Geometrie ist zu modellieren.
 \EnergyAxonometryFigure
 \EnergyElements
 Die Gebäudehülle ist ein geschlossener Quader mit Flachdach. Das Fenster im Süden und die Schiebetür im Osten sind ebene Rechtecke in der Fassadenebene; ihre Maße sind Öffnungsmaße einschließlich Rahmen. West- und Nordfassade, Dach und Boden haben keine Öffnungen. Die Nutzfläche entspricht vereinfacht der Grundfläche.
 
 Das Vordach ist eine ebene, waagerechte, opake Fläche über der Schiebetür. Es verschattet und gehört nicht zur thermischen Hülle.
-\section{Berechnung}
-Folge dem Rechenweg der Vorlesung „Heizen + Kühlen“. Leite alle Flächen und Volumen aus der Geometrie ab, statt sie abzutippen, und rechne intern ungerundet.
-\subsection{Heizen}
+\subsection{Berechnung}
+Es gilt der Rechenweg der Vorlesung „Heizen + Kühlen“. Alle Flächen und Volumen sind aus der Geometrie abzuleiten, statt sie abzutippen; intern wird ungerundet gerechnet.
+\paragraph{Heizen}
 \begin{enumerate}
-\item Ermittle je Himmelsrichtung die opake Wandfläche und die verglaste Fläche sowie Dachfläche, Bodenfläche, Außenvolumen und Nutzfläche.
-\item Berechne die Transmission jedes Bauteils und die Transmissionsverluste $H_T$, die Lüftungsverluste $H_V$ und daraus mit den Klimadaten die Wärmeverluste $Q_{l,HP}$.
-\item Berechne die solaren Gewinne $Q_{s,HP}$ je Himmelsrichtung und die internen Gewinne $Q_{i,HP}$.
-\item Bilanziere den Jahresheizwärmebedarf $Q_h$ und den flächenbezogenen Wert $q_h$.
-\item Bestimme für die Luftwärmepumpe den Endenergiebedarf $Q_E$ und die jährlichen Energiekosten.
+\item Je Himmelsrichtung sind die opake Wandfläche und die verglaste Fläche sowie Dachfläche, Bodenfläche, Außenvolumen und Nutzfläche zu ermitteln.
+\item Zu berechnen sind die Transmission jedes Bauteils und die Transmissionsverluste $H_T$, die Lüftungsverluste $H_V$ und daraus mit den Klimadaten die Wärmeverluste $Q_{l,HP}$.
+\item Zu berechnen sind die solaren Gewinne $Q_{s,HP}$ je Himmelsrichtung und die internen Gewinne $Q_{i,HP}$.
+\item Zu bilanzieren sind der Jahresheizwärmebedarf $Q_h$ und der flächenbezogene Wert $q_h$ in kWh/(m²·a).
+\item Für die Luftwärmepumpe sind der Endenergiebedarf $Q_E$ und die jährlichen Energiekosten zu bestimmen.
 \end{enumerate}
-\subsection{Kühlen}
+\paragraph{Kühlen}
 \begin{enumerate}
-\item Lege für die Schiebetür und das Fenster im Süden den sommerlichen Auslegungsfall fest und begründe ihn. Entscheide, wie du die besonnte Fläche $A$ ansetzt und ob das Vordach sie verringert.
-\item Berechne die Kühllast $\dot Q_{S,tr}$ aus Fläche, Gesamtenergiedurchlassgrad $g_{tot}$ und Einstrahlung $I_S$.
-\item Bestimme aus der Temperaturdifferenz $\Delta\Theta$ den erforderlichen Volumenstrom $q_{v,R}$, daraus den Rohrquerschnitt $A_{Rohr}$ und den Durchmesser $d$ eines runden Rohres.
+\item Für die Schiebetür und das Fenster im Süden ist der sommerliche Auslegungsfall festzulegen und zu begründen. Zu entscheiden ist, wie die besonnte Fläche $A$ angesetzt wird und ob das Vordach sie verringert.
+\item Die Kühllast $\dot Q_{S,tr}$ ist aus Fläche, Gesamtenergiedurchlassgrad $g_{tot}$ und Einstrahlung $I_S$ zu berechnen.
+\item Aus der Temperaturdifferenz $\Delta\Theta$ sind der erforderliche Volumenstrom $q_{v,R}$, daraus der Rohrquerschnitt $A_{Rohr}$ und der Durchmesser $d$ eines runden Rohres zu bestimmen.
 \end{enumerate}
-\subsection{Empfehlungen für Grasshopper}
+\paragraph{Empfehlungen für Grasshopper}
 \begin{enumerate}
-\item Baue die Geometrie parametrisch auf oder referenziere sie aus Rhino, und miss Flächen und Volumen mit Komponenten wie \emph{Area}, \emph{Volume} und \emph{Deconstruct Brep}.
-\item Benenne Eingaben und Ergebnisse mit Größe und Einheit. Trage keine Ergebnisse von Hand ein; jede Ausgabe muss auf Änderungen der Eingaben reagieren.
-\item Gruppiere die Definition nach Geometrie, Heizen, Kühlen und Export. Für den Export genügen native Komponenten oder ein kurzes Skript ohne zusätzliches Plug-in.
+\item Die Geometrie wird parametrisch aufgebaut oder aus Rhino referenziert; Flächen und Volumen werden mit Komponenten wie \emph{Area}, \emph{Volume} und \emph{Deconstruct Brep} gemessen.
+\item Eingaben und Ergebnisse sind mit Größe und Einheit zu benennen. Ergebnisse werden nicht von Hand eingetragen; jede Ausgabe muss auf Änderungen der Eingaben reagieren.
+\item Die Definition ist nach Geometrie, Heizen, Kühlen und Export zu gruppieren. Für den Export genügen native Komponenten oder ein kurzes Skript ohne zusätzliches Plug-in.
 \end{enumerate}
-\section{Abgabe}
-Lade genau eine Datei \EnergySubmissionFile{} bis Freitag, 10:00 Uhr, auf Stud.IP in den Ordner \emph{\EnergyStudIpUpload} hoch; ersetze NAME durch deinen Namen.
+\subsection{Abgabe}\label{sec:abgabe}
+Hochzuladen ist genau eine Datei bis Freitag, 10:00~Uhr, auf Stud.IP in den Ordner \emph{\EnergyStudIpUpload}. Im Dateinamen ist NAME durch den eigenen Namen zu ersetzen. Die Dateibenennung ist genau einzuhalten.
+\begin{Table}[title=Inhalt der Abgabe]
+\begin{SemioTable}{0.40,0.10,0.50}
+  \SemioTableHeaderRow{Inhalt & Format & Dateiname}
+  \SemioTableRow{\textbf{C\quad Modelle und Daten} & & }
+  \SemioTableRow{Ausgefüllte Vorlage mit den Ergebnissen aus Heizen und Kühlen & CSV & \EnergySubmissionFile}
+\end{SemioTable}
+\end{Table}
+Auf Stud.IP stehen bereit:
 \begin{itemize}
-\item Vorlage: \EnergyStudIpFiles{} / \EnergyTemplateFile
-\item Referenzlösung: \EnergyStudIpFiles{} / Referenz / \texttt{energiebilanz.csv}, erstellt mit der Definition \texttt{entwurf.gh} im selben Ordner. Die Referenz zeigt Aufbau und Vorgehen an einem anderen Entwurf; ihre Zahlen gelten nicht für dieses Tiny Home.
+\item \textbf{Vorlage:} \EnergyStudIpFiles{} / \EnergyTemplateFile.
+\item \textbf{Referenzlösung:} \EnergyStudIpFiles{} / Referenz / \texttt{energiebilanz.csv}, erstellt mit der Definition \texttt{entwurf.gh} im selben Ordner. Die Referenz zeigt Aufbau und Vorgehen an einem anderen Entwurf; ihre Zahlen gelten nicht für dieses Tiny Home.
 \end{itemize}
-Der Aufbau deiner Datei muss exakt der Vorlage entsprechen: 60 Zeilen mit je zwei Feldern, Bezeichnung und Wert.
+Der Aufbau der Datei muss exakt der Vorlage entsprechen: 60 Zeilen mit je zwei Feldern, Bezeichnung und Wert.
 \EnergyCsvExample{Wert}
 \begin{enumerate}
 \item Kodierung UTF-8 mit BOM, Zeilenende CRLF, Trennzeichen Semikolon, jedes Feld in doppelten Anführungszeichen.
-\item Bezeichnungen, Reihenfolge und Leerzeilen bleiben unverändert. Kopiere die Bezeichnungen aus der Vorlage, statt sie abzutippen; einzelne enden mit einem Leerzeichen, Zeile 41 beginnt mit dem Auslassungszeichen.
-\item Überschriften (zum Beispiel Zeile 1, 5 und 18) und Leerzeilen erhalten einen leeren Wert.
-\item Zahlen stehen mit Dezimalkomma, ohne Tausendertrennzeichen und ohne Einheit; die Einheit ergibt sich aus der Bezeichnung. Runde erst beim Export, auf höchstens vier Nachkommastellen.
+\item Bezeichnungen, Reihenfolge und Leerzeilen bleiben unverändert. Die Bezeichnungen sind aus der Vorlage zu kopieren, statt sie abzutippen; einzelne enden mit einem Leerzeichen, Zeile 41 beginnt mit dem Auslassungszeichen.
+\item Überschriften, zum Beispiel Zeile 1, 5 und 18, und Leerzeilen erhalten einen leeren Wert.
+\item Zahlen stehen mit Dezimalkomma, ohne Tausendertrennzeichen und ohne Einheit; die Einheit ergibt sich aus der Bezeichnung. Gerundet wird erst beim Export, auf höchstens vier Nachkommastellen.
 \item Zeile 44 enthält die Art der Wärmepumpe als Text. Bauteile, die es nicht gibt, erhalten den Wert 0.
 \end{enumerate}
 \EnergyCsvTemplate

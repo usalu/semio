@@ -5,6 +5,7 @@ import{statSync,statfsSync}from"node:fs";
 import{join,resolve,sep}from"node:path";
 import policy from"../🔣️policy.json"with{type:"json"};
 import{rustPartitionPlacementV1}from"../📂️paths/📍️placement.ts";
+import {repositoryPartitionRowDirectoryV1} from "../📂️paths/🏠️short-root.ts";
 
 /** 🖼️ A cache image that cannot take a write: its partition id, directory, size, bytes used and free inside it, the free bytes of the host volume below it and what fills it most. */
 export type FullImageV1=Readonly<{id:string;directory:string;sizeBytes:number;usedBytes:number;freeBytes:number;hostFreeBytes:number|undefined;filledBy:string}>;
@@ -22,8 +23,8 @@ export function imageFilledByV1(mount:string,count:number=3):string{
 /** 🔎️ The cache image of a worktree that a failed write most likely met: the one whose mount holds a path of the error, else the one with less than 64 MiB or 2 percent free (the fullest first); `undefined` when no image is full, so the failure is about the host volume. */
 export function fullImageOfV1(workspace:string,options:Readonly<{paths?:readonly string[];measure?:(mount:string)=>string;space?:(path:string)=>Readonly<{sizeBytes:number;usedBytes:number;freeBytes:number}>|undefined;mounted?:(directory:string,mount:string)=>boolean}>={}):FullImageV1|undefined{
  const root=resolve(workspace),rows:FullImageV1[]=[],host=freeSpaceSyncV1(root)?.availableBytes;
- for(const[id,declared]of Object.entries(policy.partitions) as [string,{directory:string}][]){
-  const directory=id==="rust"?(rustPartitionPlacementV1()??machinePathV1(root,declared.directory)):machinePathV1(root,declared.directory),mount=join(directory,"m");
+ for(const[id,declared]of Object.entries(policy.partitions) as [string,{directory:string;placement?:string}][]){
+  const directory=id==="rust"?(rustPartitionPlacementV1()??machinePathV1(root,declared.directory)):declared.placement==="short-root"?repositoryPartitionRowDirectoryV1(root,declared):machinePathV1(root,declared.directory),mount=join(directory,"m");
   try{
    if(!(options.mounted??((folder,at)=>statSync(at).dev!==statSync(folder).dev))(directory,mount))continue;
    const space=(options.space??(path=>{const image=statfsSync(path);return{sizeBytes:image.blocks*image.bsize,usedBytes:(image.blocks-image.bfree)*image.bsize,freeBytes:image.bavail*image.bsize};}))(mount);

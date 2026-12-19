@@ -22,7 +22,7 @@ test("funded compiler geometry reserves APFS metadata and journal bytes before c
  select (?2-?1=?3 and ?2<=?4 and usable>=?5) accepted from payload`);
  try{
   const {unitBytes:unit,workspaceBytes,artifactBytes,maximumBytes}=geometry;
-  const budget={capacityBytes:maximumBytes,maximumWorkspaceBytes:workspaceBytes,maximumArtifactBytes:artifactBytes};
+  const budget={declaredCapacityBytes:maximumBytes,maximumWorkspaceBytes:workspaceBytes,maximumArtifactBytes:artifactBytes};
   for(const row of geometry.cases){
    const filesystemBytes=row.filesystemMiB*unit,maximumPhysicalBytes=row.physicalMiB*unit;
    const expected=oracle.get(filesystemBytes,maximumPhysicalBytes,unit,maximumBytes,workspaceBytes+artifactBytes) as {accepted:number};
@@ -32,4 +32,11 @@ test("funded compiler geometry reserves APFS metadata and journal bytes before c
    else expect(verify,row.id).toThrow("Exact dedicated funded compiler geometry required");
   }
  }finally{db.close();}
+});
+
+test("the quote of the funded lane is host-independent: the declared capacity bounds it, however small the host fitted the original partition",async()=>{
+ const {repositoryStrictStorageV1}=await import("../../../../🟦️.ts"),{repositoryFundedDarwinCompilerPlacementV1}=await import("../⚓️active.ts"),{privateRepositoryWorkspaceV1}=await import("../../../../../../../🧪️testing/🧫️private-repository/🟦️.ts"),repository=await privateRepositoryWorkspaceV1(),workspace=repository.root;
+ const strict=repositoryStrictStorageV1(workspace),placement=repositoryFundedDarwinCompilerPlacementV1(workspace);
+ expect(placement.child.maximumPhysicalBytes).toBeLessThanOrEqual(strict.declaredCapacityBytes);
+ expect(()=>requireFundedDarwinCompilerGeometryV1(placement.child,{...strict,capacityBytes:placement.child.maximumPhysicalBytes/2},1048576)).not.toThrow();
 });

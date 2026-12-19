@@ -228,6 +228,11 @@ function languages(): void {
     assert.deepEqual(tables.slice(1).map(table => table[2]?.match(/\\AssignmentExerciseTable\{(One|Two)\}/)?.[1]), ["One", "Two"]);
     assert.deepEqual([...content.matchAll(/\\(subsection|section)\{([^}]+)\}/g)].map(([,kind,title]) => [kind,title]), [["section", fixture.headings[language][0]], ["subsection", fixture.headings[language][1]], ["subsection", fixture.headings[language][2]]]);
     assert.equal(/\\(?:makeassignmenttitle|subtitle)\b/.test(content), false);
+    const setup = content.match(/\\SemioAssignmentSetup\{(.*)\}\n/)?.[1] ?? "";
+    for (const key of ["cover-content={" + fixture.cover.content + "}", "cover-title={" + fixture.cover.titles[language] + "}", "logo={" + fixture.cover.logo + "}"]) assert.ok(setup.includes(key), language + " " + key);
+    assert.ok(content.includes("\\begin{document}\n\\makeassignmentcover\n"));
+    assert.equal((content.match(/\\SemioAssignmentCoverFact\{/g) ?? []).length, fixture.cover.facts);
+    assert.equal(/\\(?:qty|SI|enquote)\b/.test(content), false);
     assert.equal(/\\Delta|Form:|\\AssignmentCriteria|\\AssignmentInstructions/.test(content), false);
     assert.ok(content.includes("\\AssignmentWorkedExampleLedger"));
     for (const [kind, macros] of [["Diagram", ["AssignmentWorkedExampleGraph", "AssignmentCompleteGraph"]], ["Transitions", ["AssignmentWorkedExampleLedger", "AssignmentSelectedLedger"]]] as const) {
@@ -265,6 +270,9 @@ function languages(): void {
     assert.equal(/rounded capsules|flat-ended|runde Kapseln|ebenen Stirnflächen/.test(content), false);
   }
   const geometry = read("geometry.tex");
+  const cover = geometry.match(/\\newcommand\{\\AssignmentCoverShapes\}\{(.*)\}\n/)?.[1] ?? "";
+  assert.deepEqual([...cover.matchAll(/\\AssignmentWorkedExampleShape\{(\d)\}/g)].map(match => Number(match[1])), fixture.cover.shapes);
+  assert.ok(cover.startsWith("\\resizebox{\\linewidth}{!}{") && !/node|label|\\text/.test(cover));
   const worked = geometry.slice(geometry.indexOf("\\newcommand{\\AssignmentWorkedExampleTable}"));
   assert.ok(worked.includes("type-columns=3,parameter-rows=8,header-height=16mm,row-height=6mm,padding=2mm,label-width=27mm"));
   assert.ok(worked.includes("\\AssignmentParameterMatrixBlankRows{4}"));
@@ -403,6 +411,8 @@ export function verifyParametrizationAssignmentContentV1(): void {
     (entry: any) => { entry.tableChrome.connectedOutline = false; },
     (entry: any) => { entry.tableChrome.wrappedTables = 0; },
     (entry: any) => { entry.pageOrder.reverse(); },
+    (entry: any) => { entry.cover.shapes = [1, 1, 2]; },
+    (entry: any) => { delete entry.cover; },
     (entry: any) => { entry.content.en.footerLogos = []; },
     (entry: any) => { entry.content.de.footerLogos = ["other.png"]; },
     (entry: any) => { entry.ownership.sourceRoot = "🧰️framework/🛍️products/📓️print/🧾️template/📝️assignment"; },

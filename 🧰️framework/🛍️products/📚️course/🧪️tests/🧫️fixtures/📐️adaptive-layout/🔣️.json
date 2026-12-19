@@ -31,14 +31,14 @@
     {"part": "course-challenge-grid", "room": "course-challenges", "from": 56, "below": "the challenges in two columns", "above": "the four challenges side by side"},
     {"part": "course-plot", "room": "course-records", "from": 64, "below": "a figure folds to the width of its frame", "above": "a figure fills the frame"}
   ],
-  "window": ["data-course-nav", "course-app", "course-bar-label", "course-brand", "course-brand-full", "course-brand-title", "course-pill-label", "course-popover", "course-home-grid", "course-preview-wide", "course-segment", "course-dialog-actions", "course-run-top", "course-run-body", "course-steps", "course-task-nav", "course-hero", "course-results-actions", "course-badge-grid", ".course-cell-word", ".course-footer", ".course-step-state", ".course-result-summary", "introduction-dots"],
+  "window": ["course-page-header", "data-course-nav", "course-app", "course-bar-label", "course-brand", "course-brand-full", "course-brand-title", "course-pill-label", "course-popover", "course-home-grid", "course-preview-wide", "course-segment", "course-dialog-actions", "course-run-top", "course-run-body", "course-steps", "course-task-nav", "course-hero", "course-results-actions", "course-badge-grid", ".course-cell-word", ".course-footer", ".course-step-state", ".course-result-summary", "introduction-dots"],
   "fold": {"room": "course-records", "query": 36, "unit": "em", "yardstick": 36},
   "plot": {"item": 9, "column": 3.5, "size": 0.75, "vectors": [{"tracks": 2, "fold": 12}, {"tracks": 6, "fold": 22.5}, {"tracks": 11, "fold": 35.625}, {"tracks": 17, "fold": 51.375}]},
   "order": {"course-chip": ["grip", "label", "select"], "course-sort": ["grip", "place", "label", "key", "up", "down"], "course-sort-guessed": ["place", "label", "guess"], "course-slot": ["label", "select", "remove"]},
   "devices": [
-    {"device": "phone", "width": 375, "height": 812, "touch": true, "steps": "list", "pool": "stacked", "classification": "stacked", "sorting": "stacked", "matching": "stacked", "slot": "stacked", "results": "records"},
-    {"device": "tablet", "width": 768, "height": 1024, "touch": true, "steps": "chips", "pool": "line", "classification": "stacked", "sorting": "line", "matching": "stacked", "slot": "line", "results": "records"},
-    {"device": "desktop", "width": 1280, "height": 800, "touch": false, "steps": "chips", "pool": "line", "classification": "stacked", "sorting": "line", "matching": "panes", "slot": "line", "results": "table"},
-    {"device": "wide desktop", "width": 1920, "height": 1080, "touch": false, "steps": "chips", "pool": "line", "classification": "panes", "sorting": "line", "matching": "panes", "slot": "line", "results": "table"}
+    {"device": "phone", "width": 375, "height": 812, "touch": true, "pool": "stacked", "classification": "stacked", "sorting": "stacked", "matching": "stacked", "slot": "stacked", "results": "records"},
+    {"device": "tablet", "width": 768, "height": 1024, "touch": true, "pool": "stacked", "classification": "panes", "sorting": "line", "matching": "stacked", "slot": "line", "results": "records"},
+    {"device": "desktop", "width": 1280, "height": 800, "touch": false, "pool": "line", "classification": "panes", "sorting": "line", "matching": "panes", "slot": "line", "results": "table"},
+    {"device": "wide desktop", "width": 1920, "height": 1080, "touch": false, "pool": "line", "classification": "panes", "sorting": "line", "matching": "panes", "slot": "line", "results": "table"}
   ]
 }

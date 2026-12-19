@@ -445,6 +445,7 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
             month = parent.month;
             day = parent.day;
             slug = format!("{}/{slug}", parent.slug);
+            ensure_ticket_slug_bound(&slug)?;
             parent.slug
         };
         let id = TicketId::new(year, month, day, slug);
@@ -624,6 +625,7 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
             if title.is_empty() { return Err(TicketError::invalid("ticket title is required")); }
             let mut slug = ticket_slug_from_title(title)?;
             if let Some(parent) = id.parent_slug() { slug = format!("{parent}/{slug}"); }
+            ensure_ticket_slug_bound(&slug)?;
             next_id = TicketId::new(id.year, id.month, id.day, slug);
             ticket.title = title.to_string();
         }

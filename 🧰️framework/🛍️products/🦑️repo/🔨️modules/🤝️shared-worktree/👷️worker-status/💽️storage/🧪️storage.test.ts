@@ -20,7 +20,7 @@ const workspace = () => {
   writeFileSync(join(entry, "entry.json"), JSON.stringify({worktree}));
   const policy = join(worktree, ...POLICY);
   mkdirSync(policy, {recursive: true});
-  writeFileSync(join(policy, "🔣️policy.json"), JSON.stringify({partitions: {dependencies: {directory: ".cache/b/d", capacityBytes: 34359738368}, rust: {directory: ".cache/b/r"}, control: {directory: ".cache/c"}}}));
+  writeFileSync(join(policy, "🔣️policy.json"), JSON.stringify({partitions: {dependencies: {directory: ".cache/b/d", capacityBytes: 34359738368}, rust: {directory: ".cache/b/r"}, control: {directory: ".cache/b/c"}}}));
   const environment = {...process.env, HOME: home, SEMIO_FLEET_MESH_DIR: mesh, SEMIO_FLEET_ENTRY_DIR: entry};
   return {root, worktree, mesh, environment, dispose: () => rmSync(root, {force: true, recursive: true})};
 };

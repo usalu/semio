@@ -177,17 +177,17 @@ export function parseSyncReceiptV1(bytes:Uint8Array):SyncReceiptV1{
 
 /** 🗂️ Is one settled workspace directory listing as the ownership walk retains it. */
 export interface OwnershipRecordV1{readonly path:string;readonly stamp:string;readonly count:number;readonly entries:readonly InstalledChildV1[]}
-/** 📇️ Encodes persisted listing records relative to the workspace into content-addressed evidence. */
-export function encodeOwnershipIndexV1(root:string,records:readonly OwnershipRecordV1[]):Readonly<{evidence:Readonly<{name:string;sha256:string;bytes:number;rows:number}>;bytes:Buffer}>{
+/** 📇️ Encodes persisted listing records relative to the workspace into content-addressed evidence. A workspace past the row or byte bound keeps its first rows in byte order instead of losing the whole index: every row is trusted only under its live stamp, so a partial index is as sound as a full one and a later walk rebuilds only the rest (a refused index made every `repo dependencies ensure` walk the whole workspace again). */
+export function encodeOwnershipIndexV1(root:string,records:readonly OwnershipRecordV1[],bound:Readonly<{maximumRows:number;maximumEvidenceBytes:number;truncationMargin:number}>=protocol.ownership):Readonly<{evidence:Readonly<{name:string;sha256:string;bytes:number;rows:number}>;bytes:Buffer}>{
  const prefix=root.endsWith("/")?root:root+"/",rows=records.flatMap(record=>{
   const path=record.path===root?".":record.path.startsWith(prefix)?record.path.slice(prefix.length):undefined,stamp=record.stamp.split(":");
   if(path===undefined||stamp.length!==5||stamp.some(value=>!decimal(value)))return[];
   return[["d",path,...stamp,record.count,record.entries.map(entry=>[entry.name,entry.kind])]as const];
  }).sort((left,right)=>compareBytes(left[1],right[1]));
- if(rows.length>protocol.ownership.maximumRows)throw Error("Ownership index capacity exceeded");
- const bytes=encodeRows(rows);if(bytes.length>protocol.ownership.maximumEvidenceBytes)throw Error("Ownership index capacity exceeded");
+ let kept=rows.slice(0,bound.maximumRows),bytes=encodeRows(kept);
+ while(bytes.length>bound.maximumEvidenceBytes&&kept.length>0){kept=kept.slice(0,Math.floor(kept.length*bound.maximumEvidenceBytes/bytes.length*bound.truncationMargin));bytes=encodeRows(kept);}
  const sha256=generationSha256V1(bytes);
- return Object.freeze({evidence:Object.freeze({name:sha256+protocol.ownership.evidenceSuffix,sha256,bytes:bytes.length,rows:rows.length}),bytes});
+ return Object.freeze({evidence:Object.freeze({name:sha256+protocol.ownership.evidenceSuffix,sha256,bytes:bytes.length,rows:kept.length}),bytes});
 }
 /** 📥️ Decodes ownership index evidence into absolute records under the given workspace, refusing malformed rows. */
 export function decodeOwnershipIndexV1(root:string,bytes:Uint8Array,expected:Readonly<{sha256:string;bytes:number;rows:number}>):readonly OwnershipRecordV1[]{

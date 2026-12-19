@@ -83,5 +83,35 @@
       "attempts": 1,
       "reads": 0
     }
+  ],
+  "directoryCases": [
+    {
+      "name": "declared directory below the store root stays",
+      "platform": "posix",
+      "storeRoot": "/repository/.cache/rust",
+      "declared": "/repository/.cache/rust/cargo/preparation",
+      "expected": "/repository/.cache/rust/cargo/preparation"
+    },
+    {
+      "name": "adopted child image sibling of the parent partition",
+      "platform": "posix",
+      "storeRoot": "/repository/.cache/rust-0a1b2c",
+      "declared": "/repository/.cache/rust/cargo/preparation",
+      "expected": "/repository/.cache/rust-0a1b2c/cargo/preparation"
+    },
+    {
+      "name": "parent of the store root",
+      "platform": "posix",
+      "storeRoot": "/repository/.cache/rust/m",
+      "declared": "/repository/.cache/rust/cargo/preparation",
+      "expected": "/repository/.cache/rust/m/cargo/preparation"
+    },
+    {
+      "name": "windows drive child image",
+      "platform": "win32",
+      "storeRoot": "D:\\child\\m",
+      "declared": "C:\\repository\\.cache\\rust\\cargo\\preparation",
+      "expected": "D:\\child\\m\\cargo\\preparation"
+    }
   ]
 }

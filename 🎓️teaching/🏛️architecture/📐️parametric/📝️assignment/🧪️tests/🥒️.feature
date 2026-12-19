@@ -5,7 +5,7 @@
 @comparison-ordered-json-v1
 Feature: One parametrization exercise spans two matrices and one complete sixteen-type graph
   The language-neutral v18 fixture specifies one shared parametrization for sixteen canonical
-  Metabolism types, two nine-by-nine matrices and a three-page reading order.
+  Metabolism types, two nine-by-nine matrices and a cover followed by a three-page reading order.
   mathjs independently evaluates numeric transformations, cycle sums and sixteen times fifteen.
   Categorical Form changes compose endpoint replacements without category arithmetic.
   d3-array independently constructs all ordered nonreflexive vertex pairs and the Cartesian matrix cells.
@@ -64,7 +64,7 @@ Feature: One parametrization exercise spans two matrices and one complete sixtee
   @mode-conformance
   Scenario: Both explicit languages render one shared exercise without explanatory prose
     Given separate English and German documents using the assignment class
-    Then the first page contains the filled example matrix, directed three-vertex graph and six filled ledger entries
+    Then the first page after the cover contains the filled example matrix, directed three-vertex graph and six filled ledger entries
     And the second page contains two unnamed numbered matrices with shapes across columns
     And the third page contains the single complete graph and twenty blank selected-change entries
     And printed content contains only document chrome, headings, automatic table numbers, identifiers and values
@@ -148,7 +148,7 @@ Feature: One parametrization exercise spans two matrices and one complete sixtee
     Then each graph and ledger belongs to its respective connected native frame
     And no window has a custom left title chip
     And automatic right chips share section slots with the three tables
-    And the document retains three pages with six filled and twenty blank transitions
+    And the document retains three exercise pages after the cover with six filled and twenty blank transitions
     And missing wrappers, disabled chips, broken frames or wrong shared numbering fail the contract
 
   @id-courseOwnership
@@ -163,4 +163,6 @@ Feature: One parametrization exercise spans two matrices and one complete sixtee
   Scenario: Course content explicitly owns its institutional footer logo
     Given separate English and German assignment content
     Then each preamble explicitly selects the canonical LUH footer logo
+    And each opens with the assignment cover of the course, the LUH institution and faculty, three course facts and the same logo
+    And the text-free cover drawing sets the box, the pyramid and the elliptic cylinder of the worked example side by side
     And both language contracts preserve the same footer selection

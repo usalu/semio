@@ -16,7 +16,7 @@ const request=(id:string,megabytes:number,label?:string)=>({id,operation:"comman
 
 const play=(row:typeof fixture.cases[number],waitedSeconds:number)=>{
  const waited=waitedSeconds*1000,ledger:HostGrantV1[]=[{id:holder,operation:"command",jobs:1,cpu:1,reservedMegabytes:fixture.holderReservedMegabytes,admittedAtMs:row.holder==="older"?now-3_600_000:now-waited+500,observedMegabytes:fixture.holderReservedMegabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0}];
- const base:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:0,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760};
+ const base:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:0,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null};
  const host=withUnmanagedHostV1({...base,availableMegabytes:hostFloorMegabytesV1(policy,base)+row.roomMegabytes},ledger);
  const queue:HostWaiterV1[]=[{request:{...request("head",fixture.headMegabytes),...(row as {headMarkedTop?:boolean}).headMarkedTop===true?{priority:"top" as const}:{}},arrivedAtMs:now-waited,pid:1,startMs:1},...row.growths.map(growth=>({request:request(growth.id,growth.megabytes,`unit-growth:${holder}`),arrivedAtMs:now-waited+1000,pid:1,startMs:1}))];
  return evaluateHostCapacityV1(policy,host,ledger,queue,now).decisions.filter(decision=>decision.verdict==="admit"&&decision.id!=="head").map(decision=>decision.id).sort();

@@ -198,9 +198,9 @@ fn partition(ctx: &Ctx, id: &str, row: &Json) -> Json {
     storage::row(id, &partition_directory(&ctx.root, row.g("directory").s()), std::time::SystemTime::now())
 }
 
-/// ⛔️ Whether the declared partition holds a published store whose backing is missing, so opening it must be refused.
+/// ⛔️ Whether the declared partition holds a published store whose backing is missing, or the partition is not declared at all, so opening it must be refused.
 pub fn partition_blocks_opening(root: &Path, id: &str) -> bool {
-    storage::blocks_opening(&partition_directory(root, BUDGET.g("partitions").g(id).g("directory").s()))
+    BUDGET.g("partitions").g(id).g("directory").as_str().is_none_or(|relative| storage::blocks_opening(&partition_directory(root, relative)))
 }
 
 fn read_storage(ctx: &Ctx) -> Json {
@@ -612,7 +612,7 @@ fn host_probe(ctx: &Ctx, _: &Input) -> Read {
 
 fn typecheck_probe(ctx: &Ctx, input: &Input) -> Read {
     use crate::repo_cli::typecheck::library;
-    let root = std::fs::canonicalize(&ctx.root).unwrap_or_else(|_| ctx.root.clone());
+    let root = fs::canonicalize(&ctx.root).unwrap_or_else(|_| ctx.root.clone());
     let Some(directory) = library::cache_directory(&root, &env) else { return Ok(Outcome::Unavailable("The type check cache directory is not resolvable on this machine".into())) };
     let stored = || library::read_report(&directory).and_then(|value| Json::parse(&value.to_string()));
     let age = |report: &Option<Json>| report.as_ref().map_or(f64::INFINITY, |row| ((ports::now() as f64 - row.g("atMs").n()) / 1000.0).floor().max(0.0));

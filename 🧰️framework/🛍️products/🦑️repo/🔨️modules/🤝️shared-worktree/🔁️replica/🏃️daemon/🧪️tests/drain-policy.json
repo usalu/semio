@@ -23,6 +23,14 @@
     { "receiveOnly": true, "queued": 0, "compareOpen": true, "expected": true },
     { "receiveOnly": true, "queued": 0, "compareOpen": false, "expected": false }
   ],
+  "gitGaps": [
+    { "cost": 0, "dutyPercent": 10, "maximum": 120000, "expected": 0 },
+    { "cost": 100, "dutyPercent": 10, "maximum": 120000, "expected": 900 },
+    { "cost": 20000, "dutyPercent": 10, "maximum": 120000, "expected": 120000 },
+    { "cost": 5000, "dutyPercent": 10, "maximum": 120000, "expected": 45000 },
+    { "cost": 5000, "dutyPercent": 100, "maximum": 120000, "expected": 0 },
+    { "cost": 5000, "dutyPercent": 0, "maximum": 120000, "expected": 120000 }
+  ],
   "duties": [
     { "draining": false, "now": 100, "last": 100, "expected": true },
     { "draining": true, "now": 100, "last": 100, "expected": false },

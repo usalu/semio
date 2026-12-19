@@ -1,0 +1,8 @@
+[
+  {"id":"nested-importer","specifier":"typescript","from":"a/b","paths":["a/b/node_modules/typescript","a/node_modules/typescript","node_modules/typescript"]},
+  {"id":"root-importer","specifier":"typescript","from":"","paths":["node_modules/typescript"]},
+  {"id":"dot-importer","specifier":"typescript","from":".","paths":["node_modules/typescript"]},
+  {"id":"subpath","specifier":"playwright/test","from":"tool","paths":["tool/node_modules/playwright","node_modules/playwright"]},
+  {"id":"scoped-subpath","specifier":"@scope/name/sub","from":"x","paths":["x/node_modules/@scope/name","node_modules/@scope/name"]},
+  {"id":"scoped-workspace-json","specifier":"@semio-tech/process/artifacts/publication/sources/schema.json","from":"a/b","paths":["a/b/node_modules/@semio-tech/process","a/node_modules/@semio-tech/process","node_modules/@semio-tech/process"]}
+]

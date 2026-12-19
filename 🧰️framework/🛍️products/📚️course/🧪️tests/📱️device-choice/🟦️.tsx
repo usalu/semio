@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { UI_MOBILE_MEDIA_QUERY, UI_TABLET_MEDIA_QUERY, elementsSurfaceDeviceForLayout } from "@semio-tech/ui-react/chrome";
 import { PreferencesPanel, localStore, memoryStorageOrigin, courseText, readPreferences, writePreferences, type CoursePreferences } from "@semio-tech/course-react";
 
-const PREFERENCES: CoursePreferences = { theme: "system", textSize: "normal", showCursors: true, others: "submitted", animateIcons: true, iconsChosen: false, pets: "lively", petsLiveliness: "lively", petsChosen: false, petsPlay: true, petsMischief: true, challenges: {} };
+const PREFERENCES: CoursePreferences = { theme: "system", textSize: "normal", showCursors: true, others: "submitted", animateIcons: true, iconsChosen: false, pets: "lively", petsLiveliness: "lively", petsChosen: false, petsPlay: true, challenges: {} };
 
 function media(matches: { readonly mobile: boolean; readonly tablet: boolean; readonly coarse?: boolean }): void {
   window.matchMedia = ((query: string) => ({
@@ -47,34 +47,34 @@ describe("device choice", () => {
   it("measures a touch screen wider than the tablet band as a tablet, a mouse-driven window of that width as desktop", () => {
     media({ mobile: false, tablet: false, coarse: true });
     const { unmount } = render(<PreferencesPanel preferences={PREFERENCES} locale="en" text={courseText("en")} onChange={() => undefined} />);
-    expect(pressed(screen.getByRole("group", { name: "Device" }))).toEqual(["Tablet"]);
+    expect(pressed(screen.getByRole("radiogroup", { name: "Device" }))).toEqual(["Tablet"]);
     unmount();
     media({ mobile: false, tablet: false });
     render(<PreferencesPanel preferences={PREFERENCES} locale="en" text={courseText("en")} onChange={() => undefined} />);
-    expect(pressed(screen.getByRole("group", { name: "Device" }))).toEqual(["Desktop"]);
+    expect(pressed(screen.getByRole("radiogroup", { name: "Device" }))).toEqual(["Desktop"]);
   });
 
   it("shows desktop and tablet on a desktop window and hides them on a phone", () => {
     media({ mobile: false, tablet: false });
     const calls: CoursePreferences[] = [];
     const { unmount } = render(<PreferencesPanel preferences={PREFERENCES} locale="en" text={courseText("en")} onChange={(next) => calls.push(next)} />);
-    const group = screen.getByRole("group", { name: "Device" });
+    const group = screen.getByRole("radiogroup", { name: "Device" });
     expect(pressed(group)).toEqual(["Desktop"]);
-    fireEvent.click(screen.getByRole("button", { name: "Tablet" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Tablet" }));
     expect(calls.at(-1)).toEqual({ ...PREFERENCES, device: "tablet" });
     unmount();
 
     media({ mobile: false, tablet: true });
     render(<PreferencesPanel preferences={PREFERENCES} locale="de" text={courseText("de")} onChange={() => undefined} />);
-    expect(pressed(screen.getByRole("group", { name: "Gerät" }))).toEqual(["Tablet"]);
+    expect(pressed(screen.getByRole("radiogroup", { name: "Gerät" }))).toEqual(["Tablet"]);
 
     cleanup();
     media({ mobile: true, tablet: false });
     render(<PreferencesPanel preferences={{ ...PREFERENCES, device: "tablet" }} locale="en" text={courseText("en")} onChange={() => undefined} />);
-    expect(screen.queryByRole("group", { name: "Device" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Device" })).toBeNull();
   });
 });
 
 function pressed(group: HTMLElement): string[] {
-  return [...group.querySelectorAll("button")].filter((button) => button.getAttribute("aria-pressed") === "true").map((button) => (button.textContent ?? "").trim());
+  return [...group.querySelectorAll("[role=radio]")].filter((button) => button.getAttribute("aria-checked") === "true").map((button) => (button.textContent ?? "").trim());
 }

@@ -24,16 +24,14 @@ function Invoke-One([string]$Runtime, [string]$Program) {
     $elapsed = [int]((Get-Date) - $started).TotalSeconds
     if ($code -eq 74) {
         $lock = Join-Path $worktree '.cache\f\daemon.lock'
-        $holder = $null
-        try { $holder = [int](([regex]::Match((Get-Content -Raw -Path $lock), '"pid":(\d+)')).Groups[1].Value) } catch { }
         Write-Note "$Runtime $Program found the worktree or origin held by a live daemon (74): waiting for it to end, no restart loop / $Runtime $Program fand das Arbeitsverzeichnis oder den Ursprung von einem laufenden Daemon gehalten (74): wartet auf dessen Ende, keine Neustart-Schleife"
         $waited = 0
         while ($true) {
             Start-Sleep -Seconds 5; $waited += 5
             if ($waited -lt 30) { continue }
             if (-not (Test-Path $lock)) { break }
-            if ($holder -and -not (Get-Process -Id $holder -ErrorAction SilentlyContinue)) { break }
-            if (((Get-Date) - (Get-Item $lock).LastWriteTime).TotalSeconds -gt 60) { break }
+            & $Runtime $Program held --worktree $worktree *> $null
+            if ($LASTEXITCODE -ne 0) { break }
         }
         exit 75
     }

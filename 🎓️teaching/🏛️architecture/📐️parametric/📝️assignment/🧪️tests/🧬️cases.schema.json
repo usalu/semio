@@ -16,9 +16,25 @@
     "workedExample",
     "tableChrome",
     "silhouettes",
+    "cover",
     "ownership"
   ],
   "properties": {
+    "cover": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["content", "shapes", "logo", "facts", "titles"],
+      "properties": {
+        "content": { "const": "\\AssignmentCoverShapes" },
+        "shapes": { "type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": true, "items": { "enum": [1, 2, 3] } },
+        "logo": { "const": "assets/logo/luh/logo.png" },
+        "facts": { "type": "integer", "minimum": 1 },
+        "titles": {
+          "type": "object", "additionalProperties": false, "required": ["en", "de"],
+          "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
     "version": {
       "const": 18
     },

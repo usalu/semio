@@ -49,7 +49,6 @@ fn stored_archive_matches_python_zip_and_sha_oracle() {
     {
         let user = scratch.0.join("user");
         let runtime = ArchiveRuntime {
-            archive_name: "bun-fixture.zip", archive_bytes: archive.len() as u64,
             member: "{stem}/{executable}", maximum_bytes: 1024,
             version: fixture["version"].as_str().unwrap(), probe: vec!["--version"],
         };
@@ -80,8 +79,6 @@ fn provisions_the_real_pinned_fleet_archive_when_requested() {
     let store = store(root, &env).expect("configured fleet store");
     let pin = Installation { directory: &stores.user, executable: stores.executable, digest: stores.archive };
     let archive = ArchiveRuntime {
-        archive_name: stores.distribution["archive"].as_str().unwrap(),
-        archive_bytes: stores.distribution["bytes"].as_u64().unwrap(),
         member: runtime["download"]["member"].as_str().unwrap(),
         maximum_bytes: runtime["download"]["maximumExtractedBytes"].as_u64().unwrap(),
         version: runtime["version"].as_str().unwrap(),

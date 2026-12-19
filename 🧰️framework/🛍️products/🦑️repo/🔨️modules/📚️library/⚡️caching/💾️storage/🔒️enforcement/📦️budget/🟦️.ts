@@ -1,13 +1,14 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {resolve} from "node:path";
+import {join,resolve} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {requireMaterializedPathV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {readPartitionReceiptBytesV1} from "./📌️receipt/🟦️.ts";
-import {hostFreeForSizingV1,partitionNeedBytesV1,pinnedCapacityV1,readImageReceiptBytesV1,requireImageFitsHostV1} from "./📐️elastic/🟦️.ts";
+import {hostFreeForSizingV1,ImageDegradedErrorV1,partitionDegradedV1,partitionMinimumV1,partitionNeedBytesV1,pinnedCapacityV1,readImageReceiptBytesV1,requireImageFitsHostV1,volumeForSizingV1} from "./📐️elastic/🟦️.ts";
 import {repositoryStrictStorageV1} from "../🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import policy from "./🔣️policy.json" with {type:"json"};
 import {rustPartitionPlacementV1} from "./📂️paths/📍️placement.ts";
+import {repositoryShortRootV1} from "./📂️paths/🏠️short-root.ts";
 
 /** 📦️ Identifies the complete closed set of managed generated-storage owners. */
 type CoreRepositoryCachePartitionIdV1="rust"|"tools"|"graph"|"dependencies"|"products"|"state"|"diagnostics"|"nx"|"leases";
@@ -22,14 +23,14 @@ export function essentialRepositoryCachePartitionsV1(policy:{readonly partitions
 /** 📋️ Validates the entire partition ledger before any provisioning or cache write. */
 export function readRepositoryCacheBudgetV1(value:unknown,platform=process.platform):RepositoryCacheBudgetV1{
  if(validateJsonSchemaSubset(schema,value).length)throw Error("Closed repository cache partition declaration required");
- const declaration=value as {version:1;maximumBytes:number;maximumControlBytes:number;partitions:Record<RepositoryCachePartitionIdV1,{directory:string;capacityBytes:number;maximumArtifactBytes?:number;maximumLogicalBytes:number}>},partitions={} as Record<CoreRepositoryCachePartitionIdV1,RepositoryCachePartitionV1>&Partial<Record<"darwinCompilerParent",RepositoryCachePartitionV1>>,overhead=schema.$defs.filesystemOverhead.const,paths:string[]=[];let partitionBytes=0;
+ const declaration=value as {version:1;maximumBytes:number;maximumControlBytes:number;partitions:Record<RepositoryCachePartitionIdV1,{directory:string;placement?:"checkout"|"short-root";capacityBytes:number;maximumArtifactBytes?:number;maximumLogicalBytes:number}>},partitions={} as Record<CoreRepositoryCachePartitionIdV1,RepositoryCachePartitionV1>&Partial<Record<"darwinCompilerParent",RepositoryCachePartitionV1>>,overhead=schema.$defs.filesystemOverhead.const,paths:Record<string,string[]>={};let partitionBytes=0;
  for(const[id,partition]of Object.entries(declaration.partitions)){
   if(id==="darwinCompilerParent"&&platform!=="darwin")continue;
-  const directory=partition.directory,path=directory.toLowerCase(),filesystemBytes=partition.capacityBytes-1048576;
+  const directory=partition.directory,path=directory.toLowerCase(),filesystemBytes=partition.capacityBytes-1048576,placement=partition.placement??"checkout",previousPaths=paths[placement]??=[];
   if(directory.startsWith("/")||/[\\:\u0000-\u001f]/u.test(directory)||directory.split("/").some(part=>!part||part==="."||part==="..")||partition.capacityBytes%1048576!==0)throw Error("Aligned cache partition capacity and relative directory required");
-  if(paths.some(previous=>previous===path||previous.startsWith(path+"/")||path.startsWith(previous+"/")))throw Error("Cache partition directories must be disjoint");
-  if(path===".cache/b/c"||path.startsWith(".cache/b/c/")||".cache/b/c".startsWith(path+"/"))throw Error("Cache partition overlaps finite bootstrap control storage");
-  paths.push(path);partitionBytes+=partition.capacityBytes;if(partition.maximumArtifactBytes!==undefined&&partition.maximumArtifactBytes>filesystemBytes)throw Error("Artifact charge must fit its partition filesystem");if(partition.capacityBytes<=overhead.tinyCapacityBytes&&partition.maximumLogicalBytes>filesystemBytes)throw Error("Tiny cache partition logical limit must fit its filesystem after overhead");partitions[id as RepositoryCachePartitionIdV1]=Object.freeze({...partition,filesystemBytes,maximumArtifactBytes:partition.maximumArtifactBytes??filesystemBytes,maximumArtifactBytesAuthored:partition.maximumArtifactBytes!==undefined});
+  if(previousPaths.some(previous=>previous===path||previous.startsWith(path+"/")||path.startsWith(previous+"/")))throw Error("Cache partition directories must be disjoint");
+  if(placement==="checkout"&&(path===".cache/b/c"||path.startsWith(".cache/b/c/")||".cache/b/c".startsWith(path+"/")))throw Error("Cache partition overlaps finite bootstrap control storage");
+  previousPaths.push(path);partitionBytes+=partition.capacityBytes;if(partition.maximumArtifactBytes!==undefined&&partition.maximumArtifactBytes>filesystemBytes)throw Error("Artifact charge must fit its partition filesystem");if(partition.capacityBytes<=overhead.tinyCapacityBytes&&partition.maximumLogicalBytes>filesystemBytes)throw Error("Tiny cache partition logical limit must fit its filesystem after overhead");partitions[id as RepositoryCachePartitionIdV1]=Object.freeze({...partition,filesystemBytes,maximumArtifactBytes:partition.maximumArtifactBytes??filesystemBytes,maximumArtifactBytesAuthored:partition.maximumArtifactBytes!==undefined});
  }
  const headroomBytes=declaration.maximumBytes-partitionBytes-declaration.maximumControlBytes;if(headroomBytes<0)throw Error("Cache partition reservations exceed repository maximum");
  return Object.freeze({version:1,maximumBytes:declaration.maximumBytes,maximumControlBytes:declaration.maximumControlBytes,partitionBytes,headroomBytes,partitions:Object.freeze(partitions)});
@@ -44,24 +45,32 @@ export class RepositoryCacheImageAbsentErrorV1 extends Error{readonly partition:
 export function repositoryPartitionBornV1(workspace:string,partition:RepositoryCachePartitionIdV1):boolean{
  return readPartitionReceiptBytesV1(repositoryPartitionBaseDirectoryV1(workspace,partition))!=="missing";
 }
-/** 🛑️ Refuses, before anything is created, a partition whose image is not born yet when the honest free bytes of the host volume cannot hold its declared need and the initial extent of its creation (an elastic image its floor, a fixed one its need with the ledger share); a born image is never refused here, so the commands that free space still open it. While the partition is unborn, every other unborn partition with a need is judged first-hand too, so a host that cannot give the compiler image never births its sibling images (`o`, `d`, `p`, ...) that an aborted command would leave without receipt.
+/** 🛑️ Refuses (a partition with a `minimumBytes` cache image is not refused: it throws the typed degraded notice `ImageDegradedErrorV1`, so the build continues without the image), before anything is created, a partition whose image is not born yet when the honest free bytes of the host volume cannot hold its declared need and the initial extent of its creation (an elastic image its floor, a fixed one its need with the ledger share); a born image is never refused here, so the commands that free space still open it. While the partition is unborn, every other unborn partition with a need is judged first-hand too, so a host that cannot give the compiler image never births its sibling images (`o`, `d`, `p`, ...) that an aborted command would leave without receipt.
  * @see ./📐️elastic/🟦️.ts */
 export function requireRepositoryPartitionFitsHostV1(workspace:string,partition:RepositoryCachePartitionIdV1):void{
  const unborn=(id:RepositoryCachePartitionIdV1):boolean=>{
   if(id==="darwinCompilerParent"&&process.platform!=="darwin")return false;
   const directory=repositoryPartitionBaseDirectoryV1(workspace,id),receipt=readImageReceiptBytesV1(directory),required=partitionNeedBytesV1(policy as never,id);
   if(receipt!=="missing")return false;
+  const minimum=partitionMinimumV1(policy as never,id,volumeForSizingV1(directory));
+  if(minimum){
+   if(id===partition&&partitionDegradedV1(directory,(policy.partitions[id] as {capacityBytes:number}).capacityBytes,(policy.partitions[id] as {hostSharePercent?:number}).hostSharePercent,minimum))throw new ImageDegradedErrorV1(id,minimum.minimumBytes,hostFreeForSizingV1(directory)?.availableBytes??0);
+   return true;
+  }
   if(required)requireImageFitsHostV1(id,receipt,required,hostFreeForSizingV1(directory)?.availableBytes);
   return true;
  };
  if(!unborn(partition))return;
  for(const id of Object.keys(policy.partitions) as RepositoryCachePartitionIdV1[])if(id!==partition)unborn(id);
 }
-/** 🧱️ The stable base directory of a partition, the one authored paths name.
- * @see ./📂️paths/🟦️.ts */
+/** 🧱️ The stable base directory of a partition, the one authored paths name: below the checkout's cache, or below the machine-local short root of the checkout for a partition whose policy `placement` is `short-root` (the darwin compiler parent, so every compiler path is independent of where the checkout lives).
+ * @see ./📂️paths/🟦️.ts
+ * @see ./📂️paths/🏠️short-root.ts */
 export function repositoryPartitionBaseDirectoryV1(workspace:string,partition:RepositoryCachePartitionIdV1):string{
  if(partition==="darwinCompilerParent"&&process.platform!=="darwin")throw Error("Darwin compiler parent is unavailable on this host");
- return partition==="rust"?(rustPartitionPlacementV1()??machinePathV1(requireMaterializedPathV1(resolve(workspace)),policy.partitions[partition].directory)):machinePathV1(requireMaterializedPathV1(resolve(workspace)),policy.partitions[partition].directory);
+ const row=policy.partitions[partition] as {directory:string;placement?:string};
+ if(row.placement==="short-root")return join(repositoryShortRootV1(requireMaterializedPathV1(resolve(workspace))),...row.directory.split("/"));
+ return partition==="rust"?(rustPartitionPlacementV1()??machinePathV1(requireMaterializedPathV1(resolve(workspace)),row.directory)):machinePathV1(requireMaterializedPathV1(resolve(workspace)),row.directory);
 }
 /** 🧾️ Reads an active partition declaration before caller-specific work begins. */
 export function requireRepositoryCachePartitionV1(budget:RepositoryCacheBudgetV1,id:RepositoryCachePartitionIdV1):RepositoryCachePartitionV1{
@@ -79,7 +88,7 @@ export function repositoryCacheBudgetV1(workspace:string):RepositoryCacheBudgetV
  const root=requireMaterializedPathV1(resolve(workspace));let maximumBytes=policy.maximumBytes;const partitions:Record<string,unknown>={...policy.partitions};
  for(const[id,declared]of Object.entries(policy.partitions) as [keyof typeof policy.partitions,{directory:string;capacityBytes:number;maximumLogicalBytes:number}][]){
   if(id==="darwinCompilerParent"&&process.platform!=="darwin")continue;
-  const capacity=pinnedCapacityV1(repositoryPartitionBaseDirectoryV1(root,id),declared.capacityBytes,(declared as {hostSharePercent?:number}).hostSharePercent,partitionNeedBytesV1(policy as never,id));
+  const base=repositoryPartitionBaseDirectoryV1(root,id),capacity=pinnedCapacityV1(base,declared.capacityBytes,(declared as {hostSharePercent?:number}).hostSharePercent,partitionNeedBytesV1(policy as never,id),partitionMinimumV1(policy as never,id,volumeForSizingV1(base)));
   if(capacity!==declared.capacityBytes){
    const logical=Math.min(declared.maximumLogicalBytes+capacity-declared.capacityBytes,capacity-1048576),artifact=(declared as {maximumArtifactBytes?:number}).maximumArtifactBytes,candidate={...declared,capacityBytes:capacity,maximumLogicalBytes:logical,...artifact===undefined?{}:{maximumArtifactBytes:Math.min(artifact,capacity-1048576)}};
    try{readRepositoryCacheBudgetV1({...policy,maximumBytes:policy.maximumBytes+capacity-declared.capacityBytes,partitions:{...policy.partitions,[id]:candidate}});maximumBytes+=capacity-declared.capacityBytes;partitions[id]=candidate;}catch{}

@@ -62,8 +62,8 @@
    "de": "{reason}; zuerst {path}. Sie wurden beim Speichern wieder eingereiht, ein Neustart behält sie."
   },
   "fault.stale-put-held": {
-   "en": "The put of {origin} for {path} is not applied and kept in .cache/f/held-stale.jsonl ({reason}): it republishes an older content of the path on an older base, the shape of a stale tree from a snapshot jump or an old checkout. Nothing is dropped; the content stays in the store.",
-   "de": "Der Put von {origin} für {path} wird nicht angewendet und in .cache/f/held-stale.jsonl festgehalten ({reason}): er veröffentlicht einen älteren Inhalt des Pfads auf einer älteren Basis, die Form eines veralteten Baums nach einem Snapshot-Sprung oder alten Checkout. Nichts wird verworfen; der Inhalt bleibt im Speicher."
+   "en": "The put of {origin} for {path} is not applied and kept in .cache/f/held-stale.jsonl ({reason}): it republishes an older content of the path on an older base, or it was written on a base the head had replaced at least 15 minutes before (a replica that never applied the head, whatever its content: it would make the head lose an update it never saw); the shape of a stale tree from a snapshot jump, an old checkout or a replica far behind. Nothing is dropped; the content stays in the store.",
+   "de": "Der Put von {origin} für {path} wird nicht angewendet und in .cache/f/held-stale.jsonl festgehalten ({reason}): er veröffentlicht einen älteren Inhalt des Pfads auf einer älteren Basis oder wurde auf einer Basis geschrieben, die der Stand mindestens 15 Minuten zuvor ersetzt hatte (eine Replika, die den Stand nie angewendet hat, gleich welchen Inhalt: er würde den Stand ein Update verlieren lassen, das er nie sah); die Form eines veralteten Baums nach einem Snapshot-Sprung, einem alten Checkout oder einer weit zurückliegenden Replika. Nichts wird verworfen; der Inhalt bleibt im Speicher."
   },
   "fault.retire-uncovered": {
    "en": "The replaced pack {path} of {origin} is not retired: {reason} of its objects are in no pack held here and not loose, so deleting it could lose objects. Nothing is deleted until every object of its index is covered by a pack or a loose object.",

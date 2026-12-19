@@ -1,0 +1,10 @@
+{
+ "description": "EN: A failed rustup toolchain download is attempted again with a growing backoff, as many times as the bootstrap schema declares, and the exit status of the last attempt is kept. DE: Ein fehlgeschlagener rustup-Download wird mit wachsender Wartezeit so oft wiederholt, wie das Bootstrap-Schema festlegt, und der Exit-Status des letzten Versuchs bleibt erhalten.",
+ "cases": [
+  {"name": "succeeds at once", "attempts": "3", "failures": 0, "status": 0, "calls": 1},
+  {"name": "recovers on the last attempt", "attempts": "3", "failures": 2, "status": 0, "calls": 3},
+  {"name": "gives up after the declared attempts", "attempts": "3", "failures": 9, "status": 7, "calls": 3},
+  {"name": "an undeclared count is one attempt", "attempts": "", "failures": 9, "status": 7, "calls": 1},
+  {"name": "a malformed count is one attempt", "attempts": "many", "failures": 9, "status": 7, "calls": 1}
+ ]
+}

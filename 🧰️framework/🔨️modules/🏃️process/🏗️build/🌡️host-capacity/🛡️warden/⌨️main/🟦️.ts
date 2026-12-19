@@ -3,8 +3,8 @@ import {REPO_LIGHT_WARDEN_DOORS_V1,REPO_QUIET_WARDEN_DOORS_V1} from "../../../..
  * @see ../🔁️loop/🟦️.ts */
 import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
 import capacitySchema from "../../🧬️schema/🔣️.json" with {type:"json"};
-import {dirname} from "node:path";
-import {writeSync} from "node:fs";
+import {dirname,join} from "node:path";
+import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {readHostCapacityPolicyV1} from "../../📏️decision/🟦️.ts";
 import {sayV1} from "../../../🗣️language/📣️progress/🟦️.ts";
@@ -13,7 +13,7 @@ import {HOST_WARDEN_POLICY_V1,HOST_WARDEN_TABLES_V1,hostWardenMemoryPolicyV1} fr
 import {awaitHostWardenRecoveryV1,runExplicitHostWardenRecoveryV1} from "../🤝️recovery/🟦️.ts";
 import {defaultHostWardenPortsV1,runHostWardenLoopV1,spawnHostWardenSuccessorV1} from "../🔁️loop/🟦️.ts";
 
-const argv=process.argv.slice(2),directoryAt=argv.indexOf("--directory"),handoverAt=argv.indexOf("--handover"),readyAt=argv.indexOf("--ready-fd"),withinAt=argv.indexOf("--within"),controller=new AbortController();
+const argv=process.argv.slice(2),directoryAt=argv.indexOf("--directory"),handoverAt=argv.indexOf("--handover"),withinAt=argv.indexOf("--within"),controller=new AbortController();
 for(const name of["SIGTERM","SIGINT"] as const)process.on(name,()=>controller.abort());
 process.on("SIGHUP",()=>undefined);
 if(argv[0]==="--recover"){
@@ -41,5 +41,5 @@ const watermark=await(async()=>{
   return createRealDiskWatermarkV1({workspace,wardenDirectory:ports.directory,environment});
  }catch(error){sayV1(PROCESS_TEXTS_V1,"warden.disk-watermark-unavailable",{reason:String((error as Error)?.message??error).split("\n")[0]!},"warn");return undefined;}
 })();
-const result=await runHostWardenLoopV1({ports,hostPolicy,policy:{...HOST_WARDEN_POLICY_V1,...hostWardenMemoryPolicyV1(hostPolicy)},doors:REPO_LIGHT_WARDEN_DOORS_V1,tables:{...HOST_WARDEN_TABLES_V1,never:[...HOST_WARDEN_TABLES_V1.never,...REPO_QUIET_WARDEN_DOORS_V1]},signal:controller.signal,...recovery?{exclusiveStart:true}:{},...watermark===undefined?{}:{watermark},prefixes:[here+"/",...home?[home+"/"]:[]],...handoverAt>=0?{handover:Number(argv[handoverAt+1])}:{},...within===undefined?{}:{within},...readyAt>=0&&argv[readyAt+1]==="3"?{ready:(code:string)=>{try{writeSync(3,JSON.stringify({pid:process.pid,code})+"\n");}catch{}}}:{},successor:(code,signal,onFailure)=>spawnHostWardenSuccessorV1({code,signal,onFailure,observe,...directory===undefined?{}:{directory},...within===undefined?{}:{within}})});
+const result=await runHostWardenLoopV1({ports,hostPolicy,policy:{...HOST_WARDEN_POLICY_V1,...hostWardenMemoryPolicyV1(hostPolicy)},doors:REPO_LIGHT_WARDEN_DOORS_V1,tables:{...HOST_WARDEN_TABLES_V1,never:[...HOST_WARDEN_TABLES_V1.never,...REPO_QUIET_WARDEN_DOORS_V1]},signal:controller.signal,...recovery?{exclusiveStart:true}:{},...watermark===undefined?{}:{watermark},prefixes:[here+"/",...home?[home+"/"]:[]],...handoverAt>=0?{handover:Number(argv[handoverAt+1])}:{},...within===undefined?{}:{within},...handoverAt>=0&&process.send!==undefined?{ready:(code:string)=>{try{const owner=JSON.parse(readFileSync(join(ports.directory,"lock.json"),"utf8")) as {pid:number;start:string};process.send!({kind:"warden-ready-v1",pid:process.pid,parent:owner.pid,start:owner.start,code});}catch{}}}:{},successor:(owner,code,deadline,onFailure)=>spawnHostWardenSuccessorV1({owner,code,deadline,onFailure,observe,...directory===undefined?{}:{directory},...within===undefined?{}:{within}})});
 void result;process.exit(0);

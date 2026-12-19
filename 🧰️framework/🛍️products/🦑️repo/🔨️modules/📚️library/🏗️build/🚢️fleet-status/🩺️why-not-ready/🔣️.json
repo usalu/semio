@@ -36,7 +36,8 @@
     "kind",
     "en",
     "de",
-    "observation"
+    "observation",
+    "binary"
    ],
    "properties": {
     "origin": {
@@ -55,6 +56,8 @@
       "memory",
       "stage",
       "degraded",
+      "sealed-fallback",
+      "binary-behind",
       "scheduler-missing",
       "scheduler-ambiguous",
       "scheduler-invalid",
@@ -69,7 +72,19 @@
     "de": {
      "type": "string"
     },
-    "observation": {"$ref": "#/definitions/Observation"}
+    "observation": {"$ref": "#/definitions/Observation"},
+    "binary": {"$ref": "#/definitions/Binary"}
+   }
+  },
+  "Binary": {
+   "description": "EN: The `repo` generation a worker reports in `ready.json` against the generation the group server reports: current, behind (the fresh binary is not adopted), unreported (the worker's readiness role predates the report) or unknown (the server reports none). DE: Die `repo`-Generation, die ein Worker in `ready.json` meldet, gegen die Generation des Gruppen-Servers: aktuell, zurück (das frische Binär ist nicht übernommen), ungemeldet (die Bereitschaftsrolle des Workers kennt die Meldung noch nicht) oder unbekannt (der Server meldet keine).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["state", "generation", "expected"],
+   "properties": {
+    "state": {"enum": ["current", "behind", "unreported", "unknown"]},
+    "generation": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "expected": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
    }
   },
   "Report": {
@@ -113,6 +128,8 @@
    "memory",
    "stage",
    "degraded",
+   "sealed-fallback",
+   "binary-behind",
    "scheduler-missing",
    "scheduler-ambiguous",
    "scheduler-invalid",
@@ -122,6 +139,19 @@
   ],
   "maximumDetailCharacters": 160,
   "diskPattern": "ENOSPC|No space left|disk full|not enough (free )?disk|zu wenig Speicherplatz",
+  "retryRefusalCodes": [
+   "stage-failed",
+   "stage-timeout",
+   "stage-stalled",
+   "stage-stall-exhausted",
+   "stage-step-overdue",
+   "stage-holder-silent",
+   "spawn-failed",
+   "source-transient",
+   "source-in-flux",
+   "promotion-deferred",
+   "interrupted"
+  ],
   "memoryCodes": [
    "memory-cancelled",
    "memory-guard"
@@ -154,8 +184,11 @@
    "memory": "{origin}: held by the memory guard ({detail}).",
    "stage": "{origin}: working in stage {stage} {index}/{count}: {detail}",
    "stage-plain": "{origin}: working in stage {stage} {index}/{count}.",
+    "stage-previous": "{origin}: working in stage {stage} {index}/{count}; the previous attempt failed: {detail}",
    "degraded": "{origin}: ready but degraded: stage {stage} keeps failing ({detail}); withholds {withheld}, retrying in the background.",
    "degraded-plain": "{origin}: ready but degraded: stage {stage} keeps failing; withholds {withheld}, retrying in the background.",
+   "sealed-fallback": "{origin}: the readiness role runs from sealed code because the live tree does not import ({detail}).",
+   "binary-behind": "{origin}: reports setup ready but runs repo generation {generation}, behind the server's {expected}; it has not adopted the fresh binary.",
    "ready": "{origin}: reports setup ready.",
    "scheduler-registered": "{origin}: reports setup ready and is registered with the scheduler.",
    "scheduler-missing": "{origin}: the scheduler has no registration for this worker.",
@@ -180,9 +213,11 @@
    "disk": "{origin}: zu wenig Datenträger ({detail}).",
    "memory": "{origin}: vom Speicherwächter angehalten ({detail}).",
    "stage": "{origin}: arbeitet in Stufe {stage} {index}/{count}: {detail}",
-   "stage-plain": "{origin}: arbeitet in Stufe {stage} {index}/{count}.",
+   "stage-plain": "{origin}: arbeitet in Stufe {stage} {index}/{count}.", "stage-previous": "{origin}: arbeitet in Stufe {stage} {index}/{count}; der vorige Versuch scheiterte: {detail}",
    "degraded": "{origin}: bereit, aber eingeschränkt: Stufe {stage} scheitert immer wieder ({detail}); hält {withheld} zurück, Wiederholung im Hintergrund.",
    "degraded-plain": "{origin}: bereit, aber eingeschränkt: Stufe {stage} scheitert immer wieder; hält {withheld} zurück, Wiederholung im Hintergrund.",
+   "sealed-fallback": "{origin}: die Bereitschaftsrolle läuft aus versiegeltem Code, weil der lebende Baum nicht importierbar ist ({detail}).",
+   "binary-behind": "{origin}: meldet Einrichtungsbereitschaft, führt aber die repo-Generation {generation} aus, hinter {expected} des Servers; das frische Binär ist nicht übernommen.",
    "ready": "{origin}: meldet Einrichtungsbereitschaft.",
    "scheduler-registered": "{origin}: meldet Einrichtungsbereitschaft und ist beim Scheduler registriert.",
    "scheduler-missing": "{origin}: der Scheduler hat keine Registrierung für diesen Worker.",

@@ -34,3 +34,8 @@ export function courseProctor(): HttpTransport {
     },
   };
 }
+
+/** 🐾️ The line after the pets' setting row in the settings frame (the row is the radio group in its label-and-control row inside its setting cell). */
+export const after = (group: HTMLElement): Element | null => group.parentElement!.parentElement!.nextElementSibling;
+/** 🐾️ The words of the line that names the pets on stage. */
+export const NAMED = / · |Here right now|Gerade hier/u;

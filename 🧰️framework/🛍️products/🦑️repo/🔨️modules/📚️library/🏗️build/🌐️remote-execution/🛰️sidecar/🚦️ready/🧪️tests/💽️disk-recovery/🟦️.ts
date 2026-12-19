@@ -58,7 +58,7 @@ test("2993 MB free, 4096 MB needed: the collectors run in priority order until t
 
 test("automatic collection left the volume short: the worker is named unfit (disk) once with the largest consumers and the exact command for each, in both languages, never collects again in a loop and starts when space returns",async()=>{
  const volume={freeMegabytes:2993},log:string[]=[];
- const w=world(volume,[writer(volume,"cas-lru",5000,0,log),writer(volume,"cargo-incremental",12_000,0,log,{fail:true}),writer(volume,"read-verdicts",300,0,log),writer(volume,"replica-lost",40,0,log)],{stopAfterSleeps:6,external:round=>{if(round===3)volume.freeMegabytes=3500;if(round===5)volume.freeMegabytes=4200;}});
+ const w=world(volume,[writer(volume,"cas-lru",5000,0,log,{fail:true}),writer(volume,"cargo-incremental",12_000,0,log),writer(volume,"read-verdicts",300,0,log),writer(volume,"replica-lost",40,0,log)],{stopAfterSleeps:6,external:round=>{if(round===3)volume.freeMegabytes=3500;if(round===5)volume.freeMegabytes=4200;}});
  await runReadyV1(w.ports,w.controller.signal);
  const refusals=w.updates.map(update=>update.refusal).filter(refusal=>refusal?.code==="disk-unfit");
  expect(refusals.length).toBeGreaterThanOrEqual(2);
@@ -69,7 +69,7 @@ test("automatic collection left the volume short: the worker is named unfit (dis
  expect(first.en).not.toBe(first.de);
  expect(first.en).toContain("unfit (disk)");expect(first.de).toContain("ungeeignet (Platte)");expect(first.en).toContain("not retried in a loop");
  expect(w.updates.some(update=>update.refusal?.code==="disk-consumers")).toBe(false);
- expect(w.said.some(line=>line.includes("boom cargo-incremental"))).toBe(true);
+ expect(w.said.some(line=>line.includes("boom cas-lru"))).toBe(true);
  expect(w.said.filter(line=>line.includes("unfit (disk)"))).toHaveLength(1);
  expect(log.filter(id=>id==="cas-lru")).toHaveLength(1);
  expect(w.calls).toContain("workspace");

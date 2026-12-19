@@ -1,0 +1,96 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/shared-worktree/replica/supervisor/ready-watchdog/v1",
+ "title": "Ready Record Watchdog",
+ "description": "EN: The boot stage that supervises the replica also supervises the readiness role of its machine: when the record `ready.json` of its origin is older than `expireMs` although the sidecar `build-agent` (the parent of the readiness role) lives, it ends the agent's process tree and the sidecar supervisor of the daemon starts a fresh agent with a fresh role. The sidecar healer of the daemon has the same rule (`sidecars` schema `Expiry`), but it lives in the daemon code of the machine, which a worker keeps for as long as it keeps its replica code; this watchdog runs from the live tree through the boot stage and needs no code adoption. DE: Die Boot-Stufe, die die Replika beaufsichtigt, beaufsichtigt auch die Bereitschaftsrolle ihrer Maschine: ist der Satz `ready.json` ihres Ursprungs älter als `expireMs`, obwohl der Sidecar `build-agent` (Elternprozess der Bereitschaftsrolle) lebt, beendet sie den Prozessbaum des Agenten, und der Sidecar-Aufseher des Daemons startet einen frischen Agenten mit frischer Rolle. Der Sidecar-Heiler des Daemons hat dieselbe Regel (`sidecars`-Schema `Expiry`), sie steckt aber im Daemon-Code der Maschine, den ein Worker so lange behält wie seinen Replika-Code; dieser Wächter läuft aus dem lebenden Baum über die Boot-Stufe und braucht keine Code-Übernahme.",
+ "definitions": {
+  "Count": {"type": "integer", "minimum": 0},
+  "Verdict": {"enum": ["unknown", "young", "fresh", "agent-down", "agent-young", "expired"]},
+  "Policy": {
+   "description": "EN: `expireMs` is the age of `ready.json` (`field`, a wall time of the machine that wrote it) from which the record counts as expired (equal to the sidecar `Protocol.expireMilliseconds`, pinned by a test); a daemon younger than that and an agent younger than that are never judged (a restart gets the bound to write again); `pollMs` the cadence, `graceMs` the time between SIGTERM and SIGKILL, `cooldownMs` the least time between two restarts and `maximumPerWindow` restarts within `windowMs` at most (more only reports a blocker); `agent` is the record of the agent below the worktree. DE: Die Konstanten des Wächters.",
+   "const": {"version": 1, "expireMs": 1800000, "pollMs": 60000, "graceMs": 8000, "cooldownMs": 1800000, "windowMs": 86400000, "maximumPerWindow": 6, "historyLimit": 16, "historyFile": "ready-restarts.json", "record": {"file": "ready.json", "field": "updatedMs"}, "agent": ".cache/f/sidecars/build-agent.json"}
+  },
+  "Report": {
+   "description": "EN: The blocker the watchdog files through the blockers domain: one blocker per fault across workers (the summary names no origin or number), `degrading` when the agent was ended (the fleet heals itself), `blocking` when the rate limit refused it. DE: Der Blocker des Wächters: ein Blocker je Fehler über alle Worker, `degrading` nach dem Ende des Agenten, `blocking`, wenn die Begrenzung es verweigert hat.",
+   "const": {
+    "agent": "fleet-ready-watchdog",
+    "category": "replica",
+    "scope": "fleet",
+    "suggestionKind": "fix",
+    "area": "fleet readiness record expired",
+    "evidencePath": "v1/origins/{origin}/ready.json",
+    "states": {
+     "restarted": {
+      "severity": "degrading",
+      "summary": "readiness record expired while the build agent lived and was restarted by the boot stage",
+      "suggestion": {
+       "en": "Find why the readiness role wrote nothing for {minutes} min although the build agent ran (record {evidence}, log build-agent.log; an agent without a `ready scheduling` line has the role switched off by SEMIO_READY, SEMIO_GRAPH_SERVER or SEMIO_OWNER_POOL in its service environment); the restart may have cleared it but the cause stays.",
+       "de": "Ursache suchen, warum die Bereitschaftsrolle {minutes} min nichts schrieb, obwohl der Build-Agent lief (Satz {evidence}, Protokoll build-agent.log; ein Agent ohne Zeile `ready scheduling` hat die Rolle durch SEMIO_READY, SEMIO_GRAPH_SERVER oder SEMIO_OWNER_POOL in seiner Dienstumgebung abgeschaltet); der Neustart hat es vielleicht behoben, die Ursache bleibt."
+      }
+     },
+     "limited": {
+      "severity": "blocking",
+      "summary": "readiness record keeps expiring while the build agent lives and the restart limit refused another restart",
+      "suggestion": {
+       "en": "The readiness role of this worker wrote nothing for {minutes} min (record {evidence}) and its boot stage may not restart the agent again ({reason}); run `repo fleet mesh call <origin> restart-ready` and fix the cause.",
+       "de": "Die Bereitschaftsrolle dieses Workers schrieb {minutes} min nichts (Satz {evidence}) und seine Boot-Stufe darf den Agenten nicht erneut neu starten ({reason}); `repo fleet mesh call <origin> restart-ready` ausführen und die Ursache beheben."
+      }
+     }
+    },
+    "notices": {
+     "restart": {
+      "en": "Readiness record {file} is {minutes} min old although the build agent (pid {pid}) lives; ending the agent so the replica starts a fresh one, the boot stage stays",
+      "de": "Der Bereitschaftssatz {file} ist {minutes} min alt, obwohl der Build-Agent (PID {pid}) lebt; der Agent wird beendet, damit die Replika einen frischen startet, die Boot-Stufe bleibt"
+     },
+     "limited": {
+      "en": "Readiness record {file} is {minutes} min old although the build agent (pid {pid}) lives, but no restart is allowed ({reason}); a blocker is reported",
+      "de": "Der Bereitschaftssatz {file} ist {minutes} min alt, obwohl der Build-Agent (PID {pid}) lebt, aber kein Neustart ist erlaubt ({reason}); ein Blocker wird gemeldet"
+     }
+    }
+   }
+  },
+  "VerdictCase": {
+   "type": "object", "additionalProperties": false,
+   "required": ["name", "record", "agent", "agentAlive", "nowMs", "spawnMs", "expected"],
+   "properties": {
+    "name": {"type": "string"},
+    "record": {},
+    "agent": {},
+    "agentAlive": {"type": "boolean"},
+    "nowMs": {"$ref": "#/definitions/Count"},
+    "spawnMs": {"$ref": "#/definitions/Count"},
+    "expected": {"$ref": "#/definitions/Verdict"}
+   }
+  },
+  "RestartCase": {
+   "type": "object", "additionalProperties": false,
+   "required": ["name", "history", "nowMs", "expected"],
+   "properties": {
+    "name": {"type": "string"},
+    "history": {"type": "array", "items": {"$ref": "#/definitions/Count"}},
+    "nowMs": {"$ref": "#/definitions/Count"},
+    "expected": {"enum": ["allowed", "cooldown", "budget"]}
+   }
+  },
+  "ReportCase": {
+   "type": "object", "additionalProperties": false,
+   "required": ["name", "state", "expectedSeverity", "expectedSummary"],
+   "properties": {
+    "name": {"type": "string"},
+    "state": {"enum": ["restarted", "limited"]},
+    "expectedSeverity": {"type": "string"},
+    "expectedSummary": {"type": "string"}
+   }
+  },
+  "Fixture": {
+   "type": "object", "additionalProperties": false,
+   "required": ["version", "verdict", "restart", "report"],
+   "properties": {
+    "version": {"const": 1},
+    "verdict": {"type": "array", "items": {"$ref": "#/definitions/VerdictCase"}},
+    "restart": {"type": "array", "items": {"$ref": "#/definitions/RestartCase"}},
+    "report": {"type": "array", "items": {"$ref": "#/definitions/ReportCase"}}
+   }
+  }
+ }
+}

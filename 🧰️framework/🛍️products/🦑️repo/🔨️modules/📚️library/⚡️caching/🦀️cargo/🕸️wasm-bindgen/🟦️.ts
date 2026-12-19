@@ -51,10 +51,12 @@ export function requireWasmBindgenSourceLockV1(workspace: string, sourceOwner: s
   refuseMismatches(workspace, [wasmBindgenLockOfV1(workspace, sourceOwner)]);
 }
 
-/** 🧰️ Projects the Cargo installation destination without consulting an ambient executable. */
-export function wasmBindgenCargoCommandV1(home:string,platform:string=process.platform):string{
+/** 🧰️ Projects where `cargo install` leaves one executable of a crate below a Cargo home, without consulting an ambient executable, so a provisioned copy is judged on its own and never by another one on `PATH`. */
+export function cargoToolCommandV1(home:string,name:string,platform:string=process.platform):string{
  const paths=platform==="win32"?win32:posix;if(!home||!paths.isAbsolute(home)||home.includes("\0"))throw refuseCachingV1("invalid","cargo.original-cargo-home-required-for-wasm-bindgen");
- const command=paths.join(home,"bin","wasm-bindgen"+(platform==="win32"?".exe":""));if(command.length>256)throw refuseCachingV1("invalid","cargo.finite-wasm-bindgen-executable-path-required");return command;
+ const command=paths.join(home,"bin",name+(platform==="win32"?".exe":""));if(command.length>256)throw refuseCachingV1("invalid","cargo.finite-wasm-bindgen-executable-path-required");return command;
 }
+/** 🧰️ Projects the Cargo installation destination of the generator. */
+export function wasmBindgenCargoCommandV1(home:string,platform:string=process.platform):string{return cargoToolCommandV1(home,"wasm-bindgen",platform);}
 /** 🪪️ Requires the exact locked generator identity, including its authored CLI name. */
 export function wasmBindgenCommandMatchesV1(output:string,version:string):boolean{return output.trim()==="wasm-bindgen "+version;}

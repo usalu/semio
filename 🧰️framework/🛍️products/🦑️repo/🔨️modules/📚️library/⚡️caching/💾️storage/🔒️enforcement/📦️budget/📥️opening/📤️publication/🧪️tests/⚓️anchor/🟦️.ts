@@ -56,4 +56,4 @@ test("directory envelope actual owner preserves funded payload through durable i
    expect(identity.ino,vector.id).not.toBe(oldIdentity.ino);expect(receipt.dev).toBe(Number(identity.dev));expect(receipt.ino).toBe(Number(identity.ino));expect(receipt.size).toBe(Number(identity.size));
   }finally{await reopened.close();}
  }
-}),300000);
+},{owner:"test:directory-envelope-cuts",maximumElapsedMilliseconds:280000}),300000);

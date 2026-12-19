@@ -11,7 +11,7 @@ import attestSchema from "../../🩺️attest/🧬️schema/🔣️.json" with {
 import replicaSchema from "../../🔁️replica/🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {codeDigestV1} from "../../🩺️attest/🟦️.ts";
-import {STORE_DEADLINE_POLICY_V1,storeDeadlineV1,healthPulseV1,codeDirectoryV1,blockedFailuresV1,progressV1,createFailuresV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,readRefusedPathsV1,refusedPathsPathV1,REFUSED_PATH_LIMIT_V1,writeRefusedPathsV1,createStoreGuardV1,healthPathV1,importClosureV1,listCodeSnapshotsV1,moduleSourcesV1,pruneCodeSnapshotsV1,pruneLostV1,readHealthV1,requireResilienceShapeV1,restartJitterMillisecondsV1,rotateLogV1,runSelfCheckV1,sealCodeV1,selfCheckV1,StoreStalledV1,textsProblemV1,verifyCodeSnapshotV1,writeHealthV1,type StoreStateV1,type TargetSharingCodeV1} from "../🟦️.ts";
+import {STORE_DEADLINE_POLICY_V1,storeDeadlineV1,healthPulseV1,codeDirectoryV1,sealCompanionsExecutableV1,sealCompanionsV1,codeSnapshotDirectoryV1,codeSnapshotKeyV1,blockedFailuresV1,progressV1,createFailuresV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,readRefusedPathsV1,refusedPathsPathV1,REFUSED_PATH_LIMIT_V1,writeRefusedPathsV1,createStoreGuardV1,healthPathV1,importClosureV1,listCodeSnapshotsV1,moduleSourcesV1,pruneCodeSnapshotsV1,pruneLostV1,readHealthV1,requireResilienceShapeV1,restartJitterMillisecondsV1,rotateLogV1,runSelfCheckV1,sealCodeV1,selfCheckV1,StoreStalledV1,textsProblemV1,verifyCodeSnapshotV1,writeHealthV1,type StoreStateV1,type TargetSharingCodeV1} from "../🟦️.ts";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 
 import { activityNamesV1, activityV1, installBootStageV1, listStoreCodeV1, publishCodeSnapshotV1, pruneStoreCodeV1, readBeatV1, readFallbackV1, storeCodeDirectoryV1, yieldingV1 } from "../🟦️.ts";
@@ -151,7 +151,7 @@ test("a seal mirrors the checked closure, verifies its digest, keeps the newest 
   write(version);
   const digest=await digestOf(module);digests.push(digest);
   const sealed=await sealCodeV1({root,moduleRoot:module,digest,digestOf,now:()=>++clock});
-  expect(sealed).toEqual({created:true,directory:join(codeDirectoryV1(root),digest),reason:null});
+  expect(sealed).toEqual({created:true,directory:codeSnapshotDirectoryV1(root,digest),reason:null});
   expect(await verifyCodeSnapshotV1(sealed.directory!)).toBeNull();
   expect(existsSync(join(sealed.directory!,"files","mod","a","🟦️.ts"))).toBe(true);
   expect(existsSync(join(sealed.directory!,"files","shared","x.ts"))).toBe(true);
@@ -169,7 +169,7 @@ test("a seal mirrors the checked closure, verifies its digest, keeps the newest 
  expect(stale.created).toBe(false);
  const changed=await sealCodeV1({root,moduleRoot:module,digest:"e".repeat(64),digestOf,now:()=>++clock});
  expect(changed).toEqual({created:false,directory:null,reason:"code-changed-while-copying"});
- expect(existsSync(join(codeDirectoryV1(root),"e".repeat(64)))).toBe(false);
+ expect(existsSync(codeSnapshotDirectoryV1(root,"e".repeat(64)))).toBe(false);
  expect(readdirSync(codeDirectoryV1(root)).filter(name=>name.startsWith(".tmp-"))).toEqual([]);
  const tamper=listed[0]!.directory;
  writeFileSync(join(tamper,"files","shared","x.ts"),"export const x=2;\n");
@@ -181,7 +181,7 @@ test("snapshot pruning follows the fixture order and removes stale unfinished di
  for(const item of fixture.prune){
   const root=temp("prune"),base=codeDirectoryV1(root);
   for(const [name,created] of Object.entries(item.created)){
-   const digest=name.padEnd(64,"0"),directory=join(base,digest);
+   const digest=name.padEnd(64,"0"),directory=codeSnapshotDirectoryV1(root,digest);
    put(directory,"sealed.json",JSON.stringify({version:1,digest,createdMs:created,moduleRoot:"mod",files:[]}));
   }
   const removed=await pruneCodeSnapshotsV1(root,item.keep);
@@ -357,7 +357,7 @@ test("a sealed snapshot is published to the store with the per-file hashes of th
   for(const file of item.files){put(root,file.path,file.text);if(file.executable)chmodSync(join(root,...file.path.split("/")),0o755);}
   const moduleRoot=join(root,"m"),digest=await digestOf(moduleRoot),sealed=await sealCodeV1({root,moduleRoot,digest,digestOf});
   expect(sealed.created,item.name).toBe(true);
-  expect((JSON.parse(readFileSync(join(codeDirectoryV1(root),digest,"sealed.json"),"utf8")) as {files:unknown}).files,item.name).toEqual(item.expected);
+  expect((JSON.parse(readFileSync(join(codeSnapshotDirectoryV1(root,digest),"sealed.json"),"utf8")) as {files:unknown}).files,item.name).toEqual(item.expected);
   expect(await publishCodeSnapshotV1({root,store,digest,originId:"g1-m01"})).toEqual({published:true,reason:null});
   const target=join(storeCodeDirectoryV1(store),digest);
   expect((JSON.parse(readFileSync(join(target,"sealed.json"),"utf8")) as {files:unknown}).files,item.name).toEqual(item.expected);
@@ -472,12 +472,12 @@ test.skipIf(process.platform==="win32")("a seal records the execute bit of every
  const root=temp("bit"),moduleRoot=join(root,"m");
  put(root,"m/a/🟦️.ts","export const a=1;\n");put(root,"m/b/📜️script.ts","#!/usr/bin/env repo\n");
  chmodSync(join(moduleRoot,"b","📜️script.ts"),0o755);
- const digest=await digestOf(moduleRoot),first=await sealCodeV1({root,moduleRoot,digest,digestOf}),file=join(codeDirectoryV1(root),digest,"sealed.json");
+ const digest=await digestOf(moduleRoot),first=await sealCodeV1({root,moduleRoot,digest,digestOf}),file=join(codeSnapshotDirectoryV1(root,digest),"sealed.json");
  const bits=():Record<string,boolean>=>Object.fromEntries((JSON.parse(readFileSync(file,"utf8")) as {files:{path:string;executable:boolean}[]}).files.map(row=>[row.path,row.executable]));
  expect(first.created).toBe(true);
  expect(bits()).toEqual({"m/a/🟦️.ts":false,"m/b/📜️script.ts":true});
- expect(statSync(join(codeDirectoryV1(root),digest,"files","m","b","📜️script.ts")).mode&0o111).not.toBe(0);
- expect(statSync(join(codeDirectoryV1(root),digest,"files","m","a","🟦️.ts")).mode&0o111).toBe(0);
+ expect(statSync(join(codeSnapshotDirectoryV1(root,digest),"files","m","b","📜️script.ts")).mode&0o111).not.toBe(0);
+ expect(statSync(join(codeSnapshotDirectoryV1(root,digest),"files","m","a","🟦️.ts")).mode&0o111).toBe(0);
  expect((await sealCodeV1({root,moduleRoot,digest,digestOf})).created).toBe(false);
  chmodSync(join(moduleRoot,"b","📜️script.ts"),0o644);
  expect(await digestOf(moduleRoot)).toBe(digest);
@@ -534,4 +534,46 @@ test("a guard latched by leaked calls while its state reads ok reports when the 
  expect(await guard.turn(async()=>1)).toEqual({status:"stalled"});
  const since=guard.latchedSince();
  expect(since).toBeDefined();expect(since!).toBeGreaterThanOrEqual(began[3]!-50);expect(since!).toBeLessThanOrEqual(Date.now());
+});
+
+test("the local sealed snapshots live below one short directory named by a digest prefix, the same in the schema, the library, the standalone supervisor and boot entry and the Rust twin, and the declared prefix is the real one",()=>{
+ const layout=schema.definitions.CodeSnapshotLayoutPolicy.const,key="0".repeat(layout.keyCharacters),prefix=[...layout.directory,key,"files"].join("/")+"/";
+ expect(prefix.length).toBe(layout.prefixCharacters);
+ expect(codeDirectoryV1("/r")).toBe(join("/r",...layout.directory));
+ const digest="ab".repeat(32);
+ expect(codeSnapshotKeyV1(digest)).toBe(digest.slice(0,layout.keyCharacters));
+ expect(codeSnapshotDirectoryV1("/r",digest)).toBe(join("/r",...layout.directory,digest.slice(0,layout.keyCharacters)));
+ const replica=join(import.meta.dirname,"..","..","🔁️replica"),supervisor=readFileSync(join(replica,"🛟️supervisor","🟦️.ts"),"utf8"),entry=readFileSync(join(replica,"🥾️entry","🟨️.mjs"),"utf8");
+ expect(supervisor).toContain(`join(root,${layout.directory.map(part=>JSON.stringify(part)).join(",")})`);
+ expect(supervisor).toContain(`snapshotKeyCharacters=${layout.keyCharacters};`);
+ expect(entry).toContain(`join(root,${layout.directory.map(part=>JSON.stringify(part)).join(",")})`);
+ expect(entry).toContain(`[0-9a-f]{${layout.keyCharacters}}`);
+ for(const old of layout.obsoleteDirectories)expect(old.join("/")).not.toBe(layout.directory.join("/"));
+ const rust=readFileSync(join(replica,"🛟️supervisor","🦀️.rs"),"utf8");
+ expect(rust).toContain("CodeSnapshotLayoutPolicy");
+ expect(rust).not.toContain('.join("code")');
+});
+
+test("the sealed companions are one list of the schema, read by the library and by the Rust twin, every executable one is listed and nothing is spelled out twice",()=>{
+ const policy=schema.definitions.SealCompanionsPolicy.const;
+ expect([...sealCompanionsV1]).toEqual(policy.paths);
+ expect([...sealCompanionsExecutableV1]).toEqual(policy.executable);
+ expect(new Set(policy.paths).size).toBe(policy.paths.length);
+ for(const path of policy.executable)expect(policy.paths,path).toContain(path);
+ const replica=join(import.meta.dirname,"..","..","🔁️replica");
+ expect(readFileSync(join(replica,"🛟️supervisor","🦀️.rs"),"utf8")).toContain("SealCompanionsPolicy");
+ const supervise=readFileSync(join(replica,"🏃️daemon","🛟️supervise","🦀️.rs"),"utf8");
+ expect(supervise).toContain("seal_companions()");
+ for(const path of policy.paths)expect(supervise,path).not.toContain(path);
+});
+
+test("a tree that lacks a file its sources import statically is not sealed (a seal of it would fail at that import on every machine that runs it), while a type-only import or an optional dynamic import of a missing file does not make a tree incomplete",async()=>{
+ const root=temp("seal-incomplete"),module=join(root,"mod");
+ put(root,"mod/🔁️replica/⌨️command/🟦️.ts","import {x} from \"../../../shared/x.ts\";\nexport const a=x;\n");
+ const first=await sealCodeV1({root,moduleRoot:module,digest:await digestOf(module),digestOf,now:()=>1});
+ expect(first.created).toBe(false);expect(first.directory).toBeNull();expect(first.reason).toBe("incomplete-tree:🔁️replica/⌨️command/🟦️.ts imports ../shared/x.ts");
+ expect(existsSync(join(root,".cache","f","k"))).toBe(false);
+ put(root,"mod/🔁️replica/⌨️command/🟦️.ts","import type {T} from \"./absent.ts\";\nexport const a=import(\"./optional.mjs\").catch(()=>undefined);\n");
+ const second=await sealCodeV1({root,moduleRoot:module,digest:await digestOf(module),digestOf,now:()=>2});
+ expect(second.created).toBe(true);
 });

@@ -4,15 +4,15 @@
  "family": "tests",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261215T0000",
- "origin": "g1-server",
- "atMs": 1797299432389,
- "digest": "7114b86421fd4fbd",
+ "revision": "tree-20261218T1200",
+ "origin": "g1-m14",
+ "atMs": 1797615699494,
+ "digest": "ce5bf13b401cfc6e",
  "firstError": {
   "code": "E0433",
   "target": "lib:semio_framework_pixels_vp8l_huffman",
   "message": "cannot find `job` in `crate`",
-  "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️description/🦀️.rs",
+  "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️description/🦀️.rs",
   "line": 79
  }
 }

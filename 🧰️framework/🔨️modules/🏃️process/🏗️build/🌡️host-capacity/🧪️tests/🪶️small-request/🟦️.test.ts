@@ -1,14 +1,14 @@
-/** 🪶️ Contract: a small request (least need within the light lane) is never queued behind a heavy head of the line, also while a heavy grant has borrowed the lane (`lane-loan`): it is admitted (`light-lane`) against the real spare memory, or waits with the reason `memory` only when that spare is short; and a `memory` wait always shows a spare below its need, so the printed arithmetic is the decision's arithmetic (no admission that was dropped afterwards may still have spent memory). The worlds are the live ledgers of the 2700 s `repo test-file` wait of 2026-12-12.
+/** 🪶️ Contract: a small request (least need within the light lane) is never queued behind a heavy head of the line; while a heavy grant has borrowed the lane (`lane-loan`) the small requests of other processes wait behind the loan (`queue-order`), and those of the borrower's own process are paid from the part of the borrower's reservation it does not hold yet (`light-lane`), never from the host memory beside it, and wait for memory once that part is spent; a `memory` wait always shows a spare below its need, so the printed arithmetic is the decision's arithmetic (no admission that was dropped afterwards may still have spent memory). The worlds are the live ledgers of the 2700 s `repo test-file` wait of 2026-12-12.
  * @see ./🧫️fixtures/🔣️.json
  * @see ../../📏️decision/🧪️tests/native-cases.json */
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import policyFile from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+import {fullLaneHostPolicyV1} from "../📌️policy/🟦️.ts";
 import {evaluateHostCapacityV1,readHostCapacityPolicyV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 import {hostWaitingLineV1} from "../../🎫️gate/🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
 
-const policy=readHostCapacityPolicyV1((policyFile as unknown as {hostCapacity:unknown}).hostCapacity);
+const policy=readHostCapacityPolicyV1(fullLaneHostPolicyV1 as unknown as never);
 type World={name:string;host:Record<string,unknown>;ledger:unknown[];waiters:unknown[];expect:Record<string,[string,string]>};
 const hostOf=(world:World)=>({...fixture.host,...world.host}) as unknown as HostSampleV1;
 
@@ -30,8 +30,8 @@ test("the spare under a loan is available - floor - charge - reserved-not-reside
 });
 
 test("a waiting small request shows a spare below its need exactly when it waits for memory",()=>{
- const world=(fixture.worlds as unknown as World[])[3]!,host=hostOf(world),ledger=world.ledger as HostGrantV1[],waiters=world.waiters as HostWaiterV1[],evaluation=evaluateHostCapacityV1(policy,host,ledger,waiters,fixture.now);
- const mine=waiters[1]!,line=hostWaitingLineV1("en",mine.request,host,evaluation,1,0,policy,ledger,waiters,fixture.now);
+ const world=(fixture.worlds as unknown as World[])[8]!,host=hostOf(world),ledger=world.ledger as HostGrantV1[],waiters=world.waiters as HostWaiterV1[],evaluation=evaluateHostCapacityV1(policy,host,ledger,waiters,fixture.now);
+ const mine=waiters[0]!,line=hostWaitingLineV1("en",mine.request,host,evaluation,1,0,policy,ledger,waiters,fixture.now);
  const [,need,spare]=/need (\d+) MB; (-?\d+) MB spare/u.exec(line)!.map(Number);
  expect(Number(spare)).toBeLessThan(Number(need));
  expect(line).not.toContain("light lane");

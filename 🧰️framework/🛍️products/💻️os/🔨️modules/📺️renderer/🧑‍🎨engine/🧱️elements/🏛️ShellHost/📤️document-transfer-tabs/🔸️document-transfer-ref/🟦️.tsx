@@ -9,7 +9,7 @@ import { SHELL_KEYBINDINGS, formatKeybindingShortcut, useShellKeydown } from "@s
 import { localDocumentOwnerIdentityForSessionV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { actionRequiresStagedForm } from "../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
-import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, resolveKeybindingIntent, resolveToolShortcutIdV1, toolShortcutBlockedByFocus } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, resolveKeybindingIntent, keybindingInvokesWithArgs, resolveToolShortcutIdV1, toolShortcutBlockedByFocus } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { resolveAppLabel, resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { panelAnchorForGroup } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import type { BrowserActorPanelHostV1 } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
@@ -142,7 +142,7 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
           const definition = actionDefinition(targetKindId, binding.action.action);
           if (!definition) return;
           if (target.kind === "owner") dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: targetWindowId });
-          if (actionRequiresStagedForm(definition)) {
+          if (actionRequiresStagedForm(definition) && !keybindingInvokesWithArgs(definition, binding.action.args)) {
             const paste = workspacePasteKeybinding(definition.id, targetWindowId);
             if (paste) {
               const readPaste = captureSystemPaste(document);

@@ -27,7 +27,7 @@ test("bootstrap control directory follows the declared machine state and snapsho
 test("directory declarations agree with the portable ledger vectors",()=>{
  const valid=new Ajv({strict:true}).compile(schema);
  using sqlite=new Database(":memory:");
- const totals=sqlite.query("select sum(json_extract(value,'$.capacityBytes')) bytes from json_each(?1,'$.partitions')");
+ const totals=sqlite.query("select sum(json_extract(value,'$.capacityBytes')) bytes from json_each(?1,'$.partitions') where key<>'darwinCompilerParent'");
  for(const row of fixture.cases){
   const value=JSON.parse(JSON.stringify(policy)) as Record<string,unknown>;
   for(const [path,replacement] of row.set){
@@ -37,17 +37,17 @@ test("directory declarations agree with the portable ledger vectors",()=>{
   }
   if(!row.accepted){
    if(["invalid-host-floor-percent","invalid-budget-meter","invalid-lane-count"].includes(row.id))expect(valid(value),row.id).toBe(false);
-   expect(()=>readRepositoryCacheBudgetV1(value),row.id).toThrow();
+   expect(()=>readRepositoryCacheBudgetV1(value,"linux"),row.id).toThrow();
    continue;
   }
   expect(valid(value),row.id).toBe(true);
-  const ledger=readRepositoryCacheBudgetV1(value);
+  const ledger=readRepositoryCacheBudgetV1(value,"linux");
   const oracle=totals.get(JSON.stringify(value)) as {bytes:number};
   expect(ledger.partitionBytes,row.id).toBe(oracle.bytes);
   expect(ledger.headroomBytes,row.id).toBe(ledger.maximumBytes-ledger.maximumControlBytes-oracle.bytes);
   const actual:Record<string,string|number>={maximumBytes:ledger.maximumBytes,maximumControlBytes:ledger.maximumControlBytes,partitionBytes:ledger.partitionBytes,headroomBytes:ledger.headroomBytes};
   for(const [id,part] of Object.entries(ledger.partitions))for(const field of ["directory","capacityBytes","filesystemBytes","maximumLogicalBytes","maximumArtifactBytes"] as const)actual[id+"."+field]=part[field];
-  const expected=Object.fromEntries(Object.entries({...fixture.base,...row.expectedChanges}).filter(([field])=>!field.endsWith(".usableBytes")));
+  const expected={...fixture.base,...row.expectedChanges};
   expect(actual,row.id).toEqual(expected);
  }
 });

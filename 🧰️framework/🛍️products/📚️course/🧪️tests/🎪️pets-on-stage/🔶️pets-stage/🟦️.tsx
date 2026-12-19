@@ -5,7 +5,7 @@ import { type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { PET_CHOICES, PreferencesPanel, COURSE_LOCALES, petNames, courseText, type PetChoice } from "@semio-tech/course-react";
 import { MENAGERIE, PREFERENCES, Pets, REDUCED_MOTION, fakeSource, fakeStage, layer, motionPreference, settle } from "../../🪛️pet-companions-kit/🟦️.tsx";
-import { SAMPLE } from "../🟠️harness/🟦️.tsx";
+import { NAMED, SAMPLE, after } from "../🟠️harness/🟦️.tsx";
 
 /** 🔷 Registers the pets stage tests of the 🐾️ pet companions suite. */
 export function registerPetsStageTests(): void {
@@ -31,27 +31,27 @@ export function registerPetsStageTests(): void {
         );
         expect(screen.queryByText(/ · /u)).toBeNull();
         await settle();
-        const group = screen.getByRole("group", { name: courseText(locale)("course.preferences.pets") });
-        expect(group.parentElement!.nextElementSibling?.textContent).toBe(lines[locale].home);
+        const group = screen.getByRole("radiogroup", { name: courseText(locale)("course.preferences.pets") });
+        expect(after(group)?.textContent).toBe(lines[locale].home);
         rerender(
           <Pets source={source} stage={stage} choice="still" locale={locale} step={{ screen: "home", page: "heating" }}>
             {panel}
           </Pets>,
         );
-        expect(group.parentElement!.nextElementSibling?.textContent).toBe(lines[locale].heating);
+        expect(after(group)?.textContent).toBe(lines[locale].heating);
         rerender(
           <Pets source={source} stage={stage} choice="off" locale={locale} step={{ screen: "home", page: "heating" }}>
             {panel}
           </Pets>,
         );
-        expect(group.parentElement!.nextElementSibling).toBeNull();
+        expect(after(group)?.textContent ?? "").not.toMatch(NAMED);
         unmount();
       }
     });
 
     it("are not named where no pets were handed in", () => {
       render(<PreferencesPanel preferences={PREFERENCES} locale="en" text={courseText("en")} onChange={() => undefined} />);
-      expect(screen.getByRole("group", { name: "Pets" }).parentElement!.nextElementSibling).toBeNull();
+      expect(after(screen.getByRole("radiogroup", { name: "Pets" }))?.textContent ?? "").not.toMatch(NAMED);
     });
 
     it("keeps the learner's liveliness on a device that asks for reduced motion and does not say the device held them still", async () => {
@@ -67,8 +67,8 @@ export function registerPetsStageTests(): void {
           </Pets>
         );
         const { rerender, unmount } = render(pets("lively", false));
-        const group = screen.getByRole("group", { name: courseText(locale)("course.preferences.pets") });
-        const pressed = (): PetChoice[] => PET_CHOICES.filter((_, index) => within(group).getAllByRole("button")[index]?.getAttribute("aria-pressed") === "true");
+        const group = screen.getByRole("radiogroup", { name: courseText(locale)("course.preferences.pets") });
+        const pressed = (): PetChoice[] => PET_CHOICES.filter((_, index) => within(group).getAllByRole("radio")[index]?.getAttribute("aria-checked") === "true");
         expect(screen.queryByText(notes[locale])).toBeNull();
         expect(pressed()).toEqual(["lively"]);
         await settle();
@@ -102,9 +102,9 @@ export function registerPetsStageTests(): void {
             {panel("calm")}
           </Pets>,
         );
-        const group = screen.getByRole("group", { name: courseText(locale)("course.preferences.pets") });
-        expect(group.parentElement!.nextElementSibling?.textContent).toBe(notes[locale]);
-        expect(group.parentElement!.nextElementSibling?.getAttribute("role")).toBe("status");
+        const group = screen.getByRole("radiogroup", { name: courseText(locale)("course.preferences.pets") });
+        expect(after(group)?.textContent).toBe(notes[locale]);
+        expect(after(group)?.getAttribute("role")).toBe("status");
         expect(screen.queryByText(still[locale])).toBeNull();
         await settle();
         expect(layer()?.dataset.mode).toBe("calm");
@@ -115,7 +115,7 @@ export function registerPetsStageTests(): void {
             </Pets>,
           );
           expect(layer()?.dataset.mode, choice).toBe(choice);
-          expect(group.parentElement!.nextElementSibling?.textContent, choice).toBe(notes[locale]);
+          expect(after(group)?.textContent, choice).toBe(notes[locale]);
           expect(screen.queryByText(still[locale]), choice).toBeNull();
         }
         rerender(

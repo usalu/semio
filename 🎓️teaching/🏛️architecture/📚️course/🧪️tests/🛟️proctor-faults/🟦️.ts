@@ -94,7 +94,7 @@ test("a proctor of another contract is sent nothing: the device decides while it
   await contractAway(learner, -1);
   await enter(learner, { kind: "pseudonym", handle: name });
   await expect(connection(learner)).toHaveAttribute("data-tone", "alert", { timeout: 30_000 });
-  await expect(connection(learner)).toContainText(/Kursserver nicht erreichbar – (?:alles wird )?auf diesem Gerät gespeichert/u);
+  await expect(connection(learner)).toHaveAttribute("title", /Kursserver nicht erreichbar – (?:alles wird )?auf diesem Gerät gespeichert/u);
   await playQuiz(learner, quiz.id);
   for (let index = 0; index < quiz.tasks.length; index++) {
     await openTask(learner, index);
@@ -108,7 +108,7 @@ test("a proctor of another contract is sent nothing: the device decides while it
   await learner.page.reload();
   const outdated = learner.page.locator("#course-outdated");
   await expect(outdated).toContainText("Diese Seite ist älter als der Kursserver", { timeout: 30_000 });
-  await expect(connection(learner)).toContainText("Seite veraltet");
+  await expect(connection(learner)).toHaveAttribute("title", new RegExp("Seite veraltet"));
   await expect(activeOverview(learner.page)).toBeVisible();
   expect(sent, "nothing goes to a proctor of a newer contract").toEqual([]);
 

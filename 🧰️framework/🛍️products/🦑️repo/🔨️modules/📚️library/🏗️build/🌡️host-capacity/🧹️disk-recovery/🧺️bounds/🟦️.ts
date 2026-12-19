@@ -1,13 +1,13 @@
 import type {Stats} from "node:fs";
 import {lstat,readdir,realpath,rm,stat} from "node:fs/promises";
-import {join,sep} from "node:path";
+import {basename,join,sep} from "node:path";
 import type {RunBoundV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {lstatEachV1} from "../../../⚡️concurrent-stat/🟦️.ts";
 import {CACHE_RUNTIME_V1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 
 /** 📐️ The bounds of the writers that had none: waves, footprint logs, read verdicts, temporary directories and the files the replica overwrote (single source: the schema document of the recovery, definition `Bounds`). */
-export type DiskBoundsV1=Readonly<{version:1;waves:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;footprintLogs:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;readVerdicts:Readonly<{maximumAgeMilliseconds:number;directoryPattern:string}>;temporaryDirectories:Readonly<{minimumAgeMilliseconds:number;maximumAgeMilliseconds:number;prefix:string}>;replicaLost:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;testScratch:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;runRecords:RunBoundV1;landOverlays:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;compiledCache:Readonly<{maximumBytes:number;maximumAgeMilliseconds:number;minimumIdleMilliseconds:number;scratchGraceMilliseconds:number}>}>;
+export type DiskBoundsV1=Readonly<{version:1;waves:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;footprintLogs:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;readVerdicts:Readonly<{maximumAgeMilliseconds:number;directoryPattern:string}>;temporaryDirectories:Readonly<{minimumAgeMilliseconds:number;maximumAgeMilliseconds:number;prefix:string}>;replicaLost:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;obsoleteCodeSnapshots:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;laneCodegenLeftovers:Readonly<{maximumAgeMilliseconds:number;namePattern:string;buildDirectory:string;outputDirectory:string;maximumDepthToBuild:number;maximumDepth:number}>;testScratch:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;runRecords:RunBoundV1;landOverlays:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;compiledCache:Readonly<{maximumBytes:number;maximumAgeMilliseconds:number;minimumIdleMilliseconds:number;scratchGraceMilliseconds:number}>}>;
 export const DISK_BOUNDS_V1:DiskBoundsV1=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Bounds.const)));
 
 /** 📄️ One entry of a directory a bound judges: its name, the newest write below it and the bytes it holds. */
@@ -100,6 +100,24 @@ export async function removeBoundEntriesV1(directory:string,names:readonly strin
   if(!dryRun)await rm(path,{recursive:true,force:true});
   freed+=entries.find(entry=>entry.name===name)?.bytes??0;
  }
+ return freed;
+}
+
+/** 🧹️ Selects the files of one lane unit `out` directory that are codegen leftovers (name matches the declared pattern) and idle for the declared age. Pure. */
+export function selectLaneCodegenLeftoversV1(entries:readonly (BoundEntryV1&Readonly<{directory:boolean}>)[],now:number,bound:DiskBoundsV1["laneCodegenLeftovers"]):readonly string[]{
+ const pattern=new RegExp(bound.namePattern,"u");return entries.filter(entry=>!entry.directory&&pattern.test(entry.name)&&now-entry.newestMs>=bound.maximumAgeMilliseconds).map(entry=>entry.name);
+}
+
+/** 🧹️ Removes the codegen leftovers of every `out` directory below `lanes` (`<lane>/…/build/<package>/<hash>/out`, the `build` directory at most `maximumDepthToBuild` directories below a lane, nothing deeper than `maximumDepth`); answers the bytes freed. */
+export async function sweepLaneCodegenLeftoversV1(input:Readonly<{directory:string;limit:number;dryRun:boolean;signal?:AbortSignal;now:number;bound:DiskBoundsV1["laneCodegenLeftovers"]}>):Promise<number>{
+ let freed=0;
+ const walk=async(directory:string,depth:number,inBuild:boolean):Promise<void>=>{
+  input.signal?.throwIfAborted();
+  if(inBuild&&basename(directory)===input.bound.outputDirectory){freed+=(await applyBoundV1({directory,limit:input.limit,dryRun:input.dryRun,signal:input.signal,select:entries=>selectLaneCodegenLeftoversV1(entries,input.now,input.bound)})).freedBytes;return;}
+  if(depth>=input.bound.maximumDepth)return;
+  for(const entry of await readdir(directory,{withFileTypes:true}).catch(()=>[]))if(entry.isDirectory()&&!entry.isSymbolicLink()&&(inBuild||(entry.name===input.bound.buildDirectory?depth<=input.bound.maximumDepthToBuild:depth<input.bound.maximumDepthToBuild)))await walk(join(directory,entry.name),depth+1,inBuild||entry.name===input.bound.buildDirectory);
+ };
+ for(const lane of await readdir(input.directory,{withFileTypes:true}).catch(()=>[]))if(lane.isDirectory()&&!lane.isSymbolicLink())await walk(join(input.directory,lane.name),0,false);
  return freed;
 }
 

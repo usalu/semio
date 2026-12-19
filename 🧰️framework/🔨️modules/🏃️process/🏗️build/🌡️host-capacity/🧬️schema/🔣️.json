@@ -118,7 +118,7 @@
     "Protocol": {
       "const": {
         "resource": "semio.host.capacity/v1",
-        "grantFormat": 9,
+        "grantFormat": 10,
         "oldestGrantFormat": 9,
         "reexecEnvironment": "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED",
         "maximumReexecs": 1,
@@ -135,12 +135,14 @@
           "background",
           "batch",
           "interactive",
-          "speculative"
+          "speculative",
+          "tooling"
         ],
         "classes": {
           "top": {"holdsBack": ["speculative", "lent"], "raisesBarrier": true, "headsLine": true},
           "interactive": {"holdsBack": ["speculative", "lent"], "raisesBarrier": true, "headsLine": true},
           "batch": {"holdsBack": ["speculative", "lent"], "raisesBarrier": true, "headsLine": true},
+          "tooling": {"holdsBack": ["speculative", "lent"], "raisesBarrier": true, "headsLine": true, "outranksLine": true},
           "background": {"holdsBack": ["speculative"], "raisesBarrier": false, "headsLine": false},
           "speculative": {"holdsBack": [], "raisesBarrier": true, "headsLine": false},
           "lent": {"holdsBack": [], "raisesBarrier": true, "headsLine": false}
@@ -148,6 +150,7 @@
         "priorityOrder": {
           "top": 0,
           "interactive": 1,
+          "tooling": 0.5,
           "agent": 2,
           "batch": 2,
           "background": 3,
@@ -350,7 +353,7 @@
             "megabytes",
             "maximumRequestMegabytes"
           ],
-          "description": "Optional. The light lane of admission: `megabytes` of memory kept for small requests that the heavy requests never consume (they see the host without the unused part of the lane), and `maximumRequestMegabytes`, the largest least need (measured or forecast) that makes a request small. A small request (no growth, upgrade, rebuild, elastic, quiet, prerequisite, lent or exclusive request) is admitted at once in arrival order against the lane, never queued behind the head of the line, a barrier or a heavy wait, unless the pressure is critical or the lane is full, in which case it takes the ordinary queue. Grants nested in an ancestor grant charge nothing and stay outside the lane.",
+          "description": "Optional. The light lane of admission: `megabytes` of memory kept for small requests that the heavy requests never consume (they see the host without the unused part of the lane), and `maximumRequestMegabytes`, the largest least need (measured or forecast) that makes a request small. A small request (no growth, upgrade, rebuild, elastic, quiet, prerequisite, lent or exclusive request) is admitted at once in arrival order against the lane, never queued behind the head of the line, a barrier or a heavy wait, unless the pressure is critical or the lane is full, in which case it takes the ordinary queue. Grants nested in an ancestor grant charge nothing and stay outside the lane. Work of another machine (class `lent`) never occupies the lane: while the lane is idle (no small request waits, no small grant of this machine runs, no borrower holds it) a `lent` request is decided and the spare memory reported against the host with the lane given back, without parking any small request that arrives later.",
           "properties": {
             "megabytes": {
               "type": "integer",
@@ -593,6 +596,12 @@
                   "minimum": 0,
                   "maximum": 10000,
                   "description": "EN: The most the charge takes, as a share of the physical memory of the host; occupied swap and compressed pages beyond it are the business of the memory warden, so a 16 GB host that parked swap for days never reads as having no memory at all and every run, also a collection that frees disk, waits for ever. DE: Das Meiste, das die Belastung nimmt, als Anteil des physischen Speichers; belegter Swap und komprimierte Seiten darüber sind Sache des Speicherwächters, damit ein 16-GB-Host mit tagelang ausgelagertem Swap nie als völlig ohne Speicher gilt und jeder Lauf, auch eine Sammlung, die Platz schafft, ewig wartet."
+                },
+                "backingBasisPoints": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000,
+                  "description": "EN: When set, the swap term of the charge is read from the backing store as a whole: the compressed memory plus the swap in use (`hostBackingPressureMegabytesV1`), less this share of the physical memory, is counted as occupied instead of the swap above `swapToleratedBasisPoints`; the memory warden reads the same sum against its guard share, so the gate and the warden never judge the backing store by two models. Unset: the swap term reads the swap alone. DE: Wenn gesetzt, wird der Swap-Anteil der Belastung am gesamten Hintergrundspeicher gelesen: der komprimierte Speicher plus der belegte Swap (`hostBackingPressureMegabytesV1`), abzueglich dieses Anteils des physischen Speichers, gilt als belegt statt des Swaps ueber `swapToleratedBasisPoints`; der Speicherwaechter liest dieselbe Summe gegen seinen Waechteranteil, sodass Zulassung und Waechter den Hintergrundspeicher nie nach zwei Modellen beurteilen. Nicht gesetzt: der Swap-Anteil liest nur den Swap."
                 }
               }
             },
@@ -691,7 +700,7 @@
                 "serviceKeepMegabytes": {
                   "type": "integer",
                   "minimum": 0,
-                  "description": "The `keepMegabytes` of a resident interactive service (a stdio server): it holds little while nobody talks to it, so an idle one is charged its observed resident set plus `keepBasisPoints` headroom, never under this floor, instead of the floor of a build parent. Absent: the service keeps the `keepMegabytes` of every grant."
+                  "description": "The `keepMegabytes` of a resident service (a stdio server, or a tree the warden booked as `unadmitted-run` such as the worker status agent): it holds little while nobody talks to it, so an idle one is charged its observed resident set plus `keepBasisPoints` headroom, never under this floor, instead of the floor of a build parent. Absent: the service keeps the `keepMegabytes` of every grant."
                 }
               }
             },
@@ -1390,9 +1399,10 @@
             "batch",
             "interactive",
             "lent",
-            "speculative"
+            "speculative",
+            "tooling"
           ],
-          "description": "The class of a request. `background` is work of this machine that nobody waits for and that only keeps its own tooling fresh (the publication of the sealed tooling by a detached promoter): it is served after `batch` and before `speculative`, never ages into a higher class and, while it waits for memory, holds back only the classes that `Protocol.classes` names for it (`speculative`, never `lent` and never the queue behind it: it reserves nothing against the work of the fleet and raises no queue barrier), so it queues behind the lent work running here and starts when memory is free. `interactive` is served before `batch`, and `batch` before `speculative` (work nobody waits for: a prefetch, a warm-up or a build started on a guess), which runs only beside what every other class waits for and may be paused or cancelled for it (`wait.classPreempt`); `lent` is work of another machine of the fleet running here: it is served after every request of this machine, never ages into a higher class, and is admitted only while no request of this machine waits, so a lent action takes only capacity the local user is not asking for."
+          "description": "The class of a request. `tooling` is the publication of the sealed tooling that a command or a person waits for (the one thing that delivers every fix to the fleet): it is served before `batch` and before an aged `batch` request that ranks as interactive (its place, 0.5, is between `top` and `interactive`), outranks the line (it is never queued behind the older head of the line or its reservation, whatever class that head is of: it waits only for the memory it needs, and its wait raises the barrier that drains the rest toward it) and holds back `speculative` and `lent` like a build does. `background` is work of this machine that nobody waits for and that only keeps its own tooling fresh (the publication of the sealed tooling by a detached promoter): it is served after `batch` and before `speculative`, never ages into a higher class and, while it waits for memory, holds back only the classes that `Protocol.classes` names for it (`speculative`, never `lent` and never the queue behind it: it reserves nothing against the work of the fleet and raises no queue barrier), so it queues behind the lent work running here and starts when memory is free. `interactive` is served before `batch`, and `batch` before `speculative` (work nobody waits for: a prefetch, a warm-up or a build started on a guess), which runs only beside what every other class waits for and may be paused or cancelled for it (`wait.classPreempt`); `lent` is work of another machine of the fleet running here: it is served after every request of this machine, never ages into a higher class, and is admitted only while no request of this machine waits, so a lent action takes only capacity the local user is not asking for."
         },
         "minimumJobs": {
           "type": "integer",

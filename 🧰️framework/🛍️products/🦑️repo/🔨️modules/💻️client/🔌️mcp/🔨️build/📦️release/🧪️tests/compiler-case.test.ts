@@ -13,7 +13,7 @@ for(const row of cases)test(row.name,async()=>{
    lstat:async(path:string)=>{if(path!==row.existing)throw Object.assign(Error("missing"),{code:"ENOENT"});return{isDirectory:()=>true,isSymbolicLink:()=>false};},
    realpath:async(path:string)=>path,probeNativeDirectoryCaseSensitivityV1:(path:string)=>{probes.push(path);return row.sensitive;},nativeDirectoryProtocolV1:()=>({refusals:{caseInsensitive:"Case-sensitive host filesystem required"}}),
   });
-  const oracle=database.query("select case when ?1 <> 'darwin' or ?2 or ?3 = 'mounted-image' then 1 else 0 end accepted").get(row.platform,Number(row.sensitive),row.backend) as {accepted:number};
+  const oracle=database.query("select case when ?1 <> 'darwin' or (?3 = 'directory-partition' and ?2) then 1 else 0 end accepted").get(row.platform,Number(row.sensitive),row.backend) as {accepted:number};
   expect(await repositoryCompilerCaseUsableV1("/repo",{},row.platform),"usable").toBe(row.accepted);probes.length=0;
   let accepted=true;try{await requireRepositoryCompilerCaseV1("/repo",{},row.platform);}catch(error){accepted=false;expect(String(error)).toContain("Case-sensitive host filesystem required");}
   expect(accepted).toBe(Boolean(oracle.accepted));expect(accepted).toBe(row.accepted);expect(probes).toEqual(row.platform==="darwin"&&row.backend==="directory-partition"?[row.existing]:[]);

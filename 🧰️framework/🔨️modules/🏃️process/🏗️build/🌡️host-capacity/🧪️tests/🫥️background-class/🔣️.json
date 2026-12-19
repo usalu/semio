@@ -597,7 +597,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory"
@@ -619,7 +619,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory",
@@ -641,7 +641,7 @@
     2048
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory"
@@ -662,7 +662,7 @@
     4096
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory",
@@ -1825,7 +1825,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory"
@@ -1849,7 +1849,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory",
@@ -1873,7 +1873,7 @@
     2048
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory"
@@ -1896,7 +1896,7 @@
     4096
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory",
@@ -3128,7 +3128,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory"
@@ -3153,7 +3153,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory",
@@ -3178,7 +3178,7 @@
     2048
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory"
@@ -3202,7 +3202,7 @@
     4096
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory",
@@ -3581,124 +3581,6 @@
    "locals": [
     [
      "background",
-     5120
-    ],
-    [
-     "speculative",
-     512
-    ]
-   ],
-   "lents": [
-    256,
-    256,
-    256
-   ],
-   "local": [
-    "memory",
-    "memory"
-   ],
-   "lent": [
-    "memory",
-    "memory",
-    "memory"
-   ]
-  },
-  {
-   "totalMegabytes": 16384,
-   "availableMegabytes": 3000,
-   "grants": [
-    3000,
-    3000
-   ],
-   "locals": [
-    [
-     "background",
-     5120
-    ],
-    [
-     "speculative",
-     512
-    ]
-   ],
-   "lents": [
-    2048
-   ],
-   "local": [
-    "memory",
-    "memory"
-   ],
-   "lent": [
-    "memory"
-   ]
-  },
-  {
-   "totalMegabytes": 16384,
-   "availableMegabytes": 3000,
-   "grants": [
-    3000,
-    3000
-   ],
-   "locals": [
-    [
-     "background",
-     5120
-    ],
-    [
-     "speculative",
-     512
-    ]
-   ],
-   "lents": [
-    256,
-    4096
-   ],
-   "local": [
-    "memory",
-    "memory"
-   ],
-   "lent": [
-    "memory",
-    "memory"
-   ]
-  },
-  {
-   "totalMegabytes": 16384,
-   "availableMegabytes": 3000,
-   "grants": [
-    3000,
-    3000
-   ],
-   "locals": [
-    [
-     "batch",
-     5120
-    ],
-    [
-     "speculative",
-     512
-    ]
-   ],
-   "lents": [
-    256
-   ],
-   "local": [
-    "memory",
-    "memory"
-   ],
-   "lent": [
-    "memory"
-   ]
-  },
-  {
-   "totalMegabytes": 16384,
-   "availableMegabytes": 3000,
-   "grants": [
-    3000,
-    3000
-   ],
-   "locals": [
-    [
-     "batch",
      5120
     ],
     [
@@ -3730,6 +3612,124 @@
    ],
    "locals": [
     [
+     "background",
+     5120
+    ],
+    [
+     "speculative",
+     512
+    ]
+   ],
+   "lents": [
+    2048
+   ],
+   "local": [
+    "memory",
+    "memory"
+   ],
+   "lent": [
+    "memory"
+   ]
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "locals": [
+    [
+     "background",
+     5120
+    ],
+    [
+     "speculative",
+     512
+    ]
+   ],
+   "lents": [
+    256,
+    4096
+   ],
+   "local": [
+    "memory",
+    "memory"
+   ],
+   "lent": [
+    "memory",
+    "memory"
+   ]
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "locals": [
+    [
+     "batch",
+     5120
+    ],
+    [
+     "speculative",
+     512
+    ]
+   ],
+   "lents": [
+    256
+   ],
+   "local": [
+    "memory",
+    "memory"
+   ],
+   "lent": [
+    "memory"
+   ]
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "locals": [
+    [
+     "batch",
+     5120
+    ],
+    [
+     "speculative",
+     512
+    ]
+   ],
+   "lents": [
+    256,
+    256,
+    256
+   ],
+   "local": [
+    "memory",
+    "memory"
+   ],
+   "lent": [
+    "memory",
+    "memory",
+    "memory"
+   ]
+  },
+  {
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3000,
+   "grants": [
+    3000,
+    3000
+   ],
+   "locals": [
+    [
      "batch",
      5120
     ],
@@ -4367,7 +4367,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -4389,7 +4389,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -4411,7 +4411,7 @@
     2048
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory"
@@ -4432,7 +4432,7 @@
     4096
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -5595,7 +5595,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -5619,7 +5619,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -5643,7 +5643,7 @@
     2048
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory"
@@ -5666,7 +5666,7 @@
     4096
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -6898,7 +6898,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -6923,7 +6923,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -6948,7 +6948,7 @@
     2048
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "memory"
@@ -6972,7 +6972,7 @@
     4096
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -8137,7 +8137,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -8159,7 +8159,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -8181,7 +8181,7 @@
     2048
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -8202,7 +8202,7 @@
     4096
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -9365,7 +9365,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -9389,7 +9389,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -9413,7 +9413,7 @@
     2048
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -9436,7 +9436,7 @@
     4096
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -10668,7 +10668,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -10693,7 +10693,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -10718,7 +10718,7 @@
     2048
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -10742,7 +10742,7 @@
     4096
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -11907,7 +11907,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -11929,7 +11929,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -11951,7 +11951,7 @@
     2048
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -11972,7 +11972,7 @@
     4096
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -13135,7 +13135,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -13159,7 +13159,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -13183,7 +13183,7 @@
     2048
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -13206,7 +13206,7 @@
     4096
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -14438,7 +14438,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -14463,7 +14463,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -14488,7 +14488,7 @@
     2048
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -14512,7 +14512,7 @@
     4096
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -15677,7 +15677,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -15699,7 +15699,7 @@
     256
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",
@@ -15721,7 +15721,7 @@
     2048
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit"
@@ -15742,7 +15742,7 @@
     4096
    ],
    "local": [
-    "never"
+    "memory"
    ],
    "lent": [
     "admit",

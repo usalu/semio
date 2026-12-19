@@ -92,7 +92,7 @@ test("repo run plans the preflight right after the task set is known and before 
 test("the derived reclaim port plans only (`--dry-run`) when asked to and removes nothing",async()=>{
  const workspace=join(import.meta.dir,"../../../../../../../.."),image=derivedImageRootV1(workspace);
  if(image===null)return;
- const seen:string[][]=[],run=async(request:{args:readonly string[];onOutput:(line:string)=>void})=>{seen.push([...request.args]);request.onOutput(JSON.stringify({plans:[{id:"published-products",removals:[{bytes:5*GIB}],kept:[]}]}));return{code:0};};
+ const seen:string[][]=[],run=async(request:{args:readonly string[];onOutput:(line:string)=>void})=>{seen.push([...request.args]);request.onOutput(JSON.stringify({plans:[{id:"compile-cache-rust",removals:[{bytes:5*GIB}],kept:[]}]}));return{code:0};};
  const dry=await derivedReclaimPortV1(join(image,"u"),{workspace,run:run as never,dryRun:true})({demandBytes:GIB}),live=await derivedReclaimPortV1(join(image,"u"),{workspace,run:run as never})({demandBytes:GIB});
  expect([seen[0]!.includes("--dry-run"),seen[1]!.includes("--dry-run"),dry.freedBytes,live.freedBytes]).toEqual([true,false,5*GIB,5*GIB]);
 });

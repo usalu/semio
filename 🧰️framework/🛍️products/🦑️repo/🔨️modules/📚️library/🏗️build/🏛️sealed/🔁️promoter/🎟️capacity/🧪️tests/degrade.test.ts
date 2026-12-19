@@ -17,41 +17,41 @@ const unreached=(events:string[],name:string)=>(input:{megabytes?:number;signal?
 };
 const reachable=(events:string[],mine:(megabytes:number)=>boolean)=>(input:{megabytes?:number;signal?:AbortSignal;priority?:string})=>mine(input.megabytes!)?{granted:Promise.resolve({jobs:1,megabytes:input.megabytes!,environment:{SEMIO_HOST_CAPACITY_GRANT:"new"}}),release:()=>{events.push("release:"+input.megabytes+":"+input.priority);},ended:async()=>{},serve:async()=>false,rebuild:async()=>false}:unreached(events,"reserve")(input);
 
-test("a publication of the background class asks in that class and a foreground publication keeps batch",async()=>{
+test("a publication of the background class asks in that class and a foreground publication, which a command waits for, asks in the tooling class",async()=>{
  const seen:string[]=[];
  for(const background of[true,false,undefined])await withSealedPromotionCapacityV1({},()=>{},undefined,async()=>{},{...background===undefined?{}:{background},read:()=>undefined,reserve:input=>{seen.push(input.priority!);return reachable([],()=>true)(input) as never;}});
- expect(seen).toEqual(["background","batch","batch"]);
+ expect(seen).toEqual(["background","tooling","tooling"]);
 });
 
-test("a detached promotion (the environment of the group promoter and the refresh worker) asks in the background class without any port, a foreground one in batch",async()=>{
+test("a detached promotion (the environment of the group promoter and the refresh worker) asks in the background class without any port, a foreground one in the tooling class",async()=>{
  const seen:string[]=[];
  for(const environment of[{SEMIO_SEALED_BACKGROUND_PROMOTION:"1"},{SEMIO_SEALED_BACKGROUND_PROMOTION:"0"},{}])await withSealedPromotionCapacityV1(environment,()=>{},undefined,async()=>{},{read:()=>undefined,reserve:input=>{seen.push(input.priority!);return reachable([],()=>true)(input) as never;}});
- expect(seen).toEqual(["background","batch","batch"]);
+ expect(seen).toEqual(["background","tooling","tooling"]);
 });
 
 test("the size follows the stored peaks of the machine under the cap of its memory and a stopped run teaches its own class",async()=>{
  const directory=fresh(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"16384"},policy=BUILD_HOST_CAPACITY_POLICY_V1;let at=Date.now();
  const teach=async(name:string,peak:number)=>updateHostEstimateStoreV1(directory,policy,store=>recordHostOutcomeV1(policy,store,hostEstimateLineageV1("command",name),{operation:"command",jobs:1,peakMegabytes:peak,defaultMegabytes:5120,activeMilliseconds:1000,peakAtMilliseconds:1000,endedAtMs:at++,keepPeak:true}),{now:Date.now});
- expect(sizedPublicationV1(directory,environment,5120)).toMatchObject({megabytes:4587,basis:"capped"});
+ expect(sizedPublicationV1(directory,environment,5120)).toMatchObject({megabytes:2048,basis:"capped"});
  for(const peak of[3754,3942,3962,4031])await teach("tooling-publication",peak);
- expect(sizedPublicationV1(directory,environment,5120)).toMatchObject({megabytes:4435,basis:"learned"});
+ expect(sizedPublicationV1(directory,environment,1536)).toMatchObject({megabytes:2048,basis:"capped"});
  await teach("tooling-publication-stopped",6555);
- expect(sizedPublicationV1(directory,environment,5120)).toMatchObject({megabytes:4587,basis:"capped"});
+ expect(sizedPublicationV1(directory,environment,1536)).toMatchObject({megabytes:2048,basis:"capped"});
  expect(readHostEstimateStoreV1(directory).classes["command:tooling-publication"]!.samples.map(row=>row.peakMegabytes)).not.toContain(6555);
- expect(sizedPublicationV1(directory,{...environment,SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"32768"},5120).megabytes).toBe(6555);
+ expect(sizedPublicationV1(directory,{...environment,SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"32768"},5120).megabytes).toBe(2048);
 });
 
 test("an explicit publication that does not get its size degrades to the segmented size and works in that mode",async()=>{
  const events:string[]=[];let mode="";
  await withSealedPromotionCapacityV1({},()=>{},undefined,async(_admitted,_stop,due)=>{await due();mode=due.mode();events.push("work");},{rules,read:()=>undefined,size:()=>size(4435),reserve:reachable(events,megabytes=>megabytes===2048) as never});
- expect(events).toEqual(["reserve:4435","release:4435","work","release:2048:batch"]);
+ expect(events).toEqual(["reserve:4435","release:4435","work","release:2048:tooling"]);
  expect(mode).toBe("segmented");
 });
 
 test("a publication that gets its size works in full mode and never reserves the segment",async()=>{
  const events:string[]=[];let mode="";
  await withSealedPromotionCapacityV1({},()=>{},undefined,async(_admitted,_stop,due)=>{mode=due.mode();},{rules,read:()=>undefined,size:()=>size(4435),reserve:reachable(events,()=>true) as never});
- expect(events).toEqual(["release:4435:batch"]);
+ expect(events).toEqual(["release:4435:tooling"]);
  expect(mode).toBe("full");
 });
 
@@ -70,17 +70,18 @@ test("a size that has no smaller one waits once until the deferral",async()=>{
  expect(events).toEqual(["reserve:1536","release:1536"]);
 });
 
-test("a phased promotion that is due grows in the fair queue; a partial growth to what is free runs segmented and teaches no publication peak",async()=>{
+test("a phased promotion that is due grows in the fair queue; a partial growth to what is free runs segmented and teaches the segmented class, never the publication peak",async()=>{
  for(const[reserved,expected]of[[4435,"full"],[3300,"segmented"]]as const){
   const directory=fresh(),events:string[]=[];let learn!:(peak:number,outgrown:boolean)=>void,mode="";
   await withSealedPromotionCapacityV1({SEMIO_HOST_CAPACITY_DIRECTORY:directory},()=>{},undefined,async(_admitted,_stop,due)=>{
    await due();await due();mode=due.mode();learn(2100,false);
   },{rules,phased:true,check:()=>256,read:((environment:Record<string,string|undefined>)=>environment.SEMIO_HOST_CAPACITY_GRANT==="new"?{id:"new",reservedMegabytes:reserved,cpu:1}:undefined) as never,size:()=>size(4435),reserve:reachable(events,()=>true) as never,declare:(_environment,megabytes)=>{events.push("declare:"+megabytes);return true;},upgrade:async()=>{events.push("upgrade");return"upgraded";},guard:async(_admitted,signal,_directory,report)=>{learn=report!;return{signal,close:()=>{}};}});
-  expect(events).toEqual(["declare:4435","upgrade","release:4435:batch"]);
+  expect(events).toEqual(["declare:4435","upgrade","release:4435:tooling"]);
   expect(mode).toBe(expected);
   await new Promise(next=>setTimeout(next,50));
   const classes=readHostEstimateStoreV1(directory).classes;
   expect(classes["command:tooling-publication"]?.samples.map(row=>row.peakMegabytes)).toEqual((expected==="full"?[2100]:undefined) as never);
+  expect(classes["command:tooling-publication-segmented"]?.samples.map(row=>row.peakMegabytes)).toEqual((expected==="segmented"?[2100]:undefined) as never);
   expect(classes["command:tooling-check"]).toBeUndefined();
  }
 });
@@ -89,7 +90,7 @@ test("a phased promotion whose upgrade never fits ends with the typed refusal af
  const events:string[]=[];
  const outcome=withSealedPromotionCapacityV1({},()=>{},undefined,async(_admitted,_stop,due)=>{await due();},{rules,phased:true,check:()=>256,read:()=>undefined,size:()=>size(4435),reserve:reachable(events,()=>true) as never,declare:()=>true,upgrade:async(signal)=>{await new Promise((_resolve,reject)=>(signal as AbortSignal).addEventListener("abort",()=>reject((signal as AbortSignal).reason),{once:true}));return"upgraded";}});
  await expect(outcome).rejects.toMatchObject({code:"SEMIO_PUBLICATION_DEFERRED"});
- expect(events).toEqual(["release:4435:batch"]);
+ expect(events).toEqual(["release:4435:tooling"]);
 });
 
 test("cancelling the start while a publication waits ends the wait without a deferral",async()=>{
@@ -98,4 +99,46 @@ test("cancelling the start while a publication waits ends the wait without a def
  setTimeout(()=>stop.abort(Error("cancelled by the user")),10);
  await expect(outcome).rejects.toThrow("cancelled by the user");
  expect(events).toEqual(["reserve:4435","release:4435"]);
+});
+
+test("a publication whose queue progresses is not deferred at the deferral time: its attempt and its place in the queue are kept and it is served when the memory comes",async()=>{
+ const events:string[]=[],progressing={...rules,progressWindowMilliseconds:120,deferMaximumMilliseconds:2000};let grant!:(value:unknown)=>void,onWait!:(facts:{queued:number;active:number;spareMegabytes:number})=>void;
+ const reserve=(input:{megabytes?:number;signal?:AbortSignal;priority?:string;onWait?:typeof onWait})=>{
+  events.push("reserve:"+input.megabytes);
+  if(input.megabytes===2048)onWait=input.onWait!;
+  return{granted:new Promise<unknown>((resolve,reject)=>{if(input.megabytes===2048)grant=resolve;input.signal?.addEventListener("abort",()=>reject(input.signal!.reason),{once:true});}),release:()=>{events.push("release:"+input.megabytes);},ended:async()=>{},serve:async()=>false,rebuild:async()=>false};
+ };
+ const outcome=withSealedPromotionCapacityV1({},()=>{},undefined,async()=>{events.push("work");},{rules:progressing,read:()=>undefined,size:()=>size(4435),reserve:reserve as never});
+ await new Promise(next=>setTimeout(next,rules.degradeAfterMilliseconds+20));
+ for(let queued=5;queued>=2;queued--){onWait({queued,active:3,spareMegabytes:100});await new Promise(next=>setTimeout(next,Math.ceil(rules.deferAfterMilliseconds/4)));}
+ expect(events).toEqual(["reserve:4435","release:4435","reserve:2048"]);
+ grant({jobs:1,megabytes:2048,environment:{SEMIO_HOST_CAPACITY_GRANT:"late"}});
+ await outcome;
+ expect(events).toEqual(["reserve:4435","release:4435","reserve:2048","work","release:2048"]);
+});
+
+test("a publication whose queue stands still is deferred at the deferral time, and one that progresses is deferred at the absolute bound at the latest",async()=>{
+ const progressing={...rules,progressWindowMilliseconds:120,deferMaximumMilliseconds:420};let onWait!:(facts:{queued:number;active:number;spareMegabytes:number})=>void,queued=100;
+ const reserve=(input:{megabytes?:number;signal?:AbortSignal;onWait?:typeof onWait})=>{if(input.megabytes===2048)onWait=input.onWait!;return{granted:new Promise<never>((_resolve,reject)=>{input.signal?.addEventListener("abort",()=>reject(input.signal!.reason),{once:true});}),release:()=>{},ended:async()=>{},serve:async()=>false,rebuild:async()=>false};};
+ const began=Date.now(),outcome=withSealedPromotionCapacityV1({},()=>{},undefined,async()=>{},{rules:progressing,read:()=>undefined,size:()=>size(4435),reserve:reserve as never});
+ const feeding=setInterval(()=>{onWait?.({queued:queued--,active:3,spareMegabytes:100});},30);
+ await expect(outcome).rejects.toMatchObject({code:"SEMIO_PUBLICATION_DEFERRED"});
+ clearInterval(feeding);
+ expect(Date.now()-began).toBeGreaterThanOrEqual(progressing.deferMaximumMilliseconds-20);
+ expect(Date.now()-began).toBeLessThan(progressing.deferMaximumMilliseconds+400);
+ const still=Date.now(),standing=withSealedPromotionCapacityV1({},()=>{},undefined,async()=>{},{rules:progressing,read:()=>undefined,size:()=>size(4435),reserve:((input:{megabytes?:number;signal?:AbortSignal;onWait?:(facts:{queued:number;active:number;spareMegabytes:number})=>void})=>{input.onWait?.({queued:4,active:3,spareMegabytes:100});return{granted:new Promise<never>((_resolve,reject)=>{input.signal?.addEventListener("abort",()=>reject(input.signal!.reason),{once:true});}),release:()=>{},ended:async()=>{},serve:async()=>false,rebuild:async()=>false};}) as never});
+ await expect(standing).rejects.toMatchObject({code:"SEMIO_PUBLICATION_DEFERRED"});
+ expect(Date.now()-still).toBeLessThan(progressing.deferAfterMilliseconds+progressing.progressWindowMilliseconds+200);
+});
+
+test("the segmented reservation is right-sized from the segmented peaks the machine stored, between the floor and the first size",async()=>{
+ const directory=fresh(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"16384"},policy=BUILD_HOST_CAPACITY_POLICY_V1;let at=Date.now();
+ const teach=async(peak:number)=>updateHostEstimateStoreV1(directory,policy,store=>recordHostOutcomeV1(policy,store,hostEstimateLineageV1("command","tooling-publication-segmented"),{operation:"command",jobs:1,peakMegabytes:peak,defaultMegabytes:2048,activeMilliseconds:1000,peakAtMilliseconds:1000,endedAtMs:at++,keepPeak:true}),{now:Date.now});
+ expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(1024);
+ await teach(800);
+ expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(880);
+ await teach(300);
+ expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(880);
+ await teach(2600);
+ expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(1024);
 });

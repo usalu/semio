@@ -12,6 +12,8 @@ import { importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-i
 import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
 import { originalMediaRequest } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
+import { createSignedOriginalMediaExchange } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/signed-original-media-exchange.ts";
+import { parseSignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { coerceWireBytes } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
@@ -112,15 +114,22 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
   const actor = effectOwner.browserActor === undefined ? null : core.directBrowserActorForSession(baseSession);
   if (effectOwner.browserActor !== undefined && (actor === null || !isCurrentEffectOwner(effectOwner))) return;
   if (typeof args === "object" && args !== null && "originalMedia" in args) {
-    if (actor !== null) throw new Error("original-media.signed-ingress-unavailable");
     const issued = args.originalMedia;
-    const current = () => isCurrentEffectOwner(effectOwner);
+    const current = () => isCurrentEffectOwner(effectOwner) && (effectOwner.browserActor?.current() ?? true);
     const host = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle;
-    if (!host?.openOriginalMediaIngress) throw new Error("original-media.host-unavailable");
-    if (!current() || effectOwner.plugin !== host || effectOwner.session.pluginId !== baseSession.pluginId || effectOwner.session.instanceId !== baseSession.instanceId) return;
+    if (!current()) return;
     if (multiple) throw new Error("original-media.selection-count");
     const request = originalMediaRequest(issued, baseSession.instanceId);
-    const exchange = host.openOriginalMediaIngress(baseSession.instanceId, request);
+    const exchange = actor !== null ? (() => {
+      const cross = effectOwner.browserActor?.crossOriginalMedia;
+      if (!cross) throw new Error("original-media.signed-ingress-unavailable");
+      const signed = parseSignedOriginalMediaLoan(issued, actor.retained.scope.documentId);
+      return createSignedOriginalMediaExchange(signed, { current, active: () => actor.current(), dispatch: cross, publish: result => core.publishBrowserActorResult(actor, result, effectOwner) });
+    })() : (() => {
+      if (!host?.openOriginalMediaIngress) throw new Error("original-media.host-unavailable");
+      if (effectOwner.plugin !== host || effectOwner.session.pluginId !== baseSession.pluginId || effectOwner.session.instanceId !== baseSession.instanceId) throw new Error("original-media.owner-mismatch");
+      return host.openOriginalMediaIngress(baseSession.instanceId, request);
+    })();
     const transfers = core.documentTransferRef.current;
     let pickedName = "";
     try {

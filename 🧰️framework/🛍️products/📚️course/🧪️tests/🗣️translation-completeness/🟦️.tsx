@@ -143,11 +143,11 @@ describe("🗣️ translation completeness", () => {
 
   it("makes every box that scrolls the containing block of what it scrolls, so text hidden for assistive technology never widens the page", () => {
     const scrollers = Object.entries(SOURCES).flatMap(([path, source]) => [...source.matchAll(/"[^"\n]*\boverflow(?:-[xy])?-auto\b[^"\n]*"/gu)].map((classes) => [path, classes[0]] as const));
-    expect(scrollers.length).toBeGreaterThan(3);
+    expect(Object.values(SOURCES).filter((source) => /<Scrollable\b/u.test(source)).length, "the framework's scroll area is the app's scroller").toBeGreaterThan(3);
     for (const [path, classes] of scrollers) expect(classes, path).toMatch(/\b(?:relative|absolute|fixed)\b/u);
+    expect(SOURCES["records"] ?? Object.values(SOURCES).find((source) => /course-records/u.test(source) && /<Scrollable\b/u.test(source)), "the records tables scroll in the framework's scroll area").toBeDefined();
     const records = /\.course-records \{[^}]*\}/u.exec(STYLES)?.[0] ?? "";
-    expect(records).toMatch(/overflow-x: auto;/u);
-    expect(records).toMatch(/position: relative;/u);
+    expect(records, "the scroll area is the containing block; the sheet adds no raw overflow").not.toMatch(/overflow/u);
   });
 
   it("uses one German word per concept", () => {

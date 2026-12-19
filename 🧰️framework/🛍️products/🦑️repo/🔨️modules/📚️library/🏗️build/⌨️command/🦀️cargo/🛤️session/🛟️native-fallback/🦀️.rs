@@ -16,6 +16,19 @@ pub(super) fn applies(darwin: bool, reason: &str, environment: &dyn Fn(&str) -> 
         && environment(policy["environment"].as_str().expect("fallback environment")).as_deref() != policy["disabledValue"].as_str()
 }
 
+/// 📏️ The bilingual refusal of a checkout root longer than the root bound the path envelope declares for the in-checkout fallback lane (`fallbackRootCharacters` of the macOS root), `None` while the root fits.
+/// @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️path-envelope/🧬️schema/🔣️.json
+pub(super) fn root_refusal(root: &std::path::Path) -> Option<String> {
+    let envelope: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️path-envelope/🧬️schema/🔣️.json")).expect("path envelope schema");
+    let limit = envelope["definitions"]["Budget"]["const"]["roots"].as_array()?.iter().find(|row| row["id"] == "macos")?["fallbackRootCharacters"].as_u64()? as usize;
+    let text = root.to_string_lossy();
+    let characters = text.chars().count();
+    if characters <= limit { return None; }
+    let template = &protocol()["rust"]["rootRefusal"];
+    let fill = |language: &str| template[language].as_str().unwrap_or_default().replace("{root}", &text).replace("{characters}", &characters.to_string()).replace("{limit}", &limit.to_string());
+    Some(format!("{} / {}", fill("en"), fill("de")))
+}
+
 /// 📣️ The bilingual notice that names the fallback before the session starts.
 pub(super) fn notice() -> String {
     let text = &protocol()["rust"]["sessionNotice"];
@@ -34,6 +47,15 @@ mod tests {
             let environment = |name: &str| row["environment"][name].as_str().map(str::to_owned);
             assert_eq!(applies(row["darwin"].as_bool().unwrap(), row["reason"].as_str().unwrap(), &environment), row["fallback"].as_bool().unwrap(), "{}", row["name"]);
         }
+    }
+
+    #[test]
+    fn a_root_beyond_the_declared_bound_is_refused_in_both_languages() {
+        let fits = std::path::PathBuf::from(format!("/{}", "a".repeat(35)));
+        let over = std::path::PathBuf::from(format!("/{}", "a".repeat(36)));
+        assert!(root_refusal(&fits).is_none());
+        let text = root_refusal(&over).expect("refusal");
+        assert!(text.contains("37 characters") && text.contains("37 Zeichen") && text.contains("at most 36") && text.contains("höchstens 36"));
     }
 
     #[test]

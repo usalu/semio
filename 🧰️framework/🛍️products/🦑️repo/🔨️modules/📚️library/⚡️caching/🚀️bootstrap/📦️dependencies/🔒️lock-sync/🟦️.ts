@@ -1,5 +1,5 @@
 import {existsSync,readFileSync} from "node:fs";
-import {join} from "node:path";
+import {join,posix} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {parseJsoncV1} from "../🔌️managers/📖️formats/🟦️.ts";
 import {selectPackageManagerV1} from "../🔌️managers/📚️catalog/🟦️.ts";
@@ -61,6 +61,21 @@ const frozenV1=(reports:readonly JavascriptLockReportV1[]):readonly JavascriptLo
 export function requireJavascriptLocksInSyncV1(root:string,owners:readonly string[]|undefined,environment:Readonly<Record<string,string|undefined>>):void{
  const stale=frozenV1(checkJavascriptLockScopesV1(readJavascriptLockScopesV1(root).filter(scope=>owners===undefined||owners.includes(scope.scope))));
  if(stale.length)throw refusalV1("stale",stale,environment);
+}
+
+/** 📋️ The stale-lock refusals of a checkout as text, one entry per scope in `languages` (English first when both are asked), empty when every lock agrees with its manifests: the same frozen comparison the worker install makes, read from the files alone, so `repo preflight` and `repo land` refuse in the author's session instead of in every worker's queue.
+ * @see ./🧪️tests/🟦️.ts */
+export function javascriptStaleLockTextsV1(root:string,languages:readonly string[]=protocol.languages):readonly string[]{
+ return Object.freeze(frozenV1(checkJavascriptLockScopesV1(readJavascriptLockScopesV1(root))).map(report=>javascriptLockRefusalTextV1("stale",report.scope,report.drift,languages)));
+}
+
+/** 🧾️ The checkout-relative files the stale-lock check reads (every scope's lock and manifests, sorted), none when the checkout has no root manifest: a landing rechecks the lock only when one of them moved.
+ * @see ./🧪️tests/🟦️.ts */
+export function javascriptLockInputFilesV1(root:string):readonly string[]{
+ const manifestName=selectPackageManagerV1("javascript").manifestFileNames()[0]!;
+ if(!existsSync(join(root,manifestName)))return Object.freeze([]);
+ const lockName=selectPackageManagerV1("javascript").primaryLockName();
+ return Object.freeze([...new Set(readJavascriptLockScopesV1(root).flatMap(scope=>[posix.join(scope.scope,lockName),...[...scope.manifests.keys()].map(key=>posix.join(scope.scope,key))]))].sort());
 }
 
 /** 🧪️ One scope staged for an installer: its generation directory with the projected manifests (`w/<index>` per member, in member order) and the projected lock. */

@@ -1,19 +1,22 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {renameSync,rmdirSync,existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync,linkSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {nativeDirectoryAnchorBytesV1,nativeDirectoryLayoutV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {selectAnchoredNativeStorageBackendV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧭️selection/🟦️.ts";
-import {observeOriginalCompilerCaseV1,retireFoldSafeOriginalCompilerV1,selectOriginalCompilerRetirementV1} from "../🟦️.ts";
+import {observeOriginalCompilerCaseV1,quarantineOrphanedCompilerStoreV1,retireFoldSafeOriginalCompilerV1,retireOrphanedOriginalCompilerV1,strandedCompilerStoresV1,removeQuarantinedCompilerStoreV1,selectOriginalCompilerRetirementV1} from "../🟦️.ts";
+import {compilerStoreInUseV1} from "../🔒️usage.ts";
+import {disposeNativeRecomputablePayloadV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
+const real={rename:(from:string,to:string)=>renameSync(from,to),dispose:(root:string,capsule:string,phase:never)=>disposeNativeRecomputablePayloadV1(root,capsule,100000,phase),remove:(path:string)=>rmdirSync(path),exists:(path:string)=>existsSync(path)};
 const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>{},yieldContinuation:async()=>{}} as never;
 
 test("the original compiler partition is retired exactly when it folds case and a case-sensitive lane replaces it",()=>{
  const db=new Database(":memory:");
  try{for(const row of fixture.decisions){
-  const oracle=db.query("select case when ?1='retiring' or ?1='fold-safe' and ?2 then 'retire' else 'keep' end as decision").get(row.original,Number(row.lane)) as {decision:string};
+  const oracle=db.query("select case when ?1='retiring' or ?1='fold-safe' and ?2 then 'retire' when ?1='orphaned' and ?2 then 'quarantine' else 'keep' end as decision").get(row.original,Number(row.lane)) as {decision:string};
   expect(selectOriginalCompilerRetirementV1(row.original as never,row.lane),row.id).toBe(row.decision);expect(oracle.decision,row.id).toBe(row.decision);
  }}finally{db.close();}
 });
@@ -23,8 +26,9 @@ test("the case mode of the original partition is read from its published anchor 
  try{for(const row of fixture.anchors){
   const directory=mkdtempSync(join(tmpdir(),"retire-"));
   try{
+   for(const file of (row as {files?:string[]}).files??[]){mkdirSync(join(directory,file,".."),{recursive:true});writeFileSync(join(directory,file),"x");}
    if(row.anchor)writeFileSync(nativeDirectoryLayoutV1(directory).anchor,nativeDirectoryAnchorBytesV1(row.anchor as never));
-   const text=row.anchor?JSON.stringify(row.anchor):"{}",oracle=db.query("select case when json_extract(?1,'$.caseFold') is not null then 'fold-safe' when json_extract(?1,'$.kind') is not null then 'sensitive' else 'absent' end as mode").get(text) as {mode:string};
+   const text=row.anchor?JSON.stringify(row.anchor):"{}",oracle=db.query("select case when json_extract(?1,'$.caseFold') is not null then 'fold-safe' when json_extract(?1,'$.kind') is not null then 'sensitive' when json_array_length(?2)>0 and not exists(select 1 from json_each(?2) where value in ('fixed.dir','fixed.dmg','image.json','storage-events.jsonl')) then 'orphaned' else 'absent' end as mode").get(text,JSON.stringify(((row as {files?:string[]}).files??[]).map(file=>file.split('/')[0]))) as {mode:string};
    expect(observeOriginalCompilerCaseV1(directory),row.id).toBe(row.observed);expect(oracle.mode,row.id).toBe(row.observed);
   }finally{rmSync(directory,{recursive:true,force:true});}
  }}finally{db.close();}
@@ -53,4 +57,57 @@ test("a failed retirement keeps the partition and does not fail the setup, a can
  try{expect(await retireFoldSafeOriginalCompilerV1("/workspace",{} as never,control,failing)).toBe(false);expect(said).toContain("capacity exceeded");}finally{console.error=quiet;}
  const abort=new AbortController(),cancelled={signal:abort.signal,remainingMilliseconds:()=>null,publish:async()=>{},yieldContinuation:async()=>{}} as never;
  await expect(retireFoldSafeOriginalCompilerV1("/workspace",{} as never,cancelled,{...failing,retire:async()=>{abort.abort(Error("cancelled"));throw Error("late");}})).rejects.toThrow();
+});
+
+test("a compiler store is in use while a lane lock has a live owner or a process holds a file, and when that cannot be told",()=>{
+ for(const row of fixture.usage){
+  const directory=mkdtempSync(join(tmpdir(),"usage-"));
+  try{
+   row.locks.forEach((lock,index)=>{mkdirSync(join(directory,"m","u","k"),{recursive:true});writeFileSync(join(directory,"m","u","k","lane-"+index+".lock"),JSON.stringify(lock));});
+   expect(compilerStoreInUseV1(directory,pid=>row.alive.includes(pid),()=>row.holders===null?undefined:row.holders),row.id).toBe(row.inUse);
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ }
+});
+
+test("an anchor-less store is quarantined and removed, hard links included, only while nothing uses it",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"orphan-")),store=join(base,"r");
+ try{
+  mkdirSync(join(store,"m","u","l"),{recursive:true});writeFileSync(join(store,"m","u","l","out"),"x");linkSync(join(store,"m","u","l","out"),join(store,"m","u","l","out2"));
+  expect(await quarantineOrphanedCompilerStoreV1(store,control,{...real,inUse:()=>true})).toBe(false);
+  expect(existsSync(join(store,"m","u","l","out"))).toBe(true);expect(existsSync(store+".orphaned")).toBe(false);
+  let calls=0;
+  expect(await quarantineOrphanedCompilerStoreV1(store,control,{...real,inUse:path=>path.endsWith(".orphaned")&&++calls>0})).toBe(false);
+  expect(existsSync(store)).toBe(true);expect(existsSync(store+".orphaned")).toBe(false);
+  expect(await quarantineOrphanedCompilerStoreV1(store,control,{...real,inUse:()=>false})).toBe(true);
+  expect(existsSync(store)).toBe(false);expect(existsSync(store+".orphaned")).toBe(false);
+  expect(await quarantineOrphanedCompilerStoreV1(store,control,{...real,inUse:()=>false})).toBe(true);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("an interrupted quarantine resumes, and the retirement runs only for an orphaned store beside a lane",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"orphan-")),store=join(base,"r");
+ try{
+  mkdirSync(store+".orphaned/m",{recursive:true});writeFileSync(store+".orphaned/m/f","x");
+  expect(await quarantineOrphanedCompilerStoreV1(store,control,{...real,inUse:()=>false})).toBe(true);
+  expect(existsSync(store+".orphaned")).toBe(false);
+ }finally{rmSync(base,{recursive:true,force:true});}
+ for(const row of fixture.decisions){
+  let calls=0;
+  const removed=await retireOrphanedOriginalCompilerV1("/nonexistent-workspace",control,{observe:()=>row.original as never,lane:()=>row.lane,quarantine:async()=>{calls++;return true;},stranded:()=>[],remove:async()=>true});
+  expect(calls,row.id).toBe(row.decision==="quarantine"?1:0);expect(removed,row.id).toBe(row.decision==="quarantine");
+ }
+});
+
+test("stranded quarantines of failed births are found by name and removed beside the lane, never while in use",async()=>{
+ expect(strandedCompilerStoresV1("/c/b/r",()=>["r","r-stranded-1797576499240","r-stranded-x","p-stranded-1","r.orphaned","r-stranded-12"])).toEqual(["/c/b/r-stranded-1797576499240","/c/b/r-stranded-12"]);
+ const base=mkdtempSync(join(tmpdir(),"stranded-")),quarantine=join(base,"r-stranded-1");
+ try{
+  mkdirSync(join(quarantine,"m"),{recursive:true});writeFileSync(join(quarantine,"m","a"),"x");linkSync(join(quarantine,"m","a"),join(quarantine,"m","b"));
+  expect(await removeQuarantinedCompilerStoreV1(quarantine,control,{...real,inUse:()=>true})).toBe(false);expect(existsSync(quarantine)).toBe(true);
+  expect(await removeQuarantinedCompilerStoreV1(quarantine,control,{...real,inUse:()=>false})).toBe(true);expect(existsSync(quarantine)).toBe(false);
+  const seen:string[]=[];
+  expect(await retireOrphanedOriginalCompilerV1("/nonexistent-workspace",control,{observe:()=>"absent",lane:()=>true,quarantine:async()=>true,stranded:()=>["/s1","/s2"],remove:async path=>{seen.push(path);return path==="/s1";}})).toBe(false);
+  expect(seen).toEqual(["/s1","/s2"]);
+  expect(await retireOrphanedOriginalCompilerV1("/nonexistent-workspace",control,{observe:()=>"absent",lane:()=>false,quarantine:async()=>true,stranded:()=>["/s1"],remove:async()=>true})).toBe(false);
+ }finally{rmSync(base,{recursive:true,force:true});}
 });

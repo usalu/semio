@@ -38,7 +38,8 @@ export { forecastHistoryV1, freshUnitObservationsV1, unitLearnedPeakMegabytesV1,
 export { formatWaitV1, waitNameV1, waitValuesV1, type UnitWaitV1 } from "./⏳️waits/🟦️.ts";
 import { postLinkColdMegabytesV1, postLinkLinesV1, postLinkToolOfUnitV1, type PostLinkToolV1 } from "./🛠️post-link/🟦️.ts";
 import { UNIT_CEILING_POLICY_V1, carvingOfUnitV1, decideGrantGrowthV1, hostHoldableMegabytesV1, unitBudgetKindV1, unitBudgetMegabytesV1, unitKeyPartsV1, type CompileBudgetKindV1, type CompileBudgetPolicyV1, type GrowthHostV1 } from "./🏔️ceiling/🟦️.ts";
-import { refuseNativeBuildV1 } from "../📖️texts/🟦️.ts";
+import { NATIVE_BUILD_TEXTS_V1, refuseNativeBuildV1 } from "../📖️texts/🟦️.ts";
+import { errorTextV1, isRepoErrorOfV1 } from "../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
 
 type WardenModuleV1 = typeof import("../../../🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts");
 let wardenLoading: Promise<WardenModuleV1 | null> | undefined, wardenLoaded: WardenModuleV1 | null = null;
@@ -1206,7 +1207,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           try { options.onCompleted?.(completed[completed.length - 1]!); } catch (error) { console.error(`[admission] ${error instanceof Error ? error.message : String(error)}`); }
           schedule();
         } else throw refuseNativeBuildV1("invalid","admission.unexpected-broker-message",{line:String(line.slice(0, 200))});
-      }).catch((error) => { const message=error instanceof Error?error.message:String(error);console.error(`[admission] ${message}`);if(message.startsWith("Invalid ")){try{const launch=options.diagnosticLaunch?.();if(launch)console.error(`[admission] ${admissionDiagnosticV1(kind,launch)}`);}catch{void 0;}}socket.destroy(); });
+      }).catch((error) => { const message=errorTextV1(error,"en");console.error(`[admission] ${message}`);if(message.startsWith("Invalid ")||isRepoErrorOfV1(error,NATIVE_BUILD_TEXTS_V1,"admission.unexpected-broker-message","admission.unknown-build-pass")){try{const launch=options.diagnosticLaunch?.();if(launch)console.error(`[admission] ${admissionDiagnosticV1(kind,launch)}`);}catch{void 0;}}socket.destroy(); });
     });
   };
   const sayListener = (name: keyof typeof schema.definitions.Messages.const.en.listener, values: Readonly<Record<string, string | number>>): void => { try { options.log?.(`[admission] ${formatListenerV1("en", name, values)} / ${formatListenerV1("de", name, values)}`); } catch { void 0; } };

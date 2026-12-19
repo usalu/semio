@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio://course/pet-perches/v1",
+  "title": "Course Pet Perches",
+  "description": "🪵 Where the pets of the course stand and what they keep clear of, per device layout: the floor they stand on (the footer line of the client, one strip across the phone, the tablet and the desktop alike), the parts of a screen they never cross (what a learner drags, the zones it is dropped on, the navigation bar), what a press acts on before it is a pet's, and the lane each layout keeps clear above the floor on every screen, the settings included. The layouts partition the widths without a gap or an overlap.",
+  "type": "object",
+  "required": [
+    "floor",
+    "keepouts",
+    "controls",
+    "layouts"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Selector": {
+      "type": "string",
+      "minLength": 1
+    },
+    "Layout": {
+      "type": "object",
+      "required": [
+        "id",
+        "from",
+        "lane"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "enum": [
+            "phone",
+            "tablet",
+            "desktop"
+          ]
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The first width in px of the layout."
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The last width in px of the layout; the widest layout has none."
+        },
+        "lane": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?rem$",
+          "description": "The height of the strip above the floor that the page keeps clear."
+        }
+      }
+    }
+  },
+  "properties": {
+    "floor": {
+      "$ref": "#/$defs/Selector"
+    },
+    "keepouts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Selector"
+      }
+    },
+    "controls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Selector"
+      }
+    },
+    "layouts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Layout"
+      }
+    }
+  },
+  "default": {
+    "floor": ".course-app > footer",
+    "keepouts": [
+      "[data-course-item]",
+      "[data-course-drop]",
+      ".course-app > header"
+    ],
+    "controls": [
+      "[data-course-grip]",
+      "[data-course-drop]"
+    ],
+    "layouts": [
+      {
+        "id": "phone",
+        "from": 0,
+        "to": 767,
+        "lane": "3.25rem"
+      },
+      {
+        "id": "tablet",
+        "from": 768,
+        "to": 1023,
+        "lane": "4rem"
+      },
+      {
+        "id": "desktop",
+        "from": 1024,
+        "lane": "4rem"
+      }
+    ]
+  }
+}

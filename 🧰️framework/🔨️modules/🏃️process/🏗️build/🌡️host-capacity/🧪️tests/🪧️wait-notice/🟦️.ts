@@ -19,13 +19,13 @@ const protocol=schema.definitions.Protocol.const;
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"wn-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,load:{...decisionFixture.policy.load,overrideAfterMilliseconds:150},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:100_000_000,deadlineBatchMilliseconds:86_400_000,deadlineInteractiveMilliseconds:86_400_000,starvedMilliseconds:86_400_000,bypassMilliseconds:3_600_000}});
-const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,...over});
+const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null,...over});
 const request=(over:object={})=>({id:newHostCapacityIdV1(),operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:8000,perJobMegabytes:0,cpuPerJob:1,...over});
 const control=(signal=new AbortController().signal)=>{const published:unknown[]=[];return {published,value:{signal,remainingMilliseconds:()=>null,publish:async(row:unknown)=>{published.push(row);},yieldContinuation:async()=>undefined}};};
 const options=(directory:string,over:Partial<HostCapacityOptionsV1>={}):HostCapacityOptionsV1=>({directory,policy,request:request(),control:control().value,environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:host(),swappedOutMegabytes:0}),observe:async()=>100,...over});
 
-test("admission uses the directory-backed host policy without an image attach limit",async()=>{
- expect("attaches" in policy).toBe(false);
+test("admission uses the directory-backed host policy with its image attach limit",async()=>{
+ expect(policy.attaches.maximum).toBe(decisionFixture.policy.attaches.maximum);
  await withHostCapacityV1(options(fresh()),async handle=>expect(handle.jobs).toBe(1));
 });
 

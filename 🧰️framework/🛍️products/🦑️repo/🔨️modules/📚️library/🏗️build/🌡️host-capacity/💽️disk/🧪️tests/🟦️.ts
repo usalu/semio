@@ -96,7 +96,7 @@ test("an environment that is no real user session leaves the host alone, and the
  let ran=false,samples=0;
  const sample=async()=>{
   samples++;
-  const host:HostSampleV1={version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:14000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
+  const host:HostSampleV1={version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:14000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null};
   return {host,swappedOutMegabytes:0};
  };
  const admission={directory,policy,strip:(args:readonly string[])=>args,tool:"bazel",write:()=>undefined,sample,observe:async()=>500};

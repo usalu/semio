@@ -536,7 +536,7 @@ test("an operator ends one operation by a prefix of its id or action digest, or 
  expect(scheduler.abort("all-stuck")).toEqual([]);
 });
 
-test("a restarted scheduler restores its operation table from the journal: the executing action is known by its name, nothing is placed while its worker is missing, the worker that returns with the task is bound to it and the action never runs twice",async()=>{
+test("a restarted scheduler restores its operation table from the journal: the executing action is known by its name, nothing is placed on its worker while that is missing and every other machine takes work at once, the worker that returns with the task is bound to it and the action never runs twice",async()=>{
  const first=harness({lingerSeconds:30}),running=first.memory.action([],"running"),waiting=first.memory.action([],"waiting"),run=submit(first.scheduler,running),worker=first.scheduler.register(profile("w"));await Bun.sleep(20);
  const task=(await polled(first.scheduler,worker.id)).task!;
  const queued=submit(first.scheduler,waiting);await Bun.sleep(20);
@@ -552,13 +552,13 @@ test("a restarted scheduler restores its operation table from the journal: the e
  await Bun.sleep(20);expect(seen.at(-1)!.stage).toBe("EXECUTING");
  const fresh=second.memory.action([],"fresh"),other=submit(second.scheduler,fresh),bystander=second.scheduler.register(profile("bystander"));
  await Bun.sleep(20);
- expect((await polled(second.scheduler,bystander.id,50)).task,"nothing is placed while a restored action waits for its worker").toBeNull();
+ const taken=(await polled(second.scheduler,bystander.id,200)).task;expect(taken?.action.hash,"another machine takes work at once while a restored action waits for its own worker").toBe(fresh.hash);
  const returned=second.scheduler.register({...profile("w"),resumed:[{task:task.id,instance:"main",action:{hash:running.hash,size:running.size}}]} as RemoteExecutionWorkerRegistrationV1);
  expect(second.scheduler.status().counters).toMatchObject({restored:2,resumed:1});
  expect(second.scheduler.report(returned.id,task.id,resultOf())).toBe(true);
  await reading;expect(seen.at(-1)!.stage).toBe("COMPLETED");expect(seen.at(-1)!.outcome!.status.code).toBe(0);
- const placed=(await polled(second.scheduler,bystander.id,200)).task;
- expect(placed?.action.hash,"the next placement is the new action, never the restored one").toBe(fresh.hash);
+ const placed=(await polled(second.scheduler,bystander.id,50)).task;
+ expect(placed,"the restored action is never placed again: it was resumed on its own worker").toBeNull();
  attach.abort();other.abort.abort();
 });
 

@@ -10,7 +10,7 @@ import shipped from "../../../../../../../🛍️products/🦑️repo/🔨️mod
 const policy=readHostCapacityPolicyV1(shipped.hostCapacity),now=1_000_000_000;
 const request=(id:string,megabytes:number)=>({id,operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
 const grant=(id:string,reserved:number,observed:number):HostGrantV1=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:reserved,admittedAtMs:now-3_600_000,observedMegabytes:observed,priority:"batch",pid:1,startMs:1,bootAtMs:0});
-const sample=(availableMegabytes:number,extra:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,...extra});
+const sample=(availableMegabytes:number,extra:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null,...extra});
 const worlds=[
  {name:"the incident: lane and pressure charge",available:8729,ledger:[grant("a",1200,1200)],extra:{compressedMegabytes:9000,swapUsedMegabytes:9000}},
  {name:"light lane only",available:8729,ledger:[],extra:{}},

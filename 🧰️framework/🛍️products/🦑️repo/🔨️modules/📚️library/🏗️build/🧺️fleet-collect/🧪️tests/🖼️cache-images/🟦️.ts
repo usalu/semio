@@ -4,7 +4,7 @@ import{expect,test}from"bun:test";
 import{spawnSync}from"node:child_process";
 import{FLEET_COLLECT_CLASSES_V1,FLEET_COLLECT_POLICY_V1 as P,createFleetCollectRequestV1}from"../../🟦️.ts";
 import{NATIVE_IMAGE_SHARD_V1 as shardProtocol}from"../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
-import{CACHE_IMAGE_POLICY_V1,cacheImageAttachedV1,cacheImageHeldV1,cacheImageMissingBytesV1,cacheImageReserveBytesV1,collectCacheImagesV1,type CacheImagePortsV1}from"../../🖼️cache-images/🟦️.ts";
+import{CACHE_IMAGE_POLICY_V1,cacheImageAttachedV1,cacheImageFailureV1,cacheImageHeldV1,cacheImageMissingBytesV1,cacheImageReserveBytesV1,collectCacheImagesV1,type CacheImagePortsV1}from"../../🖼️cache-images/🟦️.ts";
 import{realFleetCollectorsV1}from"../../🔌️real/🟦️.ts";
 import policy from"../../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🔣️policy.json"with{type:"json"};
 
@@ -146,4 +146,12 @@ test("the removal of an orphan state root and the one kept are rows of their own
  const tail=["Removed the orphan state root /h/state/3f08bbea (4 images detached, no write for more than a day) / Verwaistes Zustandsverzeichnis entfernt","Orphan state root /h/state/bbbbbbbb kept (referenced) / behalten"].join("\n");
  const fake={...ports([{freeBytes:3*GiB,totalBytes:228*GiB},{freeBytes:30*GiB,totalBytes:228*GiB}],0,[{partition:"rust",bytes:52*GiB}],[{partition:"rust",bytes:52*GiB}]),start:async()=>({code:0,tail})},{outcome}=await run(fake,false);
  expect(outcome.keptItems!.filter(row=>row.reason==="orphan-state-root-removed")).toHaveLength(1);expect(outcome.keptItems!.filter(row=>row.reason==="orphan-state-root-kept")).toHaveLength(1);expect(outcome.bytes).toBe(27*GiB);
+});
+
+test("a failed collection names its cause and not only the folder of the run wrapper",async()=>{
+ const tail=["[implementation] promoting","RepoError: invalid build.host-capacity.disk-watermark-policy-invalid {\"detail\":\"/admission/hostEmergencyBytes is not allowed\"}","","Run 20261218T125916437Z-2245101-6dp3f3 ended with exit code 1: output and log in /home/deck/semio/.cache/f/runs/x / Lauf x endete mit Exit-Code 1: Ausgabe und Protokoll in /home/deck/semio/.cache/f/runs/x"].join("\n");
+ expect(cacheImageFailureV1(tail)).toBe("[implementation] promoting | RepoError: invalid build.host-capacity.disk-watermark-policy-invalid {\"detail\":\"/admission/hostEmergencyBytes is not allowed\"}");
+ expect(cacheImageFailureV1("")).toBe("");
+ const failing={...ports([{freeBytes:4*GiB,totalBytes:228*GiB}],1),start:async()=>({code:1,tail})};
+ await expect(run(failing,false)).rejects.toThrow("hostEmergencyBytes is not allowed");
 });

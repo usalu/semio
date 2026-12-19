@@ -26,7 +26,7 @@ pub const MAX_TIMESTAMP: Timestamp = (1 << 53) - 1;
 pub type WireVersion = u32;
 
 /// 📡️ The wire version of this contract (`$defs/WireVersion`).
-pub const WIRE_VERSION: WireVersion = 10;
+pub const WIRE_VERSION: WireVersion = 11;
 
 /// 💯️ A score or credit in `[0, 1]`.
 pub type Score = f64;

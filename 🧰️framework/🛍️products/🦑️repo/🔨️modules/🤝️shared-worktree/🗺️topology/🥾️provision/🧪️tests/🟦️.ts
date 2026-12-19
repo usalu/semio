@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {codeDigestV1} from "../../../🩺️attest/🟦️.ts";
-import {codeDirectoryV1,existingCompanionsV1,importClosureV1,moduleSourcesV1,publishCodeSnapshotV1,sealCodeV1,sealCompanionsV1,storeCodeDirectoryV1,verifyCodeSnapshotV1} from "../../../🛡️resilience/🟦️.ts";
+import {codeSnapshotDirectoryV1,existingCompanionsV1,importClosureV1,moduleSourcesV1,publishCodeSnapshotV1,sealCodeV1,sealCompanionsExecutableV1,sealCompanionsV1,storeCodeDirectoryV1,verifyCodeSnapshotV1} from "../../../🛡️resilience/🟦️.ts";
 import {parseTopologyArgumentsV1} from "../../⌨️command/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {kitDirectoryV1,kitFilesV1,maintainKitV1,publishKitV1,refreshKitV1,verifyKitV1} from "../🟦️.ts";
@@ -21,22 +21,17 @@ const until=async(condition:()=>boolean,milliseconds=8000):Promise<void>=>{const
 const moduleRoot=resolve(import.meta.dirname,"../../.."),provisionDirectory=resolve(import.meta.dirname,".."),named=(directory:string,suffix:string):string=>join(directory,readdirSync(directory).find(name=>name.endsWith(suffix))!);
 const shellText=readFileSync(named(provisionDirectory,".sh"),"utf8"),powershellText=readFileSync(named(provisionDirectory,".ps1"),"utf8");
 const MOD="m/🤝️shared-worktree";
-const executables=["🗺️topology/📜️script.ts","🗺️topology/🥾️provision/🐚️.sh","🗺️topology/🐕️watchdog/🐚️.sh","🔁️replica/📜️script.ts","🔁️replica/🥾️entry/🐚️.sh"],bitOf=(path:string):boolean=>(statSync(path).mode&0o111)!==0;
+const executables=sealCompanionsExecutableV1.concat("🗺️topology/📜️script.ts","🔁️replica/📜️script.ts"),bitOf=(path:string):boolean=>(statSync(path).mode&0o111)!==0;
 
 function build(root:string,variant:string,scripts:string="one"):string{
  const base=join(root,...MOD.split("/"));
  put(base,"🗺️topology/🟦️.ts",`import data from "./🔣️.json" with {type:"json"};\nexport const variant="${variant}";\nexport default data;\n`);
  put(base,"🗺️topology/🔣️.json",`{"version":1,"variant":"${variant}"}\n`);
  put(base,"🗺️topology/📜️script.ts",`import {variant} from "./🟦️.ts";\nconsole.log(variant);\n`);
- put(base,"🗺️topology/🥾️provision/🐚️.sh",`#!/usr/bin/env bash\n# ${scripts}\n`);
- put(base,"🗺️topology/🥾️provision/🔵️.ps1",`# ${scripts}\n`);
- put(base,"🗺️topology/🐕️watchdog/🐚️.sh",`#!/bin/sh\n# ${scripts}\n`);
- put(base,"🗺️topology/🐕️watchdog/🔵️.ps1",`# ${scripts}\n`);
- put(base,"🔁️replica/🟦️.ts",`export const replica="${variant}";\n`);
+ put(base,"🔁️replica/🟦️.ts",`export const replica="${variant}";\nexport const boot=():Promise<unknown>=>import("./🥾️entry/🟨️.mjs");\n`);
  put(base,"🔁️replica/📜️script.ts",`import {replica} from "./🟦️.ts";\nconsole.log(replica);\n`);
  put(base,"🔁️replica/🥾️entry/🟨️.mjs",`console.log("boot ${scripts}");\n`);
- put(base,"🔁️replica/🥾️entry/🐚️.sh",`#!/bin/sh\n# ${scripts}\n`);
- put(base,"🔁️replica/🥾️entry/🔵️.ps1",`# ${scripts}\n`);
+ for(const path of sealCompanionsV1)put(base,path,path.endsWith(".sh")?`#!/bin/sh\n# ${scripts}\n`:`# ${scripts}\n`);
  for(const path of executables)chmodSync(join(base,...path.split("/")),0o755);
  return base;
 }
@@ -55,7 +50,7 @@ const attest=(store:string,digest:string,origin:string="g1-server"):void=>put(st
 
 test("a seal carries the companions next to the imported code, the code digest does not change with them, and a companion edit re-seals the same digest",async()=>{
  const root=temp("seal"),base=build(root,"a");
- const digest=await seal(root,base),snapshot=join(codeDirectoryV1(root),digest),read=()=>JSON.parse(readFileSync(join(snapshot,"sealed.json"),"utf8")) as {files:{path:string;sha256:string}[]};
+ const digest=await seal(root,base),snapshot=codeSnapshotDirectoryV1(root,digest),read=()=>JSON.parse(readFileSync(join(snapshot,"sealed.json"),"utf8")) as {files:{path:string;sha256:string}[]};
  const listed=read().files.map(file=>file.path);
  for(const companion of sealCompanionsV1)expect(listed).toContain(`${MOD}/${companion}`);
  expect(await existingCompanionsV1(base)).toEqual([...sealCompanionsV1].sort((left,right)=>Buffer.compare(Buffer.from(left),Buffer.from(right))));
@@ -77,7 +72,7 @@ test("a seal carries the companions next to the imported code, the code digest d
 
 test("a seal written before the companions existed is replaced by a seal that has them",async()=>{
  const root=temp("old"),base=build(root,"a");
- const digest=await seal(root,base),file=join(codeDirectoryV1(root),digest,"sealed.json"),old=JSON.parse(readFileSync(file,"utf8")) as {files:{path:string}[]};
+ const digest=await seal(root,base),file=join(codeSnapshotDirectoryV1(root,digest),"sealed.json"),old=JSON.parse(readFileSync(file,"utf8")) as {files:{path:string}[]};
  old.files=old.files.filter(item=>!sealCompanionsV1.some(companion=>item.path.endsWith(companion)));
  writeFileSync(file,JSON.stringify(old));
  const result=await sealCodeV1({root,moduleRoot:base,digest,digestOf:codeDigestV1});
@@ -130,7 +125,7 @@ test("the closure walk fails when a file that a command needs is not published",
 });
 
 test("the kit is exactly the sealed topology files with fresh checksums, verified by shasum, by the Python oracle and by the closed receipt schema",async()=>{
- const root=temp("kit-root"),store=temp("kit-store"),base=build(root,"a"),digest=await seal(root,base),snapshot=join(codeDirectoryV1(root),digest);
+ const root=temp("kit-root"),store=temp("kit-store"),base=build(root,"a"),digest=await seal(root,base),snapshot=codeSnapshotDirectoryV1(root,digest);
  await publishToStore(root,store,digest);
  const result=await publishKitV1({store,originId:"g1-server",snapshot,now:()=>Date.UTC(2026,10,14,22,2,14)});
  expect(result).toEqual({outcome:"published",reason:null,code:digest});
@@ -146,7 +141,7 @@ test("the kit is exactly the sealed topology files with fresh checksums, verifie
  for(const file of expected)expect(readFileSync(join(kit,...file.path.split("/")))).toEqual(readFileSync(join(snapshot,"files",...file.source.split("/"))));
  if(process.platform!=="win32"){
   for(const file of expected)expect(bitOf(join(kit,...file.path.split("/"))),file.path).toBe(file.executable);
-  expect(expected.filter(file=>file.executable).map(file=>file.path).sort()).toEqual(["topology/🐕️watchdog/🐚️.sh","topology/📜️script.ts","topology/🥾️provision/🐚️.sh"]);
+  expect(expected.filter(file=>file.executable).map(file=>file.path).sort()).toEqual([...sealCompanionsExecutableV1.filter(path=>path.startsWith("🗺️topology/")).map(path=>`topology/${path.slice("🗺️topology/".length)}`),"topology/📜️script.ts"].sort());
   const script=join(kit,"topology","📜️script.ts");
   chmodSync(script,0o644);
   expect(await verifyKitV1(kit,snapshot)).toContain("execute bit differs at topology/📜️script.ts");
@@ -165,34 +160,34 @@ test("the kit is exactly the sealed topology files with fresh checksums, verifie
 
 test("an unchanged kit is left alone, a new digest replaces it atomically without a second copy, and a damaged kit is repaired",async()=>{
  const root=temp("swap-root"),store=temp("swap-store"),base=build(root,"a"),first=await seal(root,base);
- const result=await publishKitV1({store,originId:"g1-server",snapshot:join(codeDirectoryV1(root),first)});
+ const result=await publishKitV1({store,originId:"g1-server",snapshot:codeSnapshotDirectoryV1(root,first)});
  expect(result.outcome).toBe("published");
  const kit=kitDirectoryV1(store),stamp=statSync(join(kit,"published")).mtimeMs;
  utimesSync(join(kit,"published"),new Date(1_000_000),new Date(1_000_000));
- expect((await publishKitV1({store,originId:"g1-server",snapshot:join(codeDirectoryV1(root),first)})).outcome).toBe("unchanged");
+ expect((await publishKitV1({store,originId:"g1-server",snapshot:codeSnapshotDirectoryV1(root,first)})).outcome).toBe("unchanged");
  expect(statSync(join(kit,"published")).mtimeMs).toBe(1_000_000);expect(stamp).toBeGreaterThan(1_000_000);
  build(root,"b");
  const second=await seal(root,base);
  expect(second).not.toBe(first);
- expect((await publishKitV1({store,originId:"g1-server",snapshot:join(codeDirectoryV1(root),second)})).outcome).toBe("published");
+ expect((await publishKitV1({store,originId:"g1-server",snapshot:codeSnapshotDirectoryV1(root,second)})).outcome).toBe("published");
  expect((JSON.parse(readFileSync(join(kit,"published"),"utf8")) as {code:string}).code).toBe(second);
  expect(readFileSync(join(kit,"topology","🔣️.json"),"utf8")).toContain('"variant":"b"');
- expect(await verifyKitV1(kit,join(codeDirectoryV1(root),second))).toBeNull();
- expect(await verifyKitV1(kit,join(codeDirectoryV1(root),first))).not.toBeNull();
+ expect(await verifyKitV1(kit,codeSnapshotDirectoryV1(root,second))).toBeNull();
+ expect(await verifyKitV1(kit,codeSnapshotDirectoryV1(root,first))).not.toBeNull();
  expect(readdirSync(dirname(kit)).sort()).toEqual(["kit"]);
  writeFileSync(join(kit,"topology","🔣️.json"),"{}\n");
  expect(await verifyKitV1(kit)).toContain("changed topology/");
- expect((await publishKitV1({store,originId:"g1-server",snapshot:join(codeDirectoryV1(root),second)})).outcome).toBe("published");
- expect(await verifyKitV1(kit,join(codeDirectoryV1(root),second))).toBeNull();
+ expect((await publishKitV1({store,originId:"g1-server",snapshot:codeSnapshotDirectoryV1(root,second)})).outcome).toBe("published");
+ expect(await verifyKitV1(kit,codeSnapshotDirectoryV1(root,second))).toBeNull();
  writeFileSync(join(kit,"stray.txt"),"x");
  expect(await verifyKitV1(kit)).toContain("differ");
- rmSync(join(codeDirectoryV1(root),second,"files",...`${MOD}/🗺️topology/🔣️.json`.split("/")));
- const refused=await publishKitV1({store,originId:"g1-server",snapshot:join(codeDirectoryV1(root),second)});
+ rmSync(join(codeSnapshotDirectoryV1(root,second),"files",...`${MOD}/🗺️topology/🔣️.json`.split("/")));
+ const refused=await publishKitV1({store,originId:"g1-server",snapshot:codeSnapshotDirectoryV1(root,second)});
  expect(refused.outcome).toBe("skipped");expect(refused.reason).toContain("snapshot: missing");
 });
 
 test("a kit that dies half way leaves the old kit in place and litter that the next round removes",async()=>{
- const root=temp("litter-root"),store=temp("litter-store"),base=build(root,"a"),digest=await seal(root,base),snapshot=join(codeDirectoryV1(root),digest);
+ const root=temp("litter-root"),store=temp("litter-store"),base=build(root,"a"),digest=await seal(root,base),snapshot=codeSnapshotDirectoryV1(root,digest);
  await publishKitV1({store,originId:"g1-server",snapshot});
  const bootstrap=dirname(kitDirectoryV1(store));
  mkdirSync(join(bootstrap,".tmp-kit-g1-server-dead","topology"),{recursive:true});mkdirSync(join(bootstrap,".old-kit-dead"),{recursive:true});
@@ -213,7 +208,7 @@ test("a provision script edited without a new digest is sealed again and reaches
  const second=await maintainKitV1({root,moduleRoot:base,store,originId:"g1-server",digest,digestOf:codeDigestV1});
  expect(second.outcome).toBe("published");
  expect(readFileSync(join(kitDirectoryV1(store),"topology","🥾️provision","🐚️.sh"),"utf8")).toContain("edited");
- expect(await verifyKitV1(kitDirectoryV1(store),join(codeDirectoryV1(root),digest))).toBeNull();
+ expect(await verifyKitV1(kitDirectoryV1(store),codeSnapshotDirectoryV1(root,digest))).toBeNull();
 });
 
 test("the kit follows the digest that the group server attests, also when the code changes under a running loop, and stops on abort",async()=>{
@@ -229,7 +224,7 @@ test("the kit follows the digest that the group server attests, also when the co
  const second=await codeDigestV1(base);
  attested=second;
  await until(()=>{try{return (JSON.parse(readFileSync(join(kitDirectoryV1(store),"published"),"utf8")) as {code:string}).code===second;}catch{return false;}});
- expect(await verifyKitV1(kitDirectoryV1(store),join(codeDirectoryV1(root),second))).toBeNull();
+ expect(await verifyKitV1(kitDirectoryV1(store),codeSnapshotDirectoryV1(root,second))).toBeNull();
  controller.abort();
  await running;
  expect(errors).toEqual([]);

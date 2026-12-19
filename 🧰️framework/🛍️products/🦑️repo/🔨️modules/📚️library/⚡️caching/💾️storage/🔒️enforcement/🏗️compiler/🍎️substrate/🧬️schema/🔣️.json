@@ -12,7 +12,14 @@
         "caseMode": "sensitive",
         "resourcePrefix": "native-fixed-image:",
         "allocationUnitBytes": 1048576,
-        "parentOverheadUnits": 2
+        "parentOverheadUnits": 2,
+        "childKeyCharacters": 8
+      }
+    },
+    "LaneHint": {
+      "const": {
+        "en": "No funded case-sensitive compiler lane is born on this Mac, and this command may not birth one. Run `repo tools setup all` (or `repo dependencies sync --all`) once so the lane is born and adopted; the case-sensitive disk image needs no manual step.",
+        "de": "Auf diesem Mac ist keine finanzierte, Gross-/Kleinschreibung unterscheidende Compiler-Spur geboren, und dieser Befehl darf keine gebären. Einmal `repo tools setup all` (oder `repo dependencies sync --all`) ausführen, damit die Spur geboren und übernommen wird; das Datenträgerabbild braucht keinen manuellen Schritt."
       }
     },
     "Binding": {

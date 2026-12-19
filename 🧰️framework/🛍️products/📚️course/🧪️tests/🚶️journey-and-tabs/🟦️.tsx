@@ -33,13 +33,12 @@ describe("🚶️ learner journey", () => {
     expect(within(navbar()).getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe("true");
     await user.click(within(screen.getByRole("region", { name: "Settings" })).getByRole("link", { name: "Settings" }));
     expect(
-      within(document.querySelector<HTMLElement>('[data-layered-pane="prefs"][data-opened]')!)
+      within(document.querySelector<HTMLElement>('[data-page="prefs"]')!)
         .getByRole("radio", { name: "English" })
         .getAttribute("aria-checked"),
     ).toBe("true");
     await user.click(within(navbar()).getByRole("button", { name: "Course overview" }));
-    expect(screen.getByText(/There are no passwords/u)).toBeTruthy();
-    await signIn(user, "en", "pseudonym", "  Ada   Lovelace ");
+    await signIn(user, "en", "pseudonym", "  Ada   Lovelace ", (dialog) => expect(within(dialog).getByText(/There are no passwords/u)).toBeTruthy());
 
     const learnerCard = await screen.findByRole("region", { name: "Ada Lovelace" });
     expect(within(learnerCard).getByText("Points: 0")).toBeTruthy();
@@ -51,7 +50,7 @@ describe("🚶️ learner journey", () => {
     expect(within(screen.getByRole("region", { name: "Badges" })).getByText("0 of 2 badges earned")).toBeTruthy();
     await openQuizGrid(user, "en");
     const quizCard = screen.getByRole("region", { name: "Household physics" });
-    expect(within(quizCard).getByText("Not attempted yet")).toBeTruthy();
+    expect(within(quizCard).getByText("3 tasks · Not attempted yet")).toBeTruthy();
 
     await user.click(within(quizCard).getByRole("button", { name: "Start (Medium)" }));
     await screen.findByRole("heading", { level: 1, name: "Household physics" });
@@ -78,9 +77,10 @@ describe("🚶️ learner journey", () => {
       await answerCurrentTask(user);
     }
     const lost = await screen.findAllByText(/^Connection lost – retrying\. Answers kept on this device: \d$/u);
-    expect(lost.map((element) => element.closest("[role=status]") !== null)).toEqual([false, true]);
+    expect(lost.map((element) => element.closest("[role=status]") !== null)).toEqual([true]);
+    expect(within(navbar()).getByRole("button", { name: /^Connection: .*Connection lost – retrying\. Answers kept on this device/u })).toBeTruthy();
     proctor.outage = false;
-    await screen.findByText("All answers saved", {}, { timeout: 5000 });
+    await within(navbar()).findByRole("button", { name: /^Connection: Saved\. All answers saved/u }, { timeout: 5000 });
     expect(document.querySelector("[data-connection-announcer]")?.textContent).toBe("Connection restored");
     expect(screen.getByText("3 of 3 tasks complete")).toBeTruthy();
 
@@ -110,11 +110,11 @@ describe("🚶️ learner journey", () => {
 
     await screen.findByRole("heading", { level: 1, name: "Results: Household physics" });
     expect(document.title).toBe("Results: Household physics · Test course");
-    expect(screen.getByText("Your score: 100%").closest("p")?.textContent).toBe("Your score: 100%");
+    expect(document.querySelector("[data-block=hero] [data-score]")?.textContent).toBe("100%");
     const newBadges = screen.getByRole("region", { name: "New badges" });
     expect(within(newBadges).getByText("All done")).toBeTruthy();
     expect(within(newBadges).getByText("Flawless")).toBeTruthy();
-    const climates = screen.getByRole("region", { name: /Climates/u });
+    const climates = screen.getByRole("heading", { level: 2, name: /Climates/u }).closest("details")!;
     const [answered, everyone] = within(climates).getAllByRole("table");
     const desertRow = within(answered!).getByRole("rowheader", { name: "Desert" }).closest("tr")!;
     expect(
@@ -128,27 +128,28 @@ describe("🚶️ learner journey", () => {
     expect(scored.closest("figure")?.getAttribute("data-runs")).toBe("2");
     expect(within(scored).getAllByRole("listitem").at(-1)?.hasAttribute("data-own")).toBe(true);
     expect(within(climates).getByRole("list", { name: "How everyone scored: Climates" })).toBeTruthy();
-    const masses = screen.getByRole("region", { name: /Masses/u });
+    const masses = screen.getByRole("heading", { level: 2, name: /Masses/u }).closest("details")!;
     expect(
       within(masses)
         .getAllByRole("cell")
         .map((cell) => cell.textContent),
     ).toContain("500\u00a0kg");
     expect(within(masses).getByRole("heading", { name: "Correct order" })).toBeTruthy();
-    const lamps = screen.getByRole("region", { name: /Lamps/u });
+    const lamps = screen.getByRole("heading", { level: 2, name: /Lamps/u }).closest("details")!;
     expect(within(lamps).getByRole("heading", { name: "Power: 100%" })).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Open the leaderboard" }));
     const table = await screen.findByRole("table", { name: "Leaderboard" });
     expect(window.location.hash).toBe("#board");
-    const description = screen.getByText(/^Learners with a submitted quiz, ranked by total points/u);
+    const description = document.getElementById(table.getAttribute("aria-describedby") ?? "")!;
+    expect(description.textContent).toMatch(/^Learners with a submitted quiz, ranked by total points/u);
     expect(table.parentElement?.contains(description)).toBe(false);
     expect(table.getAttribute("aria-describedby")).toBe(description.id);
     const rows = () => within(table).getAllByRole("row").slice(1);
     await waitFor(() => expect(rows()).toHaveLength(2));
     const me = rows()[0]!;
     expect(me.getAttribute("aria-current")).toBe("true");
-    expect(within(me).getByRole("rowheader").textContent).toBe("Ada Lovelace (you)");
+    expect(within(me).getByRole("rowheader").textContent).toBe("Ada Lovelace You");
     expect(within(rows()[1]!).getByRole("rowheader").textContent).toBe(`Anonymous #${learnerTag(rival)}`);
     await user.click(within(table).getByRole("button", { name: /^Learner/u }));
     expect(
@@ -164,29 +165,29 @@ describe("🚶️ learner journey", () => {
     ).toBe("descending");
     expect(within(rows()[0]!).getByRole("rowheader").textContent).toBe(`Anonymous #${learnerTag(rival)}`);
 
-    const page = table.closest<HTMLElement>("[data-card='leaderboard']")!;
+    const page = table.closest<HTMLElement>('[data-page="board"]')!;
     const headings = () => within(screen.getByRole("table", { name: "Leaderboard" })).getAllByRole("columnheader").map((heading) => heading.textContent?.trim());
     const pressed = (group: string) =>
-      within(within(page).getByRole("group", { name: group }))
-        .getAllByRole("button")
-        .map((button) => `${button.textContent?.trim()}${button.getAttribute("aria-pressed") === "true" ? " ✓" : ""}`);
+      within(within(page).getByRole("radiogroup", { name: group }))
+        .getAllByRole("radio")
+        .map((button) => `${button.textContent?.trim()}${button.getAttribute("aria-checked") === "true" ? " ✓" : ""}`);
     expect(pressed("Period")).toEqual(["Today", "This week", "This month", "All time ✓"]);
-    expect(pressed("Category")).toEqual(["All ✓", expect.stringMatching(/Household physics$/u)]);
+    expect(pressed("Topic")).toEqual(["All ✓", expect.stringMatching(/Household physics$/u)]);
     expect(headings()).toEqual(["Rank", "Learner", "Total", "Household physics", "Badges", "Runs", "Last submission"]);
     expect(within(page).queryByText(/^Counts the quizzes submitted from /u)).toBeNull();
-    await user.click(within(page).getByRole("button", { name: "Today" }));
+    await user.click(within(page).getByRole("radio", { name: "Today" }));
     await within(page).findByText(/^Counts the quizzes submitted from .+ until .+\.$/u);
     expect(pressed("Period")).toEqual(["Today ✓", "This week", "This month", "All time"]);
     const today = await screen.findByRole("table", { name: "Leaderboard" });
-    expect(within(today).getAllByRole("rowheader").map((name) => name.textContent)).toEqual([`Anonymous #${learnerTag(rival)}`, "Ada Lovelace (you)"]);
+    expect(within(today).getAllByRole("rowheader").map((name) => name.textContent)).toEqual([`Anonymous #${learnerTag(rival)}`, "Ada Lovelace You"]);
     expect(within(today).getByRole("columnheader", { name: /Learner/u }).getAttribute("aria-sort")).toBe("descending");
-    await user.click(within(within(page).getByRole("group", { name: "Category" })).getByRole("button", { name: /Household physics$/u }));
+    await user.click(within(within(page).getByRole("radiogroup", { name: "Topic" })).getByRole("radio", { name: /Household physics$/u }));
     await waitFor(() => expect(headings()).toEqual(["Rank", "Learner", "Points", "Badges", "Runs", "Last submission"]));
-    expect(pressed("Category")).toEqual(["All", expect.stringMatching(/Household physics ✓$/u)]);
+    expect(pressed("Topic")).toEqual(["All", expect.stringMatching(/Household physics ✓$/u)]);
     expect(proctor.asked("leaderboard").slice(-1)).toEqual([{ type: "leaderboard", period: "daily", quiz: QUIZ.id, learner: expect.any(String) }]);
-    await user.click(within(page).getByRole("button", { name: "All time" }));
-    await user.click(within(page).getByRole("button", { name: "All" }));
-    await waitFor(() => expect(pressed("Period").concat(pressed("Category"))).toEqual(["Today", "This week", "This month", "All time ✓", "All ✓", expect.stringMatching(/Household physics$/u)]));
+    await user.click(within(page).getByRole("radio", { name: "All time" }));
+    await user.click(within(page).getByRole("radio", { name: "All" }));
+    await waitFor(() => expect(pressed("Period").concat(pressed("Topic"))).toEqual(["Today", "This week", "This month", "All time ✓", "All ✓", expect.stringMatching(/Household physics$/u)]));
     expect(headings()).toEqual(["Rank", "Learner", "Total", "Household physics", "Badges", "Runs", "Last submission"]);
     await user.click(screen.getByRole("button", { name: "Course overview" }));
     expect(window.location.hash).toBe("");
@@ -202,7 +203,7 @@ describe("🚶️ learner journey", () => {
     expect(within(screen.getByRole("region", { name: "Badges" })).getByText("2 of 2 badges earned")).toBeTruthy();
     await openQuizGrid(user, "en");
     const card = screen.getByRole("region", { name: "Household physics" });
-    await within(card).findByText("Best: 200 of 200 (Medium)");
+    await within(card).findByText("3 tasks · Best result 100 % (Medium)");
     expect(within(card).getByRole("button", { name: "Again (Medium)" })).toBeTruthy();
     expect(within(card).getByText(/^Earned here: /u).textContent).toContain("All done");
   });
@@ -333,7 +334,7 @@ describe("🚶️ several tabs, cancellation and other devices", () => {
     const task = classification(tasks);
     session.answer(run, task.id, everyItemTo(task, 0));
     await session.outbox.settled(run);
-    proctor.seed({ type: "record-answer", id: newId(), learner, run, task: task.id, answer: everyItemTo(task, 1), at: proctor.now });
+    proctor.seed({ type: "record-answer", id: newId(), learner, run, task: task.id, answer: everyItemTo(task, 1), at: Date.now() });
     await session.loadRun(run);
     expect(session.getSnapshot().state.runs[run]?.answers[task.id]).toEqual(everyItemTo(task, 1));
     proctor.outage = true;
@@ -422,8 +423,8 @@ describe("🚶️ several tabs, cancellation and other devices", () => {
 
   it("lets long texts wrap at phone widths instead of clipping them", () => {
     expect(stylesheet).toMatch(/\.course-app \{[^}]*overflow-wrap: break-word;[^}]*\}/u);
-    expect(stylesheet).toMatch(/\.course-app :where\(p, h1, h2, h3, h4, li, label, legend, summary, figcaption, dd, dt\) \{\s*overflow-wrap: anywhere;/u);
-    expect(stylesheet).toMatch(/\.course-home-entry \{[^}]*inline-size: 100%;/u);
+    expect(stylesheet).toMatch(/\.course-name \{[^}]*overflow-wrap: anywhere;/u);
+    expect(stylesheet).toMatch(/\.course-nowrap \{[^}]*white-space: nowrap;[^}]*overflow-wrap: normal;/u);
   });
 
   it("closes a cached run another device submitted as soon as the learner view says so, dropping its stale answers", { timeout: 30_000 }, async () => {
@@ -553,17 +554,10 @@ describe("👥️ presence through the whole app", () => {
       left: [],
       snapshot: true,
     });
-    const inBoard = await waitFor(() => {
-      const mark = document.querySelector<HTMLElement>(`[data-layered-pane="board"] [data-pane-peers="${COURSE.id}/leaderboard"] [data-peer="cursor"]`);
-      expect(mark).not.toBeNull();
-      return mark!;
-    });
-    expect(inBoard.textContent).toBe("Mira");
-    expect(inBoard.closest("[aria-hidden]")).not.toBeNull();
+    expect(document.querySelector("[data-pane-peers]"), "pages that are not open draw no cursors of their rooms").toBeNull();
+    expect(document.querySelector('[data-presence-layer] [data-peer="cursor"]')).toBeNull();
     await openQuizGrid(user, "en");
     await deliver(home, { type: "watched", scope: `${COURSE.id}/quiz/${QUIZ.id}/thinking`, entries: [{ session: "t-mira", colour: 4, surface: "thinking", state: { answers: {}, tag: learnerTag(mira) } }], left: [] });
-    await waitFor(() => expect(document.querySelector(`[data-layered-pane="${QUIZ.id}"] [data-crowd-gate]`)?.getAttribute("data-crowd-gate")).toBe("locked"));
-    expect(document.querySelector(`[data-layered-pane="${QUIZ.id}"] [data-crowd-figure], [data-layered-pane="${QUIZ.id}"] [data-crowd-dot]`)).toBeNull();
     await deliver(home, { type: "watched", scope: `${COURSE.id}/leaderboard`, entries: [], left: ["w-mira"] });
     expect(document.querySelector("[data-pane-peers]")).toBeNull();
     await user.click(within(navbar()).getByRole("button", { name: "Course overview" }));
@@ -584,6 +578,8 @@ describe("👥️ presence through the whole app", () => {
     await waitFor(() => expect(home.closed).toBe(true));
     const page = open(`${COURSE.id}/quiz/${QUIZ.id}`);
     expect(page.url.endsWith("?surface=quiz")).toBe(true);
+    await waitFor(() => expect(document.querySelector(`[data-page="quiz:${QUIZ.id}"] [data-crowd-gate]`)?.getAttribute("data-crowd-gate")).toBe("locked"));
+    expect(document.querySelector(`[data-page="quiz:${QUIZ.id}"] [data-crowd-figure], [data-page="quiz:${QUIZ.id}"] [data-crowd-dot]`)).toBeNull();
     await waitFor(() => expect((roster.sent.at(-1) as { readonly state: { readonly place: unknown } }).state.place).toEqual({ screen: "quiz", quiz: QUIZ.id }));
     fireEvent.keyDown(document, { key: "Escape" });
     await screen.findByRole("heading", { name: "Quizzes" });
@@ -596,7 +592,7 @@ describe("👥️ presence through the whole app", () => {
     await waitFor(() => expect(back.closed).toBe(true));
     await waitFor(() => expect((roster.sent.at(-1) as { readonly state: { readonly place: unknown } }).state.place).toEqual({ screen: "preferences" }));
     expect(sockets.filter((entry) => !entry.closed).map((entry) => entry.url.split("?")[0])).toEqual([`ws://localhost:3000/scopes/${COURSE.id}/presence/ws`, `ws://localhost:3000/scopes/${COURSE.id}%2Fpreferences/presence/ws`]);
-    await user.click(screen.getByRole("checkbox", { name: "Show others' cursors" }));
+    await user.click(screen.getByRole("button", { name: "Show others' cursors" }));
     fireEvent.keyDown(document, { key: "Escape" });
     await openQuizGrid(user, "en");
     await screen.findByRole("region", { name: "Household physics" });

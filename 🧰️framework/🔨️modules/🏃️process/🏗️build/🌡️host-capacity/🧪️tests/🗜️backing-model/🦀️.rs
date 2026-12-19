@@ -17,7 +17,7 @@ fn the_gate_charges_the_backing_pressure_above_the_share() {
     for row in rows {
         let mut policy = build["hostCapacity"].clone();
         policy["memory"]["pressureCharge"]["backingBasisPoints"] = row["share"].clone();
-        let host = json!({"version": 1, "atMs": 1, "platform": "darwin", "cores": 10, "totalMegabytes": vectors["total"], "availableMegabytes": vectors["available"], "pressure": "normal", "swapUsedMegabytes": row["swap"], "swapOutMegabytesPerSecond": 100, "compressedMegabytes": row["compressed"], "load": 0, "openFiles": 1000, "openFilesMaximum": 245760});
+        let host = json!({"version": 1, "atMs": 1, "platform": "darwin", "cores": 10, "totalMegabytes": vectors["total"], "availableMegabytes": vectors["available"], "pressure": "normal", "swapUsedMegabytes": row["swap"], "swapOutMegabytesPerSecond": 100, "compressedMegabytes": row["compressed"], "load": 0, "openFiles": 1000, "openFilesMaximum": 245760,"attachedImages": null});
         assert_eq!(backing_pressure(&host), row["backing"].as_f64().unwrap(), "{row}");
         let charged = admission_host(&policy, &host);
         assert_eq!(vectors["available"].as_f64().unwrap() - charged["availableMegabytes"].as_f64().unwrap(), row["taken"].as_f64().unwrap(), "{row}");

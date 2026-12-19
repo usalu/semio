@@ -106,7 +106,7 @@ function windowFrameOwnsElement(stack: HTMLElement, element: Element): boolean {
   return owner === null || owner === stack;
 }
 
-/** 📊️ Reads live frame metrics from painted chips grouped by `data-dock` (works for RTL caps and bottom-docked panels), in the stack's own pixels even while a host scales it on screen — see {@link windowFrameScale}. Nested frame chips are ignored — see {@link windowFrameOwnsElement}.
+/** 📊️ Reads live frame metrics from painted chips (edges and chip spans snapped to device pixels, the depth of a chip row as its exact height, so the content plane starts on the very line the chip row ends on) grouped by `data-dock` (works for RTL caps and bottom-docked panels), in the stack's own pixels even while a host scales it on screen — see {@link windowFrameScale}. Nested frame chips are ignored — see {@link windowFrameOwnsElement}.
  *
  * @see ../🔲️WindowFrame/frame.cases.json */
 export function measureWindowFrameMetrics(stack: HTMLElement): WindowFrameMetrics | null {
@@ -123,19 +123,19 @@ export function measureWindowFrameMetrics(stack: HTMLElement): WindowFrameMetric
       const rect = deviceSnappedRect(chip);
       if (rect.width <= WINDOW_FRAME_CHIP_EPSILON || rect.height <= WINDOW_FRAME_CHIP_EPSILON) continue;
       chips.push({ left: (rect.left - stackRect.left) / scale.x, right: (rect.right - stackRect.left) / scale.x });
-      depth = Math.max(depth, rect.height / scale.y);
+      depth = Math.max(depth, chip.getBoundingClientRect().height / scale.y);
     }
     for (const cap of stack.querySelectorAll<HTMLElement>(WINDOW_CHROME_CAP_SELECTOR)) {
       if (!windowFrameOwnsElement(stack, cap)) continue;
       const capRect = deviceSnappedRect(cap);
-      if (capRect.height > WINDOW_FRAME_CHIP_EPSILON && windowFrameRectOnDock(stackRect, capRect, dock)) depth = Math.max(depth, capRect.height / scale.y);
+      if (capRect.height > WINDOW_FRAME_CHIP_EPSILON && windowFrameRectOnDock(stackRect, capRect, dock)) depth = Math.max(depth, cap.getBoundingClientRect().height / scale.y);
     }
     return { depth, chips: normalizeWindowFrameChips(chips, 0, width) };
   };
   return { width, height, top: measureEdge("top"), bottom: measureEdge("bottom") };
 }
 
-/** 📐️ Measures the current chip layout before paint, then coalesces later geometry changes for the clearances, the chip regions and the borders. */
+/** 📐️ Measures the current chip layout before paint, then coalesces later geometry changes for the clearances, the chip regions and the borders. Measuring before paint, in the same layout pass that already has to run for the frame, keeps the first paint free of layout shift: a deferred first measure paints one unmeasured frame and shifts the page afterwards. */
 export function useWindowFrameGeometry(stack: HTMLElement | null, enabled = true, chipOnly = false): WindowFrameGeometry {
   const [geometry, setGeometry] = reactHostPort.useState<WindowFrameGeometry>(() => createWindowFrameGeometry(null));
   reactHostPort.useLayoutEffect(() => {

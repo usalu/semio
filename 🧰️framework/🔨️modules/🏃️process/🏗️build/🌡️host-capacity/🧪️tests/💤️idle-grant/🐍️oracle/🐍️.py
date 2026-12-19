@@ -27,7 +27,7 @@ def charged(case):
         return None
     if observed <= 0 and grant.get("retainReservation"):
         return 0
-    keep = rules.get("serviceKeepMegabytes", rules["keepMegabytes"]) if grant["operation"] == "interactive-service" else rules["keepMegabytes"]
+    keep = rules.get("serviceKeepMegabytes", rules["keepMegabytes"]) if grant["operation"] in ("interactive-service", "unadmitted-run") else rules["keepMegabytes"]
     return min(reserved, max(keep, math.ceil(observed * rules["keepBasisPoints"] / 10000)))
 
 

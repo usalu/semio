@@ -83,7 +83,7 @@ export function pruneSharedBorderMotion(motion: Map<Element, Set<string>>): void
  * parent's device-snapped corner (the compositor resolves every line in snapped space), so two overlays whose parents lie at
  * different fractions of a pixel (cells of a fractional grid track) paint a shared seam at one coordinate. */
 const sizedOverlays = new WeakMap<SVGSVGElement, string>();
-export function sizeSharedBorderOverlay(svg: SVGSVGElement | null, width: number, height: number, measured?: DOMRect): void {
+export function sizeSharedBorderOverlay(svg: SVGSVGElement | null, width: number, height: number, measured?: DOMRect | Pick<Measure, "raw" | "offsetWidth" | "offsetHeight">): void {
   if (!svg) return;
   const size = `${width}x${height}`;
   if (sizedOverlays.get(svg) !== size || svg.style.getPropertyValue("width") === "") {
@@ -92,8 +92,9 @@ export function sizeSharedBorderOverlay(svg: SVGSVGElement | null, width: number
   }
   const parent = svg.parentElement;
   if (!parent) return;
-  const rect = measured ?? parent.getBoundingClientRect(), snapped = snapRect(rect);
-  const x = (snapped.left - rect.left) / sharedBorderAxisScale(rect.width, parent.offsetWidth), y = (snapped.top - rect.top) / sharedBorderAxisScale(rect.height, parent.offsetHeight);
+  const known = measured !== undefined && "raw" in measured ? measured : undefined;
+  const rect = known?.raw ?? (measured as DOMRect | undefined) ?? parent.getBoundingClientRect(), snapped = snapRect(rect);
+  const x = (snapped.left - rect.left) / sharedBorderAxisScale(rect.width, known?.offsetWidth ?? parent.offsetWidth), y = (snapped.top - rect.top) / sharedBorderAxisScale(rect.height, known?.offsetHeight ?? parent.offsetHeight);
   if (x || y) {
     const translate = `${Math.round(x * 1e3) / 1e3}px ${Math.round(y * 1e3) / 1e3}px`;
     if (svg.style.getPropertyValue("translate") !== translate) svg.style.setProperty("translate", translate, "important");
@@ -469,6 +470,7 @@ export class BorderCompositor {
     const fresh = this.geometryDirty;
     this.geometryDirty = false;
     if (fresh) { this.measured.clear(); this.clips.clear(); this.borders.clear(); }
+    const writes: (() => void)[] = [];
     let sources: SharedOutlineSegment[] = [];
     const updates = new Map<Registration, readonly SharedBorderPaintSegment[]>();
     const frameSources = new Map<string, { element: HTMLElement; frame: Frame; width: number; height: number; sides: string | null }>();
@@ -485,7 +487,7 @@ export class BorderCompositor {
       replaced.set(element, owner);
       if (!hostSet.has(owner)) { hostSet.add(owner); hosts.push(owner); }
     }
-    for (const [element, frame] of this.frames) if (!this.root.contains(element) || !hostSet.has(element)) this.restore(element, frame);
+    for (const [element, frame] of this.frames) if (!this.root.contains(element) || !hostSet.has(element)) writes.push(() => this.restore(element, frame));
     const boxes: Box[] = [];
     const byElement = new Map<Element, Box>();
     const put = (box: Box) => { if (!byElement.has(box.element)) { boxes.push(box); byElement.set(box.element, box); } };
@@ -559,11 +561,11 @@ export class BorderCompositor {
     for (const element of hosts) {
       const own = byElement.get(element);
       if (own?.kind === "window") continue;
-      if (!cellHosts.has(element) && (!own || own.kind === "cell" || (declared(own).length === 0 && states[own.id] === "normal"))) { const idle = this.frames.get(element); if (idle) this.restore(element, idle); continue; }
+      if (!cellHosts.has(element) && (!own || own.kind === "cell" || (declared(own).length === 0 && states[own.id] === "normal"))) { const idle = this.frames.get(element); if (idle) writes.push(() => this.restore(element, idle)); continue; }
       const { snapped: rect, offsetWidth, offsetHeight } = this.measure(element);
       const scaleX = sharedBorderAxisScale(rect.width, offsetWidth), scaleY = sharedBorderAxisScale(rect.height, offsetHeight);
       const width = rect.width / scaleX, height = rect.height / scaleY;
-      if ((rect.width <= 0 && rect.height <= 0) || ((width <= 2 || height <= 2) && !(own && states[own.id] !== "normal"))) { const old = this.frames.get(element); if (old) this.restore(element, old); continue; }
+      if ((rect.width <= 0 && rect.height <= 0) || ((width <= 2 || height <= 2) && !(own && states[own.id] !== "normal"))) { const old = this.frames.get(element); if (old) writes.push(() => this.restore(element, old)); continue; }
       let frame = this.frames.get(element);
       if (!frame) {
         const svg = element.ownerDocument.createElementNS(namespace, "svg");
@@ -574,12 +576,13 @@ export class BorderCompositor {
         const position = element.ownerDocument.defaultView?.getComputedStyle(element).position;
         if (!position || position === "static") {
           frame.position = { value: element.style.getPropertyValue("position"), priority: element.style.getPropertyPriority("position") };
-          element.style.position = "relative";
+          writes.push(() => { element.style.position = "relative"; });
         }
         this.frames.set(element, frame);
         this.resize?.observe(element);
       }
-      if (frame.svg.parentElement !== element) element.append(frame.svg);
+      const attach = frame;
+      if (attach.svg.parentElement !== element) writes.push(() => { if (attach.svg.parentElement !== element) element.append(attach.svg); });
       geometry.set(element, { rect, scaleX, scaleY, width, height });
       frameSources.set(frame.id, { element, frame, width, height, sides: own?.kind === "frame" && !element.matches(implicitBorderless) ? edgesOf(element) : null });
     }
@@ -732,13 +735,16 @@ export class BorderCompositor {
       const unclipped = owned.every(source => (source.from.x === source.logicalFrom.x && source.from.y === source.logicalFrom.y && source.to.x === source.logicalTo.x && source.to.y === source.logicalTo.y) || (source.to.x === source.logicalFrom.x && source.to.y === source.logicalFrom.y && source.from.x === source.logicalTo.x && source.from.y === source.logicalTo.y));
       updates.set(entry, entry.geometry.chipRegions.length === 0 && complete && sameState && unclipped && !interacting.has(id) ? [{ d: entry.geometry.borderPath, state: won[0]!.state }] : output.get(id) ?? []);
     }
+    const insets = new Map<string, { readonly left: string; readonly top: string; readonly measure: Measure }>();
+    for (const [id, { element, frame, width, height }] of frameSources) if (fresh || frame.sized !== `${width}x${height}`) insets.set(id, { left: `${-borderOf(element, "left")}px`, top: `${-borderOf(element, "top")}px`, measure: this.measure(element) });
+    for (const write of writes) write();
     for (const [id, { element, frame, width, height, sides }] of frameSources) {
       const size = `${width}x${height}`;
-      if (fresh || frame.sized !== size) {
-        const computed = element.ownerDocument.defaultView?.getComputedStyle(element);
-        frame.svg.style.left = `${-parseFloat(computed?.borderLeftWidth || "0") || 0}px`;
-        frame.svg.style.top = `${-parseFloat(computed?.borderTopWidth || "0") || 0}px`;
-        sizeSharedBorderOverlay(frame.svg, width, height, this.measure(element).raw);
+      const inset = insets.get(id);
+      if (inset) {
+        if (frame.svg.style.left !== inset.left) frame.svg.style.left = inset.left;
+        if (frame.svg.style.top !== inset.top) frame.svg.style.top = inset.top;
+        sizeSharedBorderOverlay(frame.svg, width, height, inset.measure);
       }
       if (frame.sized !== size) {
         frame.svg.setAttribute("width", String(width)); frame.svg.setAttribute("height", String(height));

@@ -30,7 +30,7 @@ export interface GroupRefreshPortsV1{
 }
 const napV1=(milliseconds:number,signal:AbortSignal)=>new Promise<void>((accept,reject)=>{if(signal.aborted){reject(signal.reason);return;}const timer=setTimeout(()=>{signal.removeEventListener("abort",stop);accept();},milliseconds),stop=()=>{clearTimeout(timer);reject(signal.reason);};signal.addEventListener("abort",stop,{once:true});});
 const defaultPortsV1=():GroupRefreshPortsV1=>({
- promote:async(root,path,environment,signal,generation,due,startedAtMs)=>(await import("../../🔁️promoter/🟦️.ts")).promoteLiveTreeV1(root,path,environment,()=>{},signal,{generation,commandStartedMs:startedAtMs,due}),
+ promote:async(root,path,environment,signal,generation,due,startedAtMs)=>(await import("../../🔁️promoter/🟦️.ts")).promoteLiveTreeV1(root,path,environment,()=>{},signal,{generation,commandStartedMs:startedAtMs,due,summary:true}),
  capacity:async(environment,signal,work)=>(await import("../../🔁️promoter/🎟️capacity/🟦️.ts")).withSealedPromotionCapacityV1(environment,()=>{},signal,work,{phased:true}),
  parallel:stageParallelOnHostV1,
  now:Date.now,

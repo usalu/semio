@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {checkStagedJavascriptLockV1,javascriptFrozenInstallRefusalV1,javascriptLockRefusalTextV1,readJavascriptLockScopesV1,requireJavascriptLocksInSyncV1,requireStagedJavascriptLocksInSyncV1,type StagedJavascriptLockV1} from "../🟦️.ts";
+import {checkStagedJavascriptLockV1,javascriptFrozenInstallRefusalV1,javascriptLockInputFilesV1,javascriptLockRefusalTextV1,javascriptStaleLockTextsV1,readJavascriptLockScopesV1,requireJavascriptLocksInSyncV1,requireStagedJavascriptLocksInSyncV1,type StagedJavascriptLockV1} from "../🟦️.ts";
 import corpus from "./🔣️.json";
 import schema from "./🧬️schema/🔣️.json";
 
@@ -57,7 +57,7 @@ test("the preflight refuses every selected stale scope by directory and passes t
 });
 test("every install path asks the lock check before it queues, installs or reports a frozen failure",()=>{
  const runtime=readFileSync(join(here,"..","..","..","..","..","🏗️build","⌨️command","🏃️task","🤝️shared","🟦️.ts"),"utf8"),storage=readFileSync(join(here,"..","..","💾️storage","🟦️.ts"),"utf8");
- const guard=runtime.indexOf('buildOperationRequiresV1(command)==="dependencies"');
+ const guard=runtime.indexOf('buildOperationRequiresV1(command,selected.tool)==="dependencies"');
  expect(guard).toBeGreaterThan(0);
  expect(runtime.indexOf("requireJavascriptLocksInSyncV1(root,undefined,process.env)",guard)).toBeGreaterThan(guard);
  expect(runtime.indexOf("requireJavascriptLocksInSyncV1(root,undefined,process.env)",guard)).toBeLessThan(runtime.indexOf("ensureBuildEnvironmentV1(root,invocation",guard));
@@ -66,6 +66,32 @@ test("every install path asks the lock check before it queues, installs or repor
  const refusal=storage.indexOf("javascriptFrozenInstallRefusalV1(row.scope,terminal.stderr,{scope:row.scope,members:row.plan.members,directory:row.plan.directory,files:row.plan.files},process.env)");
  expect(refusal).toBeGreaterThan(0);
  expect(refusal).toBeLessThan(storage.indexOf("await failJavascriptDependencyInstallerV1(row.scope,terminal,control)"));
+});
+const lockOf='{"lockfileVersion":1,"workspaces":{"":{"name":"r"}},"packages":{}}';
+test("the offline stale-lock texts name the scope and the fixing command in each language and are empty for a lock in sync",()=>{
+ const drifted=checkout({"package.json":'{"name":"r","devDependencies":{"axe-core":"4.14.1","stylelint":"18.2.0"}}',"bun.lock":lockOf}),synced=checkout({"package.json":'{"name":"r"}',"bun.lock":lockOf});
+ try{
+  const [english]=javascriptStaleLockTextsV1(drifted,["en"]),[german]=javascriptStaleLockTextsV1(drifted,["de"]),[both]=javascriptStaleLockTextsV1(drifted);
+  expect(javascriptStaleLockTextsV1(drifted,["en"])).toHaveLength(1);
+  expect(english).toContain("devDependencies axe-core 4.14.1, which the lock lacks");expect(english).toContain("devDependencies stylelint 18.2.0, which the lock lacks");expect(english).toContain("repo dependencies lock --scope .");
+  expect(german).toContain("Die Lock-Datei des Abhängigkeits-Scopes . ist veraltet");expect(german).toContain("repo dependencies lock --scope .");
+  expect(both).toBe(english+"\n"+german);
+  expect(javascriptStaleLockTextsV1(synced)).toEqual([]);
+ }finally{rmSync(drifted,{recursive:true,force:true});rmSync(synced,{recursive:true,force:true});}
+});
+test("a landing rechecks the lock only for the lock and manifest files the check reads",()=>{
+ const root=checkout(corpus.scopes[0]!.files as Record<string,string>),empty=checkout({"readme.md":"x"});
+ try{
+  expect(javascriptLockInputFilesV1(root)).toEqual(["bun.lock","pkgs/a/package.json","package.json","s1/bun.lock","s1/m/package.json","s1/n/package.json","s1/package.json"].sort());
+  expect(javascriptLockInputFilesV1(empty)).toEqual([]);
+ }finally{rmSync(root,{recursive:true,force:true});rmSync(empty,{recursive:true,force:true});}
+});
+test("repo preflight and the land gates refuse a stale lock before provisioning, installing or any slow check",()=>{
+ const build=join(here,"..","..","..","..","..","🏗️build"),preflight=readFileSync(join(build,"🩺️preflight","🟦️.ts"),"utf8"),gates=readFileSync(join(build,"🚉️land","🔬️gates","🟦️.ts"),"utf8"),recheck=readFileSync(join(build,"🚉️land","🔁️recheck","🟦️.ts"),"utf8");
+ const check=preflight.indexOf("javascriptStaleLockTextsV1(root");
+ expect(check).toBeGreaterThan(0);expect(check).toBeLessThan(preflight.indexOf('advanceScriptInvocation(invocation,"preflight","running")'));
+ expect(gates.indexOf('timed("lock-sync"')).toBeGreaterThan(0);expect(gates.indexOf('timed("lock-sync"')).toBeLessThan(gates.indexOf('timed("debug-lines"'));
+ expect(recheck).toContain('inputs["lock-sync"]=locks');
 });
 test("the independent Python model reaches the same verdicts",()=>{
  if(!python)throw Error("Independent Python oracle required");

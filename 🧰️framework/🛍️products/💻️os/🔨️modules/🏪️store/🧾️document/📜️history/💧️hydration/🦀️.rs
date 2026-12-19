@@ -48,4 +48,4 @@ use semio_framework_dsl_record::receiving::OwnedSlot;
 mod original_metadata;
 
 #[path="📥️fold/🦀️.rs"]mod original_fold;
-pub use original_fold::{fold_quote_verdict, turn_quote_verdict, FoldQuoteAxis, FoldQuoteVerdict};
+pub use original_fold::{fold_quote_verdict, turn_quote_verdict, FoldQuoteAxis, FoldQuoteVerdict, OriginalDocumentHistoryFold};

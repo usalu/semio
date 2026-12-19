@@ -13,6 +13,7 @@ cp "$F/🖥️share-tech-mono/💻️ShareTechMono-Regular.ttf" "$T/ShareTechMon
 cp "$F/😀️noto-emoji/😀️NotoEmoji-Regular.ttf" "$T/NotoEmoji-Regular.ttf"
 cp "$F/🌏️noto-sans-cjk-sc/🌏️NotoSansCJKsc-Regular.otf" "$T/NotoSansCJKsc-Regular.otf"
 find "$A" -maxdepth 1 -type f -exec cp {} "$T/" \;
+X=$(find "$R/.cache/b" -maxdepth 6 -path "*/m/print/tectonic/*/tectonic" -type f | head -1)
 cd "$T"
-"$R/.cache/b/t/m/print/tectonic/aarch64-apple-darwin/tectonic" -X compile "$2.tex" --keep-logs 2>&1 | grep -E "warning|error" || true
+"$X" -X compile "$2.tex" --keep-logs 2>&1 | grep -E "warning|error" || true
 swift "$(dirname "$T")/../rasterize.swift" "$T/$2.pdf" "$T/png" "${3:-110}"

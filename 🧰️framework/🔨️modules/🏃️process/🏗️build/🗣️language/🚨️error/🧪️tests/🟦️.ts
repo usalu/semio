@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import { LanguageTextErrorV1, bindCatalogV1 } from "../../📖️catalog/🟦️.ts";
 import { reportRepoErrorV1 } from "../../📣️progress/🟦️.ts";
-import { errorTextV1, errorTextsV1, foreignRepoErrorTextV1, REPO_ERROR_CODES_V1, RepoErrorV1, isRepoErrorV1, readRepoErrorDataV1, renderRepoErrorV1, repoErrorDataV1, repoErrorExitCodeV1, repoErrorV1, type RepoErrorCodeV1 } from "../🟦️.ts";
+import { isRepoErrorOfV1, errorTextV1, errorTextsV1, foreignRepoErrorTextV1, REPO_ERROR_CODES_V1, RepoErrorV1, isRepoErrorV1, readRepoErrorDataV1, renderRepoErrorV1, repoErrorDataV1, repoErrorExitCodeV1, repoErrorV1, type RepoErrorCodeV1 } from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import corpus from "./🔣️.json" with { type: "json" };
 
@@ -46,6 +46,16 @@ test("a refusal is checked when it is built and holds no prose", () => {
 test("a refusal is recognised across module instances and plain errors are not", () => {
   expect(isRepoErrorV1({ name: "RepoError", code: "usage", key: "faults.stale", values: {} })).toBe(true);
   for (const value of [new Error("x"), null, undefined, "usage", { name: "RepoError" }]) expect(isRepoErrorV1(value)).toBe(false);
+});
+
+test("a refusal is told apart by the catalog key of its handle and never by its machine line or text", () => {
+  for (const row of errors) {
+    const error = repoErrorV1(faults, row.code, row.key.replace(/^faults\./u, ""), row.values);
+    expect(isRepoErrorOfV1(error, faults, "nothing", row.key.replace(/^faults\./u, ""))).toBe(true);
+    expect(isRepoErrorOfV1(error, faults, "nothing")).toBe(false);
+    expect(isRepoErrorOfV1(error, { id: "other", catalog: faults.catalog }, row.key.replace(/^faults\./u, ""))).toBe(false);
+    expect(isRepoErrorOfV1(Error(error.message), faults, row.key.replace(/^faults\./u, ""))).toBe(false);
+  }
 });
 
 test("the CLI boundary renders a refusal in the resolved language and sets the exit status of its class", () => {

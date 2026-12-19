@@ -12,7 +12,7 @@ import {requestBuildFarmCapacityV1,withBuildCapacityV1} from "../../🟦️.ts";
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"ag16l-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
-const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
+const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null});
 const rows=(directory:string,child:"grants"|"queue")=>readdirSync(join(directory,child)).filter(name=>name.endsWith(".json")).map(name=>JSON.parse(readFileSync(join(directory,child,name),"utf8")));
 
 test("The door labels its request with the target it builds, and the farm labels its request graph-farm",async()=>{

@@ -18,7 +18,7 @@ fn lost(worktree: &Path) -> Vec<String> {
     fn walk(root: &Path, directory: &Path, out: &mut Vec<String>) {
         for item in fs::read_dir(directory).into_iter().flatten().flatten() {
             let path = item.path();
-            if path.is_dir() { walk(root, &path, out); } else { out.push(path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/")); }
+            if path.is_dir() { walk(root, &path, out); } else if path.file_name().is_some_and(|name| name != ".lost.json") { out.push(path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/")); }
         }
     }
     let base = worktree.join(".cache").join("f").join("lost");
@@ -30,7 +30,11 @@ fn lost(worktree: &Path) -> Vec<String> {
 
 fn lost_texts(worktree: &Path, suffix: &str) -> Vec<String> {
     let base = worktree.join(".cache").join("f").join("lost");
-    fs::read_dir(&base).into_iter().flatten().flatten().filter_map(|hlc| fs::read_to_string(hlc.path().join(suffix.replace('/', std::path::MAIN_SEPARATOR_STR))).ok()).collect()
+    let name = suffix.rsplit('/').next().unwrap_or(suffix);
+    fs::read_dir(&base).into_iter().flatten().flatten().filter_map(|folder| {
+        let manifest: Value = serde_json::from_str(&fs::read_to_string(folder.path().join(".lost.json")).ok()?).ok()?;
+        if manifest["path"].as_str().is_some_and(|path| path.ends_with(suffix)) { fs::read_to_string(folder.path().join(name)).ok() } else { None }
+    }).collect()
 }
 
 fn run(scenario: &Value) {
@@ -900,6 +904,40 @@ fn an_older_content_on_an_older_known_base_is_held_audited_and_never_applied_whi
 }
 
 #[test]
+fn a_put_on_a_base_the_head_replaced_is_held_after_the_grace_of_a_concurrent_edit_whatever_its_content_and_applies_within_it() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let read = |settings: &Settings| fs::read_to_string(settings.worktree.join("v.txt")).unwrap();
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    for (index, text) in ["two", "three"].iter().enumerate() {
+        put(&sa.worktree, "v.txt", text, seconds + 10 * (index as u64 + 1));
+        time.set(time.get() + 1_000);
+        settle(&mut [&mut a, &mut b], 2);
+    }
+    assert_eq!((read(&sa), read(&sb)), ("three".to_owned(), "three".to_owned()));
+    time.set(time.get() + 35_000_000);
+    stale_event(&store, "m03", time.get(), "forked", Some(&sha_of("two")));
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!((read(&sa), read(&sb)), ("three".to_owned(), "three".to_owned()));
+    let audit = fs::read_to_string(sb.worktree.join(".cache").join("f").join("held-stale.jsonl")).unwrap();
+    assert_eq!(audit.lines().count(), 1);
+    assert!(audit.contains(&sha_of("forked")) && audit.contains(&sha_of("two")) && audit.contains("\"reason\":\"stale-writer\""));
+    time.set(time.get() + 1_000);
+    stale_event(&store, "m09", time.get(), "four", Some(&sha_of("three")));
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!((read(&sa), read(&sb)), ("four".to_owned(), "four".to_owned()));
+    time.set(time.get() + 120_000);
+    stale_event(&store, "m03", time.get(), "concurrent", Some(&sha_of("three")));
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!((read(&sa), read(&sb)), ("concurrent".to_owned(), "concurrent".to_owned()));
+}
+
+#[test]
 fn puts_after_the_retirement_of_their_origin_are_refused_audited_and_never_the_head_and_apply_again_after_the_undo() {
     use semio_framework_replica_journal::event::Operation;
     use serde_json::json;
@@ -1252,7 +1290,9 @@ fn a_receive_only_restart_holds_until_caught_up_keeps_differing_files_under_lost
     let kept = sb.worktree.join(".cache").join("f").join("lost");
     assert!(kept.exists(), "the stale edit is kept under lost/");
     published += b.publish_all().unwrap().published;
-    assert_eq!(published, 1, "only the path the mesh never saw publishes");
+    assert_eq!(published, 0, "an order that is no join replaces the local-only files of the stale tree, so nothing publishes");
+    assert!(!sb.worktree.join("new.txt").exists(), "the local-only file of the stale tree is replaced");
+    assert!(lost(&sb.worktree).iter().any(|name| name.ends_with("new.txt")), "the local-only file is kept under lost/");
 }
 
 /// 🧲️ A machine joining with an existing, divergent checkout (`repo replica join` on a fresh state): the cold replica runs receive-only, keeps every differing local file under `lost/`, installs the fleet's heads including an edit the fleet makes during the join, publishes nothing until it caught up, and then only the path the fleet never saw; the fleet's edit is never overwritten.
@@ -1463,7 +1503,8 @@ fn a_register_far_behind_the_fleet_head_publishes_nothing_and_resyncs_receive_on
     assert!(!marker.exists(), "the marker is lifted after the comparison");
     assert_eq!(fs::read_to_string(sb.worktree.join("bulk").join("f3.txt")).unwrap(), "same");
     published += b.publish_all().unwrap().published;
-    assert_eq!(published, 1, "only the path the mesh never saw publishes");
+    assert_eq!(published, 0, "a guard order is no join: the local-only file written before the marker belongs to the stale tree, so nothing publishes");
+    assert!(lost(&sb.worktree).iter().any(|name| name.ends_with("new.txt")), "the local-only file is kept under lost/");
 }
 
 #[test]
@@ -1895,7 +1936,7 @@ fn old_bytes_stay_when_their_copy_in_lost_cannot_be_written_and_the_path_is_name
     let (_a, mut b, _sa, sb, store, time) = kept_world();
     retire_origin(&store, "b", time.get(), true);
     let hlc = b.manifest["src/gate.rs"].hlc.clone();
-    let blocker = sb.worktree.join(".cache").join("f").join("lost").join(&hlc);
+    let blocker = sb.worktree.join(".cache").join("f").join("lost").join(crate::follow::lost_location(&hlc, "src/gate.rs").0);
     let _ = fs::remove_dir_all(&blocker);
     fs::create_dir_all(blocker.parent().unwrap()).unwrap();
     fs::write(&blocker, "a file where the directory of the copy belongs").unwrap();
@@ -1951,8 +1992,9 @@ fn the_content_compare_of_a_resync_is_bounded_resumable_after_a_restart_and_ends
     let mut b = Replica::open(sb.clone()).unwrap();
     assert_eq!(b.compare_progress().0, checked[1], "the compare continues from its checkpoint after a restart");
     let mut calls = 0;
-    while !b.compare_step(std::time::Duration::ZERO) && calls < 50 { calls += 1; }
-    assert!(b.compare_done());
+    while !b.compare_rows_done() && calls < 50 { b.compare_step(std::time::Duration::ZERO); calls += 1; }
+    assert!(b.compare_rows_done(), "every row was looked at");
+    assert!(!b.compare_done(), "the sweep of local-only files waits while the differing file is queued");
     assert_eq!(b.compare_progress().0, 299, "the register of the reopened replica lacks the file that differs");
     assert!(b.queue.contains("c/f7.txt"), "the differing file is queued for the head");
     assert!(marker.exists(), "the marker is not lifted by the compare itself");
@@ -2878,6 +2920,87 @@ fn after_a_snapshot_jump_a_file_written_before_the_jump_whose_bytes_nobody_publi
     put(&sb.worktree, "v.txt", "work of the evening before, never published", seconds - 3_600);
     let held = b.publish_paths(&["v.txt".to_owned()]).unwrap();
     assert_eq!((held.published, held.stale.len()), (0, 1), "a stamp before the base is a stale copy whether or not its bytes were published");
+}
+
+#[test]
+fn the_quarantine_location_of_every_vector_holds_for_the_engine_and_no_kept_path_exceeds_the_budget() {
+    let vectors: Value = serde_json::from_str(include_str!("../../🗃️lost-layout/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for row in vectors.as_array().unwrap() {
+        let (folder, name) = crate::follow::lost_location(row["hlc"].as_str().unwrap(), row["path"].as_str().unwrap());
+        assert_eq!((folder.as_str(), name.as_str(), format!(".cache/f/lost/{folder}/{name}").as_str()), (row["folder"].as_str().unwrap(), row["name"].as_str().unwrap(), row["relative"].as_str().unwrap()), "{row}");
+    }
+}
+
+#[test]
+fn a_kept_file_of_a_deep_path_lands_in_a_short_folder_with_a_manifest_naming_its_origin() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    let deep = format!("{}/leaf.txt", (0..9).map(|index| format!("directory-number-{index}")).collect::<Vec<_>>().join("/"));
+    put(&sa.worktree, &deep, "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    put(&sb.worktree, &deep, "local edit", seconds - 5);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.mark_rebaseline(serde_json::json!({"by": "join", "reason": "differing"}));
+    put(&sa.worktree, &deep, "two", seconds + 6);
+    time.set(time.get() + 7_000);
+    a.publish_all().unwrap();
+    for _ in 0..8 { b.follow_once().unwrap(); b.publish_all().unwrap(); }
+    let kept = lost(&sb.worktree);
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    assert_eq!(kept, ["leaf.txt"]);
+    let folders: Vec<_> = fs::read_dir(sb.worktree.join(".cache").join("f").join("lost")).unwrap().flatten().collect();
+    assert_eq!(folders.len(), 1);
+    let folder = folders[0].path();
+    assert!(folder.file_name().unwrap().len() == 26, "{folder:?}");
+    let manifest: Value = serde_json::from_str(&fs::read_to_string(folder.join(".lost.json")).unwrap()).unwrap();
+    assert_eq!((manifest["path"].as_str(), manifest["origin"].as_str(), manifest["name"].as_str()), (Some(deep.as_str()), Some("a"), Some("leaf.txt")));
+    assert_eq!(manifest["sha256"].as_str(), Some(semio_framework_hash::sha256_hex(b"local edit").as_str()));
+}
+
+#[test]
+fn a_replica_that_resumes_never_publishes_earlier_fleet_content_found_on_disk_whatever_its_stamp_says() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    time.set(time.get() + 1_000);
+    put(&sa.worktree, "v.txt", "two", seconds + 1);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "two");
+    time.set(time.get() + 164 * 60_000);
+    put(&sb.worktree, "v.txt", "one", time.get() / 1_000 - 30);
+    time.set(time.get() + 60_000);
+    b.mark_resumed();
+    let held = b.publish_all().unwrap();
+    assert_eq!((held.published, held.stale.len()), (0, 1), "a restore written while the replica was down is a stale copy even with a stamp after the last sync");
+    assert!(kinds(&b).contains(&"stale-base-write"));
+    let fault = b.faults.open().find(|fault| fault.kind == "stale-base-write").unwrap();
+    assert!(fault.reason.contains("origin b") && fault.reason.contains("origin a") && fault.reason.contains("v.txt"), "{}", fault.reason);
+    let kept: Vec<String> = fs::read_dir(sb.worktree.join(".cache").join("f").join("lost")).unwrap().flatten().map(|entry| fs::read_to_string(entry.path().join("v.txt")).unwrap_or_default()).collect();
+    assert!(kept.iter().any(|text| text == "one"), "{kept:?}");
+    let log = fs::read_to_string(sb.worktree.join(".cache").join("f").join("lost").join("stale-writes.jsonl")).unwrap();
+    let record: Value = serde_json::from_str(log.lines().next().unwrap()).unwrap();
+    let digest = |text: &str| semio_framework_hash::sha256_hex(text.as_bytes());
+    assert_eq!((record["version"].clone(), record["path"].as_str(), record["loser"]["origin"].as_str(), record["head"]["origin"].as_str()), (serde_json::json!(1), Some("v.txt"), Some("b"), Some("a")));
+    assert_eq!((record["loser"]["sha256"].as_str(), record["head"]["sha256"].as_str()), (Some(digest("one").as_str()), Some(digest("two").as_str())), "the log names both digests: {record}");
+    for _ in 0..3 { b.follow_once().unwrap(); }
+    assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "two");
+    time.set(time.get() + 1_000);
+    put(&sb.worktree, "v.txt", "one", time.get() / 1_000 + 60);
+    let sent = b.publish_paths(&["v.txt".to_owned()]).unwrap();
+    assert_eq!((sent.published, sent.stale.len()), (1, 0), "after the reconcile a write of earlier content is a real revert");
+    time.set(time.get() + 10_000);
+    put(&sb.worktree, "v.txt", "two", time.get() / 1_000 - 5);
+    time.set(time.get() + 5_000);
+    b.mark_resumed();
+    let again = b.publish_paths(&["v.txt".to_owned()]).unwrap();
+    assert_eq!((again.published, again.stale.len()), (0, 1), "a file stamped before the resume was not watched");
 }
 
 #[test]
@@ -3843,7 +3966,8 @@ fn a_staged_batch_checks_its_blobs_inside_the_workers_so_a_missing_blob_neither_
     for _ in 0..3 { b.follow_within(&turn(100, &stop, &room)).unwrap(); }
     assert!(!sb.worktree.join("deep/0/f0.txt").exists());
     assert_eq!(fs::read_to_string(sb.worktree.join("deep/1/f1.txt")).unwrap(), "content 1");
-    assert_eq!(b.open_queue(), 1);
+    assert_eq!(b.open_queue(), 0, "a path whose blob is missing is unappliable and no longer an open apply");
+    assert_eq!(b.unappliable_report(), (1, vec![("deep/0/f0.txt".to_owned(), "blob-missing")]));
 }
 
 #[test]
@@ -4463,7 +4587,7 @@ fn flag_of(replica: &Replica, path: &str) -> Option<bool> { replica.files.get(pa
 
 fn scan_until_done(replica: &mut Replica) {
     replica.mark_rebaseline(serde_json::json!({"why": "register-flag"}));
-    while !replica.compare_step(std::time::Duration::from_secs(5)) {}
+    while !replica.compare_rows_done() { replica.compare_step(std::time::Duration::from_secs(5)); }
 }
 
 #[test]
@@ -4619,4 +4743,79 @@ fn a_saved_state_keeps_the_flag_of_every_row_and_the_scan_verifies_the_unverifie
     assert_eq!((flag_of(&b, "x/one.txt"), flag_of(&b, "x/two.txt")), (Some(false), Some(true)), "the flag of each row survives a restart exactly");
     scan_until_done(&mut b);
     assert_eq!((flag_of(&b, "x/one.txt"), flag_of(&b, "x/two.txt")), (Some(false), Some(false)), "the scan matched the unverified row against the disk");
+}
+
+/// 🔭️ The rolling drift audit heals a file whose bytes are not the fleet head while the queue is empty (g1-m15 2026-12-17: `lanes.rs` 107961 B against 109206 B): a bounded slice behind a persisted cursor, the local bytes under `lost/`, the head applied; a pending edit (touched or hot), a file written within the quiet time and a file the audit has no head for are never replaced, and the next cycle starts only after its cadence.
+#[test]
+fn the_drift_audit_restores_a_diverged_file_of_an_idle_replica_and_never_a_pending_or_fresh_edit() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..30 { put(&sa.worktree, &format!("d/f{index:02}.txt"), &format!("head bytes {index:02}"), seconds - 86_400); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    assert!(b.queue.is_empty() && b.drift_report().is_none());
+    put(&sb.worktree, "d/f01.txt", "old", seconds - 7_200);
+    put(&sb.worktree, "d/f02.txt", "HEAD bytes 02", seconds - 7_200);
+    put(&sb.worktree, "d/f03.txt", "fresh edit", seconds);
+    put(&sb.worktree, "d/f04.txt", "pending edit", seconds - 7_200);
+    let read = |name: &str| fs::read_to_string(sb.worktree.join("d").join(name)).unwrap();
+    let first = b.drift_step(&|path| path == "d/f04.txt", &|| true);
+    assert_eq!((first.looked, first.restored), (1, 0), "a slice of one row when the turn is asked to stop");
+    let report = b.drift_report().unwrap();
+    assert_eq!((report["running"].as_bool(), report["checked"].as_u64(), report["cycles"].as_u64()), (Some(true), Some(1), Some(0)));
+    assert!(report.as_object().unwrap().values().all(|member| !member.is_null()) && report.get("finishedMs").is_none(), "a running first cycle attests no null member: the attestation schema takes integers only");
+    let rest = b.drift_step(&|path| path == "d/f04.txt", &|| false);
+    assert_eq!(rest.restored, 2, "the shorter file and the file of the same length, both left alone for two hours");
+    let report = b.drift_report().unwrap();
+    assert_eq!((report["running"].as_bool(), report["cycles"].as_u64(), report["checked"].as_u64(), report["restored"].as_u64(), report["pending"].as_u64(), report["recent"].as_u64()), (Some(false), Some(1), Some(30), Some(2), Some(1), Some(1)));
+    b.follow_once().unwrap();
+    assert_eq!((read("f01.txt"), read("f02.txt")), ("head bytes 01".to_owned(), "head bytes 02".to_owned()));
+    assert_eq!((read("f03.txt"), read("f04.txt")), ("fresh edit".to_owned(), "pending edit".to_owned()));
+    assert_eq!(lost_texts(&sb.worktree, "d/f01.txt"), vec!["old".to_owned()]);
+    assert_eq!(lost_texts(&sb.worktree, "d/f02.txt"), vec!["HEAD bytes 02".to_owned()]);
+    assert_eq!(b.drift_step(&|_| false, &|| false), Default::default(), "the next cycle waits for its cadence");
+    time.set(time.get() + 3_601_000);
+    let again = b.drift_step(&|path| path == "d/f04.txt", &|| false);
+    assert_eq!(again.restored, 1, "the fresh edit is drift once it stayed unpublished past the quiet time, the pending one stays");
+    b.follow_once().unwrap();
+    assert_eq!((read("f03.txt"), read("f04.txt")), ("head bytes 03".to_owned(), "pending edit".to_owned()));
+    assert_eq!(b.drift_report().unwrap()["restoredTotal"].as_u64(), Some(3));
+}
+
+#[test]
+fn a_stale_put_that_a_peer_applied_while_the_authority_kept_its_file_is_answered_with_a_put_on_the_stale_content_and_the_peer_converges() {
+    use crate::authority::Request;
+    let (store, time) = faulty_world();
+    let (sa, sb, sc) = (timed("a", &store, &time), timed("b", &store, &time), timed("c", &store, &time));
+    let read = |settings: &Settings| fs::read_to_string(settings.worktree.join("v.txt")).unwrap();
+    let digest = |text: &str| semio_framework_hash::sha256_hex(text.as_bytes());
+    put(&sa.worktree, "v.txt", "authoritative", 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let (mut b, mut c) = (Replica::open(sb.clone()).unwrap(), Replica::open(sc.clone()).unwrap());
+    b.follow_once().unwrap();
+    c.follow_once().unwrap();
+    assert_eq!((read(&sb), read(&sc)), ("authoritative".to_owned(), "authoritative".to_owned()));
+    time.set(time.get() + 60_000);
+    put(&sc.worktree, "v.txt", "stale", 1_700_000_050);
+    c.publish_paths(&["v.txt".to_owned()]).unwrap();
+    let stale = c.manifest.get("v.txt").unwrap().hlc.clone();
+    b.follow_once().unwrap();
+    assert_eq!((read(&sb), read(&sa)), ("stale".to_owned(), "authoritative".to_owned()));
+    let ask = |sha256: &str| Request { path: "v.txt".into(), sha256: sha256.into(), base: digest("stale"), hlc: stale.clone(), origin: "c".into(), at_ms: time.get() };
+    let moved = a.reassert_authority(&[ask(&digest("other"))]).unwrap();
+    assert_eq!((moved.republished, moved.skipped.get("moved").copied(), moved.retry.len()), (0, Some(1), 0));
+    let answered = a.reassert_authority(&[ask(&digest("authoritative"))]).unwrap();
+    assert_eq!((answered.republished, answered.retry.len()), (1, 0));
+    assert_eq!(read(&sa), "authoritative");
+    b.follow_once().unwrap();
+    c.follow_once().unwrap();
+    assert_eq!((read(&sb), read(&sc)), ("authoritative".to_owned(), "authoritative".to_owned()));
+    let head = b.manifest.get("v.txt").unwrap();
+    assert!(matches!(&head.operation, semio_framework_replica_journal::event::Operation::Put { sha256, .. } if *sha256 == digest("authoritative")) && head.hlc.ends_with("-a"));
+    a.publish_all().unwrap();
+    assert_eq!(a.manifest.get("v.txt").unwrap().hlc, head.hlc);
 }

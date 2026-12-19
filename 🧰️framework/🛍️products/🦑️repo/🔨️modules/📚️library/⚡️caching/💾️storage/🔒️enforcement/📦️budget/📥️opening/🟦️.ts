@@ -1,4 +1,5 @@
 import {requireResourceLeaseNamespaceOpenV1} from "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📦️namespace/🚧️fence/🟦️.ts";
+import {requireDarwinHostCommitmentV1,type DarwinHostCommitmentV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🟦️.ts";
 import {requirePublishedNativeDirectoryBackingV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts";
 import {carriedPathsOfV1,carryPathsBackV1} from "./🧳️carry/🟦️.ts";
 import {awaitPartitionSlotV1,partitionFailureTextV1,partitionHasRoomV1,partitionRefusalV1} from "./🚦️admission/🟦️.ts";
@@ -88,8 +89,9 @@ function restoreCarriedPathsV1(id:string,directory:string,root:string):void{
 }
 
 /** 🎟️ Opens one authored partition once, without any inactive publication recovery; the composition that recovers hands in how the lease image underneath a hosted partition is opened. */
-export async function openRepositoryCachePartitionAttemptV1(workspace:string,id:RepositoryCachePartitionIdV1,control:ResourceLeaseControl,openLeases:()=>Promise<NativeImageStorageV1>):Promise<NativeImageStorageV1>{
+export async function openRepositoryCachePartitionAttemptV1(workspace:string,id:RepositoryCachePartitionIdV1,control:ResourceLeaseControl,openLeases:()=>Promise<NativeImageStorageV1>,commitment?:DarwinHostCommitmentV1):Promise<NativeImageStorageV1>{
  checkResourceLeaseControl(control);requireRepositoryWorkspaceRootV1(workspace);const budget=repositoryCacheBudgetV1(workspace),declaration=budget.partitions[id];if(!declaration||declaration.capacityBytes%1048576||declaration.capacityBytes<34603008)throw Error("Finite generated cache partition required");
+ if(id==="darwinCompilerParent"){if(commitment!==undefined)requireDarwinHostCommitmentV1(commitment,declaration.directory,declaration.capacityBytes,control);else if(!repositoryPartitionBornV1(workspace,id))throw Error("Creating the Darwin compiler parent requires a host-funded setup scope");}
  if(id==="leases")return openRepositoryLeasePartitionV1(workspace,control);
  const dedicated=id==="rust"&&process.platform==="darwin"&&rustPartitionPlacementV1()!==undefined;
  if(dedicated&&!repositoryPartitionBornV1(workspace,id))throw new RepositoryCacheImageAbsentErrorV1(id);

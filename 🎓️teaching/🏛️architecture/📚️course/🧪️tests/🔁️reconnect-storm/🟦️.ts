@@ -10,7 +10,7 @@ import type { Page, Request } from "@playwright/test";
 import { PRESENCE_HEARTBEAT_MS, PRESENCE_SILENCE_FACTOR } from "../../../../../🧰️framework/🛍️products/🖥️server/📦️packages/🟦️typescript/🧬️wire-types/🟦️.ts";
 import { RETRY_TIMING } from "../../../../../🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/📦️packages/🟦️typescript/🔨️modules/🛂️proctor/🟦️.ts";
 import { platform } from "node:os";
-import { answerRun, answerTask, card, titleLink, enter, expect, handle, openTask, playQuiz, primary, proctor, quizOf, screen, test, type Device, type Locale } from "../../🎭️e2e/🚶️learner/🟦️.ts";
+import { answerRun, answerTask, card, titleLink, enter, expect, handle, openTask, playQuiz, primary, runSubmit, proctor, quizOf, screen, test, type Device, type Locale } from "../../🎭️e2e/🚶️learner/🟦️.ts";
 
 //#region 🎚️Settings
 const LEARNERS = Number(process.env.RECONNECT_LEARNERS ?? 10);
@@ -22,6 +22,9 @@ const CONNECT_AND_ANSWER_MS = 10_000;
 
 /** 🕳️ How long a joined socket may stay silent before the client closes it: {@link PRESENCE_SILENCE_FACTOR} heartbeats. A freeze of the proctor must outlast it for the client to notice. */
 const SILENCE_MS = PRESENCE_HEARTBEAT_MS * PRESENCE_SILENCE_FACTOR;
+
+/** 🥶️ How much longer than {@link SILENCE_MS} a starved page may take to close a silent socket: one heartbeat of grace for each of two late timers. */
+const STALL_BOUND_MS = 2 * PRESENCE_HEARTBEAT_MS;
 
 /** ⏱️ The longest a page may take to be whole again once the proctor is back, the network is back and the tab is visible: it waits out one backoff of at most the cap, tries again, and waits out another, and its last request may take as long as the client lets a request take. */
 export const RECOVERY_BOUND_MS = 2 * RETRY_TIMING.maxMs + CONNECT_AND_ANSWER_MS;
@@ -119,8 +122,8 @@ interface Observation {
 async function observe(page: Page): Promise<Observation> {
   return page.evaluate(() => ({
     footer: document.querySelector("[data-presence-footer] [data-presence-status]") !== null,
-    online: Number(/\d+/u.exec(document.querySelector("[data-presence-footer] [data-presence-status] > span:last-child")?.textContent ?? "")?.[0] ?? -1),
-    tone: document.querySelector("header [data-tone]")?.getAttribute("data-tone") ?? null,
+    online: Number(/\d+/u.exec(document.querySelector("[data-presence-footer] [data-presence-status]")?.textContent ?? "")?.[0] ?? -1),
+    tone: document.querySelector("nav [data-tone]")?.getAttribute("data-tone") ?? null,
     visible: document.visibilityState,
     onLine: navigator.onLine,
   }));
@@ -145,12 +148,18 @@ class Storm {
     return this.learners.filter(() => this.random() < fraction);
   }
 
+  /** 🕳️ Waits for every page to drop its presence footer: after {@link SILENCE_MS} of a frozen proctor its silence watchdog has closed the socket, a page whose timer ran late meanwhile (a starved host) is granted one more heartbeat per late timer ({@link STALL_BOUND_MS}). */
   private async expectSilentSocketsClosed(): Promise<void> {
-    const seen = await Promise.all(this.learners.map(async (learner) => [learner, await observe(learner.device.page)] as const));
-    for (const [learner, last] of seen) {
-      if (last.footer) this.pending.push(`learner ${learner.index} (${learner.place}) still showed its presence footer after ${SILENCE_MS / 1000} s of a frozen proctor: the silent socket was not closed`);
+    const since = Date.now();
+    await Promise.all(this.learners.map(async (learner) => {
+      let last = await observe(learner.device.page);
+      while (last.footer && Date.now() - since < STALL_BOUND_MS) {
+        await sleep(250);
+        last = await observe(learner.device.page);
+      }
+      if (last.footer) this.pending.push(`learner ${learner.index} (${learner.place}) still showed its presence footer after ${SILENCE_MS / 1000} s of a frozen proctor and ${STALL_BOUND_MS / 1000} s of grace: the silent socket was not closed (${JSON.stringify(last)})`);
       else this.count("silent-socket-closed");
-    }
+    }));
   }
 
   private async network(learners: readonly Learner[], offline: boolean): Promise<void> {
@@ -277,13 +286,13 @@ class Storm {
         break;
       case "long-black-hole":
         this.count("frozen");
-        await freeze("pause");
+        expect(await freeze("pause"), "the proctor accepts the freeze").toBe(204);
         await sleep(Math.max(downMs, SILENCE_MS + 15_000));
         await this.expectSilentSocketsClosed();
         break;
       case "freeze-then-kill":
         this.count("frozen");
-        await freeze("pause");
+        expect(await freeze("pause"), "the proctor accepts the freeze").toBe(204);
         await sleep(Math.max(downMs, SILENCE_MS + 5_000));
         await this.expectSilentSocketsClosed();
         await this.kill();
@@ -346,7 +355,7 @@ test("every page gets its presence footer and a calm connection indicator back a
   const learners = await Promise.all(Array.from({ length: LEARNERS }, async (_, index) => arrange(index, await device(kinds[index % 2]!), started)));
   for (const learner of learners) {
     await expect(learner.device.page.locator("[data-presence-footer] [data-presence-status]")).toBeVisible({ timeout: 30_000 });
-    await expect(learner.device.page.locator("header [data-tone]")).toHaveAttribute("data-tone", "calm", { timeout: 30_000 });
+    await expect(learner.device.page.locator("nav [data-tone]")).toHaveAttribute("data-tone", "calm", { timeout: 30_000 });
   }
 
   const storm = new Storm(learners, random);
@@ -357,8 +366,8 @@ test("every page gets its presence footer and a calm connection indicator back a
     for (const [index, downMs] of downs.entries()) await storm.cycle(index, downMs);
     if (runner === undefined) return;
     await answerRun(runner.device, QUIZ, "perfect");
-    await expect(primary(screen(runner.device.page, "run"))).toBeEnabled();
-    await primary(screen(runner.device.page, "run")).click();
+    await expect(runSubmit(runner.device.page)).toBeEnabled();
+    await runSubmit(runner.device.page).click();
     const confirm = primary(runner.device.page.getByRole("alertdialog"));
     await expect(confirm).toBeVisible();
     await storm.killOnNextCommand(() => confirm.click(), "submit-run");

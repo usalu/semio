@@ -5,7 +5,7 @@ import {pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
 import {decideHostCapacityV1,readHostCapacityPolicyV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 
 const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),now=1_000_000_000,total=16384;
-const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:100,openFilesMaximum:100000,compressedMegabytes:0} as HostSampleV1);
+const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:100,openFilesMaximum:100000,attachedImages:null,compressedMegabytes:0} as HostSampleV1);
 const ramping=(id:string,megabytes:number):HostGrantV1=>({id,operation:"run-many",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs:now-5000,observedMegabytes:100,priority:"interactive",pid:100,bootAtMs:0,label:"run-many"} as HostGrantV1);
 const request=(id:string,operation:string,megabytes:number,over:Partial<HostRequestV1>={}):HostRequestV1=>({id,operation,priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,label:operation,...over} as HostRequestV1);
 const waiting=(row:HostRequestV1,waitedMilliseconds:number,pid:number):HostWaiterV1=>({arrivedAtMs:now-waitedMilliseconds,pid,startMs:1,request:row});

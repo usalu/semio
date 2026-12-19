@@ -7,7 +7,7 @@ import {hostWaitingLineV1} from "../../🎫️gate/🟦️.ts";
 
 test("wait diagnostics use the request minimum and eventual floor",()=>{
  const db=new Database(":memory:"),policy=readHostCapacityPolicyV1(policyFixture.policy),request:HostRequestV1={id:"minwait000000001",operation:"graph-plan",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixture.wanted,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:fixture.minimum,floorMegabytes:fixture.floor};
- const host:HostSampleV1={version:1,atMs:0,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:5000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:null,openFilesMaximum:null};
+ const host:HostSampleV1={version:1,atMs:0,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:5000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:null,openFilesMaximum:null,attachedImages:null};
  for(const [index,reachable] of fixture.reachable.entries()){
   const oracle=db.query("select min(?1,case when ?5 < ?2 or ?6 >= 60000 then ?4 else ?2 end,?3) as need, min(?1,?2,?3,?4)>?5 as unreachable").get(fixture.wanted,fixture.minimum,14336,fixture.floor,reachable,fixture.ages[index]) as {need:number;unreachable:number};
   const evaluation={floorMegabytes:2048,unrealizedMegabytes:0,headroomMegabytes:fixture.spare,laneMegabytes:fixture.lane,chargedMegabytes:fixture.charge,binding:"available" as const,loadRoom:null,reachableMegabytes:reachable,decisions:[{id:request.id,verdict:"wait" as const,jobs:0,reservedMegabytes:0,reason:"memory" as const}]};

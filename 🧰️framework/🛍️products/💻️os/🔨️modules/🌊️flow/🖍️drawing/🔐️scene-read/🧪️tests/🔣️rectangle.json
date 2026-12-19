@@ -1,0 +1,46 @@
+{
+  "name": "demo-stroked-rectangle",
+  "node": {
+    "kind": "rect",
+    "x": 0,
+    "y": 0,
+    "width": 30,
+    "height": 10
+  },
+  "transform": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+  ],
+  "fill": null,
+  "stroke": {
+    "color": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "width": 1,
+    "cap": "butt",
+    "join": "miter",
+    "dash": []
+  },
+  "clip": null,
+  "opacity": 1,
+  "refusedStrokeGeometry": [
+    {
+      "cap": "round",
+      "join": "miter"
+    },
+    {
+      "cap": "butt",
+      "join": "bevel"
+    }
+  ],
+  "refusedKinds": [
+    "circle"
+  ]
+}

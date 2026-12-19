@@ -10,12 +10,31 @@
 
 /* 🎬️ Button variants: the primary one is the accent background (the one important element of a region), danger words are the destructive ink, a confirmation of a destructive action adds its tint. */
 .course-button [data-slot="button-group-item"][data-variant="primary"] {
-  background: var(--active-base);
-  color: var(--active-foreground, var(--foreground));
+  background: var(--course-primary);
+  color: var(--course-on-primary);
 }
 
 .course-button [data-slot="button-group-item"][data-variant="primary"]:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--active-base) 88%, var(--foreground));
+  background: var(--course-primary-hover);
+}
+
+.course-button [data-slot="button-group-item"][data-variant="primary"]:active:not(:disabled) {
+  background: var(--course-primary-active);
+}
+
+.course-button [data-slot="button-group-item"][data-variant="primary"]:focus-visible {
+  outline: 3px solid var(--course-focus);
+  outline-offset: -3px;
+}
+
+.course-button [data-slot="button-group-item"][data-variant="primary"]:disabled {
+  background: var(--course-well);
+  color: var(--course-ink-3);
+}
+
+.course-button [data-slot="button-group-item"][data-variant="secondary"]:not(:disabled) {
+  background: transparent;
+  color: var(--foreground);
 }
 
 .course-button [data-slot="button-group-item"]:is([data-variant="danger"], [data-variant="danger-fill"]) {
@@ -56,7 +75,7 @@
 .course-settings {
   inline-size: 100%;
   max-inline-size: 44rem;
-  margin-inline: auto;
+  align-self: center;
 }
 
 .course-setting-label {
@@ -119,6 +138,11 @@
   .course-app .course-dialog[data-wide] {
     inline-size: min(56rem, calc(100% - 2rem));
   }
+}
+
+/* 🔘️ An action of a dialog's footer is a cell: its label keeps the cell padding from the hairlines. */
+.course-app .course-dialog-actions > :is(button, a) {
+  padding-inline: var(--course-pad);
 }
 
 .course-dialog-scroll {

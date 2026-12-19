@@ -1,0 +1,9 @@
+{
+  "lane": "repo-3",
+  "hours": 30,
+  "steps": [
+    {"do": "prune", "reader": "live", "expectGone": [], "expectLane": true},
+    {"do": "prune", "reader": "ended", "expectGone": ["repo-3"], "expectLane": false}
+  ],
+  "race": {"readers": 24, "rounds": 12}
+}

@@ -68,6 +68,7 @@ pub(super) fn contract_state(pin: Option<&str>, embedded: &str, live: Live<'_>) 
 }
 
 /// 🧾 Whether the contract this binary embeds is the one the call is admitted against.
+#[cfg(test)]
 pub(super) fn contract_admitted(pin: Option<&str>, embedded: &str, live: Option<&[u8]>) -> bool {
     contract_state(pin, embedded, live.map_or(Live::Absent, Live::Bytes)) == ContractState::Admitted
 }

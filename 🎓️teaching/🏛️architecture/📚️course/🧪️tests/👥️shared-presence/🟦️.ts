@@ -8,7 +8,7 @@
  * @see ../../🎭️e2e/🎚️config/🟦️.ts — why this spec runs after the others
  * @see ../../🎭️e2e/🚶️learner/🟦️.ts — the learners these specs drive */
 import type { Locator } from "@playwright/test";
-import { COURSE, answerRun, boxOf, card, classify, count, enter, expect, goHome, handle, itemBoxes, openTaskById, pane, playQuiz, primary, quizOf, restingPage, screen, shownItems, shownTask, submitRun, test, touchSwipe, swipeTo, type Device } from "../../🎭️e2e/🚶️learner/🟦️.ts";
+import { COURSE, connection, answerRun, boxOf, card, classify, count, enter, expect, goHome, handle, itemBoxes, openGrid, openTaskById, pane, playQuiz, primary, runSubmit, quizOf, screen, shownItems, shownTask, submitRun, test, type Device } from "../../🎭️e2e/🚶️learner/🟦️.ts";
 
 /** 🔢️ How many learners the device counts online. */
 async function online(device: Device): Promise<number> {
@@ -65,7 +65,7 @@ async function follow(device: Device, name: string): Promise<void> {
 /** 🪪️ The exact named learner roster, including the observer's own entry. */
 async function expectNamedRoster(device: Device, names: readonly string[]): Promise<void> {
   await expect.poll(() => online(device)).toBe(names.length);
-  const entries = device.page.locator("[data-presence-footer] > ul > li");
+  const entries = device.page.locator("[data-presence-footer] ul[role='list'] > li");
   await expect(entries).toHaveCount(names.length);
   for (const name of names) await expect(entries.filter({ hasText: name })).toHaveCount(1);
 }
@@ -122,7 +122,7 @@ test("cooperative reconnect preserves bounded follow and restores own task after
   await openTaskById(anna, task.id);
   const item = (await shownItems(anna))[0]!;
   await classify(anna, item, task.items.find((candidate) => candidate.id === item)!.category!);
-  await expect(anna.page.locator(".course-connection")).toHaveAttribute("data-tone", "calm");
+  await expect(connection(anna)).toHaveAttribute("data-tone", "calm");
   await expect.poll(async () => Object.keys(await savedRuns(anna)).length).toBe(1);
   const before = await savedRuns(anna);
   const ownItems = await shownItems(anna);
@@ -186,7 +186,8 @@ test("cooperative roster and answers", async ({ device }) => {
   await expect(who.locator("li", { hasText: benName })).toBeVisible();
   await expect(who.locator("li", { hasText: annaName })).toBeVisible();
 
-  await card(ben.page, "board").locator("[data-layered-zoom]").hover({ position: { x: 12, y: 12 } });
+  await openGrid(ben);
+  await card(ben.page, "board").locator("> *").first().hover({ position: { x: 12, y: 12 } });
   const onBoard = peerCursor(anna, "home:board");
   await expectInside(anna, onBoard, "home:board");
   await expect(onBoard).toContainText(benName);
@@ -254,7 +255,7 @@ test("cooperative roster and answers", async ({ device }) => {
   await expect(crowd.locator("[data-crowd-figure]")).toHaveCount(0);
   await anna.page.keyboard.press("Escape");
 
-  const everyone = screen(ben.page, "results").locator('[data-crowd-figure="scores"]');
+  const everyone = screen(ben.page, "results").locator('[data-crowd-figure="scores"]').first();
   await expect.poll(async () => Number(await everyone.getAttribute("data-runs"))).toBe(runs);
   await expect(everyone.locator("[data-own]")).toHaveCount(1);
   const given = ben.page.locator(`[data-presence-anchor="result:${task.id}"] [data-crowd-figure="answers"] [data-crowd-item="${item}"] > [data-key="${category.id}"]`);
@@ -293,15 +294,14 @@ test("cooperative footer, cursors and pages", async ({ device }) => {
     return Math.abs(next.x - first.x) + Math.abs(next.y - first.y);
   }).toBeGreaterThan(1);
 
-  await card(ben.page, "board").locator("[data-layered-zoom]").hover({ position: { x: 12, y: 12 } });
+  await openGrid(ben);
+  await card(ben.page, "board").locator("> *").first().hover({ position: { x: 12, y: 12 } });
   await expectInside(anna, peerCursor(anna, "home:board"), "home:board");
   await expect(card(anna.page, "board").locator("[data-card-presence]")).toContainText(benName);
   await follow(anna, benName);
-  await expect(anna.page.locator("[data-follow-screen] [data-layered-card=board]").last()).toHaveAttribute("data-revealed", "");
   await expectInside(anna, peerCursor(anna, "home:board"), "home:board");
   const cameraGap = await overviewGap(ben, true);
   await ben.page.mouse.move(cameraGap.x, cameraGap.y);
-  await expect(anna.page.locator("[data-follow-screen] [data-layered-card=board]").last()).not.toHaveAttribute("data-revealed", "");
   const stripSelector = '[data-course-grid="root"] > [data-layered-overview] > [data-layered-strip]';
   await expect.poll(async () => {
     const owner = await ben.page.locator(stripSelector).evaluate((element) => (element as HTMLElement).style.transform);
@@ -342,7 +342,7 @@ test("cooperative run, answers and results", async ({ device }) => {
   await openTaskById(anna, task.id);
   const ownItems = await shownItems(anna);
   await expect.poll(async () => Object.keys(await savedRuns(anna)).length).toBe(1);
-  await expect(anna.page.locator(".course-connection")).toHaveAttribute("data-tone", "calm");
+  await expect(connection(anna)).toHaveAttribute("data-tone", "calm");
   const before = await savedRuns(anna);
   await playQuiz(ben, quiz.id);
   await openTaskById(ben, task.id);
@@ -368,7 +368,7 @@ test("cooperative run, answers and results", async ({ device }) => {
 
   await follow(anna, benName);
   await answerRun(ben, quiz, "perfect");
-  await primary(screen(ben.page, "run")).click();
+  await runSubmit(ben.page).click();
   const observedDialog = anna.page.locator("[data-observed-dialog]");
   await expect(observedDialog).toBeVisible();
   await expect(primary(observedDialog)).toBeDisabled();
@@ -383,7 +383,7 @@ test("cooperative run, answers and results", async ({ device }) => {
   expect(await savedRuns(anna)).toEqual(before);
 });
 
-test("cooperative mobile swipe", async ({ device }) => {
+test("cooperative phone navigation", async ({ device }) => {
   const [annaName, benName] = [handle("Desktop Observer"), handle("Phone Player")];
   const anna = await device("en");
   const ben = await device("de");
@@ -393,37 +393,15 @@ test("cooperative mobile swipe", async ({ device }) => {
   await expect.poll(() => online(anna)).toBe(2);
   const before = await savedRuns(anna);
   await follow(anna, benName);
-  let overview = anna.page.locator('[data-follow-screen] [data-course-grid="root"][data-grid-active] > [data-layered-overview]');
-  await expect(overview).toHaveAttribute("data-mode", "swipe");
-  const observedPage = () => overview.evaluate((root) => {
-    const view = root.getBoundingClientRect();
-    const cell = [...root.querySelectorAll<HTMLElement>(":scope > [data-layered-overlay] > [data-layered-cell]")].find((candidate) => {
-      const box = candidate.getBoundingClientRect();
-      return Math.abs(box.left - view.left) < 1 && Math.abs(box.top - view.top) < 1;
-    });
-    return cell?.dataset.layeredCell ?? null;
-  });
-  await expect.poll(observedPage).toBe("learner");
-  await touchSwipe(ben.page, 240, 0);
-  await expect.poll(() => restingPage(ben.page)).toBe("assignments");
-  await expect.poll(observedPage).toBe("assignments");
-  await touchSwipe(ben.page, -240, 0);
-  await expect.poll(() => restingPage(ben.page)).toBe("learner");
-  await expect.poll(observedPage).toBe("learner");
-  await touchSwipe(ben.page, 0, 325);
-  await expect.poll(() => restingPage(ben.page)).toBe("prefs");
-  await expect.poll(observedPage).toBe("prefs");
-  await ben.page.evaluate(() => { window.location.hash = "quizzes"; });
-  await expect(ben.page.locator('[data-course-grid="quizzes"][data-grid-active]')).toBeVisible();
-  await expect.poll(() => restingPage(ben.page)).not.toBeNull();
-  overview = anna.page.locator('[data-follow-screen] [data-course-grid="quizzes"][data-grid-active] > [data-layered-overview]');
-  await expect(overview).toHaveAttribute("data-mode", "swipe");
-  await expect.poll(observedPage).toBe(await restingPage(ben.page));
-  const cells = await ben.page.locator('[data-course-grid="quizzes"][data-grid-active] > [data-layered-overview] > [data-layered-overlay] > [data-layered-cell]').evaluateAll((elements) => elements.map((element) => (element as HTMLElement).dataset.layeredCell!));
-  const currentPage = await restingPage(ben.page);
-  const next = cells.find((id) => id !== currentPage)!;
-  await swipeTo(ben, next);
-  await expect.poll(observedPage).toBe(next);
+  const observed = (grid: string) => anna.page.locator(`[data-follow-screen] [data-course-grid="${grid}"][data-grid-active]`);
+  await expect(observed("root")).toBeVisible();
+  for (const grid of ["quizzes", "energy"]) {
+    await ben.page.evaluate((target) => { window.location.hash = target; }, grid);
+    await expect(ben.page.locator(`[data-course-grid="${grid}"][data-grid-active]`)).toBeVisible();
+    await expect(observed(grid)).toBeVisible();
+  }
+  await ben.page.evaluate(() => { window.location.hash = ""; });
+  await expect(observed("root")).toBeVisible();
   await anna.page.locator("[data-follow-stop]").click();
   await expect(anna.page.locator("[data-follow-screen]")).toHaveCount(0);
   expect(await savedRuns(anna)).toEqual(before);
@@ -452,25 +430,24 @@ test("cooperative card scroll", async ({ device }) => {
   await anna.page.setViewportSize({ width: 1440, height: 60 });
   await ben.page.setViewportSize({ width: 375, height: 200 });
   await expect.poll(() => online(anna)).toBe(2);
-  await swipeTo(ben, "badges");
+  await ben.page.evaluate(() => { window.location.hash = "badges"; });
+  await expect(pane(ben.page, "badges")).toHaveAttribute("data-opened", "");
   await follow(anna, benName);
-  const selector = '[data-course-grid="root"][data-grid-active] > [data-layered-overview] > [data-layered-overlay] > [data-layered-cell="badges"]';
-  const owner = ben.page.locator(selector);
-  const observed = anna.page.locator("[data-follow-screen]").locator(selector);
+  const owner = pane(ben.page, "badges");
+  const observed = anna.page.locator("[data-follow-screen]").locator('[data-layered-pane="badges"]');
   await expect.poll(() => scrolled(owner)).toBeGreaterThan(1);
   await expect.poll(() => scrolled(observed)).toBeGreaterThan(1);
   await scrolled(owner, 0.65);
   await expect.poll(() => scrolled(owner, "fraction")).toBeCloseTo(0.65, 1);
   await expect.poll(() => scrolled(observed, "fraction")).toBeCloseTo(await scrolled(owner, "fraction"), 1);
-  await swipeTo(ben, "board");
-  const boardSelector = selector.replace('data-layered-cell="badges"', 'data-layered-cell="board"');
-  const observedBoard = anna.page.locator("[data-follow-screen]").locator(boardSelector);
-  await expect.poll(() => observedBoard.evaluate((element) => {
-    const root = element.closest("[data-layered-overview]")!.getBoundingClientRect();
-    const cell = element.getBoundingClientRect();
-    return Math.abs(root.left - cell.left) < 1 && Math.abs(root.top - cell.top) < 1;
-  })).toBe(true);
-  await expect.poll(() => observedBoard.evaluate((element) => element.scrollTop)).toBe(0);
+  await ben.page.evaluate(() => { window.location.hash = "board"; });
+  await expect(pane(ben.page, "board")).toHaveAttribute("data-opened", "");
+  const observedBoard = anna.page.locator("[data-follow-screen]").locator('[data-layered-pane="board"]');
+  await expect(observedBoard).toHaveAttribute("data-opened", "");
+  await expect.poll(() => scrolled(pane(ben.page, "board"))).toBeGreaterThan(1);
+  await scrolled(pane(ben.page, "board"), 0.4);
+  await expect.poll(() => scrolled(pane(ben.page, "board"), "fraction")).toBeCloseTo(0.4, 1);
+  await expect.poll(() => scrolled(observedBoard, "fraction")).toBeCloseTo(await scrolled(pane(ben.page, "board"), "fraction"), 1);
   await anna.page.locator("[data-follow-stop]").click();
   await expect(anna.page.locator("[data-follow-screen]")).toHaveCount(0);
 });

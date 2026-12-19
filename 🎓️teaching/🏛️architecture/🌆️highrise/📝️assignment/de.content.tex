@@ -1,18 +1,19 @@
+\hyphenation{Layout-vor-la-ge Layout-vor-la-gen Sonnen-vek-tor Sonnen-vek-tors}
 \title{Parametrischer Entwurf eines modularen Hochhauses}
 \author{dMA und NGS}
 \date{}
 \input{tower.tex}
-\SemioAssignmentSetup{course={Architektur \& Technologie (A\&T)},number={Aufgabe 2},institution={Leibniz Universität Hannover (LUH)},institution-label={LUH},faculty={Fakultät für Architektur und Landschaft (Archland)},faculty-label={Archland},logo={logo-luh.png},cover-content={\resizebox{!}{10cm}{\HighriseTower}},cover-title={Hochhaus},submission={12.02.2027, Upload über Stud.IP}}
+\SemioAssignmentSetup{course={Architektur \& Technologie (A\&T)},number={Aufgabe 2},institution={Leibniz Universität Hannover (LUH)},institution-label={LUH},faculty={Fakultät für Architektur und Landschaft (Archland)},faculty-label={Archland},logo={logo-luh.png},cover-content={\resizebox{\linewidth}{!}{\HighriseVariants}},cover-title={Hochhaus},submission={12.02.2027, Upload über Stud.IP}}
 \SemioAssignmentCoverFact{Modul}{Pflichtmodul}
 \SemioAssignmentCoverFact{Studiengang}{5. Semester BSc Architektur}
 \SemioAssignmentCoverFact{Semester}{Wintersemester 2026/27}
 \SemioAssignmentCoverFact{Abgabe}{12.02.2027}
 \SemioAssignmentCoverPartner{dMA}{%
-  Institut für Kunst und Technologie in der Architektur (IKTA)\\Abteilung Digitale Methoden in der Architektur (dMA)\par%
+  \AddressOrg{Institut für Kunst und Technologie in der Architektur (IKTA)\\Abteilung Digitale Methoden in der Architektur (dMA)}%
   \AddressPeople{Prof. Mirco Becker\\Wissenschaftlicher Mitarbeiter: Hendrik Wiese\\Tutor:innen: Eva Maria Hellmann \& Philipp Gottfried}%
 }
 \SemioAssignmentCoverPartner{NGS}{%
-  Institut für Entwerfen und Konstruieren (IEK)\\Abteilung Nachhaltige Gebäudesysteme (NGS)\par%
+  \AddressOrg{Institut für Entwerfen und Konstruieren (IEK)\\Abteilung Nachhaltige Gebäudesysteme (NGS)}%
   \AddressPeople{Prof. Dr.-Ing. Philipp Geyer\\Wissenschaftlicher Mitarbeiter: Ueli Saluz\\Tutor:innen: Timon Jörns \& Niloufar Ghandeharioun}%
 }
 \SemioHeaderSetup{left={Architektur und Technologie},center={Aufgabe 2},right={Modulares Hochhaus}}
@@ -20,16 +21,16 @@
 \begin{document}
 \makeassignmentcover
 \section{Aufgabenstellung}
-Entwerft in Einzelarbeit eine Modulaggregation für ein Wohnhochhaus. Grundlage sind die Fassadenmodule aus Aufgabe~1: Jede Person erhält alle Modultypen der Gruppenabgabe und nutzt sie für einen eigenen, individuellen Hochhausentwurf. Die Module dürfen und sollen bei Bedarf weiterentwickelt werden. Gegenseitige Unterstützung innerhalb der Gruppe ist ausdrücklich erwünscht.
+In Einzelarbeit ist eine Modulaggregation für ein Wohnhochhaus zu entwerfen. Grundlage sind die Fassadenmodule aus Aufgabe~1. Jede Person erhält alle Modultypen der Gruppenabgabe und verwendet sie für einen eigenen Hochhausentwurf. Die Module sollten bei Bedarf weiterentwickelt werden. Gegenseitige Unterstützung innerhalb der Gruppe ist zulässig.
 
-Zu eurer Hochhausaggregation erstellt ihr vier Varianten: einen Grundtyp (Variante~0) und drei Varianten, die sich nur in den Parametern der Fassade unterscheiden, nicht in Aggregation oder Geometrie. Anschließend wertet ihr das untere Segment für Grundtyp und Varianten energetisch aus und vergleicht ihre Performance.
+Von der Hochhausaggregation sind vier Varianten zu erstellen: die Basisvariante (Variante~0) und die Varianten~1–3. Die Varianten~1–3 sollen Pareto-optimal sein und die Front möglichst breit abdecken: minimaler Heizwärmebedarf, minimale Kühllast und ein guter mittlerer Kompromiss. Sie unterscheiden sich ausschließlich in den Parametern der Fassade, nicht in der Gesamtform des Hochhauses oder im Mix der aggregierten Typen. Die gesamte Aggregation ist für Basisvariante und Varianten energetisch auszuwerten; die Performance ist zu vergleichen. Dabei ist die Orientierung der Module nach Himmelsrichtung zu beachten; entsprechend sind die Heizwärmegewinne und die Kühllast mit ihrem Höchstwert nach Tageszeit zu bestimmen.
 
-Präsentation und Abgabe sind am 12.02.2027. Nutzt für die Darstellung die auf Stud.IP bereitgestellte Layoutvorlage. Der dMA-Teil und der NGS-Teil werden separat betreut und bewertet.
+Die Präsentation ist am 12.02.2027; der Upload der Abgabe auf Stud.IP ist bis 11:30~Uhr desselben Tages möglich. Für die Darstellung ist die Layoutvorlage zu verwenden, die ab dem 09.01.2027 auf Stud.IP bereitsteht. Sie legt Auflösung und Dateiformate der Bilddateien fest. Der dMA-Teil und der NGS-Teil werden separat betreut und zu gleichen Teilen bewertet (50/50).
 \begin{Table}[title=Arbeitsablauf, break=false]
 \begin{SemioTable}{0.10,0.10,0.16,0.64}
   \SemioTableHeaderRow{Teil & Fach & Form & Inhalt}
-  \SemioTableRow{A & dMA & einzeln & Hochhaus aus allen Modultypen der Gruppe aggregieren, Grundtyp und drei Fassadenvarianten erzeugen, Schnitt-Axonometrie, Ansichten und Mini-Axonometrien darstellen.}
-  \SemioTableRow{B & NGS & einzeln & Heizwärmebedarf und Kühllast des unteren Segments für Grundtyp und Varianten berechnen, Pareto-optimale Konfigurationen suchen und die Performance interpretieren.}
+  \SemioTableRow{A & dMA & einzeln & Hochhaus aus allen Modultypen der Gruppe aggregieren, Basisvariante und drei Fassadenvarianten erzeugen, Schnitt-Axonometrie, Ansichten und Mini-Axonometrien darstellen, Modelle als GLB exportieren.}
+  \SemioTableRow{B & NGS & einzeln & Energieaxonometrie der Basisvariante erstellen, Heizwärmebedarf und Kühllast der gesamten Aggregation für Basisvariante und Varianten berechnen, Pareto-optimale Konfigurationen suchen und die Performance interpretieren.}
 \end{SemioTable}
 \end{Table}
 \subsection{Definitionen}
@@ -37,30 +38,48 @@ Präsentation und Abgabe sind am 12.02.2027. Nutzt für die Darstellung die auf 
 \begin{SemioTable}{0.24,0.76}
   \SemioTableHeaderRow{Begriff & Bedeutung}
   \SemioTableRow{Aggregation & Die Anordnung der Modultypen aus Aufgabe~1 im Raster zu einem Hochhaus. Die Aggregationslogik legt fest, nach welchen Regeln welcher Modultyp an welcher Position, auf welchem Geschoss und mit welcher Orientierung eingesetzt wird.}
-  \SemioTableRow{Grundtyp (Variante~0) & Euer Hochhausentwurf mit den Grundeinstellungen der Fassadenparameter. Er ist die Referenz für alle Vergleiche.}
-  \SemioTableRow{Variante & Derselbe Hochhausentwurf mit abweichenden Fassadenparametern, z.\,B. Fensteranteil, Fensterformat, Balkontiefe oder Verschattungselemente. Aggregation und Geometrie des Hochhauses, also Raster, Geschosszahl und Anordnung der Module, bleiben unverändert.}
-  \SemioTableRow{Unteres Segment & Der unterste Abschnitt des Hochhauses mit gleichbleibender Aggregation. Auf ihn bezieht sich die energetische Auswertung.}
-  \SemioTableRow{Pareto-optimal & Eine Konfiguration ist Pareto-optimal, wenn keine andere Konfiguration sowohl beim Heizwärmebedarf als auch bei der Kühllast mindestens gleich gut und bei mindestens einer der beiden Größen besser ist. Der Begriff wird in einer kommenden Lehrveranstaltung und im Lehrvideo zu Pareto-Fronten erklärt.}
+  \SemioTableRow{Basisvariante (Variante~0) & Die Variante mit den Grundeinstellungen der Fassadenparameter. Die Basisvariante ist die Referenz für alle Vergleiche.}
+  \SemioTableRow{Variante & Die gleiche Hochhausaggregation mit einem bestimmten Satz Werte für alle Fassadenparameter, z.\,B. Fensteranteil, Fensterformat, Balkontiefe oder Verschattungselemente. Gesamtform und Mix der aggregierten Typen, also Raster, Geschosszahl und Anordnung der Module, sind bei allen Varianten gleich. Die Varianten~1–3 weichen in den Fassadenparametern von der Basisvariante ab.}
+  \SemioTableRow{Nutzfläche (NF) & Die nutzbare Grundfläche der Wohnungen. Die spezifischen Kennwerte beziehen sich auf die Nutzfläche: der Heizwärmebedarf in kWh/(m²·a), die Kühllast in W/m².}
+  \SemioTableRow{Nutzflächenfaktor & Das Verhältnis von Nutzfläche zur Geschossfläche des Energiemodells. Die Decken im Energiemodell sind größer als die Nutzfläche: Wandkonstruktionen, Erschließung, mehrgeschossige Lufträume und ähnliche Flächen zählen nicht zur Nutzfläche. Der Faktor rechnet die Flächen des Energiemodells auf die Nutzfläche um.}
+  \SemioTableRow{Pareto-optimal & Eine Variante ist Pareto-optimal, wenn keine andere Variante sowohl beim Heizwärmebedarf als auch bei der Kühllast mindestens gleich gut und bei mindestens einer der beiden Größen besser ist. Der Begriff wird in einer kommenden Lehrveranstaltung und im Lehrvideo zu Pareto-Fronten erklärt.}
 \end{SemioTable}
 \end{Table}
 \subsection{Teil A – dMA (Einzelarbeit): Hochhausentwurf und Darstellungen}
-Erstellt euren Hochhausentwurf in Grasshopper als Aggregation aller Modultypen der Gruppe. Das parametrische Modell erzeugt den Grundtyp und die drei Varianten aus denselben Parametern, sodass sich die Varianten nur in den Fassadenparametern unterscheiden. Erstellt die folgenden Grafiken und fügt sie in die Layoutvorlage ein.
+Der Hochhausentwurf ist in Grasshopper als Aggregation aller Modultypen der Gruppe zu erstellen. Das parametrische Modell erzeugt die Basisvariante und die drei Varianten aus denselben Parametern, sodass sich die Varianten nur in den Fassadenparametern unterscheiden. Die folgenden Grafiken sind zu erstellen und in die Layoutvorlage einzufügen.
 \begin{itemize}
-  \item \textbf{Schnitt-Axonometrie des Grundtyps:} eine geschnittene Axonometrie eures Hochhausentwurfs, die die Modulaggregation zeigt.
+  \item \textbf{Schnitt-Axonometrie der Basisvariante:} eine geschnittene Axonometrie des Hochhausentwurfs, die die Modulaggregation zeigt.
   \item \textbf{Ansichten:} je eine Ansicht von Norden, Osten, Süden und Westen.
-  \item \textbf{Mini-Axonometrie der Aggregationslogik:} eine verkleinerte Axonometrie, die eure Aggregationslogik erklärt, oder eine Datenvisualisierung eurer Wahl. Nutzt dafür das Darstellungstool in der Grasshopper-Datei auf Stud.IP.
-  \item \textbf{Mini-Axonometrien von Grundtyp und Varianten:} je eine Mini-Axonometrie des Grundtyps und der Varianten 1–3 aus derselben Perspektive. Sie stellen die Varianten in der Tabelle zur Energiebilanz aus Teil~B dar.
+  \item \textbf{Mini-Axonometrie der Aggregationslogik:} eine verkleinerte Axonometrie, die die Aggregationslogik erklärt, oder eine Datenvisualisierung nach eigener Wahl. Dafür ist das Darstellungstool in der Grasshopper-Datei auf Stud.IP zu verwenden.
+  \item \textbf{Mini-Axonometrien von Basisvariante und Varianten:} je eine Mini-Axonometrie der Basisvariante und der Varianten~1–3 aus derselben Perspektive. Sie stellen die Varianten in der Tabelle zur Energiebilanz aus Teil~B dar.
+  \item \textbf{3D-Modelle von Basisvariante und Varianten:} je ein Modell der Basisvariante und der Varianten~1–3 als GLB-Datei.
 \end{itemize}
-\textbf{Wichtig:} Übertragt die Grasshopper-Geometrie, die ihr darstellen wollt, per Bake nach Rhino und erstellt alle Modellgrafiken auf Grundlage des dMA-Tripy-Display-Templates.
+\textbf{Hinweis:} Die darzustellende Grasshopper-Geometrie ist per Bake nach Rhino zu übertragen. Alle Modellgrafiken sind auf Grundlage des dMA-Tripy-Display-Templates zu erstellen.
 \subsection{Teil B – NGS (Einzelarbeit): Energetische Auswertung}
-Bewertet und vergleicht die parametrisch erzeugten Varianten energetisch. Grundlage ist das untere Segment eures Hochhauses im Grundtyp und in den Varianten 1–3. Die Randbedingungen (z.\,B. Standort, Orientierung, innere Lasten) sind in den Berechnungsvorlagen auf Stud.IP vorgegeben. Fügt Tabelle, Diagramm und Aussagen in die Layoutvorlage ein.
+Die parametrisch erzeugten Varianten sind energetisch zu bewerten und zu vergleichen. Grundlage ist die gesamte Aggregation des Hochhauses in der Basisvariante und in den Varianten~1–3. Das Rechenverfahren ist freigestellt: von Hand, mit einem Sprachmodell, in Grasshopper oder in einer Kombination daraus. Energieaxonometrie, Tabelle, Diagramm und Aussagen sind in die Layoutvorlage einzufügen.
+\paragraph{Energieaxonometrie}
+Von der Basisvariante ist eine Energieaxonometrie als Bild (PNG) und als 3D-Modell (GLB) zu erstellen. Sie zeigt jede Fläche, die in die Berechnung eingeht, in der Farbe ihrer Kategorie:
+\begin{itemize}
+  \item \textbf{Wände:} opake Außenwandflächen.
+  \item \textbf{Decken:} Geschossdecken, Dach- und Bodenflächen.
+  \item \textbf{Fenster:} verglaste Flächen.
+  \item \textbf{Verschattung:} Verschattungselemente wie Balkone, Auskragungen und Lamellen.
+  \item \textbf{Kühllastflächen:} die besonnten Fensterflächen, projiziert auf die Ebene senkrecht zum Sonnenvektor.
+\end{itemize}
+Die Kühllastflächen entstehen in drei Schritten:
+\begin{enumerate}
+  \item Die Verschattungselemente werden entlang des Sonnenvektors auf die Fenster projiziert; der verschattete Teil wird von der Fensterfläche abgezogen. Zu berücksichtigen ist auch die Eigenverschattung durch die Form der Aggregation, etwa durch vorspringende Module und Rücksprünge.
+  \item Die verbleibende besonnte Fensterfläche wird auf die Ebene senkrecht zum Sonnenvektor projiziert.
+  \item Die projizierte Fläche wird an der Fensterecke dargestellt, die der Sonnenvektor vorgibt.
+\end{enumerate}
 \paragraph{Tabelle zur Energiebilanz}
-Stellt Grundtyp und Varianten in einer Tabelle gegenüber. In jeder Spalte stehen die Mini-Axonometrie aus Teil~A, die gegenüber dem Grundtyp geänderten Fassadenparameter und die berechneten Kennwerte. Die folgende Tabelle zeigt nur den Aufbau; maßgeblich ist die Layoutvorlage.
+Basisvariante und Varianten sind in einer Tabelle gegenüberzustellen. Jede Spalte enthält die Mini-Axonometrie aus Teil~A, die gegenüber der Basisvariante geänderten Fassadenparameter und die berechneten Kennwerte. Die folgende Tabelle zeigt nur den Aufbau; maßgeblich ist die Layoutvorlage.
 \begin{Table}[title=Aufbau der Tabelle zur Energiebilanz, break=false]
 \begin{SemioTable}{0.32,0.17,0.17,0.17,0.17}
   \SemioTableHeaderRow{Kennwert & Variante~0 & Variante~1 & Variante~2 & Variante~3}
   \SemioTableRow{Mini-Axonometrie & … & … & … & …}
   \SemioTableRow{Geänderte Fassadenparameter & – & … & … & …}
+  \SemioTableRow{Nutzflächenfaktor [–] & … & … & … & …}
   \SemioTableRow{Heizwärmebedarf [kWh/(m²·a)] & … & … & … & …}
   \SemioTableRow{Kühllast [W/m²] & … & … & … & …}
   \SemioTableRow{Pareto-optimal [ja | nein] & … & … & … & …}
@@ -68,23 +87,30 @@ Stellt Grundtyp und Varianten in einer Tabelle gegenüber. In jeder Spalte stehe
 \end{Table}
 \paragraph{Performance: Heizwärmebedarf und Kühllast}
 \begin{itemize}
-  \item Berechnet den spezifischen jährlichen Heizwärmebedarf und die spezifische Kühllast für jede Fassadenvariante und prüft die Ergebnisse auf Plausibilität.
-  \item Beobachtet, wie sich verschiedene Parameterkonfigurationen auswirken, und sucht Pareto-optimale Konfigurationen.
-  \item Vervollständigt das Diagramm der Layoutvorlage mit den Performance-Kennwerten jeder Fassadenkonfiguration.
-  \item Interpretiert die Performance mit Blick auf die Parameter und bereitet zwei bis vier kurze Aussagen zum Vergleich von Grundtyp und Varianten für die Präsentation vor.
+  \item Der spezifische jährliche Heizwärmebedarf in kWh/(m²·a) und die spezifische Kühllast in W/m² sind für jede Fassadenvariante zu berechnen und auf Plausibilität zu prüfen.
+  \item Beide Kennwerte beziehen sich auf die Nutzfläche. Werden die Flächen aus dem Energiemodell übernommen, sind die Decken größer als die Nutzfläche; Wandkonstruktionen, Erschließung, mehrgeschossige Lufträume und ähnliche Flächen sind über einen Nutzflächenfaktor zu berücksichtigen. Der Nutzflächenfaktor ist in der Layoutvorlage anzugeben.
+  \item Die Auswirkungen der Fassadenparameter sind zu untersuchen; für jede Variante ist zu prüfen, ob sie Pareto-optimal ist.
+  \item Das Diagramm der Layoutvorlage ist mit den Performance-Kennwerten jeder Variante zu vervollständigen.
+  \item Die Performance ist mit Blick auf die Parameter zu interpretieren. Zwei bis vier kurze Aussagen zum Vergleich von Basisvariante und Varianten gehören in die Layoutvorlage und werden in der Präsentation erläutert.
 \end{itemize}
-Speichert die ausgefüllte Berechnungsvorlage je Variante als Excel-Datei für die Abgabe.
+Jede energetische Auswertung erhält eine eigene CSV-Datei im Format aus Aufgabe~1: je eine für die Basisvariante und für jede Variante.
 \subsection{Abgabe}
-Abgabe ist am 12.02.2027 über Stud.IP als Einzelabgabe in einer ZIP-Datei mit dem Namen \texttt{Nachname\_Zwischenkolloquium.zip}. Haltet die Dateibenennung genau ein.
+Die Präsentation ist am 12.02.2027. Die Abgabe erfolgt als Einzelabgabe in einer ZIP-Datei mit dem Namen \texttt{Nachname\_Endkolloquium.zip}. Der Upload auf Stud.IP ist bis zum 12.02.2027, 11:30~Uhr möglich; danach schließt der Abgabeordner. Die Dateibenennung ist genau einzuhalten.
 \begin{Table}[title=Inhalt der Einzelabgabe]
 \begin{SemioTable}{0.40,0.10,0.50}
   \SemioTableHeaderRow{Inhalt & Format & Dateiname}
+  \SemioTableRow{\textbf{A\quad Ausgefülltes Layout} & & }
   \SemioTableRow{Ausgefüllte Layoutvorlage & PDF & \texttt{Nachname\_Hochhaus.pdf}}
-  \SemioTableRow{Schnitt-Axonometrie des Grundtyps & PNG & \texttt{Nachname\_Hochhaus\_SchnittAxo.png}}
+  \SemioTableRow{\textbf{B\quad Grafiken aus dem Layout, zusätzlich als Einzeldatei} & & }
+  \SemioTableRow{Schnitt-Axonometrie der Basisvariante & PNG & \texttt{Nachname\_Hochhaus\_SchnittAxo.png}}
   \SemioTableRow{Mini-Axonometrie der Aggregationslogik & PNG & \texttt{Nachname\_Hochhaus\_AxoAggregation.png}}
-  \SemioTableRow{Mini-Axonometrien, Variante 0–3 (4~Bilder) & PNG & \texttt{Nachname\_Hochhaus\_Variante0.png} … \texttt{Nachname\_Hochhaus\_Variante3.png}}
+  \SemioTableRow{Mini-Axonometrien, Variante 0–3 (4~Bilder) & PNG & \texttt{Nachname\_Hochhaus\_Variante0.png} bis \texttt{Nachname\_Hochhaus\_Variante3.png}}
   \SemioTableRow{Ansichten Nord, Ost, Süd und West (4~Bilder) & PNG & \texttt{Nachname\_AnsichtNord.png}, \texttt{Nachname\_AnsichtOst.png}, \texttt{Nachname\_AnsichtSüd.png}, \texttt{Nachname\_AnsichtWest.png}}
-  \SemioTableRow{Berechnungsvorlagen, Variante 0–3 (4~Dateien) & XLSX & \texttt{Nachname\_Hochhaus\_Variante0.xlsx} … \texttt{Nachname\_Hochhaus\_Variante3.xlsx}}
+  \SemioTableRow{Energieaxonometrie der Basisvariante & PNG & \texttt{Nachname\_Hochhaus\_EnergieAxo.png}}
+  \SemioTableRow{\textbf{C\quad Modelle und Daten} & & }
+  \SemioTableRow{3D-Modelle, Variante 0–3 (4~Dateien) & GLB & \texttt{Nachname\_Hochhaus\_Variante0.glb} bis \texttt{Nachname\_Hochhaus\_Variante3.glb}}
+  \SemioTableRow{Energieaxonometrie der Basisvariante (3D-Modell) & GLB & \texttt{Nachname\_Hochhaus\_EnergieAxo.glb}}
+  \SemioTableRow{Energetische Auswertungen, Variante 0–3 (4~Dateien im Format aus Aufgabe~1) & CSV & \texttt{Nachname\_Hochhaus\_Variante0.csv} bis \texttt{Nachname\_Hochhaus\_Variante3.csv}}
   \SemioTableRow{Parametrisches Modell & GH & \texttt{Nachname\_ParamModell.gh}}
 \end{SemioTable}
 \end{Table}

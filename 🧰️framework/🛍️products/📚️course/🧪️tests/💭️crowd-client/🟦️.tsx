@@ -225,7 +225,7 @@ describe("🚪️ when the others show", () => {
     expect(evolveCourseState(asked, { type: "crowd-asked", quiz: QUIZ.id })).toBe(asked);
     expect(evolveCourseState(open, { type: "crowd-unasked", quiz: QUIZ.id })).toBe(open);
     expect(evolveCourseState(asked, { type: "crowd-unasked", quiz: QUIZ.id }).asked).toEqual([]);
-    expect(evolveCourseState(asked, { type: "answer-given", run: RUN, task: "heat", answer: ANSWERS.heat }).asked).toEqual([QUIZ.id]);
+    expect(evolveCourseState(asked, { type: "answer-given", run: RUN, task: "heat", answer: ANSWERS.heat, at: 1 }).asked).toEqual([QUIZ.id]);
     expect(evolveCourseState(asked, { type: "run-submitted", run: RUN, result: RESULT, badges: [], at: 20 }).asked).toEqual([]);
     expect(evolveCourseState(asked, { type: "run-voided", run: RUN }).asked).toEqual([]);
     expect(evolveCourseState(asked, { type: "run-loaded", view: run("submitted") }).asked).toEqual([]);
@@ -588,7 +588,7 @@ describe("🧘️ a page that stays still while the crowd arrives and the others
     expect(rule(".course-plot")).toMatch(/table-layout: fixed;/u);
     expect(rule(".course-records")).toMatch(/container: course-records \/ inline-size;/u);
     expect(rule(".course-plot")).toMatch(/inline-size: min\(100%, calc\(20em \+ var\(--course-plot-columns, 1\) \* 9em\)\);/u);
-    expect(rule(".course-plot")).toMatch(/min-inline-size: calc\(9em \+ var\(--course-plot-columns, 1\) \* 3\.5em\);/u);
+    expect(rule(".course-plot")).toMatch(/min-inline-size: calc\(9em \+ var\(--course-plot-columns, 1\) \* \(3\.5em \+ 2 \* var\(--course-pad\)\)\);/u);
     expect(rule(".course-plot .course-plot-item")).toMatch(/inline-size: clamp\(9em, 36cqi, 20em\);/u);
     expect(rule(".course-plot-marks")).toMatch(/min-block-size: 1\.25em;/u);
     expect(rule(".course-histogram")).toMatch(/grid-auto-columns: minmax\(0, 1fr\);/u);
@@ -624,7 +624,7 @@ describe("🧘️ a page that stays still while the crowd arrives and the others
     }
   });
 
-  it("keeps the place of how many are learning a quiz now, invisible and unspoken while nobody is", () => {
+  it("keeps the cell of how many are learning a quiz now in the facts row, hidden and unspoken while nobody is", () => {
     const quiz = COURSE.quizzes[0]!;
     const page = (learning: number) => (
       <PresenceProvider view={{ ...EMPTY_PRESENCE_VIEW, roster: { online: learning, active: learning, learners: [], quizzes: { [QUIZ.id]: learning } } }} setTask={() => undefined}>
@@ -632,12 +632,12 @@ describe("🧘️ a page that stays still while the crowd arrives and the others
       </PresenceProvider>
     );
     const fact = (): HTMLElement => document.querySelector<HTMLElement>('[data-card="quiz"] [data-learning]')!;
-    const facts = (): number => fact().closest("ul")!.children.length;
+    const facts = (): number => fact().parentElement!.children.length;
     const { rerender } = render(page(0));
     const reserved = facts();
-    expect([fact().textContent, fact().getAttribute("aria-hidden"), fact().classList.contains("invisible")]).toEqual(["Learning now: 0", "true", true]);
+    expect([fact().textContent, fact().getAttribute("aria-hidden"), fact().classList.contains("hidden")]).toEqual(["Learning now: 0", "true", true]);
     rerender(page(2));
-    expect([fact().textContent, fact().getAttribute("aria-hidden"), fact().classList.contains("invisible")]).toEqual(["Learning now: 2", null, false]);
+    expect([fact().textContent, fact().getAttribute("aria-hidden"), fact().classList.contains("hidden")]).toEqual(["Learning now: 2", null, false]);
     expect(facts()).toBe(reserved);
   });
 

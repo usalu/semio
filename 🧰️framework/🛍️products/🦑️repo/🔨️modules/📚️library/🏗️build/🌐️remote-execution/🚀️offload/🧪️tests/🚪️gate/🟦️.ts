@@ -8,7 +8,7 @@ import { testPythonV1 } from "../../../../../../../../../🔨️modules/🏃️p
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { OFFLOAD_POLICY_V1, offloadGateModeV1 } from "../../📐️policy/🟦️.ts";
+import { OFFLOAD_POLICY_V1, offloadConnectMillisecondsV1, offloadStatusMillisecondsV1, offloadProbeMillisecondsV1, offloadQueueMillisecondsV1, offloadGateModeV1 } from "../../📐️policy/🟦️.ts";
 import { fleetIdleMemoV1, finalPreviewMegabytesV1, offloadGateV1, offloadOverheadSampleV1, readOffloadOverheadV1, worthARoundTripV1, writeOffloadOverheadV1, writeUnitCostV1 } from "../../🚦️admission/🟦️.ts";
 import vectors from "./🔣️.json" with { type: "json" };
 
@@ -70,12 +70,29 @@ test("the offload gate agrees with an independent model over every combination o
   rows.push(...vectors.cases.filter(row=>row.fleetRequired));
   for (const slotNow of [false, true]) for (const worth of ["worth", "cheap", "unmeasured"]) for (const slotQueueMilliseconds of [0, 1500]) for (const host of ["admit", "wait", "held"]) for (const broker of ["admit", "wait"]) for (const fleetIdle of [false, true]) for (const worthIdle of [undefined, "worth", "cheap"]) rows.push({ mode: "distribute", expensive: false, fits: false, beyondHost: false, slotNow, slotWait: false, door: false, worth, slotQueueMilliseconds, host, broker, fleetIdle, worthIdle });
   const worthRows = vectors.worthCases.map(row => ({ cost: row.cost, overhead: row.overhead ?? row.floor, loadPerCore: (row as { loadPerCore?: number }).loadPerCore ?? 0, overheadPercent: (row as { overheadPercent?: number }).overheadPercent ?? 100 }));
-  const result = spawnSync(testPythonV1() ?? "python3", ["-I", fileURLToPath(new URL("./🐍️.py", import.meta.url))], { input: JSON.stringify({ threshold: OFFLOAD_POLICY_V1.limits.queueThresholdMilliseconds, rows, worthRows, overheadRows: vectors.overheadCases }), encoding: "utf8", maxBuffer: 1 << 26 });
+  const result = spawnSync(testPythonV1() ?? "python3", ["-I", fileURLToPath(new URL("./🐍️.py", import.meta.url))], { input: JSON.stringify({ threshold: OFFLOAD_POLICY_V1.limits.queueThresholdMilliseconds, rows, worthRows, overheadRows: vectors.overheadCases, connectRows: vectors.connectCases, connectMilliseconds: vectors.connectMilliseconds, connectMaximumMilliseconds: vectors.connectMaximumMilliseconds, statusRows: vectors.statusCases, statusMilliseconds: vectors.statusMilliseconds, statusMaximumMilliseconds: vectors.statusMaximumMilliseconds, probeRows: vectors.probeCases, probeMilliseconds: vectors.probeMilliseconds, probeMaximumMilliseconds: vectors.probeMaximumMilliseconds, queueRows: vectors.queueCases, queueMilliseconds: vectors.queueMilliseconds, queueMaximumMilliseconds: vectors.queueMaximumMilliseconds }), encoding: "utf8", maxBuffer: 1 << 26 });
   expect(result.status, result.stderr).toBe(0);
-  const answered = JSON.parse(result.stdout) as { gate: [boolean, boolean, string, string?][]; worth: string[]; overhead: number[] };
+  const answered = JSON.parse(result.stdout) as { gate: [boolean, boolean, string, string?][]; worth: string[]; overhead: number[]; connect: number[]; status: number[]; probe: number[]; queue: number[] };
   const model = answered.gate;
   expect(answered.worth).toEqual(vectors.worthCases.map(row => row.worth));
   expect(answered.overhead).toEqual(vectors.overheadCases.map(row => row.overhead));
+  expect(vectors.connectMilliseconds).toBe(OFFLOAD_POLICY_V1.timeouts.connectMilliseconds);
+  expect(vectors.connectMaximumMilliseconds).toBe(OFFLOAD_POLICY_V1.timeouts.connectMaximumMilliseconds);
+  expect(answered.connect).toEqual(vectors.connectCases.map(row => row.connect));
+  expect(answered.status).toEqual(vectors.statusCases.map(row => row.status));
+  expect(answered.probe).toEqual(vectors.probeCases.map(row => row.probe));
+  expect(answered.queue).toEqual(vectors.queueCases.map(row => row.queue));
+  expect(vectors.queueMilliseconds).toBe(OFFLOAD_POLICY_V1.timeouts.queueMilliseconds);
+  expect(vectors.queueMaximumMilliseconds).toBe(OFFLOAD_POLICY_V1.timeouts.queueMaximumMilliseconds);
+  for (const row of vectors.queueCases) expect(offloadQueueMillisecondsV1(row.loadPerCore ?? Number.NaN), row.name).toBe(row.queue);
+  expect(vectors.probeMilliseconds).toBe(OFFLOAD_POLICY_V1.timeouts.probeMilliseconds);
+  expect(vectors.probeMaximumMilliseconds).toBe(OFFLOAD_POLICY_V1.timeouts.probeMaximumMilliseconds);
+  for (const row of vectors.probeCases) expect(offloadProbeMillisecondsV1(row.loadPerCore ?? Number.NaN), row.name).toBe(row.probe);
+  expect(vectors.statusMilliseconds).toBe(OFFLOAD_POLICY_V1.limits.fleetStatusMilliseconds);
+  expect(vectors.statusMaximumMilliseconds).toBe(OFFLOAD_POLICY_V1.limits.fleetStatusMaximumMilliseconds);
+  expect(vectors.idleStaleMilliseconds).toBe(OFFLOAD_POLICY_V1.limits.fleetIdleStaleMilliseconds);
+  for (const row of vectors.statusCases) expect(offloadStatusMillisecondsV1(row.loadPerCore ?? Number.NaN), row.name).toBe(row.status);
+  for (const row of vectors.connectCases) expect(offloadConnectMillisecondsV1(row.loadPerCore ?? Number.NaN), row.name).toBe(row.connect);
   expect(model.length).toBe(rows.length);
   for (const [index, row] of rows.entries()) {
     const answer = await offloadGateV1({ mode: row.mode as never, door: row.door as boolean, fleetRequired: row.fleetRequired === true, expensive: () => row.expensive as boolean, workerFits: async () => row.fits as boolean, localSlot: async (wait) => wait === 0 ? row.slotNow as boolean : row.slotWait as boolean, worth: () => row.worth as never, ...row.worthIdle === undefined ? {} : { worthWhenIdle: () => row.worthIdle as never }, beyondHost: () => row.beyondHost === true, ...row.fleetIdle === undefined ? {} : { fleetIdle: async () => row.fleetIdle as boolean }, slotQueueMilliseconds: () => row.slotQueueMilliseconds as number, host: async () => row.host as never, broker: async () => row.broker as never });
@@ -111,8 +128,13 @@ test("the fleet state that names every local-slot refusal is asked of the schedu
   expect(asked).toBe(1);
   slots = 0;
   expect(await fleetIdleMemoV1(root, 1000 + OFFLOAD_POLICY_V1.limits.fleetIdleMemoMilliseconds, ask)).toBe(0);
+  slots = 7;
+  expect(await fleetIdleMemoV1(root, 5000, ask)).toBe(7);
   slots = null;
-  expect(await fleetIdleMemoV1(root, 1000 + 2 * OFFLOAD_POLICY_V1.limits.fleetIdleMemoMilliseconds, ask)).toBeNull();
-  expect(await fleetIdleMemoV1(root, 1000 + 2 * OFFLOAD_POLICY_V1.limits.fleetIdleMemoMilliseconds + 1, ask), "an unknown answer is not remembered").toBeNull();
-  expect(asked).toBe(4);
+  const late = 5000 + OFFLOAD_POLICY_V1.limits.fleetIdleMemoMilliseconds;
+  expect(await fleetIdleMemoV1(root, late, ask), "an unanswered question is stood in for by the last answer").toBe(7);
+  expect(await fleetIdleMemoV1(root, late + 1, ask), "an unknown answer is not remembered: the question is asked again").toBe(7);
+  expect(asked).toBe(5);
+  expect(await fleetIdleMemoV1(root, 5000 + OFFLOAD_POLICY_V1.limits.fleetIdleStaleMilliseconds + 1, ask), "the last answer stands in only for the stale window").toBeNull();
+  expect(asked).toBe(6);
 });

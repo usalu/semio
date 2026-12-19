@@ -1,9 +1,9 @@
 {
   "title": "Modular High-Rise Assignment",
   "emoji": "🌆️",
-  "status": "open",
+  "status": "closed",
   "description": "Create a new bilingual (en, de) architecture course assignment \"Aufgabe 2: Parametrischer Entwurf eines modularen Hochhauses\" from the pasted German brief (individual high-rise aggregation of the façade modules from Aufgabe 1, baseline + 3 façade variants, energy evaluation of the lower segment, NGS and dMA parts, submission 12.02.2026 files), following the typology assignment (Aufgabe 1) leaf, tests and course publication wiring.",
-  "summary": "Fixed the layout of the high-rise assignment (both languages) at its causes in the shared print class: uniform list cell padding with no own list glue, points never split across pages, paragraph after a list spaced like after a frame, chip labels on one baseline, numbered windows end the preceding paragraph (no empty pushed line), single sentence spacing, cover fact row tall enough for two lines. Reworded stretched or badly hyphenated lines. Added frame-junction scenarios (list-cell-padding with mathjs oracle, chip-baseline, window-paragraph-end). All contracts pass; PDFs compile without box warnings.",
+  "summary": "Integrated the two review comments from Aufgabe_2_PG.pdf (de/en): variants 1–3 should be Pareto-optimal and cover the front widely (min heating demand, min cooling load, good compromise); module orientation by cardinal direction must be considered, with heat gains and peak cooling load by time of day. Fixed a stranded heading in the shared print class: an unbreakable window directly after a heading records its height via \\pdfsavepos in the aux, and the heading reserves it on the next pass, so both move together. New frame-junction scenario heading-keep (mathjs oracle); frame-junctions 40/40, assignment 18/18, ticket contracts pass; high-rise, typology and energy PDFs compile cleanly.",
   "goal": "updatedtutorials",
   "interactions": [
     {
@@ -193,6 +193,580 @@
       "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
       "prompt": "Cover cells space chip and text inconsistently (Lehrveranstaltung tight, Modul vertically centred with a large gap): give every cover cell the same chip-to-text spacing.",
       "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 02:28:27",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "summary": "Cover cells now share one spacing: WindowItem[auto] lets column items hug their content and natural rows take their tallest window's height; all assignment cover text cells are top-aligned, ragged, strut-bounded, so text sits one body padding below every chip and row baselines align; AddressOrg aligns people blocks across partner tiles. Tests: frame-junctions auto-items (mathjs oracle) and extended assignment cover scenario; all 33 scenarios pass.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-window.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-assignment.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-components.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🥒️.feature"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/📝️assignment/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/📝️assignment/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🏙️typology/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🏙️typology/📝️assignment/en.content.tex"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/run-tests.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-de.pdf"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-en.pdf"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 02:30:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Text at the top of a page (list point after a page break) sits closer to the header rule than to the cell bottom: every text must keep exactly the same padding in every context, including page tops.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 03:23:58",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "summary": "Unified text padding across all contexts (page top, paragraph↔frame, list cells, page foot, table cells, windows): edge→baseline = P + strut height (17.21pt), baseline→edge = strut depth + P (11.77pt), verified by page-box probes on high-rise and typology de/en. NGS part now evaluates the complete aggregation, leaves the calculation method open and submits the CSV file from Aufgabe 1 (13 files). Tests updated (frame-junctions 36/36 with new table-cell-padding scenario, print assignment 18/18, ticket contracts pass). Details in report.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-core.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-window.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-table.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-components.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-assignment.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🥒️.feature"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/📝️assignment/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/📝️assignment/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/tower.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🏙️typology/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🏙️typology/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/README.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/padding.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/probe.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/gaps.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/run-tests.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-de.pdf"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-en.pdf"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 03:42:48",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Rename Grundtyp to Basis, remove the boundary-conditions sentence, add GLB files for Basis and each variant, and add a new NGS part Energieaxonometrie (GLB and PNG) of the Basis with colour-coded walls, slabs, windows, shading and projected cooling-load surfaces (shading projected onto windows, windows projected onto the plane normal to the sun vector, shown at the window corner, considering self-shading of the aggregation).",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 03:47:22",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "summary": "Renamed Grundtyp to Basis (en: base), removed the boundary-conditions sentence, added GLB models of Basis and variants 0–3, and added the NGS Energieaxonometrie of the Basis (PNG and GLB) with colour-coded walls, slabs, windows, shading and cooling-load surfaces built in three projection steps including self-shading. Submission now 19 files; fixture, schema, oracles, feature, course description and README updated; contracts pass; both PDFs compile without errors. Details in report.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/README.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-de.pdf"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-en.pdf"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 04:51:00",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Every energetische Auswertung (Basis and each variant) has its own CSV file."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 04:53:06",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "summary": "Every energy evaluation (Basis and variants 1–3) now has its own CSV file in the Aufgabe 1 format (Nachname_Hochhaus_Variante0.csv … Variante3.csv) instead of one Nachname_Performance.csv. Updated in de/en content, fixture (22 files), mathjs/d3 oracles, feature and course README; contracts pass; both PDFs recompiled. Details in report.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/README.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-de.pdf"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-en.pdf"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 04:54:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Extend the cover drawing with three more façade variants (variants 1–3 beside the base), modelled and drawn by a Fable 5.2 subagent.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 05:02:23",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "summary": "Cover now shows the base and three façade variants (glazing ratio, horizontal overhangs, vertical lamellae) with identical massing, modelled and drawn by a Fable 5.2 subagent: one segment list, parameterised façade macro, culled hidden faces, numerals 0–3. Tower contract, fixture, schema and feature extended (4 towers × 158 modules, distinct façades, glazing via mathjs/d3 oracles); contracts pass; de/en PDFs compile without overfull boxes. README and report.md updated.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/tower.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/README.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-de.pdf"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-en.pdf"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 05:08:33",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Cover drawing: remove all text elements (numerals 0–3) and add more staffage (people, trees, etc.), drawn by the Fable 5.2 subagent.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 05:26:02",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "summary": "Cover drawing has no text anymore and 80 staffage elements (people, trees, conifers, lamps, cars, benches, bicycles, tram) on a shared pavement and street, drawn by the Fable 5.2 subagent in the staffage archive's proportions; tower contract checks texts=0 and staffage counts. Cover page geometry in semio-components.sty is now derived from the body page (text-area sides, header/footer bar outer rules) instead of fixed 1.5cm, so the cover frame matches every body page (within 0.06pt); new frame-junction scenario cover-margins with mathjs oracle (38/38), assignment feature 18/18, ticket contracts pass, de/en PDFs compile cleanly.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-components.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🥒️.feature"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/tower.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/README.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/frame.swift"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-de.pdf"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-en.pdf"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 05:44:24",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a4148354808dd81549833809b8df39a44340809e",
+      "prompt": "Cover staffage is too simple: replace the pictogram-like figures with carefully handcrafted architectural silhouettes (people, trees, vehicles, furniture), drawn by the Fable 5.2 subagent.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 06:08:16",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "summary": "Cover staffage redrawn by the Fable 5.2 subagent as handcrafted architectural silhouettes: 102 elements of 23 kinds (9 Bézier people poses, 5 tree species with lobed/serrated crowns and shading, isometric cars/van/articulated tram/bicycles, benches, lamps, bollards, planters) on a street grid with plazas; massing unchanged, no text. Tower contract counts staffage per kind (mathjs oracle); contracts pass; de/en PDFs compile without overfull boxes. README and report.md updated.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/tower.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/README.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-de.pdf"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-en.pdf"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 11:37:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "prompt": "Adopt the revised assignment text (Stand 18.12.2026) into de/en content: Basisvariante, revised definitions, parts A/B, energy axonometry steps, performance list, submission grouped A/B/C. Layout and commands of the existing class stay."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 11:41:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "summary": "Adopted the revised assignment text (Stand 18.12.2026) in de and en: Basisvariante/base variant throughout, impersonal wording, upload deadline 11:30, layout template from 09.01.2027, 50/50 weighting, revised definitions, parts A/B, energy axonometry steps and performance list, archive Nachname_Endkolloquium.zip, submission table grouped A/B/C. Fixture/schema/contract extended with submission groups; contracts pass; both PDFs compile without errors or overfull boxes (5 pages).",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/compile.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-de.pdf"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-en.pdf"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 11:46:56",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "prompt": "Cooling load unit W/m² everywhere; specific values refer to the Nutzfläche; areas from the energy model (slabs larger, wall constructions, multi-storey voids) are corrected by a Nutzflächenfaktor that must be shown on the layout."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 11:49:37",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "summary": "Cooling load is given only in W/m² and heating demand in kWh/(m²·a), both per Nutzfläche. Added definitions Nutzfläche and Nutzflächenfaktor (energy model slabs larger; wall constructions, circulation, multi-storey voids accounted for by the factor), a performance point requiring the factor in the layout template, and a Nutzflächenfaktor row in the energy balance table (de/en). Fixture/schema/contract check units and the factor row; contracts pass; both PDFs compile without errors or overfull boxes.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-de.pdf"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-en.pdf"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 13:22:56",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "prompt": "Integrate the two review comments from Aufgabe_2_PG.pdf into the high-rise assignment (de/en)."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 13:47:52",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "summary": "Integrated the two review comments from Aufgabe_2_PG.pdf (de/en): variants 1–3 should be Pareto-optimal and cover the front widely (min heating demand, min cooling load, good compromise); module orientation by cardinal direction must be considered, with heat gains and peak cooling load by time of day. Fixed a stranded heading in the shared print class: an unbreakable window directly after a heading records its height via \\pdfsavepos in the aux, and the heading reserves it on the next pass, so both move together. New frame-junction scenario heading-keep (mathjs oracle); frame-junctions 40/40, assignment 18/18, ticket contracts pass; high-rise, typology and energy PDFs compile cleanly.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🌆️highrise/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-window.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🥒️.feature"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-de.pdf"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/MODULAR-HIGH-RISE-ASSIGNMENT/architecture-parametric-highrise-en.pdf"
+        }
+      ]
     }
   ]
 }

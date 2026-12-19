@@ -109,6 +109,7 @@ pub fn run_view(state: &LearnerState, run: &str, quizzes: &BTreeMap<Slug, Loaded
         started_at: found.started_at,
         submitted_at: found.submitted_at,
         opened: rules.timed.then(|| found.opened.clone()),
+        answered_at: (!found.answered.is_empty()).then(|| found.answered.clone()),
         hints: (!hints.is_empty()).then_some(hints),
     })
 }

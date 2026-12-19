@@ -50,6 +50,12 @@
       ["run", "repo-mcp:install"],
       ["run", "repo:install"]
     ],
+    "stage": {
+      "environment": "SEMIO_READY_STAGE",
+      "value": "1",
+      "settleMilliseconds": 20000,
+      "reuseMilliseconds": 600000
+    },
     "adoption": {
       "environment": "SEMIO_REPO_INSTALL_SOURCE",
       "from": ["green", "heal"],
@@ -70,15 +76,20 @@
       "stageParallel": 4,
       "stageMegabytes": 2048,
       "checkMegabytes": 256,
-      "publicationMegabytes": 5120,
+      "publicationMegabytes": 1536,
       "publication": {
         "capBasisPoints": 2800,
         "marginBasisPoints": 1000,
         "marginMaximumMegabytes": 512,
         "windowSamples": 16,
-        "segmentMegabytes": 2048,
+        "boundMegabytes": 2048,
+        "segmentMegabytes": 1024,
+        "segmentFloorMegabytes": 768,
         "degradeAfterMilliseconds": 20000,
-        "deferAfterMilliseconds": 300000
+        "deferAfterMilliseconds": 300000,
+        "progressWindowMilliseconds": 120000,
+        "progressSpareMegabytes": 256,
+        "deferMaximumMilliseconds": 1800000
       },
       "stageCoreShare": 4
     }
@@ -124,7 +135,8 @@
         "status"
       ]
     ],
-    "commandMilliseconds": 60000
+    "commandMilliseconds": 60000,
+    "selfCheckVariable": "SEMIO_SEALED_SELF_CHECK"
   },
   "readyDescriptor": 4,
   "codeLoaders": {
@@ -145,6 +157,14 @@
     "heldBack": {
       "en": "[implementation] Promoted with {count} file(s) held back at their last proven bytes (not yet valid in the live tree): {files}.",
       "de": "[implementation] Befördert, {count} Datei(en) bleiben bei ihren zuletzt bewährten Bytes (im Arbeitsbaum noch nicht gültig): {files}."
+    },
+    "settling": {
+      "en": "[implementation] The live tree imports a file that is not there yet: {path} (imported by {importer}); waiting for it to replicate (round {round} of {rounds}).",
+      "de": "[implementation] Der Arbeitsbaum importiert eine Datei, die noch nicht da ist: {path} (importiert von {importer}); Wartezeit für die Replikation (Runde {round} von {rounds})."
+    },
+    "holes": {
+      "en": "[implementation] Promoted around {count} torn spot(s) of the live tree, recorded as holes: {holes}.",
+      "de": "[implementation] Befördert um {count} zerrissene Stelle(n) des Arbeitsbaums herum, als Lücken vermerkt: {holes}."
     },
     "blockedRow": {
       "en": "{path}:{line}:{column} {message}",
@@ -197,6 +217,14 @@
     "currentAdopting": {
       "en": "[implementation] {command} could not promote the current live tree (status {status}; {rows}); it runs the newest sound snapshot {digest} to adopt a published green generation and compiles nothing.",
       "de": "[implementation] {command} konnte den aktuellen Arbeitsbaum nicht befördern (Status {status}; {rows}); es führt den neuesten einwandfreien Schnappschuss {digest} aus, um eine veröffentlichte grüne Generation zu übernehmen, und kompiliert nichts."
+    },
+    "stageFallback": {
+      "en": "[implementation] The readiness stage {command} could not promote the tree ({reason}; {rows}); it runs the previous snapshot {digest}, promoted {age} ago, and the stage starts again after the tree was quiet (reason: source-in-flux).",
+      "de": "[implementation] Die Bereitschaftsstufe {command} konnte den Baum nicht befördern ({reason}; {rows}); sie führt den vorherigen Schnappschuss {digest} aus, befördert vor {age}, und die Stufe startet neu, nachdem der Baum ruhig war (Grund: source-in-flux)."
+    },
+    "groupUnserved": {
+      "en": "[implementation] {command} cannot run: no sealed group covers its kernels ({missing}) and the promotion that would build one did not finish ({reason}); nothing ran (exit 75), the command starts again.",
+      "de": "[implementation] {command} kann nicht laufen: keine versiegelte Gruppe deckt seine Kerne ab ({missing}) und die Beförderung, die eine aufbauen würde, wurde nicht fertig ({reason}); nichts lief (Exit 75), der Befehl startet erneut."
     },
     "currentCancelled": {
       "en": "[implementation] The promotion before {command} was cancelled; nothing ran (exit 130).",

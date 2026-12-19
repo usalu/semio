@@ -58,9 +58,62 @@ fn promotion_proofs_and_markers_follow_the_shared_vectors_and_a_flight_promotes_
 fn a_running_daemon_is_held_as_the_shared_hold_vectors_say() {
     let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for row in fixture["hold"].as_array().unwrap() {
-        let held = upgrade_hold(row["uptimeMs"].as_u64().unwrap(), row["topPublishedAtMs"].as_u64().unwrap(), row["rebaselining"].as_bool().unwrap(), row["nowMs"].as_u64().unwrap());
+        let held = upgrade_hold(row["uptimeMs"].as_u64().unwrap(), row["topPublishedAtMs"].as_u64().unwrap(), row["rebaselineAgeMs"].as_u64(), row["nowMs"].as_u64().unwrap());
         assert_eq!(held, row["expect"].as_str(), "{}", row["name"]);
     }
+}
+
+#[test]
+fn a_rebaseline_holds_a_takeover_for_the_bound_of_the_schema_and_not_longer() {
+    let schema: Value = serde_json::from_str(include_str!("../../🧬️schema/🔣️.json")).unwrap();
+    let bound = schema["definitions"]["Publication"]["const"]["rebaselineHoldMaximumMilliseconds"].as_u64().unwrap();
+    assert_eq!(upgrade_hold(bound * 5, 0, Some(bound - 1), bound * 5), Some("rebaseline"));
+    assert_eq!(upgrade_hold(bound * 5, 0, Some(bound), bound * 5), None);
+}
+
+#[test]
+fn a_running_daemon_promotes_its_record_as_the_shared_verify_vectors_say() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for row in fixture["verify"].as_array().unwrap() {
+        let due = promotion_due(row["uptimeMs"].as_u64().unwrap(), row["running"].as_str(), row["sha256"].as_str().unwrap(), row["healthy"].as_bool().unwrap(), row["promoted"].as_bool().unwrap(), row["rebaselineAgeMs"].as_u64());
+        assert_eq!(due, row["expect"].as_bool().unwrap(), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn the_age_of_a_rebaseline_is_the_time_since_its_marker_and_none_once_resynced() {
+    let worktree = temp("rebaseline");
+    assert_eq!(rebaseline_age(&worktree, 10_000), None);
+    let boot = worktree.join(".cache/f/boot");
+    fs::create_dir_all(&boot).unwrap();
+    fs::write(boot.join("rebaseline.json"), "{}").unwrap();
+    let marked = fs::metadata(boot.join("rebaseline.json")).unwrap().modified().unwrap().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+    assert_eq!(rebaseline_age(&worktree, marked + 7000), Some(7000));
+    assert_eq!(rebaseline_age(&worktree, marked.saturating_sub(5000)), Some(0));
+    fs::write(boot.join("resynced.json"), "{}").unwrap();
+    assert_eq!(rebaseline_age(&worktree, marked + 7000), None);
+    fs::remove_dir_all(worktree).unwrap();
+}
+
+#[test]
+fn a_daemon_promotes_only_the_binary_it_runs_after_its_dwell_and_never_during_a_rebaseline() {
+    let (store, entry, scratch) = (temp("store"), temp("entry"), temp("source"));
+    let source = "b".repeat(64);
+    let file = program(&scratch, "repo", "running binary");
+    stage(&entry, &file, &source, &|_| Ok(())).unwrap();
+    let started = fs::metadata(binary(&entry)).unwrap().modified().unwrap().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+    publish(&store, TARGET, &file, Some(&source), None, "g1-m01", started + 1).unwrap();
+    let dwell = ROOT["definitions"]["Publication"]["const"]["promotionDwellMilliseconds"].as_u64().unwrap();
+    let hold = |uptime_ms, rebaseline_age_ms| Hold { uptime_ms, rebaseline_age_ms };
+    let now = started + dwell + 5;
+    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell - 1, None), "dwell:g1-m01"), Ok(false));
+    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell + 1, Some(5)), "dwell:g1-m01"), Ok(false));
+    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell + 10, None), "dwell:g1-m01"), Ok(false), "a binary newer than the start of the daemon is not the one that runs");
+    assert!(!records(&store, TARGET)[0].promoted);
+    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell + 1, None), "dwell:g1-m01"), Ok(true));
+    assert!(records(&store, TARGET)[0].promoted);
+    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell + 1, None), "dwell:g1-m01"), Ok(false));
+    for directory in [store, entry, scratch] { fs::remove_dir_all(directory).unwrap(); }
 }
 
 #[test]
@@ -256,6 +309,6 @@ fn the_hold_reasons_are_the_enum_of_the_schema_and_the_keys_of_hold() {
     assert_eq!(keys, sorted);
     let policy = |name: &str| schema["definitions"]["Publication"]["const"][name].as_u64().unwrap();
     let (dwell, quiet) = (policy("takeoverDwellMilliseconds"), policy("takeoverQuietMilliseconds"));
-    let seen = [upgrade_hold(0, 0, true, 0), upgrade_hold(dwell - 1, 0, false, quiet), upgrade_hold(dwell, 1, false, quiet)];
+    let seen = [upgrade_hold(0, 0, Some(0), 0), upgrade_hold(dwell - 1, 0, None, quiet), upgrade_hold(dwell, 1, None, quiet)];
     assert_eq!(seen.iter().map(|held| held.unwrap()).collect::<Vec<_>>(), reasons);
 }

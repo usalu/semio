@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "cases": [
+    {"id": "checkout", "workspace": "/Users/ueli/Documents/semio", "home": "/Users/ueli", "live": null, "directory": "x/p"},
+    {"id": "snapshot-lane-names-the-live-checkout", "workspace": "/Users/ueli/.l/3f08/s/repo-1", "home": "/Users/ueli", "live": "/Users/ueli/Documents/semio", "directory": "x/p"},
+    {"id": "relative-live-root-is-no-declaration", "workspace": "/Users/ueli/Documents/semio", "home": "/Users/ueli", "live": "semio", "directory": "x/p"},
+    {"id": "longest-account", "workspace": "/Users/aaaaaaaaaaaaaaaa/Documents/a-checkout-with-a-very-long-folder-name-that-must-not-matter", "home": "/Users/aaaaaaaaaaaaaaaa", "live": null, "directory": "x/p"}
+  ]
+}

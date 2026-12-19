@@ -43,24 +43,29 @@ pub struct PluginArtifactChannel {
     pub(super) extension_actors: Option<Box<dyn extension_router::ExtensionActors + Send>>,
 }
 
+/// 🧮️ Projects the exact operation caps of one host driver policy and operation policy.
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn operation_caps(host: semio_plugin_host::GuestRelayDriverPolicy, policy: semio_os_mcp_port::channel_port::HostOperationPolicy) -> semio_plugin_host::GuestRelayOperationCaps {
+    use semio_plugin_host::{GuestRelayOperationCaps, GuestRelayOperationInfrastructure, GuestRelayOperationReserve, GuestRelayOperationTransit};
+    GuestRelayOperationCaps::project(host, GuestRelayOperationReserve {
+        retained: policy.cleanup.retained,
+        work_fuel: policy.cleanup.work_fuel,
+        execution_fuel: policy.cleanup.execution_fuel,
+        maximum_microseconds: policy.cleanup.maximum_microseconds,
+    }, GuestRelayOperationTransit {
+        retained: policy.transit.retained,
+        work_fuel: policy.transit.work_fuel,
+    }, GuestRelayOperationInfrastructure {
+        retained: policy.infrastructure.retained,
+        work_fuel: policy.infrastructure.work_fuel,
+        maximum_cleanup_microseconds: policy.infrastructure.maximum_cleanup_microseconds,
+    })
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 impl PluginArtifactChannel {
     pub(super) fn operation_caps(&self) -> semio_plugin_host::GuestRelayOperationCaps {
-        use semio_plugin_host::{GuestRelayOperationCaps, GuestRelayOperationInfrastructure, GuestRelayOperationReserve, GuestRelayOperationTransit};
-        let policy = self.operation_policy;
-        GuestRelayOperationCaps::project(self.host_driver_policy, GuestRelayOperationReserve {
-            retained: policy.cleanup.retained,
-            work_fuel: policy.cleanup.work_fuel,
-            execution_fuel: policy.cleanup.execution_fuel,
-            maximum_microseconds: policy.cleanup.maximum_microseconds,
-        }, GuestRelayOperationTransit {
-            retained: policy.transit.retained,
-            work_fuel: policy.transit.work_fuel,
-        }, GuestRelayOperationInfrastructure {
-            retained: policy.infrastructure.retained,
-            work_fuel: policy.infrastructure.work_fuel,
-            maximum_cleanup_microseconds: policy.infrastructure.maximum_cleanup_microseconds,
-        })
+        operation_caps(self.host_driver_policy, self.operation_policy)
     }
 
     pub(super) fn close_inference_origin_source(&mut self) {

@@ -778,30 +778,24 @@ shares no module with its chunks. Their strings stay in the quiz's bundles, whic
   The preferences name the pets that are on stage right now in the learner's language (the layer reports them through
   `onCast`; `petNames`, `usePetCast`). A run is a time of concentration (`quiet`): while one is on screen the pets
   start nothing by themselves — no walks, no encounters, no whims, the cast does not rotate — but they answer the
-  learner's own clicks and can be picked up, as far as the learner allows it, and they play with the page only after
-  the learner has been idle for a long while. The glue only says what the learner allows; the pets' stage decides what
+  learner's own clicks and can be picked up, as far as the learner allows it. The glue only says what the learner allows; the pets' stage decides what
   of it fits a run. Results are not quiet: a learner who reads a score is done concentrating, and the switch is one
   Tab away.
-- **Play and mischief** — two more preferences, both on until the learner says no and stored with the others:
-  `petsPlay` ("Pets react to clicks and can be picked up") and `petsMischief` ("Pets may play with the page"). Only an
-  explicit `false` in storage turns one off; neither is a choice of liveliness, so neither sets `petsChosen`. The layer
-  gets them as `play` and `mischief` while the pets are calm or lively and `false` for both while they are still; the two checkboxes are then off,
-  disabled and described by "Only calm and lively pets play.", as they are while the pets are off.
+- **Play** — one more preference, on until the learner says no and stored with the others: `petsPlay` ("Pets react to
+  clicks and can be picked up"). Only an explicit `false` in storage turns it off; it is no choice of liveliness, so it
+  does not set `petsChosen`. The layer gets it as `play` while the pets are calm or lively and `false` while they are
+  still; the checkbox is then off, disabled and described by "Only calm and lively pets play.", as it is while the pets
+  are off. Pets do not play with the page: nothing of it is a prop (see Lane).
 - **The hand** — the layer takes a press on a pet only where nothing of the quiz acts on it: besides every link,
-  button, form field, label and ARIA widget, the glue names the drag grips (`[data-quiz-grip]`, an `aria-hidden`
-  span), the drop zones (`[data-quiz-drop]`) and the cards of the overview (`[data-layered-card]`, which open their
-  page on a click anywhere but on a control) as `COURSE_PET_CONTROLS`. A pet standing beside the title tab of an
-  overview card is therefore not picked up there; the settings play with it instead.
-- **Topics** — pets play with the page only on lifted copies of what the quiz marks with a topic key among the
-  grounds of the menagerie, `data-pet-prop="<quiz>"`, `"<quiz>/<task>"` or `"<quiz>/<task>/<item>"` (`petProp`): the
-  tasks of an opened quiz's page (`<quiz>/<task>`), the items of a run that are no table rows — classification chips,
-  sorting rows, the rows of a matching's items, never its cards (`<quiz>/<task>/<item>`, from the run's quiz and the
-  task around them, `PetTopic`, `usePetTopic`) — and the true order of a sorting's results (never a table row). The
-  key says what an element is about, never its value or whether an answer is right. The pets survey these with
-  `COURSE_PET_PROPS` (`[data-pet-prop]` outside the copy a drag carries, which clones every attribute of its row). The
-  cards of the overview carry their quiz as `data-pet-topic` (`QuizCard`'s `topic`): a card is clicked, hovered,
-  lifted and measured and is never lifted by a pet, so it is matched for its topic only and never surveyed as a
-  thing to play with.
+  button, form field, label and ARIA widget, the glue names the drag grips (`[data-course-grip]`, an `aria-hidden`
+  span) and the drop zones (`[data-course-drop]`) as `COURSE_PET_CONTROLS`.
+- **Lane** — while the site has pets, the learner wants them and the device shows them (`usePetsLane`,
+  `data-pets-lane` on the client's root, from the first paint on), the main area ends above the footer by a lane of
+  `--course-pets-lane` (4 rem, 3.25 rem under 768 px) on every screen, the settings included. The strip is the base
+  surface and holds nothing but the pets standing on the footer line, so they never cover text or a control and nothing
+  moves when they arrive; the footer's switch gives the strip back. The footer line is the only perch: no card, chip
+  or row carries a pet, so there is no ladder to lean, no rope to hang, no circle round a card and no copy of a task
+  to lift, and the quiz marks no element for the pets (`data-pet-prop` and `data-pet-topic` do not exist).
 - **Play with the pets** — under the pets' row the settings name every pet on stage, each in a group of its own with
   four buttons — Hello, Trick, Pet, Toss (Hallo, Kunststück, Streicheln, Hochwerfen) — that hand the layer a deed
   through its handle (`ref`, `PetLayerHandle.play`; `PetsPlay`, `PET_DEEDS`): the keyboard and single-pointer way to
@@ -811,13 +805,12 @@ shares no module with its chunks. Their strings stay in the quiz's bundles, whic
 - **Tempo** — `data-pets-tempo` on the document root (`QUIZ_PETS_TEMPO`, read once per mounted layer by `petsTempo()`)
   makes the pets' time pass up to eight times as fast. It is a test seam — nothing in the client sets it — for the
   end-to-end proofs that wait for a walk or for two pets that meet, which takes a minute or two of real time.
-- **Stage** — ephemeral local-only: every device simulates its own pets. They stand on what the cards of the screen
-  show — the title tab, the edge of the body beside it — and on the footer line (`QUIZ_PET_SURFACES`), never in front
-  of a card, keep clear of controls, text, drag items, drop zones and the navigation bar (`QUIZ_PET_KEEPOUTS`), turn
-  see-through while the pointer rests on them, and glance at the cursors of other learners while those show. Where a
-  screen leaves no room — a task that fills a phone — no pet shows. The layer is decoration: hidden from assistive
-  technology, never in the way of the keyboard or of a press on anything of the quiz that acts on one; a menagerie that
-  cannot be fetched or a layer that fails leaves the quiz as it is.
+- **Stage** — ephemeral local-only: every device simulates its own pets. They stand and walk on the footer line
+  (`COURSE_PET_SURFACES`) in the lane above it, keep clear of controls, text, drag items, drop zones and the navigation
+  bar (`COURSE_PET_KEEPOUTS`), turn see-through while the pointer rests on them, and glance at the cursors of other
+  learners while those show. The layer is decoration: hidden from assistive technology, never in the way of the
+  keyboard or of a press on anything of the quiz that acts on one; a menagerie that cannot be fetched or a layer that
+  fails leaves the quiz as it is.
 
 ### State classes
 
@@ -969,7 +962,9 @@ The course's optional `unlocks` map schedules topics, quizzes and individual que
 { "unlocks": { "energy": 0, "parametric": null, "physics/powers": 1793041200000 } }
 ```
 
-Locked content remains rendered behind a tint with localized status. Its controls, links, deep links, history destinations and saved-run actions are unavailable. Release timers wake at the next date and recheck when a tab regains attention. Author preview uses the hidden URL argument `?preview=1`, followed by the ordinary page hash (for example `?preview=1#parametric`). Preview is a UI access override, not an authentication mechanism.
+What is not unlocked yet does not exist for the learner by default: no tile, count, pager chip, overview entry or address (a hash naming it is an unknown page), and the grids close up around what remains. Release timers wake at the next date and recheck when a tab regains attention.
+
+The hidden URL argument `show` (`?show=normal|peak|everything`, never linked, labelled or explained on the site, not stored, kept across hash navigation) chooses how much shows; an absent or unknown value is `normal`. `peak` is the preview: locked topics, quizzes, questions, assignments and clips show as visibly locked, inert tiles with localized status and no way to open them. `everything` additionally opens whatever is released or shipped by the build, ignoring the schedule; what the build does not ship (a topic without quizzes, a clip without an address) stays a locked preview. An assignment or clip waits for the release of its topic. No learner progress gates anything. The decision is the pure `pageVisibility` / `courseVisibility` / `shownCourse` of the views module, checked by `🧪️tests/🧫️fixtures/👁️show-modes`; the argument is a UI access override, not an authentication mechanism.
 ## Workspace Previews
 
 Classification, sorting and matching items may carry a solution-free `mockup`, projected unchanged to `SheetItem` at every challenge. The preview contains given reference data only; categories, expected numeric results, explanations and familiarity stay on the authored item and never enter its sheet projection.

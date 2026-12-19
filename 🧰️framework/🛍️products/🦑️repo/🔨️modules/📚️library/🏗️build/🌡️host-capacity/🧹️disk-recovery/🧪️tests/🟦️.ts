@@ -11,6 +11,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {renderRepoErrorV1,isRepoErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+import resilienceSchema from "../../../../../🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json" with {type:"json"};
 import readySchema from "../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json" with {type:"json"};
 import family from "../../../📏️workspace-scale/🧬️schema/🔣️.json" with {type:"json"};
 import ledgerPolicy from "../../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json" with {type:"json"};
@@ -20,7 +21,7 @@ import {casPartitionBudgetV1,casPartitionPolicyForV1,decideCasEnforcementV1} fro
 import {CAS_BUDGET_V1,CAS_POLICY_V1,CAS_RESERVE_FACTOR_V1} from "../../../🗄️cas/🧬️schema/🟦️.ts";
 import {admitBuildDiskV1,expectedDiskGrowthBytesV1} from "../../💽️disk/🟦️.ts";
 import {DISK_WRITERS_V1,consumersOfV1,judgeDiskV1,machineDiskBudgetV1,recoverDiskV1,recoverNeedV1,refuseDiskRecoveryV1,sweepDiskV1,requireDiskWritersV1,type DiskFactsV1,type DiskWriterRowV1,type DiskWriterV1} from "../🟦️.ts";
-import {applyBoundV1,DISK_BOUNDS_V1,finishedReadVerdictV1,selectExpiredV1,selectRotatedV1,selectTemporaryV1} from "../🧺️bounds/🟦️.ts";
+import {applyBoundV1,DISK_BOUNDS_V1,finishedReadVerdictV1,selectExpiredV1,selectRotatedV1,selectTemporaryV1,selectLaneCodegenLeftoversV1,sweepLaneCodegenLeftoversV1} from "../🧺️bounds/🟦️.ts";
 import {collectMachineBoundsV1,realDiskWritersV1,runLedgerCollectorV1} from "../🔌️real/🟦️.ts";
 import {RUN_RECORD_POLICY_V1,runIdV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
 import {CACHE_SIZE_FILE_V1,readCacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
@@ -283,6 +284,31 @@ test("bounds: waves go by age and keep the newest few, footprint logs are bounde
  const lost=Array.from({length:40},(_,index)=>entry("x"+index,index*24,now));
  const gone=selectExpiredV1(lost,now,DISK_BOUNDS_V1.replicaLost);
  expect(gone).not.toContain("x0");expect(gone).not.toContain("x15");expect(gone).toContain("x39");
+});
+
+test("the sealed code snapshots of the layout before the short one are a registered writer whose root is the obsolete directory of the resilience schema and whose children are all reclaimed after the declared age",()=>{
+ const row=DISK_WRITERS_V1.find(item=>item.id==="obsolete-code-snapshots")!,obsolete=resilienceSchema.definitions.CodeSnapshotLayoutPolicy.const.obsoleteDirectories.map(parts=>"{workspace}/"+parts.join("/"));
+ expect(obsolete).toContain(row.root);expect(row.relief).toBe("host");expect(row.collector).toBe("age-prune");expect(row.command).toBe("repo cache gc");
+ expect(resilienceSchema.definitions.CodeSnapshotLayoutPolicy.const.directory.join("/")).not.toBe(row.root.replace("{workspace}/",""));
+ const now=Date.now(),old=Array.from({length:6},(_,index)=>entry("d"+index,2+index,now)),young=entry("fresh",0.01,now);
+ expect(selectExpiredV1([...old,young],now,DISK_BOUNDS_V1.obsoleteCodeSnapshots)).toEqual(old.map(item=>item.name));
+});
+
+test("the codegen leftovers of a lane unit are a registered writer below the lane root: only idle codegen objects and unfinished name links in an out directory go, never a library, a lane or a young file",async()=>{
+ const row=DISK_WRITERS_V1.find(item=>item.id==="lane-codegen-leftovers")!,bound=DISK_BOUNDS_V1.laneCodegenLeftovers;
+ expect(row.root).toBe("{workspace}/.cache/b/r/m/u/l");expect(row.relief).toBe("image");expect(row.collector).toBe("age-prune");expect(row.command).toBe("repo cache gc");
+ const now=Date.now(),names=[entry("a-1.a.2-cgu.0.rcgu.o",2,now,false),entry("a-1.a.2-cgu.0.rcgu.o.12-ab12cd34.cargo-name.tmp",2,now,false),entry("liba-1.rlib",2,now,false),entry("a-1.a.2-cgu.1.rcgu.o",0.01,now,false),entry("incremental",2,now)];
+ expect(selectLaneCodegenLeftoversV1(names,now,bound)).toEqual(["a-1.a.2-cgu.0.rcgu.o","a-1.a.2-cgu.0.rcgu.o.12-ab12cd34.cargo-name.tmp"]);
+ const lanes=mkdtempSync(join(tmpdir(),"semio-lane-codegen-")),out=join(lanes,"p00001","debug","build","pkg","0123456789abcdef","out"),other=join(lanes,"p00001","debug","incremental","pkg","s-1");
+ mkdirSync(out,{recursive:true});mkdirSync(other,{recursive:true});
+ const old=new Date(Date.now()-2*bound.maximumAgeMilliseconds);
+ for(const [directory,name] of [[out,"a-1.a.2-cgu.0.rcgu.o"],[out,"a-1.a.2-cgu.0.rcgu.o.1-ab12cd34.cargo-name.tmp"],[out,"liba-1.rlib"],[other,"x.rcgu.o"]]){writeFileSync(join(directory!,name!),"xx");utimesSync(join(directory!,name!),old,old);}
+ writeFileSync(join(out,"young.rcgu.o"),"xx");
+ const dry=await sweepLaneCodegenLeftoversV1({directory:lanes,limit:1000,dryRun:true,now:Date.now(),bound});
+ expect(dry).toBeGreaterThan(0);expect(existsSync(join(out,"a-1.a.2-cgu.0.rcgu.o"))).toBe(true);
+ expect(await sweepLaneCodegenLeftoversV1({directory:lanes,limit:1000,dryRun:false,now:Date.now(),bound})).toBe(dry);
+ expect(readdirSync(out).sort()).toEqual(["liba-1.rlib","young.rcgu.o"]);expect(existsSync(join(other,"x.rcgu.o"))).toBe(true);
+ rmSync(lanes,{recursive:true,force:true});
 });
 
 test("bounds: a temporary directory of the build system goes once its process is gone, one without a pid after a week, a live one, a file, a socket, a foreign name and the long-lived runtime roots never",()=>{

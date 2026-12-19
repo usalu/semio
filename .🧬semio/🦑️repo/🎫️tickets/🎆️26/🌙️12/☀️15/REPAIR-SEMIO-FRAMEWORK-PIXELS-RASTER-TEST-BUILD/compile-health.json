@@ -4,15 +4,15 @@
  "family": "tests",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261215T0000",
- "origin": "g1-server",
- "atMs": 1797300078962,
- "digest": "194c06e3fc5c5431",
+ "revision": "tree-20261218T1200",
+ "origin": "g1-m14",
+ "atMs": 1797615699496,
+ "digest": "f3f5d00c2eb54389",
  "firstError": {
   "code": "E0433",
   "target": "lib:semio_framework_pixels_raster",
   "message": "cannot find `png_encoding` in `crate`",
-  "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧱️raster/📦️packages/🦀️rust/../../../../♻️retirement/🖼️image/🦀️.rs",
+  "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧱️raster/../../♻️retirement/🖼️image/🦀️.rs",
   "line": 34
  }
 }

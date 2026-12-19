@@ -101,12 +101,12 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
 
     it("pinned hex snapshot: light appearance level backgrounds", () => {
       const chrome = resolved.light!.chrome!;
-      expect(levelKeys.map((k) => toHex(chrome[k]!))).toEqual(["#f7f3e3", "#e9e6d7", "#dad9cc", "#cccdc1", "#bec0b5", "#b0b4aa"]);
+      expect(levelKeys.map((k) => toHex(chrome[k]!))).toEqual(["#f7f3e3", "#edeadb", "#e3e1d3", "#d9d8cb", "#cfcfc3", "#c5c6bb"]);
     });
 
     it("pinned hex snapshot: dark appearance level backgrounds", () => {
       const chrome = resolved.dark!.chrome!;
-      expect(levelKeys.map((k) => toHex(chrome[k]!))).toEqual(["#001117", "#061a1f", "#112328", "#1c2d31", "#27373a", "#324143"]);
+      expect(levelKeys.map((k) => toHex(chrome[k]!))).toEqual(["#001117", "#04171d", "#0a1e23", "#122429", "#1a2b2f", "#213235"]);
     });
   });
 

@@ -409,8 +409,8 @@
         "de": "Aufgabe 2: Parametrischer Entwurf eines modularen Hochhauses"
       },
       "description": {
-        "en": "Aggregate the façade modules of Assignment 1 into an own high-rise in Grasshopper, generate three façade variants and compare heating demand and cooling load of the lower segment.",
-        "de": "Aggregiere die Fassadenmodule aus Aufgabe 1 in Grasshopper zu einem eigenen Hochhaus, erzeuge drei Fassadenvarianten und vergleiche Heizwärmebedarf und Kühllast des unteren Segments."
+        "en": "Aggregate the façade modules of Assignment 1 into an own high-rise in Grasshopper, generate three façade variants, draw an energy axonometry and compare heating demand and cooling load of the complete aggregation.",
+        "de": "Aggregiere die Fassadenmodule aus Aufgabe 1 in Grasshopper zu einem eigenen Hochhaus, erzeuge drei Fassadenvarianten, zeichne eine Energieaxonometrie und vergleiche Heizwärmebedarf und Kühllast der gesamten Aggregation."
       },
       "documents": {
         "en": {
@@ -497,6 +497,10 @@
       },
       "poster": {
         "file": "PhysicalFundamentals_FullSection.png"
+      },
+      "urls": {
+        "en": "https://studip.uni-hannover.de/plugins.php/opencastpluginluh/media/player/4eaa9c3c-59c8-4832-8a35-ca602e7a61c0?cid=de8bacd78f017b5d79a53d695c7c4f95",
+        "de": "https://studip.uni-hannover.de/plugins.php/opencastpluginluh/media/player/4eaa9c3c-59c8-4832-8a35-ca602e7a61c0?cid=de8bacd78f017b5d79a53d695c7c4f95"
       }
     },
     {
@@ -513,6 +517,10 @@
       },
       "poster": {
         "file": "Ventilation_01_WarumLueften.png"
+      },
+      "urls": {
+        "en": "https://studip.uni-hannover.de/plugins.php/opencastpluginluh/media/player/48ef9de6-c713-4cce-9cef-b7c2d9fd197a?cid=de8bacd78f017b5d79a53d695c7c4f95",
+        "de": "https://studip.uni-hannover.de/plugins.php/opencastpluginluh/media/player/48ef9de6-c713-4cce-9cef-b7c2d9fd197a?cid=de8bacd78f017b5d79a53d695c7c4f95"
       }
     },
     {
@@ -529,6 +537,10 @@
       },
       "poster": {
         "file": "Heating_01_Introduction.png"
+      },
+      "urls": {
+        "en": "https://studip.uni-hannover.de/plugins.php/opencastpluginluh/media/player/a9215e53-6f99-4265-8131-7111dcf2b42a?cid=de8bacd78f017b5d79a53d695c7c4f95",
+        "de": "https://studip.uni-hannover.de/plugins.php/opencastpluginluh/media/player/a9215e53-6f99-4265-8131-7111dcf2b42a?cid=de8bacd78f017b5d79a53d695c7c4f95"
       }
     },
     {
@@ -545,6 +557,10 @@
       },
       "poster": {
         "file": "Cooling_01_HeatingVsCooling.png"
+      },
+      "urls": {
+        "en": "https://studip.uni-hannover.de/plugins.php/opencastpluginluh/media/player/ef5dd093-a0d4-4aeb-8599-9ed1be28b1c4?cid=de8bacd78f017b5d79a53d695c7c4f95",
+        "de": "https://studip.uni-hannover.de/plugins.php/opencastpluginluh/media/player/ef5dd093-a0d4-4aeb-8599-9ed1be28b1c4?cid=de8bacd78f017b5d79a53d695c7c4f95"
       }
     },
     {
@@ -561,6 +577,10 @@
       },
       "poster": {
         "file": "EnergyBalance_01_Energiebilanz.png"
+      },
+      "urls": {
+        "en": "https://studip.uni-hannover.de/plugins.php/opencastpluginluh/media/player/0283e55d-09b3-40b5-a879-1da602e27bfc?cid=de8bacd78f017b5d79a53d695c7c4f95",
+        "de": "https://studip.uni-hannover.de/plugins.php/opencastpluginluh/media/player/0283e55d-09b3-40b5-a879-1da602e27bfc?cid=de8bacd78f017b5d79a53d695c7c4f95"
       }
     },
     {

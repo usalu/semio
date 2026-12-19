@@ -20,7 +20,7 @@ fn host(gate: &GatePolicy, fixture: &Value, room: u64, now: u64) -> Value {
     let floor = semio_framework_capacity_decision::floor(gate.plan.document(), fixture["totalMegabytes"].as_f64().unwrap()) as u64;
     let available = floor + room;
     json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":fixture["totalMegabytes"],"availableMegabytes":available,"pressure":"normal",
-        "swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000})
+        "swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000,"attachedImages":null})
 }
 
 fn owner(now: u64) -> HolderSample { HolderSample { pid: u64::from(std::process::id()), start_ms: now - 50, boot_at_ms: now - 900_000, now_ms: now, observed_megabytes: None } }

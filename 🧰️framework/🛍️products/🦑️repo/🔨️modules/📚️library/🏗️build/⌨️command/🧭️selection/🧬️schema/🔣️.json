@@ -4,6 +4,7 @@
   "required": [
     "version",
     "kernels",
+    "door",
     "graph",
     "capped",
     "nesting",
@@ -27,6 +28,10 @@
         "task": "🏃️task/🟦️.ts"
       }
     },
+    "door": {
+      "description": "EN: How the sealed front door reaches the command families. The door itself holds only what every command needs at its start (argument parsing of the invocation, the partition pin, the choice of the kernel) and runs nothing else: every command, light or full, is served by the kernel the trampoline pinned for it, entered under `role` with the command line behind it, so the families (fleet, capacity, leases, scheduler, limits, test-file, test-rust, typecheck, land, stage, the snapshot capture, the dashboard hand-over and the whole CLI of the full commands) live behind the kernels of this table and no module of them is reachable from the door (see `DoorBudget` of the closure schema, which bounds the door and names the families). The trampoline names the kernel it pinned for the command in `kernelVariable`; `hosts` names, for a kernel that must not hold the door body (the pinned graph reader omits the graph construction the body reaches), the kernel that serves the role instead, which the group of such a command holds as well; a door that was not started by it (the stored generation a failed import falls back to) enters `defaultKernel`, which the pin that door establishes for itself always holds (it pins every kernel). DE: Wie die versiegelte Vordertür die Befehlsfamilien erreicht. Die Tür selbst hält nur, was jeder Befehl zu seinem Start braucht (Argumentauswertung der Anfrage, den Partitions-Pin, die Wahl des Kerns) und führt nichts anderes aus: jeder Befehl, leicht oder voll, wird von dem Kern bedient, den der Trampolin dafür gepinnt hat, und unter `role` mit der Befehlszeile dahinter betreten; die Familien (Flotte, Kapazität, Leases, Scheduler, Limits, test-file, test-rust, typecheck, land, stage, die Schnappschuss-Erfassung, die Übergabe an das Dashboard und die ganze CLI der vollen Befehle) liegen hinter den Kernen dieser Tabelle, und kein Modul von ihnen ist von der Tür aus erreichbar (siehe `DoorBudget` des Hüllen-Schemas, das die Tür begrenzt und die Familien benennt). Der Trampolin nennt den Kern, den er für den Befehl gepinnt hat, in `kernelVariable`; `hosts` nennt für einen Kern, der den Türkörper nicht halten darf (der gepinnte Graphleser lässt den Graphaufbau weg, den der Körper erreicht), den Kern, der stattdessen die Rolle bedient und den die Gruppe eines solchen Befehls ebenfalls hält; eine Tür, die er nicht gestartet hat (die gespeicherte Generation, auf die ein fehlgeschlagener Import zurückfällt), betritt `defaultKernel`, den der Pin, den diese Tür für sich selbst herstellt, immer hält (er pinnt jeden Kern).",
+      "const": {"role": "--semio-role=door-kernel", "kernelVariable": "SEMIO_SEALED_DOOR_KERNEL", "defaultKernel": "runtime", "hosts": {"graph-pinned": "runtime"}}
+    },
     "graph": {
       "description": "EN: The commands that read the project graph and so run under the memory cap of a graph child: every command of the kernels in `kinds`, except the verbs in `freeVerbs`, which never load the graph; help requests, the preflight, dependency and utility commands are never capped by this rule (see `capped`). DE: Die Befehle, die den Projektgraphen lesen und daher unter der Speicherobergrenze eines Graph-Kindprozesses laufen: jeder Befehl der Kerne in `kinds` außer den Verben in `freeVerbs`, die den Graphen nie laden; Hilfeanfragen sowie Preflight-, Abhängigkeits- und Hilfsbefehle werden von dieser Regel nie begrenzt (siehe `capped`).",
       "const": {"kinds": ["runtime", "task", "graph-current", "graph-pinned"], "freeVerbs": ["tools", "reset", "remote-execution", "leases", "doctor", "capacity", "fleet", "scheduler", "test-file", "typecheck", "land", "limits"]}
@@ -43,7 +48,7 @@
           "task",
           "utility"
         ],
-        "namedFleetRun": {"command": "fleet", "subcommand": "run", "kernel": "runtime", "targetOption": "--on", "automaticTarget": "any", "options": ["--on", "--platform", "--capability", "--headroom", "--memory", "--seconds", "--language"]}
+        "namedFleetRun": {"command": "fleet", "subcommand": "run", "kernel": "runtime", "targetOption": "--on", "automaticTarget": "any", "fallbackEnvironment": "SEMIO_FLEET_RUN_FALLBACK", "fallbackOff": "off", "options": ["--on", "--platform", "--capability", "--headroom", "--memory", "--seconds", "--language"]}
       }
     },
     "nestingCases": {

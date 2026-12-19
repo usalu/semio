@@ -7,14 +7,9 @@
 
 import { createContext, useContext, useState, type HTMLAttributes, type ReactElement, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
-import { CardStack, Icon, OverviewCard, Progress, Scrollable, WindowChrome, cn, overviewCardChipClass, type IconName } from "@semio-tech/ui-react/chrome";
+import { CardStack, Icon, OverviewCard, Progress, Scrollable, SharedBorderRow, SharedBorderRowCell, WindowChrome, cn, type IconName } from "@semio-tech/ui-react/chrome";
 import type { Icon as QuizIcon, Motion, TaskKind } from "@semio-tech/course";
-import { CELL } from "../🎚️controls/🟦️.tsx";
-
-/** 🧲️ The label of a title as something the pet of `topic` may try to steal; a card without a topic keeps its label. */
-function stealable(topic: string | undefined, label: ReactNode): ReactNode {
-  return topic === undefined ? label : <span data-pet-prop={topic} className="inline-block">{label}</span>;
-}
+import { CELL, PageSiblingsContext, TASK_KIND_ICONS, textPresentation, type PageSiblings } from "../🔢️values/🟦️.ts";
 
 /** 🪪️ The glyph of a title chip: an icon name as a catalog icon, anything else as given. */
 function chipIcon(icon: IconName | ReactNode): ReactNode {
@@ -45,18 +40,19 @@ export function PageHeader(props: {
       <Heading id={props.id} ref={props.headingRef} tabIndex={props.focusable ? -1 : undefined} className="course-page-title">{props.title}</Heading>
     </>
   );
-  const text = props.caption === undefined && props.actions === undefined ? null : (
-    <div className="course-page-lead">
+  const lead = props.caption === undefined && props.actions === undefined ? null : (
+    <>
       {props.caption === undefined ? null : <p className="course-page-caption">{props.caption}</p>}
       {props.actions === undefined ? null : <div className="course-page-actions">{props.actions}</div>}
-    </div>
+    </>
   );
+  const text = lead === null ? null : <div className="course-page-lead">{lead}</div>;
   if (slot === undefined) {
     return (
-      <header data-slot="course-card-title-chip" data-chip-size="prominent" className={cn("course-page-header", props.className)}>
-        <div data-window-frame-chip data-chip-size="prominent" className="course-page-chip">{chip}</div>
-        {text}
-      </header>
+      <SharedBorderRow as="header" framed={false} data-slot="course-card-title-chip" data-chip-size="prominent" className={cn("course-page-header", props.className)}>
+        <SharedBorderRowCell data-window-frame-chip data-chip-size="prominent" className="course-page-chip">{chip}</SharedBorderRowCell>
+        {lead === null ? null : <SharedBorderRowCell className="course-page-lead">{lead}</SharedBorderRowCell>}
+      </SharedBorderRow>
     );
   }
   return (
@@ -71,8 +67,7 @@ export function PageHeader(props: {
  * tests, `anchor` the presence landmark cursors are relative to. A tile of the overview opens its page: its title is a
  * link to `href` (the keyboard and assistive-technology way) whose box stretches over the whole tile, and an ordinary
  * primary click on it opens the page through `onOpen` and writes the link's hash; a pointer click anywhere but on a
- * control also calls `onOpen`. `topic` names what the card is about for the pets (`data-pet-topic`) and makes the title a
- * thing the pet of that topic may try to steal (`data-pet-prop`). `lead` is media above the summary (a clip's poster),
+ * control also calls `onOpen`. `lead` is media above the summary (a clip's poster),
  * edge to edge; `locked` marks a tile that is not open yet (its footer chip says when, its ink stays at full contrast)
  * and `compact` leaves out the summary space. A `flush` card has no body padding: its children are
  * {@link CardSection}s and other cells separated by hairlines. The `children` are the preview unless `preview` is given. */
@@ -81,7 +76,6 @@ export function CourseCard(props: {
   readonly card: string;
   readonly layout?: "page" | "tile";
   readonly anchor?: string;
-  readonly topic?: string;
   readonly href?: string;
   readonly onOpen?: () => void;
   readonly revealed?: boolean;
@@ -100,7 +94,7 @@ export function CourseCard(props: {
   readonly className?: string;
   readonly bodyClassName?: string;
   readonly flush?: boolean;
-  readonly span?: "wide" | "last";
+  readonly span?: "wide";
   readonly locked?: boolean;
   readonly compact?: boolean;
   readonly chipSize?: "default" | "prominent";
@@ -110,10 +104,9 @@ export function CourseCard(props: {
   const level = props.headingLevel ?? 2;
   const layout = props.layout ?? (level === 1 ? "page" : "tile");
   const body = props.preview ?? props.children;
-  const cells = props.lead !== undefined || props.summary !== undefined || props.caption !== undefined;
-  const flush = props.flush === true || (layout === "tile" && cells);
-  const data = { "data-card": props.card, "data-presence-anchor": props.anchor, "data-pet-topic": props.topic, "data-revealed": props.revealed ? "" : undefined, "data-layout": layout, "data-flush": props.flush ? "" : undefined, "data-span": props.span, "data-locked": props.locked ? "" : undefined, "data-compact": props.compact ? "" : undefined, "data-href": props.href === undefined ? undefined : "" };
-  const title = stealable(props.topic, props.href === undefined || layout === "page" ? props.title : (
+  const flush = props.flush === true || layout === "tile";
+  const data = { "data-card": props.card, "data-presence-anchor": props.anchor, "data-revealed": props.revealed ? "" : undefined, "data-layout": layout, "data-flush": props.flush ? "" : undefined, "data-span": props.span, "data-locked": props.locked ? "" : undefined, "data-compact": props.compact ? "" : undefined, "data-href": props.href === undefined ? undefined : "" };
+  const title = props.href === undefined || layout === "page" ? props.title : (
     <a
       href={props.href}
       className="course-card-link"
@@ -124,7 +117,7 @@ export function CourseCard(props: {
     >
       {props.title}
     </a>
-  ));
+  );
   const card = (
     <OverviewCard
       as="section"
@@ -180,19 +173,6 @@ export function CardSection(props: { readonly className?: string; readonly child
 
 const CONTROLS = "a, button, summary, input, select, textarea, label";
 
-/** 🧭️ The pages beside the one a frame shows, in reading order, and the way to open one. */
-export interface PageSiblings {
-  readonly previous?: { readonly page: string; readonly title: string };
-  readonly next?: { readonly page: string; readonly title: string };
-  readonly open: (page: string) => void;
-  readonly previousLabel: (title: string) => string;
-  readonly nextLabel: (title: string) => string;
-  readonly label: string;
-}
-
-/** 🧭️ What a frame shows at its end as the way on: provided by the overview around every page it renders. */
-export const PageSiblingsContext = createContext<PageSiblings | null>(null);
-
 function neighbourChip(siblings: PageSiblings, target: { readonly page: string; readonly title: string }, direction: "previous" | "next"): ReactElement {
   return (
     <a
@@ -204,7 +184,8 @@ function neighbourChip(siblings: PageSiblings, target: { readonly page: string; 
         event.preventDefault();
         siblings.open(target.page);
       }}
-      className={cn(overviewCardChipClass, "course-page-next-link")}
+      {...CELL}
+      className="course-page-next-link"
     >
       {direction === "previous" ? <Icon icon="chevron-left" size={16} className="shrink-0" /> : null}
       <span className="course-page-next-label">{direction === "previous" ? siblings.previousLabel(target.title) : siblings.nextLabel(target.title)}</span>
@@ -214,11 +195,17 @@ function neighbourChip(siblings: PageSiblings, target: { readonly page: string; 
 }
 
 /** 📄️ A page behind a tile of the overview: one frame that fills its pane, with the page's title as the title chip, a body that scrolls on its own and holds {@link PageHeader}'s caption and the cards as one column of abutting cards, `overlay` lying over that column and scrolling with it (the others on this page), and the neighbours of the page in reading order as the footer chips of the frame (previous at the start, next at the end). */
-export function PageFrame(props: { readonly page: string; readonly overlay?: ReactNode; readonly children: ReactNode }): ReactElement {
+export function PageFrame(props: { readonly page: string; readonly children: ReactNode }): ReactElement {
   const siblings = useContext(PageSiblingsContext);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const previous = siblings?.previous === undefined ? undefined : neighbourChip(siblings, siblings.previous, "previous");
   const next = siblings?.next === undefined ? undefined : neighbourChip(siblings, siblings.next, "next");
+  const pager = previous === undefined && next === undefined ? null : (
+    <SharedBorderRow as="nav" aria-label={siblings?.label} data-slot="page-pager" {...CELL} className="course-page-pager">
+      {previous}
+      {next}
+    </SharedBorderRow>
+  );
   return (
     <PageTitleContext.Provider value={slot}>
       <div data-page={props.page} className="course-page-frame relative h-full min-h-0 w-full text-foreground">
@@ -228,15 +215,13 @@ export function PageFrame(props: { readonly page: string; readonly overlay?: Rea
           stackSlot="course-page-stack"
           stackClassName="h-full w-full"
           titleChips={<span ref={setSlot} data-slot="course-card-title-chip" className="course-page-chip" />}
-          footerLeftChips={previous}
-          footerRightChips={next}
           body={
-            <Scrollable data-course-page-body="" viewportClassName="min-h-full">
-              <CardStack className="course-page-column min-h-full">
-                {props.children}
-                {props.overlay}
-              </CardStack>
-            </Scrollable>
+            <div className="flex h-full min-h-0 flex-col">
+              <Scrollable data-course-page-body="" className="min-h-0 flex-1" viewportClassName="min-h-full">
+                <CardStack className="course-page-column min-h-full">{props.children}</CardStack>
+              </Scrollable>
+              {pager}
+            </div>
           }
         />
       </div>
@@ -249,12 +234,6 @@ export function CardIcon(props: { readonly icon: IconName }): ReactElement {
   return <Icon icon={props.icon} size={20} className="shrink-0 text-muted-foreground" />;
 }
 
-/** 🔡️ `emoji` asking for text presentation: every emoji variation selector (VS16) becomes the text one (VS15), so a
- * sequence such as ❄️ renders from the monochrome emoji face like 🔥 and 🧲 instead of falling back to a colour font. */
-export function textPresentation(emoji: string): string {
-  return emoji.replaceAll("️", "︎");
-}
-
 /** 😀️ An emoji shown as a glyph of the monochrome emoji face (text presentation, `font-variant-emoji: text`), playing
  * `motion` as a microanimation when its host is hovered or tapped and the learner allows it ({@link ICON_HOSTS}). */
 export function Glyph(props: { readonly emoji: string; readonly className?: string; readonly motion?: Motion }): ReactElement {
@@ -264,35 +243,6 @@ export function Glyph(props: { readonly emoji: string; readonly className?: stri
     </span>
   );
 }
-
-/** 🖥️ What an icon plays for: its host — the element it stands in (marked `data-icon-host`: a chip, a row, a value
- * card, a bin's heading, a task button) or the title chip of its card. Hosts never nest. A pointer that hovers a host
- * (desktop) or a keyboard focus on or inside it loops its icons; a tap on it (tablet, phone) plays them once. */
-export const ICON_HOSTS = '[data-icon-host], [data-slot="course-card-title-chip"]';
-
-/** ⏱️ One loop of an icon's microanimation, the length of a tap's play. */
-export const ICON_LOOP_MS = 3200;
-
-const tapped = new WeakMap<Element, ReturnType<typeof setTimeout>>();
-
-/** 👆️ Plays the icons of the host a touch or pen pointer went down on once, from the start even when they still play;
- * a mouse plays them by hovering instead. */
-export function playTappedIcons(target: EventTarget | null, pointerType: string): void {
-  if (pointerType === "mouse" || !(target instanceof Element)) return;
-  const host = target.closest(ICON_HOSTS);
-  if (host === null || host.querySelector(".course-glyph[data-motion]") === null) return;
-  clearTimeout(tapped.get(host));
-  host.removeAttribute("data-icon-tapped");
-  void host.getBoundingClientRect();
-  host.setAttribute("data-icon-tapped", "");
-  tapped.set(
-    host,
-    setTimeout(() => host.removeAttribute("data-icon-tapped"), ICON_LOOP_MS),
-  );
-}
-
-/** 🗂️ The icon of each task kind in its card's title chip. */
-export const TASK_KIND_ICONS: { readonly [K in TaskKind]: IconName } = { classification: "layout-grid", sorting: "list", matching: "link" };
 
 /** 🖼️ The icon of a task in its title chip: the task's own emoji playing its microanimation, else the icon of its kind. */
 export function TaskGlyph(props: { readonly task: { readonly kind: TaskKind; readonly icon?: QuizIcon } }): ReactElement {

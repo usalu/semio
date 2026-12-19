@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Replica stale-base-write blocker reports",
+  "description": "EN: Every `stale-base-write` finding of the replica (a file stamped before the head it builds on, an earlier fleet version found on disk, a whole-file write from a stale read) is kept by the engine as one line of `.cache/f/lost/stale-writes.jsonl` and becomes a fleet blocker of the blockers domain, one blocker per path, reported next to the replica work and never blocking it. DE: Jeder `stale-base-write`-Befund der Replikation wird als eine Zeile von `.cache/f/lost/stale-writes.jsonl` festgehalten und wird ein Flotten-Blocker der Blocker-Domäne, ein Blocker je Pfad, neben der Replikationsarbeit gemeldet und sie nie blockierend.",
+  "definitions": {
+    "Digest": {"type": "string", "pattern": "^[0-9a-f]{64}$|^$"},
+    "Side": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "origin"],
+      "properties": {"sha256": {"$ref": "#/definitions/Digest"}, "origin": {"type": "string"}}
+    },
+    "StaleWrite": {
+      "description": "EN: One held stale write: the path, the content that was kept under `lost/` with the origin that wrote it, the head that stays with the origin that published it, and the time. DE: Ein zurückgehaltener veralteter Schreibvorgang.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "path", "loser", "head", "atMs"],
+      "properties": {
+        "version": {"const": 1},
+        "path": {"type": "string", "minLength": 1},
+        "loser": {"$ref": "#/definitions/Side"},
+        "head": {"$ref": "#/definitions/Side"},
+        "atMs": {"type": "integer", "minimum": 0}
+      }
+    },
+    "ReportPolicy": {
+      "const": {
+        "version": 1,
+        "agent": "fleet-replica-stale",
+        "category": "replica",
+        "scope": "fleet",
+        "severity": "degrading",
+        "suggestionKind": "fix",
+        "area": "fleet replica stale write",
+        "logPath": ".cache/f/lost/stale-writes.jsonl",
+        "lostPath": ".cache/f/lost",
+        "maximumRecords": 200,
+        "maximumLogBytes": 1048576,
+        "maximumDetailRecords": 10,
+        "pollMilliseconds": 30000,
+        "texts": {
+          "summary": "Stale whole-file write held back by the replica for {path}",
+          "line": {
+            "en": "{atIso}: content {loser} written on {loserOrigin} lost against head {head} of {headOrigin}",
+            "de": "{atIso}: Inhalt {loser} von {loserOrigin} unterlag dem Kopf {head} von {headOrigin}"
+          },
+          "headline": {
+            "en": "The replica kept a write of {path} that derived from an older version than the fleet head (path {path}; kept under {lost}).",
+            "de": "Die Replikation hat einen Schreibvorgang auf {path} zurückgehalten, der auf einer älteren Version als dem Flottenkopf beruhte (Pfad {path}; abgelegt unter {lost})."
+          },
+          "suggestion": {
+            "en": "Find the writer named in {log} (the origin of the loser digest) and make its editor or tool re-read the file right before it writes it, or write with an expected digest (`repo` edit helpers refuse a changed file); the loser content is kept under {lost}.",
+            "de": "Den in {log} genannten Schreiber (Origin des unterlegenen Digests) finden und seinen Editor oder sein Werkzeug die Datei unmittelbar vor dem Schreiben neu lesen lassen oder mit erwartetem Digest schreiben (die `repo`-Bearbeitungshelfer lehnen eine geänderte Datei ab); der unterlegene Inhalt liegt unter {lost}."
+          },
+          "failed": {
+            "en": "The blocker report of a stale write failed ({reason}); the replica is not affected.",
+            "de": "Die Blocker-Meldung eines veralteten Schreibvorgangs ist fehlgeschlagen ({reason}); die Replikation ist nicht betroffen."
+          }
+        }
+      }
+    }
+  }
+}

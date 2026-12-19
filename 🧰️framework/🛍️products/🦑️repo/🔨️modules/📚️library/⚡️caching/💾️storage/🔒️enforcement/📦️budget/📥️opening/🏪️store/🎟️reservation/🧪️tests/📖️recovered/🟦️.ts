@@ -75,7 +75,7 @@ test("recovered graph reservation agrees with independent schema and SQLite hist
   try {
    if (admitReceipt(quote) && quote.owner === owner && quote.bytes === bytes) {
     const text = row.events.map(event => JSON.stringify(event)).join("\n") + (row.trailer ?? "\n");
-    const state = project.project({version:1,text,capacityBytes:capacity},() => {});
+    const state = project.project({version:1,text,root:"/repository",capacityBytes:capacity},() => {});
     if (state.allocations.some(value => value.id === quote.allocation && value.owner === owner && value.phase === "committed" && value.kind === "artifact-publication" && value.bytes === bytes)) {
      retained = state.sequence;
     }

@@ -420,6 +420,14 @@
        "milliseconds": 600000
       },
       {
+       "prefix": "javascript-dependency-bindings:",
+       "milliseconds": 600000
+      },
+      {
+       "prefix": "javascript-dependency-generation-writer:",
+       "milliseconds": 600000
+      },
+      {
        "prefix": "",
        "milliseconds": 3600000
       }

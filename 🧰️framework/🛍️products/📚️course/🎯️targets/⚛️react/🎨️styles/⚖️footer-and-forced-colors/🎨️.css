@@ -1,6 +1,6 @@
 /* ⚖ The footer, the band clearance and the forced-colours (Windows high contrast) rules. */
 
-/* ⚖️ The footer is a shared-border frame (level, hairline and cells are the compositor's): the course only keeps it at the touch height and clear of the home indicator. No fill, border, gap, radius or scroll of its own. */
+/* ⚖️ The footer is a shared-border frame (level, hairline and cells are the compositor's): the course only keeps it at the touch height and clear of the home indicator; its opaque fill is the bars' (`🔝️bars-and-status`). No border, gap, radius or scroll of its own. */
 .course-footer {
   box-sizing: border-box;
   min-block-size: var(--course-touch);
@@ -12,6 +12,19 @@
 
 .course-footer-end {
   margin-inline-start: auto;
+}
+
+/* 👥️ The roster fills the footer's height, so its cells and their hairlines run from edge to edge of the band, and every text of it keeps the cell padding from the hairlines. */
+.course-app [data-presence-footer] :is([data-slot="scroll-area"], [data-slot="scroll-area-viewport"]) {
+  block-size: 100%;
+}
+
+.course-app [data-presence-footer] [data-slot="scroll-area-viewport"] > ul {
+  min-block-size: 100%;
+}
+
+.course-app :is([data-presence-status][data-shared-border-cell], [data-presence-footer] :is([data-follow-user], [data-follow-stop])) {
+  padding-inline: var(--course-pad, calc(var(--ui-spacing) * 3));
 }
 
 /* 🧊 The navbar and the footer lie one layer above the canvas: both are glass bands (`ui-glass` at panel level with the chip tint, clear enough for the content to show through), and the main area runs beneath them from the top edge of the client to its bottom edge.
@@ -40,17 +53,36 @@
   --course-clear-top: 0px;
 }
 
+@media (max-width: 767px) {
+  .course-app.course-app {
+    --course-clear-top: 0px;
+    --course-clear-bottom: 0px;
+  }
+
+  .course-app > #course-main {
+    margin-block: 0;
+  }
+}
+
+/* 🐾️ The pets' lane: while the site has pets and the learner wants them, the main area ends above the footer by the height of a pet, on every screen and from the first paint on. That strip is the base surface and holds nothing but the pets standing on the footer line, so they never cover text or a control and nothing moves when they arrive. The footer's switch gives the strip back. */
+.course-app.course-app[data-pets-lane] {
+  --course-pets-lane: 4rem;
+  --course-clear-bottom: 0px;
+}
+
+@media (max-width: 767px) {
+  .course-app.course-app[data-pets-lane] {
+    --course-pets-lane: 3.25rem;
+  }
+}
+
+.course-app.course-app[data-pets-lane] > #course-main {
+  margin-block-end: var(--course-pets-lane);
+}
+
 .course-app :is(.course-page-frame, .course-page-scroll, .course-home-grid) {
   padding-block: var(--course-clear-top) var(--course-clear-bottom);
   scroll-padding-block: var(--course-clear-top) var(--course-clear-bottom);
-}
-
-.course-app [data-layered-overview-button] {
-  margin-block-start: var(--course-clear-top);
-}
-
-.course-app .course-page-picker {
-  margin-block-start: var(--course-clear-top);
 }
 
 /* 🔲️ Forced colours (Windows high contrast): backgrounds and custom colours are replaced by system colours and the compositor's borders keep their lines. The states the compositor paints as a border colour (selected, expanded, the current page, the active cell) get a solid `Highlight` outline as a shape, invalid a dashed `CanvasText` one; the pressed segment, the current task and the label under a dragged item keep their `Highlight` fill (pinned by `🌗️contrast-states`), and the marks of figures their system-colour fills. */
@@ -106,6 +138,20 @@
     color: Canvas;
   }
 
+  .course-button [data-slot="button-group-item"][data-variant="primary"],
+  .course-action[data-variant="primary"] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .course-button [data-slot="button-group-item"][data-variant="primary"]:disabled,
+  .course-action[data-variant="primary"]:disabled,
+  .course-action[data-variant="primary"][aria-disabled="true"] {
+    background-color: Canvas;
+    color: GrayText;
+  }
+
   .course-radar-area {
     fill: none;
     stroke: Highlight;
@@ -120,5 +166,6 @@
   .course-app > header,
   .course-footer {
     border-color: CanvasText;
+    background: Canvas;
   }
 }

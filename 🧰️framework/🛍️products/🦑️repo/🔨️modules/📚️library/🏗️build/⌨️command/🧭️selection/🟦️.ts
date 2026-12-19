@@ -1,5 +1,4 @@
 import{fileURLToPath}from"node:url";
-import{relative}from"node:path";
 import{parseBuildInvocationV1,buildInvocationRequestsHelpV1}from"../../🧭️invocation/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import {pinnedGraphQueryV1,sealedCurrentReadV1} from "../../🕸️graph/🚦️current/🟦️.ts";
@@ -30,10 +29,7 @@ function readsGraph({kind, verb}: ReturnType<typeof selection>): boolean {
  return policy.kinds.includes(kind) && !policy.freeVerbs.includes(verb);
 }
 
-/** 🔑️ Names a kernel entry by its path below the repository root that owns this module, so the door that pins it and the command that looks it up agree whether the command runs on the live tree or on a snapshot of it. */
-export function repositoryCommandKernelKeyV1(entry: string): string {
- return relative(fileURLToPath(new URL("../".repeat(8), import.meta.url)), entry).split("\\").join("/");
-}
+export{repositoryCommandKernelKeyV1}from"./🔑️key/🟦️.ts";
 
 /** 🧭️ Selects the captured build implementation before opening its import graph. */
 export function repositoryCommandKernelV1(args: readonly string[], environment: Readonly<Record<string,string|undefined>> = process.env): Readonly<{kind: Kernel; entry: string}> {
@@ -57,12 +53,13 @@ function hasExplicitRemoteTargetV1(args: readonly string[]): boolean {
  return target!==undefined&&target!==""&&target!==rule.automaticTarget&&!target.startsWith("-");
 }
 
-/** 🧩️ Selects the kernel closure a sealed invocation may use. A named fleet run has no local command fallback. */
+/** 🧩️ Selects the kernel closure a sealed invocation may use. A named fleet run has no local command fallback; a kernel that must not hold the door body (`hosts` of `door`) names the kernel that serves the door role for it as `hostEntry`. */
 export function repositoryCommandPartitionPlanV1(args: readonly string[], environment: Readonly<Record<string,string|undefined>> = process.env) {
  const {kind, selected} = selection(args, environment), rule = schema.properties.nesting.const.namedFleetRun;
  const namedFleetRun = kind === rule.kernel && selected[0] === rule.command && selected[1] === rule.subcommand
   && hasExplicitRemoteTargetV1(selected);
- return {entry: kernelEntry(kind), requiresAllKernels: repositoryCommandKindNestsV1(kind) && !namedFleetRun, namedFleetRun};
+ const host = (schema.properties.door.const.hosts as Readonly<Record<string, Kernel | undefined>>)[kind];
+ return {entry: kernelEntry(kind), requiresAllKernels: repositoryCommandKindNestsV1(kind) && !namedFleetRun, namedFleetRun, ...(host === undefined ? {} : {hostEntry: kernelEntry(host)})};
 }
 
 /** 🕸️ Reports whether this invocation reads the project graph. */

@@ -794,7 +794,7 @@
               "version": 1,
               "allocation": "cccccccccccccccccccccccccccccccc",
               "parentIdentity": "leased",
-              "directory": "/fixture/compiler/a",
+              "directory": "compiler/a",
               "filesystemBytes": 1,
               "maximumPhysicalBytes": 4,
               "policySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -831,7 +831,7 @@
                   "version": 1,
                   "allocation": "cccccccccccccccccccccccccccccccc",
                   "parentIdentity": "leased",
-                  "directory": "/fixture/compiler/a",
+                  "directory": "compiler/a",
                   "filesystemBytes": 1,
                   "maximumPhysicalBytes": 4,
                   "policySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"

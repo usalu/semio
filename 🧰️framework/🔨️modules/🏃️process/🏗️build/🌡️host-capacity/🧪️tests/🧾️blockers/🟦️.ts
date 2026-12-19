@@ -27,7 +27,7 @@ const expired=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decis
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"ag16b-"));roots.push(root);return root;};
 const sweep=()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});};
 type World={name:string;host:HostSampleV1;ledger:HostGrantV1[];queue:HostWaiterV1[];nowMs:number;policy?:{maximumQuiet:number}};
-const machine=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:8000,openFilesMaximum:245760});
+const machine=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:8000,openFilesMaximum:245760,attachedImages:null});
 const running=(id:string,label:string,reservedMegabytes:number,pid:number,bootAtMs:number,admittedAtMs:number):HostGrantV1=>({id,operation:"run",label,jobs:8,cpu:8,reservedMegabytes,admittedAtMs,observedMegabytes:400,pid,startMs:pid===process.pid?ownProcessIdentityV1().startMs:1,bootAtMs,rampMilliseconds:600_000});
 const control=(signal:AbortSignal)=>({signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
 
@@ -153,7 +153,7 @@ function waitingLineCorpus(){
 
 function minimumWait(){
  const db=new Database(":memory:"),policy=readHostCapacityPolicyV1(decisionFixture.policy),request:HostRequestV1={id:"minwait000000001",operation:"graph-plan",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:minimumWaitFixture.wanted,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:minimumWaitFixture.minimum,floorMegabytes:minimumWaitFixture.floor};
- const host:HostSampleV1={version:1,atMs:0,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:5000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:null,openFilesMaximum:null};
+ const host:HostSampleV1={version:1,atMs:0,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:5000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:null,openFilesMaximum:null,attachedImages:null};
  for(const [index,reachable] of minimumWaitFixture.reachable.entries()){
   const oracle=db.query("select min(?1,case when ?5 < ?2 or ?6 >= 60000 then ?4 else ?2 end,?3) as need, min(?1,?2,?3,?4)>?5 as unreachable").get(minimumWaitFixture.wanted,minimumWaitFixture.minimum,14336,minimumWaitFixture.floor,reachable,minimumWaitFixture.ages[index]) as {need:number;unreachable:number};
   const evaluation={floorMegabytes:2048,unrealizedMegabytes:0,headroomMegabytes:minimumWaitFixture.spare,laneMegabytes:minimumWaitFixture.lane,chargedMegabytes:minimumWaitFixture.charge,binding:"available" as const,loadRoom:null,reachableMegabytes:reachable,decisions:[{id:request.id,verdict:"wait" as const,jobs:0,reservedMegabytes:0,reason:"memory" as const}]};

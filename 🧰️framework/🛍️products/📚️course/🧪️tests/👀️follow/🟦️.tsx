@@ -217,6 +217,12 @@ describe("ephemeral following", () => {
     expect(own.step).toEqual({ screen: "home" });
     expect(shown.learner?.id).not.toBe("private-learner");
   });
+  it("shares no run whose texts the device holds in fewer languages than the course speaks, which the proctor would refuse whole", () => {
+    const run = (title: Record<string, string>) => ({ run: "r", learner: "l", quiz: "q", status: "open", answers: {}, startedAt: 1, sheet: { quiz: "q", tasks: [{ id: "t", title }] } }) as unknown as RunView;
+    expect(publicPresenceRun(run({ en: "Task", de: "Aufgabe" }))).toEqual(omit(run({ en: "Task", de: "Aufgabe" }), ["run", "learner"]));
+    expect(publicPresenceRun(run({ en: "Task" }))).toBeUndefined();
+    expect(publicPresenceRun(run({ de: "Aufgabe" }))).toBeUndefined();
+  });
   it("reads the overall leaderboard from the observer's own copy and takes only a board the peer chose from the peer, so no state carries the standings of a whole class twice", () => {
     const overall: Leaderboard = { period: "all-time", rows: [], learners: 100, submissions: 800 };
     const physics: Leaderboard = { period: "all-time", quiz: "physics", rows: [], learners: 3, submissions: 4 };

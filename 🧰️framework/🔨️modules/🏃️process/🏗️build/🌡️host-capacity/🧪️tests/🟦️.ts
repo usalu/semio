@@ -14,7 +14,7 @@ test("The host capacity schema agrees with Ajv, an independent validator, on eve
  const ajv=new Ajv({strict:true,allowUnionTypes:true});
  const probes:Record<string,{valid:unknown[];invalid:unknown[]}>={
   Policy:{valid:[fixture.policy],invalid:[{...fixture.policy,enabled:"yes"},{...fixture.policy,extra:1},{...fixture.policy,operations:[...fixture.policy.operations,fixture.policy.operations[0]]},{...fixture.policy,kinds:{...fixture.policy.kinds,test:{cpu:0,megabytes:1}}},{...fixture.policy,files:{ceilingBasisPoints:0}},{...fixture.policy,attaches:{maximum:0}}]},
-  Host:{valid:[fixture.cases[0]!.host,{...fixture.cases[0]!.host,load:null,swapUsedMegabytes:null,swapOutMegabytesPerSecond:null,openFiles:null,openFilesMaximum:null}],invalid:[{...fixture.cases[0]!.host,pressure:"high"},{...fixture.cases[0]!.host,platform:"freebsd"},{...fixture.cases[0]!.host,cores:0},{...fixture.cases[0]!.host,availableMegabytes:-1},{...fixture.cases[0]!.host,load:"1"},{...fixture.cases[0]!.host,openFiles:-1},{...fixture.cases[0]!.host,openFilesMaximum:0}]},
+  Host:{valid:[fixture.cases[0]!.host,{...fixture.cases[0]!.host,load:null,swapUsedMegabytes:null,swapOutMegabytesPerSecond:null,openFiles:null,openFilesMaximum:null,attachedImages:null}],invalid:[{...fixture.cases[0]!.host,pressure:"high"},{...fixture.cases[0]!.host,platform:"freebsd"},{...fixture.cases[0]!.host,cores:0},{...fixture.cases[0]!.host,availableMegabytes:-1},{...fixture.cases[0]!.host,load:"1"},{...fixture.cases[0]!.host,openFiles:-1},{...fixture.cases[0]!.host,openFilesMaximum:0}]},
   Request:{valid:[fixture.cases[0]!.queue[0]!.request,{...fixture.cases[0]!.queue[0]!.request,install:true},{...fixture.cases[0]!.queue[0]!.request,install:false}],invalid:[{...fixture.cases[0]!.queue[0]!.request,install:"true"},{...fixture.cases[0]!.queue[0]!.request,id:"short"},{...fixture.cases[0]!.queue[0]!.request,minimumJobs:0},{...fixture.cases[0]!.queue[0]!.request,priority:"urgent"},{...fixture.cases[0]!.queue[0]!.request,operation:"Run"}]},
   Waiter:{valid:[fixture.cases[0]!.queue[0]],invalid:[{...fixture.cases[0]!.queue[0],pid:0},{request:fixture.cases[0]!.queue[0]!.request,arrivedAtMs:0}]},
   Grant:{valid:[fixture.cases[2]!.ledger[0],{...fixture.cases[2]!.ledger[0],lentSinceMs:5,resumedAtMs:9}],invalid:[{...fixture.cases[2]!.ledger[0],lentSinceMs:-1},{...fixture.cases[2]!.ledger[0],resumedAtMs:"now"},{...fixture.cases[2]!.ledger[0],jobs:0},{...fixture.cases[2]!.ledger[0],observedMegabytes:-1},{...fixture.cases[2]!.ledger[0],id:"x"}]},
@@ -218,7 +218,7 @@ const verdictOf=(evaluation:ReturnType<typeof evaluateHostCapacityV1>,id:string)
 const wait=policy.wait;
 
 test("A head held back only by foreign pressure never blocks smaller requests, however long it has waited",()=>{
- const sample=fair(10000),queue=[asker("big",5200,0),asker("small",500,1000)],late=wait.bypassMilliseconds*100;
+ const sample=fair(10000),queue=[asker("big",7000,0),asker("small",500,1000)],late=wait.bypassMilliseconds*100;
  for(const now of [1000,late]){
   const evaluation=evaluateHostCapacityV1(policy,sample,[],queue,now);
   expect(verdictOf(evaluation,"big")).toMatchObject({verdict:"wait",reason:"memory"});
@@ -298,7 +298,7 @@ test("A graph read is not a compile: it starts while running jobs book every cor
 });
 
 test("The lent class is not admitted ahead of a request of this machine whose memory it would take once the host is drained, although a plain batch request of the same size overtakes a head held back by foreign pressure",()=>{
- const sample=fair(10000),big=asker("big",5200,0);
+ const sample=fair(10000),big=asker("big",7000,0);
  const control=evaluateHostCapacityV1(policy,sample,[],[big,asker("small",500,1000)],2000);
  expect(verdictOf(control,"big")).toMatchObject({verdict:"wait",reason:"memory"});
  expect(verdictOf(control,"small")).toMatchObject({verdict:"admit"});

@@ -55,7 +55,8 @@
           "maximumReceiptBytes": 65536,
           "maximumEvidenceBytes": 67108864,
           "maximumRows": 1048576,
-          "maximumEntries": 65536
+          "maximumEntries": 65536,
+          "truncationMargin": 0.95
         },
         "lock": {
           "purpose": "dependency-lock-converged-receipt",

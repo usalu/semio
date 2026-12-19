@@ -14,7 +14,7 @@ const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(realpathSync(tmpd
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity);
 const fast=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,load:{...buildPolicy.hostCapacity.load,overrideAfterMilliseconds:200},wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
-const host=(total:number,available:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
+const host=(total:number,available:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null});
 const request=(fixed:number,minimum?:number):HostRequestV1=>({id:newHostCapacityIdV1(),operation:"graph-plan",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixed,perJobMegabytes:0,cpuPerJob:1,...minimum===undefined?{}:{minimumMegabytes:minimum},label:"graph-plan"});
 const decide=(total:number,available:number,fixed:number,minimum:number|undefined,waited:number)=>{
  const item=request(fixed,minimum),sample=host(total,available),evaluation=evaluateHostCapacityV1(policy,withUnmanagedHostV1(sample,[]),[],[{request:item,arrivedAtMs:1000,pid:process.pid,startMs:1}],1000+waited),row=evaluation.decisions[0]!;

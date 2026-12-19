@@ -15,7 +15,7 @@ const policy=BUILD_HOST_CAPACITY_POLICY_V1,scratch:string[]=[];
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
 const directory=():string=>{const path=mkdtempSync(join(testScratchRootV1("rexec-lease"),"gate-"));scratch.push(path);return path;};
 const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:async()=>undefined};
-const hostOf=(availableMegabytes:number,pressure:"normal"|"warn"|"critical"="normal",load=0.5):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load,openFiles:1000,openFilesMaximum:200000} as unknown as HostSampleV1);
+const hostOf=(availableMegabytes:number,pressure:"normal"|"warn"|"critical"="normal",load=0.5):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load,openFiles:1000,openFilesMaximum:200000,attachedImages:null} as unknown as HostSampleV1);
 const lease=(path:string,host:HostSampleV1)=>{
  const view=async():Promise<RemoteExecutionHostViewV1>=>({host:{...host,atMs:Date.now()},grants:[],waiters:[]});
  return createRemoteExecutionLeaseV1({directory:path,policy,environment:{SEMIO_HOST_CAPACITY_DIRECTORY:path},simulated:true,view,now:Date.now,control});

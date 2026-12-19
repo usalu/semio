@@ -54,6 +54,10 @@
   flex: 1 1 24rem;
 }
 
+.course-figures > .course-figure > :not([data-slot="scroll-area"]) {
+  padding-inline: var(--course-pad);
+}
+
 .course-figures > .course-scores {
   flex: 0 1 17rem;
 }
@@ -67,7 +71,7 @@
    columns, which then share the whole width and each say below their marks what they stand for. */
 .course-plot {
   inline-size: min(100%, calc(20em + var(--course-plot-columns, 1) * 9em));
-  min-inline-size: calc(9em + var(--course-plot-columns, 1) * 3.5em);
+  min-inline-size: calc(9em + var(--course-plot-columns, 1) * (3.5em + 2 * var(--course-pad)));
   border-collapse: collapse;
   table-layout: fixed;
   font-size: var(--course-t-caption);
@@ -75,10 +79,19 @@
 
 .course-plot th,
 .course-plot td {
-  padding: var(--course-s-2);
+  padding-inline: calc(var(--course-pad) / 2);
+  padding-block: calc(var(--course-pad) / 2);
   font-weight: 400;
   text-align: center;
   vertical-align: bottom;
+}
+
+.course-plot :is(th, td):first-child {
+  padding-inline-start: var(--course-pad);
+}
+
+.course-plot th {
+  overflow-wrap: anywhere;
 }
 
 .course-plot thead {
@@ -150,7 +163,8 @@
   .course-plot > tbody > tr > .course-plot-item {
     inline-size: auto;
     align-self: center;
-    padding: var(--course-s-2);
+    padding-inline: var(--course-pad);
+    padding-block: calc(var(--course-pad) / 2);
   }
 
   .course-plot > tbody > tr > td[data-label]::after {
@@ -224,7 +238,8 @@
   .course-plot > tbody > tr > .course-plot-item {
     grid-column: 1 / -1;
     inline-size: auto;
-    padding: var(--course-s-2);
+    padding-inline: var(--course-pad);
+    padding-block: calc(var(--course-pad) / 2);
   }
 
   .course-plot > tbody > tr > td[data-label]::after {
@@ -296,6 +311,11 @@
 
 .course-crowd-door > p {
   flex: 1 1 14rem;
+}
+
+.course-crowd-door > .course-button {
+  flex: 0 1 auto;
+  min-inline-size: min(100%, 16rem);
 }
 
 .course-histogram {

@@ -67,7 +67,8 @@ def decide(r):
     return "foreign" if r["attached"] else "other"
 print(json.dumps({r["id"]:decide(r) for r in rows}))`,run=Bun.spawnSync(["python3","-I","-c",model,pattern,JSON.stringify(rows)]);
  expect(run.exitCode,run.stderr.toString()).toBe(0);const independent=JSON.parse(run.stdout.toString());
- for(const row of rows){expect(api.foreignChildMountV1(Error(row.message),row.attached),row.id).toBe(row.foreign);expect(String(api.unfundedChildDecisionV1(Error(row.message),row.attached,()=>row.live,row.final)),row.id).toBe(row.decision);expect(independent[row.id],row.id).toBe(row.decision);}
+ const {refuseNativeBuildV1}=await import("../../../../📖️texts/🟦️.ts"),build=(row:{message:string;repoError?:boolean}):Error=>row.repoError?refuseNativeBuildV1("invalid","storage.exact-original-parent-child-allocation-required-at",{value:row.message.includes("no funded child")?"no funded child":"duplicate",directory:"/x",root:"/y"}):Error(row.message);
+ for(const row of rows){expect(api.foreignChildMountV1(build(row),row.attached),row.id).toBe(row.foreign);if(row.repoError)expect(api.concurrentChildChangeV1(build(row)),row.id).toBe(true);expect(String(api.unfundedChildDecisionV1(build(row),row.attached,()=>row.live,row.final)),row.id).toBe(row.decision);expect(independent[row.id],row.id).toBe(row.decision);}
  const refusal=api.foreignChildMountRefusalV1({root:"/c/p/m/tmp/st/d/1/a/i/m",image:"/c/p/m/tmp/st/d/1/a/i/fixed.dmg",device:"/dev/disk23s1"});
  const [en,de]=refusal.message.split("\n");
  for(const text of[en,de]){expect(text).toContain("/c/p/m/tmp/st/d/1/a/i/m");expect(text).toContain("/c/p/m/tmp/st/d/1/a/i/fixed.dmg");expect(text).toContain("/dev/disk23s1");expect(text).not.toContain("{");}
@@ -110,7 +111,7 @@ test("the verify loop itself: a funded child is bound, a live child is tolerated
  const api=await import("../🟦️.ts"),texts=(await import("../../📥️receiver/🧬️schema/🔣️.json")).default.definitions.Protocol.const;
  const base="/c/b",directory=(name:string)=>join(base,"n-"+name.repeat(40)),row=(name:string)=>({root:join(directory(name),"m"),image:join(directory(name),"fixed.dmg"),device:"/dev/disk"+name.charCodeAt(0)});
  const rows={funded:row("a"),live:row("b"),attached:row("c"),detached:row("d")};
- const refusal=(name:string)=>Error("Exact original parent child allocation required: no funded child at "+directory(name)+" below "+join(base,"n","m"));
+ const {refuseNativeBuildV1}=await import("../../../../📖️texts/🟦️.ts"),refusal=(name:string)=>refuseNativeBuildV1("invalid","storage.exact-original-parent-child-allocation-required-at",{value:"no funded child",directory:directory(name),root:join(base,"n","m")});
  const run=async(final:boolean,live:string[]=[rows.live.root],attachedRoots:string[]=[rows.funded.root,rows.live.root,rows.attached.root],only:(keyof typeof rows)[]=["funded","live","attached","detached"])=>{
   const events:string[]=[],changes:unknown[]=[],tolerated=new Set<string>(),observations=new Map<string,unknown>(),selected=only.map(key=>rows[key]);
   let reads=0;

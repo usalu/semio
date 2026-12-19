@@ -36,3 +36,20 @@ export async function publishReadyWedgeV1(statusFile:string,atMs:number,note:unk
   await rename(stage,file);
  }catch{await rm(stage,{force:true}).catch(()=>undefined);}
 }
+
+/** 🩺️ Keeps the readiness record honest while the readiness role cannot even start (an import of a half-replicated tree fails, the process dies before its loop runs): the record that exists is rewritten as `backoff` / `loop-failed` with the exit status, the number of crashes in a row and the next start, and its `updatedMs` is renewed, so the worker shows why it is not ready instead of an expired record. A missing or unreadable record stays missing (the first loop writes it); the write never throws.
+ * @see ../../../🟦️.ts `runReadyV1` which writes the same refusal from inside the loop */
+export async function publishReadyCrashV1(statusFile:string,input:Readonly<{atMs:number;code:number;count:number;seconds:number}>):Promise<boolean>{
+ const stage=`${statusFile}.${process.pid}.${input.atMs}.crash.tmp`;
+ try{
+  const record=await readBoundedRecordV1(statusFile,maximumBytes);
+  if(record===undefined)return false;
+  const value=JSON.parse(record.text) as Record<string,unknown>;
+  if(value===null||typeof value!=="object"||Array.isArray(value))return false;
+  const fill=(language:"en"|"de"):string=>((schema.definitions.Texts.const[language] as Record<string,string>)["loop-failed"]??"loop-failed").replace(/\{(\w+)\}/gu,(_all,name:string)=>String({message:`readiness role ended with status ${input.code}`,seconds:input.seconds,count:input.count}[name]??""));
+  const next={...value,state:"backoff",ready:false,refusal:{code:"loop-failed",en:fill("en"),de:fill("de")},nextAttemptMs:input.atMs+input.seconds*1000,updatedMs:input.atMs};
+  await writeFile(stage,JSON.stringify(next),{flag:"wx"});
+  await rename(stage,statusFile);
+  return true;
+ }catch{await rm(stage,{force:true}).catch(()=>undefined);return false;}
+}

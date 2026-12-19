@@ -149,6 +149,10 @@
    "homebrew",
    "pip-macos",
    "pip",
+   "pip-home",
+   "uv",
+   "puppeteer",
+   "playwright",
    "go-build",
    "yarn",
    "pnpm",
@@ -245,6 +249,22 @@
     "Developer",
     "CoreSimulator",
     "Caches"
+   ],
+   "uv": [
+    ".cache",
+    "uv"
+   ],
+   "puppeteer": [
+    ".cache",
+    "puppeteer"
+   ],
+   "playwright": [
+    ".cache",
+    "ms-playwright"
+   ],
+   "pip-home": [
+    ".cache",
+    "pip"
    ]
   },
   "lost": {
@@ -255,7 +275,15 @@
    "directory": ".cache/f/runs",
    "days": 1
   },
-  "cacheAgeMilliseconds": 1800000
+  "cacheAgeMilliseconds": 1800000,
+  "setup": {
+   "name": "semio-{origin}-setup",
+   "origin": "^[a-z0-9][a-z0-9-]{0,39}$",
+   "days": 3,
+   "keep": [
+    ".git"
+   ]
+  }
  },
  "leftovers": {
   "kind": "lost",
@@ -648,6 +676,110 @@
     "newestMs": 1000,
     "idle": 1800000,
     "expect": "take"
+   }
+  ]
+ },
+ "setup": {
+  "description": "EN: The provisioning leftover semio-<origin>-setup of the home folder goes only for the origin of this joined machine, as a real directory without a git checkout, when nothing holds it and nothing inside was written for the declared days. DE: Der Provisionierungs-Überrest semio-<origin>-setup im Home-Ordner geht nur für die Origin dieser beigetretenen Maschine, als echtes Verzeichnis ohne Git-Checkout, wenn ihn nichts hält und seit den festgelegten Tagen nichts darin beschrieben wurde.",
+  "cases": [
+   {
+    "name": "old, unheld, joined",
+    "origin": "g1-m02",
+    "joined": true,
+    "folder": "semio-g1-m02-setup",
+    "ageDays": 10,
+    "held": false,
+    "git": false,
+    "link": false,
+    "expect": "removed"
+   },
+   {
+    "name": "not joined yet",
+    "origin": "g1-m02",
+    "joined": false,
+    "folder": "semio-g1-m02-setup",
+    "ageDays": 10,
+    "held": false,
+    "git": false,
+    "link": false,
+    "expect": "kept"
+   },
+   {
+    "name": "younger than the safe age",
+    "origin": "g1-m02",
+    "joined": true,
+    "folder": "semio-g1-m02-setup",
+    "ageDays": 2.5,
+    "held": false,
+    "git": false,
+    "link": false,
+    "expect": "kept"
+   },
+   {
+    "name": "held by a process",
+    "origin": "g1-m02",
+    "joined": true,
+    "folder": "semio-g1-m02-setup",
+    "ageDays": 10,
+    "held": true,
+    "git": false,
+    "link": false,
+    "expect": "kept"
+   },
+   {
+    "name": "holds a git checkout",
+    "origin": "g1-m02",
+    "joined": true,
+    "folder": "semio-g1-m02-setup",
+    "ageDays": 10,
+    "held": false,
+    "git": true,
+    "link": false,
+    "expect": "kept"
+   },
+   {
+    "name": "is a link",
+    "origin": "g1-m02",
+    "joined": true,
+    "folder": "semio-g1-m02-setup",
+    "ageDays": 10,
+    "held": false,
+    "git": false,
+    "link": true,
+    "expect": "kept"
+   },
+   {
+    "name": "another origin",
+    "origin": "g1-m02",
+    "joined": true,
+    "folder": "semio-g1-m03-setup",
+    "ageDays": 10,
+    "held": false,
+    "git": false,
+    "link": false,
+    "expect": "kept"
+   },
+   {
+    "name": "a longer name",
+    "origin": "g1-m02",
+    "joined": true,
+    "folder": "semio-g1-m02-setup-old",
+    "ageDays": 10,
+    "held": false,
+    "git": false,
+    "link": false,
+    "expect": "kept"
+   },
+   {
+    "name": "an origin that cannot be a name",
+    "origin": "G1-X",
+    "joined": true,
+    "folder": "semio-G1-x-setup",
+    "ageDays": 10,
+    "held": false,
+    "git": false,
+    "link": false,
+    "expect": "kept"
    }
   ]
  }

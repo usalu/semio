@@ -33,7 +33,8 @@ import {profileMarkV1,profilePhaseV1} from "../⏱️profile/🟨️.mjs";
 import {createSnapshotProgressV1,snapshotProgressProtocolV1,type SnapshotProgressV1} from "./📈️progress/🟦️.ts";
 import {packedDocumentV1,type PackedTableV1} from "./🗜️packed-table/🟦️.ts";
 import {snapshotConvergeV1,type SnapshotObservationV1,type SnapshotWaitV1} from "./🎚️convergence/🟦️.ts";
-import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
+import { BUILD_TEXTS_V1, refuseBuildV1 } from "../📖️texts/🟦️.ts";
+import { isRepoErrorOfV1 } from "../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
 const anyOf=<T>(items:Iterable<T>,test:(item:T)=>boolean):boolean=>{for(const item of items)if(test(item))return true;return false;};
 
 /** 🎚️ `root`: the command runs with the snapshot as its checkout; `digest`: it runs on the live tree (commands bound to the managed workspaces of the live checkout) and reports the digest of a consistent cut; its graph read is bound to the folder of that cut (`./📌️read/🟦️.ts`), so edits of the live tree never restart it. */
@@ -386,7 +387,7 @@ export function snapshotRequirePackedManifestV1(path:string|number):Readonly<{en
   const bytes=typeof path==="string"?readFileSync(path):heldManifestBytesV1(path);
   const {scalars,tables}=packedDocumentV1(bytes,{entries:"pair"});
   if(scalars.get("version")===1&&scalars.get("open")===false)return {entries:tables.entries,digest:()=>createHash("sha256").update(bytes).digest("hex")};
- }catch(error){if(String((error as Error).message).startsWith("Invalid packed"))throw refuseBuildV1("invalid","snapshot.invalid-snapshot-entry");}
+ }catch(error){if(isRepoErrorOfV1(error,BUILD_TEXTS_V1,"snapshot.invalid-packed-json-table"))throw refuseBuildV1("invalid","snapshot.invalid-snapshot-entry");}
  throw refuseBuildV1("invalid","snapshot.closed-snapshot-manifest-required");
 }
 

@@ -8,6 +8,10 @@ import { promoteLiveTreeV1 } from "../../🔁️promoter/🟦️.ts";
 import { runCandidateDoorV1 } from "../../✅️verification/🏃️promote/🟦️.ts";
 import { runDependencyRecoveryV1 } from "../🟦️.ts";
 
+/** 🧺️ The scratch base of a private Rust recovery: only the machine scratch the environment declares explicitly (an absolute `SEMIO_MACHINE_STATE_DIRECTORY`) with `/f/tmp` below it, never a guess; undefined when none is declared.
+ * @see ../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟨️.mjs the machine state directory */
+export function privateRustRecoveryBaseV1(environment:Readonly<Record<string,string|undefined>>):string|undefined{const state=environment.SEMIO_MACHINE_STATE_DIRECTORY;return state!==undefined&&state.startsWith("/")?state+"/f/tmp":undefined;}
+
 /** 🪴️ Captures and runs only the private dependency-recovery pair; shared pointers never move. */
 export async function runOwnedDependencyRecoveryV1(root:string,door:string,kernel:string,argv:readonly string[],environment:NodeJS.ProcessEnv,policy:SealedPolicyV1):Promise<number>{
  const base=join(root,".cache","f","tmp");mkdirSync(base,{recursive:true});const privateRoot=mkdtempSync(join(base,"dependency-recovery-")),generation=createNxAuthorizerReadSessionV1(NX_AUTHORIZER_GENERATION_MAXIMUM_BYTES_V1);let released=true;

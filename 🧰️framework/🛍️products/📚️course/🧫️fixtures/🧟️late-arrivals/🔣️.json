@@ -1,0 +1,83 @@
+{
+  "about": "Scenarios of an answer outbox whose request a client gave up on (a timeout, a reset, a reload) but a slow proctor still received: steps are attempt-times-out (the next attempt fails for the client, its request is held back), attempt-hangs (the next attempt never answers, its request is held back), enqueue <value> (a new answer to the task t1; a started outbox sends it at once), wait-backoff (waits until the outbox is waiting out its backoff), reload (the page is replaced by a new one over the same storage), land (the held-back requests reach the proctor now) and drain (waits until the outbox is empty); a proctor applies every command id once and holds the answer of the latest instant, each enqueue carrying a later instant than the one before; an answer that arrives older than the held one is acknowledged and changes nothing. `arrivals` are the values the proctor recorded, in order (a superseded one is not recorded); `held` is what it holds in the end.",
+  "scenarios": [
+    {
+      "name": "an answer replaced while the attempt that failed is still on its way: the late request is superseded",
+      "steps": [
+        "attempt-times-out",
+        "enqueue a",
+        "wait-backoff",
+        "enqueue b",
+        "drain",
+        "land"
+      ],
+      "arrivals": [
+        "b"
+      ],
+      "held": "b"
+    },
+    {
+      "name": "an answer replaced after a reload while the request of the old page is still on its way",
+      "steps": [
+        "attempt-hangs",
+        "enqueue a",
+        "reload",
+        "enqueue b",
+        "drain",
+        "land"
+      ],
+      "arrivals": [
+        "a",
+        "b"
+      ],
+      "held": "b"
+    },
+    {
+      "name": "the request of a lost attempt lands before the newer answer is sent",
+      "steps": [
+        "attempt-times-out",
+        "enqueue a",
+        "wait-backoff",
+        "land",
+        "enqueue b",
+        "drain"
+      ],
+      "arrivals": [
+        "a",
+        "b"
+      ],
+      "held": "b"
+    },
+    {
+      "name": "an answer on the wire is never replaced, the ones queued behind it are",
+      "steps": [
+        "enqueue a",
+        "enqueue b",
+        "enqueue c",
+        "drain"
+      ],
+      "arrivals": [
+        "a",
+        "c"
+      ],
+      "held": "c"
+    },
+    {
+      "name": "only the last edit is delivered, however many answers followed the failed attempt",
+      "steps": [
+        "attempt-times-out",
+        "enqueue a",
+        "wait-backoff",
+        "enqueue b",
+        "enqueue c",
+        "enqueue d",
+        "drain",
+        "land"
+      ],
+      "arrivals": [
+        "d"
+      ],
+      "held": "d"
+    }
+  ]
+}

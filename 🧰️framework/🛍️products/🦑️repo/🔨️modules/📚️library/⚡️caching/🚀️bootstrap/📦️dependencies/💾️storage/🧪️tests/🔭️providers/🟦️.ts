@@ -9,11 +9,11 @@ import * as leases from "../../../../../../../../../../🔨️modules/🏃️pro
 import {readJavascriptDependencySourceOwnerExecutionV1} from "../../🟦️.ts";
 import corpus from "./🔣️.json";
 
-/** 🔭️ Walks a complete synthetic Store once to count checkpoints, then replays it with one physical change injected at a chosen checkpoint, so memoized observations must still be refused by the final replays. */
+/** 🔭️ Walks a complete synthetic Store with one physical change injected at the custody recheck that separates the walk from its single replay, so every observation the walk memoized must be refused by that replay. */
 test("declared provider walk refuses every change after the first observation of a path",async()=>{
  const validate=new Ajv({strict:true}).compile(corpus.schema),artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts)throw Error("Original provider walk artifact root required");
  await withBuildTestInvocationV1(async original=>{
-  const control=issued.createIssuedResourceControlV1(original,"dependencies:provider-walk",0),run=async(mutation:string,position:number,total:number)=>{
+  const control=issued.createIssuedResourceControlV1(original,"dependencies:provider-walk",0),run=async(mutation:string,at:number)=>{
    const root=mkdtempSync(join(artifacts,"pw-")),workspace=join(root,"s"),cache=join(root,"n"),a="a".repeat(64),b="b".repeat(64),ga=join(cache,"j",a.slice(0,20)),gb=join(cache,"j",b.slice(0,20)),pa=join(ga,"w/0"),pb=join(gb,"w/0"),provider=join(ga,"node_modules/dep"),copy=join(gb,"node_modules/dep");
    try{
     for(const path of[join(workspace,"p"),join(workspace,"b"),join(pa,"node_modules"),join(pb,"node_modules"),provider,copy])mkdirSync(path,{recursive:true});
@@ -23,26 +23,26 @@ test("declared provider walk refuses every change after the first observation of
     for(const path of[provider,copy])writeFileSync(join(path,"package.json"),JSON.stringify({name:"dep",version:"1.2.3"}));
     symlinkSync(provider,join(pa,"node_modules/dep"),"dir");symlinkSync(provider,join(pb,"node_modules/dep"),"dir");
     for(const[folder,target]of[[join(workspace,"p"),join(pa,"node_modules")],[workspace,join(ga,"node_modules")],[join(workspace,"b"),join(gb,"node_modules")]]as const)symlinkSync(target,join(folder,"node_modules"),"dir");
-    let checks=0,fired=false;
-    const check=()=>{leases.checkResourceLeaseControl(control);if(!fired&&mutation!=="none"&&checks++>=Math.floor(position*total)){fired=true;switch(mutation){
+    let rechecks=0,fired=false;
+    const check=()=>{leases.checkResourceLeaseControl(control);},fire=()=>{if(fired||mutation==="none"||++rechecks!==at)return;fired=true;{switch(mutation){
       case"manifest-rewritten":writeFileSync(join(provider,"package.json"),JSON.stringify({name:"dep",version:"1.2.4"}));break;
       case"provider-removed":rmSync(provider,{recursive:true,force:true});break;
       case"provider-relinked":unlinkSync(join(pb,"node_modules/dep"));symlinkSync(copy,join(pb,"node_modules/dep"),"dir");break;
       case"sibling-added":writeFileSync(join(root,"sibling.txt"),"unrelated");break;
-    }}else if(mutation==="none")checks++;};
-    const context=Object.freeze({root:cache,invocation:original,control,check:()=>check(),recheck:async()=>{check();}});
+    }}};
+    const context=Object.freeze({root:cache,invocation:original,control,check:()=>check(),recheck:async()=>{check();fire();}});
     const input={version:1,requested:[".","b"],owners:{version:1,scopes:[{manifest:"package.json",packages:["p"]},{manifest:"b/package.json",packages:["p"]}]},generations:[{scope:".",generation:a},{scope:"b",generation:b}]};
     let result:Awaited<ReturnType<typeof readJavascriptDependencySourceOwnerExecutionV1>>|undefined,failure:unknown;
     try{result=await readJavascriptDependencySourceOwnerExecutionV1(workspace,context as never,control,input);}catch(error){failure=error;}
-    return{result,failure,checks,fired};
+    return{result,failure,fired};
    }finally{rmSync(root,{recursive:true,force:true});}
   };
-  const baseline=await run("none",0,0);expect(baseline.failure).toBeUndefined();const total=baseline.checks;expect(total).toBeGreaterThan(40);
+  const baseline=await run("none",0);expect(baseline.failure).toBeUndefined();
   const summary=(value:NonNullable<typeof baseline.result>)=>value.relations.flatMap(relation=>relation.edges.map(edge=>({name:edge.name,kind:edge.kind,range:edge.range,version:String(edge.provider?.version)}))),edges=summary(baseline.result!);
   expect(edges.length).toBe(2);for(const edge of edges)expect(corpus.expectedEdges).toContainEqual(edge);
   const failures:string[]=[];
   for(const row of corpus.cases){
-   expect(validate(row),row.id).toBe(true);const outcome=await run(row.mutation,row.at,total);
+   expect(validate(row),row.id).toBe(true);const outcome=await run(row.mutation,row.recheck);
    if(row.mutation!=="none"&&!outcome.fired)failures.push(row.id+": mutation never fired");
    if((outcome.failure===undefined)!==row.accepted)failures.push(row.id+": expected "+(row.accepted?"accepted":"refused")+(outcome.failure instanceof Error?" ("+outcome.failure.message+")":""));
    if(row.accepted&&outcome.result&&JSON.stringify(summary(outcome.result))!==JSON.stringify(edges))failures.push(row.id+": result differs from the unmutated walk");

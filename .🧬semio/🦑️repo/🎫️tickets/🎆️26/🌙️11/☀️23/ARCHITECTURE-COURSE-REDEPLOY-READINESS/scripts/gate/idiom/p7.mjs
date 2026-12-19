@@ -1,0 +1,10 @@
+import { launch, geometry } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/🏃️run.mjs";
+const [w,h]=process.argv.slice(2);
+const b = await launch();
+const ctx = await b.newContext({ viewport:{width:+w,height:+h}, locale:"de-DE" });
+await ctx.addInitScript(([k])=>localStorage.setItem(k,"true"),[geometry.introducedKey]);
+const p = await ctx.newPage();
+await p.goto("http://127.0.0.1:6061/",{waitUntil:"domcontentloaded"});
+await p.waitForTimeout(4000);
+console.log(await p.evaluate(()=>{const h=document.querySelector(".course-app > header");const out=[];const r=(e)=>{const q=e.getBoundingClientRect();return `${q.x.toFixed(1)},${q.y.toFixed(1)} ${q.width.toFixed(1)}x${q.height.toFixed(1)}`};out.push("header "+r(h));for(const e of document.querySelectorAll(".course-page-chip,.course-page-header,.course-page-lead,[data-slot$=chip]")){const s=getComputedStyle(e);out.push(`${e.tagName}.${[...e.classList].slice(0,3)}[${e.dataset.slot||""}] ${r(e)} bg ${s.backgroundColor} bd ${s.borderTopWidth} m ${s.margin}`)}return out.join("\n")}));
+await b.close();

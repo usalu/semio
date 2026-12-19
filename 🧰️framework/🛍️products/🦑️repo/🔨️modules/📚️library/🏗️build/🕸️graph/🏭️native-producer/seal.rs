@@ -125,6 +125,7 @@ pub fn task_overlay(sealing: &Sealing, authority: &Value, cancelled: &(dyn Fn() 
     if cancelled() { return Err(super::Error::Cancelled); }
     let source = sealing.registry_source.as_deref().ok_or_else(unsupported)?;
     if sealing.owners.is_empty() || sealing.owners.len() > TASK_OVERLAY_MAX_OWNERS
+        || authority["owners"].as_array().is_none_or(|rows| rows.len() != sealing.owners.len() || rows.iter().zip(&sealing.owners).any(|(claimed, owner)| claimed != owner.name.as_str()))
         || authority["providers"].as_array().is_none_or(|rows| !rows.is_empty())
         || authority["externalInputs"].as_array().is_none_or(|rows| !rows.is_empty())
         || sealing.global["externalNodes"].as_object().is_none_or(|rows| !rows.is_empty())

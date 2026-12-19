@@ -485,11 +485,11 @@ test("the stable entry runs the worktree code when it starts and falls back to t
  const strict=runEntry(tree.script,["self-check"]);
  expect(strict.code).toBe(1);expect(strict.out).toBe("");expect(strict.err).toContain("broken.flag present");
  rmSync(join(tree.module,"broken.flag"));
- put(tree.repo,`.cache/f/code/${fresh}/files/${relative(tree.repo,tree.module).split("\\").join("/")}/🔁️replica/⌨️command/🟦️.ts`,"export const gone=;\n");
+ put(tree.repo,`.cache/f/k/${fresh.slice(0,12)}/files/${relative(tree.repo,tree.module).split("\\").join("/")}/🔁️replica/⌨️command/🟦️.ts`,"export const gone=;\n");
  put(tree.module,"🔁️replica/⌨️command/🟦️.ts","export const broken=;\n");
  const older=runEntry(tree.script,["run"]);
  expect(JSON.parse(older.out).ran).toBe("snapshot-old");
- rmSync(join(tree.repo,".cache","f","code"),{recursive:true,force:true});
+ rmSync(join(tree.repo,".cache","f","k"),{recursive:true,force:true});
  const none=runEntry(tree.script,["run"]);
  expect(none.code).toBe(1);expect(none.err).toContain("No replica code starts");expect(none.err).toContain("Kein Replica-Code startet");
 });

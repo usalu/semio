@@ -271,6 +271,30 @@
    "expected": 72
   },
   {
+   "name": "the worker status agent (a warden booked tree of 1024 MB) holding 104 MB with a child for 11 min is charged what it holds plus headroom, 208 MB, not the 512 MB floor",
+   "grant": {
+    "operation": "unadmitted-run",
+    "reservedMegabytes": 1024,
+    "observedMegabytes": 104,
+    "retainReservation": true
+   },
+   "lowAgeMilliseconds": 660000,
+   "childlessAgeMilliseconds": null,
+   "expected": 208
+  },
+  {
+   "name": "a warden booked tree holding 36 MB is charged the 64 MB service floor",
+   "grant": {
+    "operation": "unadmitted-run",
+    "reservedMegabytes": 1024,
+    "observedMegabytes": 20,
+    "retainReservation": true
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": 64
+  },
+  {
    "name": "the same grant of a command keeps the floor of every other grant",
    "grant": {
     "operation": "command",

@@ -5,7 +5,7 @@ import { connect, type Socket } from "node:net";
 import { randomBytes } from "node:crypto";
 import { PRESENCE_PROTOCOL } from "../../../../../../🧰️framework/🛍️products/🖥️server/📦️packages/🟦️typescript/🧬️wire-types/🟦️.ts";
 import { presenceSocketUrl } from "../../../../../../🧰️framework/🛍️products/🖥️server/📦️packages/🟦️typescript/🛣️routes-and-sockets/🟦️.ts";
-import { learnerTag, presenceProblem, rosterScope, type Answer, type Challenge, type Command, type RunView, type SheetTask } from "../../../../../../🧰️framework/🛍️products/📚️course/📦️packages/🟦️typescript/🟦️.ts";
+import { learnerTag, presenceProblem, presenceRun, rosterScope, type Answer, type Challenge, type Command, type RunView, type SheetTask } from "../../../../../../🧰️framework/🛍️products/📚️course/📦️packages/🟦️typescript/🟦️.ts";
 import { ProctorClient, ProctorUnavailable, RETRY_TIMING, newId, proctorTransport, retryTransient, type CommandVerdict, type HttpRequest, type HttpResponse, type HttpTransport } from "../../../../../../🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/📦️packages/🟦️typescript/🔨️modules/🛂️proctor/🟦️.ts";
 import { PAR, itemOf, taskOf, type SourceQuiz } from "../../../🎭️e2e/🚶️learner/🟦️.ts";
 
@@ -21,7 +21,7 @@ export interface Account {
   readonly handle: string | undefined;
   readonly expectedTotal: number;
   readonly quizzes: readonly string[];
-  injected: { lostRequests: number; lostAnswers: number; doubleSends: number; socketDrops: number; retried: number };
+  injected: { lostRequests: number; lostAnswers: number; doubleSends: number; socketDrops: number; retried: number; lateAnswers: number };
   readonly problems: string[];
 }
 
@@ -77,12 +77,26 @@ export function perfectAnswer(quiz: SourceQuiz, task: SheetTask): Answer {
   };
 }
 
+/** 🧟️ A valid, wrong answer to the same task, as an older request that arrives late would carry: classification and sorting by keys only (the others have none that is valid by construction). */
+export function staleAnswer(answer: Answer): Answer | undefined {
+  if (answer.kind === "classification") {
+    const [first] = Object.keys(answer.assignments);
+    const other = Object.values(answer.assignments).find((category) => category !== answer.assignments[first!]);
+    return first === undefined || other === undefined ? undefined : { kind: "classification", assignments: { [first]: other } };
+  }
+  if (answer.kind === "sorting" && answer.guesses === undefined && answer.order.length > 1) return { kind: "sorting", order: [...answer.order].reverse() };
+  return undefined;
+}
+
 /** 🚪️ The roster socket of a protocol learner: joins the course's roster room, shares its place, and rejoins with its latest state after a drop. */
 class Roster {
   private socket: WebSocket | undefined;
   private latest: unknown;
   private gone = false;
   private readonly opened = new Set<WebSocket>();
+  /** 🚫️ Every state the proctor refused, with the reason and the state that was sent just before it. */
+  readonly refused: string[] = [];
+  private lastSent = "";
   private readonly base: string;private readonly tenant: string;
   constructor(base: string, tenant: string) {this.base=base;this.tenant=tenant;}
   async join(): Promise<void> {
@@ -94,6 +108,10 @@ class Roster {
         let greeted = false;
         const timer = setTimeout(() => (socket.close(), done(false)), 10_000);
         socket.addEventListener("message", () => (clearTimeout(timer), (greeted = true), done(true)), { once: true });
+        socket.addEventListener("message", (event) => {
+          const frame = String(event.data);
+          if (frame.startsWith('{"type":"refused"')) this.refused.push(`${(JSON.parse(frame) as { reason: string }).reason} for ${this.lastSent.slice(0, 400)} (${this.lastSent.length} bytes)`);
+        });
         socket.addEventListener("close", () => (this.opened.delete(socket), clearTimeout(timer), done(false), greeted && this.socket === socket && !this.gone && ((this.socket = undefined), setTimeout(() => void this.join(), 500 + Math.random() * 2500))), { once: true });
         socket.addEventListener("error", () => undefined);
       });
@@ -119,7 +137,9 @@ class Roster {
     for (const socket of this.opened) socket.close();
   }
   private send(state: unknown): void {
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ type: "state", state }));
+    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    this.lastSent = JSON.stringify(state);
+    this.socket.send(JSON.stringify({ type: "state", state }));
   }
 }
 
@@ -141,7 +161,7 @@ export class ProtocolLearner {
     const learner = newId();
     const challenges = quizzes.map((_, place) => (["easy", "medium", "hard"] as const)[(index + place) % 3]!);
     this.identity = index % 3 === 0 ? { kind: "anonymous" } : { kind: index % 3 === 1 ? "pseudonym" : "name", handle: `Bot ${index} ${learner.slice(0, 8)}` };
-    this.account = { learner, handle: this.identity.kind === "anonymous" ? undefined : this.identity.handle, expectedTotal: challenges.reduce((sum, challenge) => sum + PAR[challenge], 0), quizzes: quizzes.map((quiz) => quiz.id), injected: { lostRequests: 0, lostAnswers: 0, doubleSends: 0, socketDrops: 0, retried: 0 }, problems: [] };
+    this.account = { learner, handle: this.identity.kind === "anonymous" ? undefined : this.identity.handle, expectedTotal: challenges.reduce((sum, challenge) => sum + PAR[challenge], 0), quizzes: quizzes.map((quiz) => quiz.id), injected: { lostRequests: 0, lostAnswers: 0, doubleSends: 0, socketDrops: 0, retried: 0, lateAnswers: 0 }, problems: [] };
     this.client = new ProctorClient(() => faulty(base, faults, this.account), tenant);
     this.roster = new Roster(base, tenant);
     this.challenges = challenges;
@@ -181,7 +201,7 @@ export class ProtocolLearner {
     await this.accept({ type: "identify-learner", id: newId(), learner, identity: this.identity });
     await this.roster.join();
     const tag = learnerTag(learner);
-    const here = (place: unknown): unknown => ({ tag, identity: this.identity, place, active: true });
+    const here = (place: unknown, run?: RunView): unknown => ({ tag, identity: this.identity, place, active: true, ...(run === undefined ? {} : { view: { run: presenceRun(run) } }) });
     this.roster.share(here({ screen: "home" }));
     for (const [place, quiz] of this.quizzes.entries()) {
       if (this.give.aborted) return;
@@ -189,18 +209,28 @@ export class ProtocolLearner {
       await this.accept({ type: "start-run", id: newId(), learner, run, quiz: quiz.id, challenge: this.challenges[place]!, at: Date.now() });
       const view = await this.view(run);
       if (view === undefined) return;
+      let shown = view;
       for (const task of view.sheet.tasks) {
-        this.roster.share(here({ screen: "run", quiz: quiz.id, task: task.id }));
+        this.roster.share(here({ screen: "run", quiz: quiz.id, task: task.id }, shown));
         if (task.seconds !== undefined) await this.accept({ type: "open-task", id: newId(), learner, run, task: task.id, at: Date.now() });
         await pause(100 + Math.random() * 400);
-        await this.accept({ type: "record-answer", id: newId(), learner, run, task: task.id, answer: perfectAnswer(quiz, task), at: Date.now() });
+        const answer = perfectAnswer(quiz, task);
+        const at = Date.now();
+        await this.accept({ type: "record-answer", id: newId(), learner, run, task: task.id, answer, at });
+        const stale = Math.random() < 0.2 ? staleAnswer(answer) : undefined;
+        if (stale !== undefined) {
+          this.account.injected.lateAnswers += 1;
+          await this.accept({ type: "record-answer", id: newId(), learner, run, task: task.id, answer: stale, at: at - 1 - Math.floor(Math.random() * 500) });
+        }
+        shown = { ...shown, answers: { ...shown.answers, [task.id]: answer } };
+        this.roster.share(here({ screen: "run", quiz: quiz.id, task: task.id }, shown));
         if (Math.random() < 0.05) {
           this.account.injected.socketDrops += 1;
           void this.roster.drop(Math.random() * 3000);
         }
       }
       await this.accept({ type: "submit-run", id: newId(), learner, run });
-      this.roster.share(here({ screen: "results", quiz: quiz.id }));
+      this.roster.share(here({ screen: "results", quiz: quiz.id }, await this.view(run)));
       await pause(Math.random() * 1000);
       this.roster.share(here({ screen: "home" }));
     }
@@ -218,6 +248,11 @@ export class ProtocolLearner {
   /** 🔎️ What the proctor holds of this learner now. */
   learnerView(): ReturnType<ProctorClient["learner"]> {
     return retryTransient(() => this.client.learner(this.account.learner), RETRY_TIMING, AbortSignal.timeout(180_000));
+  }
+
+  /** 🚫️ The states the proctor refused this learner's roster socket, as problems of the learner. */
+  refusals(): readonly string[] {
+    return this.roster.refused;
   }
 
   leave(): void {

@@ -83,9 +83,9 @@ export function registerPlayPetsTests(): void {
       );
       await settle();
       expect(group()).not.toBeNull();
-      const cases: readonly [props: { readonly choice: PetChoice; readonly play?: boolean; readonly mischief?: boolean; readonly step?: CourseStep }, names: readonly string[] | null][] = [
+      const cases: readonly [props: { readonly choice: PetChoice; readonly play?: boolean; readonly step?: CourseStep }, names: readonly string[] | null][] = [
         [{ choice: "calm", play: false }, null],
-        [{ choice: "calm", mischief: false }, ["Sunny", "Windy"]],
+        [{ choice: "calm" }, ["Sunny", "Windy"]],
         [{ choice: "still" }, null],
         [{ choice: "lively", step: { screen: "home", page: "cooling" } }, null],
         [{ choice: "lively", step: { screen: "home", page: "heating" } }, ["Flamy", "Housy"]],

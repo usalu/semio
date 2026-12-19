@@ -65,4 +65,17 @@ if __name__ == "__main__":
     mode, path = sys.argv[1], sys.argv[2]
     with open(path, encoding="utf-8") as handle:
         document = json.load(handle)
-    print(json.dumps(predict(document) if mode == "predict" else replay(document)))
+    if mode == "resources":
+        found = []
+        for name in document["names"]:
+            connection = sqlite3.connect("file:" + os.path.join(document["directory"], name) + "?mode=ro", uri=True)
+            try:
+                found.extend(row[0] for row in connection.execute("SELECT resource FROM semio_resource_lease"))
+            finally:
+                connection.close()
+        print(json.dumps(found))
+    elif mode == "prefixes":
+        with open(document["path"], encoding="utf-8") as schema:
+            print(json.dumps(json.load(schema)["definitions"]["Idle"]["const"]["retainedResourcePrefixes"]))
+    else:
+        print(json.dumps(predict(document) if mode == "predict" else replay(document)))

@@ -1,12 +1,12 @@
 /** 🧹️ Contract: the build-output collector removes only what the replica never shares, git never tracks, nothing holds and nothing wrote for the declared age; the vectors of the JSON fixture are language-agnostic and git (`check-ignore`, `ls-files`) is the third-party check of the ignore and tracked answers.
  * @see ../🟨️.mjs */
 import{afterEach,expect,test}from"bun:test";
-import{spawnSync}from"node:child_process";
-import{existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
+import{spawn,spawnSync}from"node:child_process";
+import{existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join,sep}from"node:path";
 import{buildOutputsCollectV1,buildOutputsDiscoverV1,buildOutputsGitIgnoredV1,buildOutputsGitTrackedV1,buildOutputsHoldersV1,buildOutputsListV1,buildOutputsPortsV1,buildOutputsTryRemoveV1}from"../🟨️.mjs";
-import{meshCollectV1,meshDiskCensusV1,meshPolicyV1,meshSchemaV1}from"../../🟨️.mjs";
+import{meshCollectV1,meshDiskCensusV1,meshOutputImagePortsV1,meshPolicyV1,meshSchemaV1}from"../../🟨️.mjs";
 import{compileJsonSchemaSubset}from"../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import{compileIgnoreV1,sharedV1}from"../../../../../🚧️boundary/🟦️.ts";
 import vectors from"./🧫️fixtures/🔣️.json"with{type:"json"};
@@ -17,9 +17,9 @@ const temporary=()=>{const path=mkdtempSync(join(tmpdir(),"semio-outputs-"));scr
 const policy={...meshPolicyV1.disk.buildOutputs,ageMilliseconds:vectors.policy.ageHours*HOUR,logBytes:vectors.policy.logBytes};
 const validate=(definition:string,value:unknown)=>compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},meshSchemaV1).validate(value).length===0;
 
-const build=(nowMs:number)=>{
+const build=(nowMs:number,files:readonly{path:string;bytes:number;ageHours:number}[]=vectors.files)=>{
  const root=temporary(),times=new Map<string,number>();
- for(const file of vectors.files){
+ for(const file of files){
   const path=join(root,...file.path.split("/"));mkdirSync(dirname(path),{recursive:true});writeFileSync(path,"x".repeat(file.bytes));
   const at=nowMs-file.ageHours*HOUR;times.set(path,at);
   for(let parent=dirname(path);parent.length>root.length;parent=dirname(parent))times.set(parent,Math.max(times.get(parent)??0,at));
@@ -63,6 +63,52 @@ test("every scenario of the vector gives its rows, exclusions and survivors",()=
   const removed=done.rows.filter(row=>row.state==="removed"||row.state==="would-remove");
   expect(done.bytes).toBe(removed.reduce((sum,row)=>sum+row.bytes,0));
  }
+});
+
+test("a mounted disk image is judged by its holders and released only below the floor; an unmounted one keeps the age rule",()=>{
+ for(const scenario of vectors.images.scenarios){
+  const now=Date.now(),root=build(now,[scenario.file]),holders=scenario.holders as Record<string,number[]>,base=fakePorts(root,holders);
+  const ports={...base,attachment:()=>scenario.attachment as "attached"|"detached"|null,release:()=>scenario.release};
+  const found=buildOutputsListV1(root,policy,ports);
+  expect(found.rows.map(row=>[row.rel,row.kind]),scenario.name).toEqual([[scenario.file.path,"image"]]);
+  const dry=buildOutputsCollectV1(root,policy,now,ports,{eligible:found.rows,dryRun:true,pressure:scenario.pressure}),real=buildOutputsCollectV1(root,policy,now,ports,{eligible:found.rows,pressure:scenario.pressure});
+  expect(real.rows[0]!.state,scenario.name).toBe(scenario.expect.state);
+  expect(dry.rows[0]!.state,scenario.name).toBe(scenario.expect.state==="removed"?"would-remove":"kept");
+  if(scenario.expect.reason!==undefined)expect(real.rows[0]!.reason,scenario.name).toBe(scenario.expect.reason);
+  expect(existsSync(join(root,...scenario.file.path.split("/"))),scenario.name).toBe(scenario.expect.state!=="removed");
+ }
+});
+
+test("below the floor the oldest outputs beyond the budget go with only the budget age of quiet, above it the budget is not consulted",()=>{
+ for(const scenario of vectors.budget.scenarios){
+  const now=Date.now(),root=build(now,vectors.budget.files),ports=fakePorts(root,{}),budgeted={...policy,budgetBytes:vectors.budget.budgetBytes,budgetAgeMilliseconds:vectors.budget.budgetAgeHours*HOUR};
+  const found=buildOutputsListV1(root,budgeted,ports),done=buildOutputsCollectV1(root,budgeted,now,ports,{eligible:found.rows,pressure:scenario.pressure}),byRel=new Map(done.rows.map(row=>[row.rel,row]));
+  for(const [rel,state] of Object.entries(scenario.states))expect(byRel.get(rel)?.state,`${scenario.name}: ${rel}`).toBe(state);
+  for(const [rel,reason] of Object.entries(scenario.reasons))expect(byRel.get(rel)?.reason,`${scenario.name}: ${rel}`).toBe(reason);
+ }
+});
+
+test.skipIf(process.platform!=="darwin")("hdiutil, as the third-party check, agrees: a mounted image is attached, a busy volume keeps it, a free volume is detached and the image can go",()=>{
+ const root=realpathSync(temporary()),image=join(root,"case.sparseimage"),mounts=join(root,"m"),hdiutil=(...args:string[])=>spawnSync("hdiutil",args,{encoding:"utf8"});
+ mkdirSync(mounts);
+ expect(hdiutil("create","-quiet","-type","SPARSE","-size","24m","-fs","APFS","-volname","semio-outputs-test",image).status).toBe(0);
+ const attached=hdiutil("attach","-nobrowse","-noverify","-mountroot",mounts,image);
+ try{
+  expect(attached.status).toBe(0);
+  const ports=meshOutputImagePortsV1(),volume=join(mounts,"semio-outputs-test");
+  expect(ports.attachment(image)).toBe("attached");
+  const busy=spawn("sleep",["60"],{cwd:volume,stdio:"ignore"});Bun.sleepSync(300);
+  try{
+   expect(ports.release(image,true)).toContain(String(busy.pid));
+   expect(ports.release(image)).toContain(String(busy.pid));
+   expect(ports.attachment(image)).toBe("attached");
+  }finally{busy.kill("SIGKILL");Bun.sleepSync(500);}
+  expect(ports.release(image,true)).toBeNull();expect(ports.attachment(image)).toBe("attached");
+  expect(ports.release(image)).toBeNull();
+  expect(ports.attachment(image)).toBe("detached");
+  const found={rel:"case.sparseimage",kind:"image" as const,path:image,local:true},done=buildOutputsCollectV1(root,policy,Date.now(),{...buildOutputsPortsV1(root),...ports},{eligible:[found],pressure:true});
+  expect(done.rows[0]!.state).toBe("kept");expect(done.rows[0]!.reason).toBe("young");
+ }finally{spawnSync("hdiutil",["detach","-force",join(mounts,"semio-outputs-test")],{encoding:"utf8"});}
 });
 
 test("git, as the third-party check, answers the same ignore and tracked sets as the replica boundary on the vector tree",()=>{

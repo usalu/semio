@@ -98,6 +98,20 @@ fn every_bucketing_vector_is_reproduced() {
     }
 }
 
+/// 🧺️ A replica deep in a cold join attests the most queued blobs (the uniqueness check of the validator costs a node per pair, so more than 256 exceed its 65536 nodes) and a first drift cycle without `finishedMs`; both stay inside the closed document limit instead of refusing the whole attestation.
+#[test]
+fn a_deep_backlog_and_a_running_first_drift_cycle_still_write_an_attestation() {
+    let store = scratch("deep");
+    let mut attestation = fixture()["verdicts"][0]["attestations"]["a"].clone();
+    let blobs: Vec<String> = (0..256).map(|index| format!("{index:064x}")).collect();
+    attestation["queue"] = json!({"incoming": 600_000, "checkout": 5_000, "blobs": blobs});
+    attestation["driftAudit"] = json!({"running": true, "startedMs": 1, "cycles": 0, "checked": 0, "matched": 0, "restored": 0, "restoredTotal": 0, "pending": 0, "recent": 0, "held": 0, "skipped": 0, "bytes": 0});
+    write_attestation(&store, &attestation).unwrap();
+    assert!(attestation.to_string().len() < 65_536);
+    attestation["queue"]["blobs"] = json!((0..257).map(|index| format!("{index:064x}")).collect::<Vec<_>>());
+    assert!(write_attestation(&store, &attestation).is_err());
+}
+
 #[test]
 fn the_records_of_the_store_are_closed_read_back_and_legacy_ones_are_marked() {
     let store = scratch("store");
@@ -190,7 +204,7 @@ fn the_attestation_names_the_daemon_digest_and_the_adopted_snapshot_of_the_share
         options.snapshot = row["snapshot"].as_str().map(str::to_owned);
         let mut attester = Attester::new(Quiet, options);
         assert!(attester.start());
-        let snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: None, manifest_digest: None, manifest_finding: None, manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: Vec::new(), manifest: "1".repeat(64), cursors: Default::default(), incoming: 0, checkout: 0, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
+        let snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: None, manifest_digest: None, manifest_finding: None, manifest_explained: None, manifest_judged: None, drift_audit: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: Vec::new(), manifest: "1".repeat(64), cursors: Default::default(), incoming: 0, checkout: 0, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
         assert_eq!(attester.tick(&snapshot), Tick::Written);
         let written = read_attestation(&store, "a1").unwrap();
         assert_eq!(written["daemonDigest"], written["code"], "{}", row["id"]);
@@ -207,7 +221,7 @@ fn the_attestation_names_the_blobs_of_the_queued_puts_only_when_there_are_some()
     fs::create_dir_all(&store).unwrap();
     let mut attester = Attester::new(Quiet, Options::new(store.clone(), "a1", "g1", "linux"));
     assert!(attester.start());
-    let mut snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: None, manifest_digest: None, manifest_finding: None, manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: vec!["a".repeat(64), "b".repeat(64)], manifest: "1".repeat(64), cursors: Default::default(), incoming: 2, checkout: 2, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
+    let mut snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: None, manifest_digest: None, manifest_finding: None, manifest_explained: None, manifest_judged: None, drift_audit: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: vec!["a".repeat(64), "b".repeat(64)], manifest: "1".repeat(64), cursors: Default::default(), incoming: 2, checkout: 2, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
     assert_eq!(attester.tick(&snapshot), Tick::Written);
     assert_eq!(read_attestation(&store, "a1").unwrap()["queue"], json!({"incoming": 2, "checkout": 2, "blobs": ["a".repeat(64), "b".repeat(64)]}));
     snapshot.queue_blobs = Vec::new();
@@ -226,7 +240,7 @@ fn a_full_attestation_that_its_schema_refuses_is_replaced_by_the_plain_one_so_th
     let store = scratch("plain");
     let mut attester = Attester::new(Quiet, Options::new(store.clone(), "a1", "g1", "linux"));
     assert!(attester.start());
-    let snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: Some(3), manifest_digest: Some("0".repeat(16)), manifest_finding: Some(String::new()), manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: vec!["a".repeat(64), "a".repeat(64)], manifest: "1".repeat(64), cursors: Default::default(), incoming: 5, checkout: 5, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
+    let snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: Some(3), manifest_digest: Some("0".repeat(16)), manifest_finding: Some(String::new()), manifest_explained: None, manifest_judged: None, drift_audit: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: vec!["a".repeat(64), "a".repeat(64)], manifest: "1".repeat(64), cursors: Default::default(), incoming: 5, checkout: 5, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
     assert_eq!(attester.tick(&snapshot), Tick::Written, "a refused full record must not leave the machine silent");
     let written = read_attestation(&store, "a1").unwrap();
     assert_eq!(written["sync"], false, "a machine whose state cannot be attested in full does not claim to be in sync");

@@ -8,7 +8,7 @@ fn empty_file_selection_delivers_the_requested_document() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
         "../../../📚️library/🏗️build/🔬️test-file/🎯️affected/🧪️tests/direct-member.json"
     )).unwrap();
-    let parent = std::path::PathBuf::from(std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned artifacts"));
+    let parent = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let directory = parent.join(format!("public-verdict-{}", std::process::id()));
     fs::create_dir_all(&directory).unwrap();
     let verdict = directory.join("verdict.json");

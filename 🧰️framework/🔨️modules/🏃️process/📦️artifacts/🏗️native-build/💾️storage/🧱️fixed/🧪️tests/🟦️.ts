@@ -27,6 +27,8 @@ test("every reservation, commit and recheck charges the directory meter before t
  expect(funded.indexOf('measure?.(custody.backing,{mode:"reserve",requestBytes:allocation.bytes}')).toBeLessThan(funded.indexOf('append({type:"reserved",allocation})'));
  expect(index).toContain('port.measure?.(backing,{mode:"commit",requestBytes:0},actual);await transition(actual,{type:"committed"');
  expect(index).toContain('await port.measure?.(backing,{mode:"recheck",requestBytes:0},actual);');
+ expect(index).toContain('await port.measure?.(backing,{mode:"reclaim",requestBytes:0},phase);');
+ expect(index.slice(index.indexOf("export async function withNativeStorageReadCustodyV1"),index.indexOf("export async function withNativeStorageReadCustodyV1")+1800)).not.toContain('mode:"recheck"');
  expect(fixed).toContain('await observeNativeStorageVerificationAwaitV1("allocatedUsage",()=>meter.admit(request,actual.signal))');expect(fixed).toContain("createNativeDirectoryMeterV1({root,filesystemBytes:options.filesystemBytes,maximumPhysicalBytes:options.maximumPhysicalBytes})");
  expect(fixed).not.toContain("measureCommitBytes");expect(port).toContain('mode:"reserve"|"commit"|"recheck"');
 });

@@ -67,3 +67,46 @@ fn moves_refuse_sealed_evidence() {
     assert_eq!(plan_file_move(&workspace, "history/sealed.json", "history/moved.json"), refusal);
     assert!(plan_file_move(&workspace, "history/retired.json", "history/moved.json").is_ok());
 }
+
+fn scratch(label: &str) -> std::path::PathBuf {
+    let path = std::env::temp_dir().join(format!("move-guard-{label}-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    std::fs::create_dir_all(&path).unwrap();
+    path
+}
+
+#[test]
+fn the_workspace_digests_are_the_sha256_of_the_files_it_read() {
+    let workspace = Workspace::new().with_file("a.txt", "one").with_directory("d");
+    assert_eq!(workspace.digests().get("a.txt").map(String::as_str), Some("7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed"));
+    assert_eq!(workspace.digests().len(), 1);
+}
+
+#[test]
+fn an_executor_that_expects_the_read_refuses_a_whole_file_write_over_newer_content() {
+    let root = scratch("write");
+    std::fs::write(root.join("a.txt"), "one").unwrap();
+    let read = Workspace::new().with_file("a.txt", "one");
+    let write = Change::Write { path: "a.txt".to_string(), content: "derived from one".to_string() };
+    std::fs::write(root.join("a.txt"), "two written meanwhile").unwrap();
+    let refused = FileSystemExecutor::expecting(&root, read.digests()).apply(&write).unwrap_err();
+    assert!(refused.0.starts_with("stale-read: a.txt changed since the plan read it") && refused.0.contains(" / "), "{}", refused.0);
+    assert_eq!(std::fs::read_to_string(root.join("a.txt")).unwrap(), "two written meanwhile");
+    std::fs::write(root.join("a.txt"), "one").unwrap();
+    FileSystemExecutor::expecting(&root, read.digests()).apply(&write).unwrap();
+    assert_eq!(std::fs::read_to_string(root.join("a.txt")).unwrap(), "derived from one");
+}
+
+#[test]
+fn an_expecting_executor_refuses_an_existing_file_the_plan_never_read_and_a_vanished_one_but_creates_new_files() {
+    let root = scratch("unread");
+    std::fs::write(root.join("b.txt"), "appeared meanwhile").unwrap();
+    let read = Workspace::new().with_file("gone.txt", "was here");
+    let mut executor = FileSystemExecutor::expecting(&root, read.digests());
+    let unread = executor.apply(&Change::Write { path: "b.txt".to_string(), content: "plan".to_string() }).unwrap_err();
+    assert!(unread.0.starts_with("stale-read: b.txt exists but the plan never read it"), "{}", unread.0);
+    let vanished = executor.apply(&Change::Delete { path: "gone.txt".to_string() }).unwrap_err();
+    assert!(vanished.0.starts_with("stale-read: gone.txt vanished"), "{}", vanished.0);
+    executor.apply(&Change::Write { path: "new/c.txt".to_string(), content: "fresh".to_string() }).unwrap();
+    assert_eq!(std::fs::read_to_string(root.join("new").join("c.txt")).unwrap(), "fresh");
+    FileSystemExecutor::new(&root).apply(&Change::Write { path: "b.txt".to_string(), content: "unguarded".to_string() }).unwrap();
+}

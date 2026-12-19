@@ -32,12 +32,12 @@
     "backend": "directory-partition"
   },
   {
-    "name": "mac mounted defers to issued volume proof",
+    "name": "mac mounted image without funded lane is refused like the compiler store refuses it",
     "platform": "darwin",
     "backend": "mounted-image",
     "existing": "/state/rust",
     "sensitive": false,
-    "accepted": true
+    "accepted": false
   },
   {
     "name": "linux skips probe",

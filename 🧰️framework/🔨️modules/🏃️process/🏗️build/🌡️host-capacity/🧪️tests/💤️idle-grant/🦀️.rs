@@ -6,7 +6,7 @@ fn reports_the_same_charge_as_admission_for_idle_grants() {
     let policy=&policy["hostCapacity"];
     let fixture:Value=serde_json::from_str(include_str!("🔣️report.json")).unwrap();
     let now=fixture["nowMs"].as_u64().unwrap();
-    let host=json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":16384,"availableMegabytes":16384,"unmanagedMegabytes":2048,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":8000,"openFilesMaximum":245760});
+    let host=json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":16384,"availableMegabytes":16384,"unmanagedMegabytes":2048,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":8000,"openFilesMaximum":245760,"attachedImages":null});
     let empty=evaluate(policy,&host,&[],&[],now as f64,&||false).unwrap();
     assert_eq!(empty["binding"],"budget");
     for row in fixture["cases"].as_array().unwrap(){

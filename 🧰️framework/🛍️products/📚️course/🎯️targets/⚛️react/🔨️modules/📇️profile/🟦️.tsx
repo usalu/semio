@@ -8,7 +8,7 @@
 
 import { clientAccess, useReleaseClock } from "../🔓️access/🟦️.tsx";
 import { useId, useState, type ReactElement } from "react";
-import { challengeRules, learnerTag, roomScope, type Identity, type RunSummary } from "@semio-tech/course";
+import { challengeRules, learnerTag, type Identity, type RunSummary } from "@semio-tech/course";
 import { localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { CHALLENGE_LABELS } from "../⛰️challenge/🏷️labels/🟦️.ts";
 import { formatDate, formatInstant, formatPoints, formatScore } from "../📏️quantity/🟦️.ts";
@@ -19,7 +19,7 @@ import { ownRow } from "../🏆️leaderboard/🟦️.tsx";
 import type { Act } from "../📖️quiz-page/🟦️.tsx";
 import { BodyButton, CardIcon, CourseCard, Dialog, Facts, Glyph, Missing, PageFrame, PageHeader, Records, ROW, TABLE, cn, type PaneView } from "../🪟️chrome/🟦️.tsx";
 import { Badge, Icon, OverviewCardAction, SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react/chrome";
-import { OnlineMark, PanePeers, PresenceList, paintStyle, usePresenceView } from "../👥️presence/🟦️.tsx";
+import { OnlineMark, PresenceList, paintStyle, usePresenceView } from "../👥️presence/🟦️.tsx";
 import { usePresenceFollow } from "../👀️follow/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { HOME_PAGES, overallLeaderboard, type CourseState } from "../🧭️session/🧮️state/🟦️.ts";
@@ -32,7 +32,7 @@ interface LearnerProps {
   readonly locale: CourseLocale;
 }
 
-function totals(props: LearnerProps, publicTag?: string): { readonly name: string; readonly points: string; readonly facts: readonly string[] } | undefined {
+function totals(props: LearnerProps, publicTag?: string): { readonly name: string; readonly short: string; readonly points: string; readonly facts: readonly string[] } | undefined {
   const { state, text, locale } = props;
   const { learner, learnerView, course } = state;
   const leaderboard = overallLeaderboard(state);
@@ -43,6 +43,7 @@ function totals(props: LearnerProps, publicTag?: string): { readonly name: strin
   const row = leaderboard === undefined ? undefined : ownRow(leaderboard.board, tag);
   return {
     name: learnerName(learner.identity, tag, text),
+    short: learnerName(learner.identity, tag, text, true),
     points: text("course.home.points", { points: formatPoints(learnerView?.total ?? 0, locale) }),
     facts: [
       text("course.home.played", { played, total: course.quizzes.length }),
@@ -150,7 +151,7 @@ export function LearnerCard(props: LearnerProps & { readonly revealed: boolean; 
       onOpen={onOpen}
       revealed={revealed}
       icon={<Avatar name={shown.name} />}
-      title={shown.name}
+      title={<span className="course-name-line">{shown.short}</span>}
       status={<Online text={text} />}
       summary={shown.points}
       preview={<><Facts items={shown.facts} /><PresenceList course={state.course} text={text} locale={locale} /></>}
@@ -267,7 +268,7 @@ export function LearnerPage(props: LearnerProps & { readonly view: PaneView; rea
   const results = <ResultRows {...props} runs={runs} at={at} />;
   const section = (key: string, title: string): ReactElement => <SharedBorderRowCell><h2 id={`${id}-${key}`} className="course-profile-heading">{title}</h2></SharedBorderRowCell>;
   return (
-    <PageFrame page={HOME_PAGES.learner} overlay={<PanePeers scope={state.course === undefined ? undefined : roomScope(state.course.id, { screen: "learner" })} opened={props.view.opened} />}>
+    <PageFrame page={HOME_PAGES.learner}>
       <section data-card="profile" data-layout="page" aria-labelledby={`${id}-head`} className="course-card-page course-profile">
         <PageHeader id={`${id}-head`} icon={<Avatar name={shown.name} />} title={shown.name} caption={shown.points} focusable />
         <SharedBorderRow orientation="vertical" data-slot="profile-frame" className="course-profile-frame">
@@ -285,7 +286,7 @@ export function LearnerPage(props: LearnerProps & { readonly view: PaneView; rea
           {runs.length === 0 ? null : (
             <SharedBorderRowCell className="flex-col items-stretch p-0">
               <details data-slot="profile-runs" className="course-profile-runs">
-                <summary className="px-single"><span id={`${id}-runs`}>{text("course.learner.runs")}</span>&nbsp;({runs.length})</summary>
+                <summary><span id={`${id}-runs`}>{text("course.learner.runs")}</span>&nbsp;({runs.length})</summary>
                 <Records fold={60}>
                   <table {...TABLE.table} className="course-fold w-full border-collapse text-sm" aria-labelledby={`${id}-runs`}>
                     <thead {...TABLE.group}>

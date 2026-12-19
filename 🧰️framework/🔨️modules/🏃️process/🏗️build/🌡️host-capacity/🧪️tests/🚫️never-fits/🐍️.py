@@ -1,4 +1,4 @@
-"""🚫 Independent oracle of the fast refusal: what a request can never get is decided at once, from the host alone. The most a host can ever give one request is floor(max(0, total - floor - interactive reserve) * budgetBasisPoints / 10000); a fixed request of exactly that is admitted on an idle host, one megabyte more is refused with the reason `never` at its first decision, however long it waited. Prints one row per host and per side of the limit.
+"""🚫 Independent oracle of the fast refusal: what a request can never get is decided at once, from the host alone. The most a host can ever give one request is floor(max(0, total - floor - interactive reserve) * budgetBasisPoints / 10000); a request whose declared hard floor (`minimumMegabytes`) is exactly that is admitted on an idle host, one megabyte more is refused with the reason `never` at its first decision, however long it waited (a request without a declared hard floor is never refused for its size, the gate reshapes it). Prints one row per host and per side of the limit.
 @see ./🔣️.json"""
 import json,os,sys
 here=os.path.dirname(os.path.abspath(__file__))

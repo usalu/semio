@@ -39,7 +39,7 @@ test("a Windows host that cannot walk its processes says so once in every langua
 
 test("the gate learns the peak of a Windows tree through the process table, and a blind host keeps the declared sizes after saying so", async () => {
  const directory=mkdtempSync(join(tmpdir(),"hcw-")),tree=(pid:number)=>`${pid} 4 51200\n${pid+1} ${pid} 25600\n`;
- const sample=async()=>({host:{version:1 as const,atMs:Date.now(),platform:"win32" as const,cores:8,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:null,openFilesMaximum:null} satisfies HostSampleV1,swappedOutMegabytes:0});
+ const sample=async()=>({host:{version:1 as const,atMs:Date.now(),platform:"win32" as const,cores:8,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:null,openFilesMaximum:null,attachedImages:null} satisfies HostSampleV1,swappedOutMegabytes:0});
  const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
  const fast=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20}});
  const run=async(windows:WindowsMemoryPortV1,lines:string[])=>{const learned:{peakMegabytes:number}[]=[],notify=(line:string)=>{lines.push(line);};

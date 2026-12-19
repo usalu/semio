@@ -3,6 +3,7 @@
   "root": "🧰️framework/🔨️modules/🖱️ui",
   "documents": {
     "https://json.schemas.assets.semio-tech.com/framework/ui/contract/resident/refresh/schema.json": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🎟️resident/🔄️refresh/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/ui/contract/retained/focus-ack/schema.json": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/🎯️focus-ack/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/ui/contract/retained/operations/wire/pages/schema.json": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/🩹️operations/📥️wire/📃️pages/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/ui/contract/retained/resident/builder/schema.json": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/💾️resident/🏗️builder/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/ui/contract/retained/resident/evidence/cancellation/schema.json": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/💾️resident/🧾️evidence/🚫️cancellation/🧬️schema/🔣️.json",

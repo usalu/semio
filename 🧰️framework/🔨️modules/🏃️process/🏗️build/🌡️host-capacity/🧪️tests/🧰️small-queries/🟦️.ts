@@ -9,7 +9,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 
 const policy=readHostCapacityPolicyV1(shipped.hostCapacity);
 const ledger=fixture.grants as unknown as HostGrantV1[];
-const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:fixture.nowMs,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:250000},ledger);
+const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:fixture.nowMs,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:250000,attachedImages:null},ledger);
 
 for(const row of fixture.cases)test(row.name,()=>{
  const own:HostWaiterV1={request:{id:"pending-1234",operation:row.operation,priority:row.priority as "batch"|"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:row.fixedMegabytes,perJobMegabytes:0,cpuPerJob:1,...("minimumMegabytes" in row?{minimumMegabytes:row.minimumMegabytes}:{})},arrivedAtMs:fixture.nowMs,pid:process.pid,startMs:1};

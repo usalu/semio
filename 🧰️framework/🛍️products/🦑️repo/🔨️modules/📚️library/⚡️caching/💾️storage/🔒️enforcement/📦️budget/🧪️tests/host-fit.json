@@ -1,5 +1,5 @@
 {
- "$comment": "Hosts the fleet runs on: a 256 GB Mac mini with room, one with little free space and a terabyte server. The oracle host-fit.py recomputes floorBytes (a tenth of the volume between 16 and 32 GiB), reserveBytes (8 percent between 16 and 32 GiB), rustBytes (the unborn compiler image: declaration cut to the platform cap, the host share, the need and what hdiutil can resize to), rustRefused (the free bytes do not hold the need plus the initial extent, so nothing is born) and parentAdmitted (the 16 GiB compiler parent charges only its growth reserve to the container above the floor).",
+ "$comment": "Hosts the fleet runs on: a 256 GB Mac mini with room, one with little free space and a terabyte server. The oracle host-fit.py recomputes floorBytes (a tenth of the volume between 16 and 32 GiB), reserveBytes (8 percent between 16 and 32 GiB), rustBytes (the unborn compiler image: declaration cut to the platform cap, the share of the free bytes above the floor, the minimum and what hdiutil can resize to), rustDegraded (the share of the free bytes above the floor is below the cache minimum, so the build runs without the image) and parentAdmitted (the 16 GiB compiler parent charges only its growth reserve to the container above the floor).",
  "policy": {
   "floorMinimumBytes": 17179869184,
   "floorMaximumBytes": 34359738368,
@@ -10,8 +10,9 @@
   "initialBytes": 67108864,
   "rustDeclaredBytes": 103080263680,
   "rustSharePercent": 40,
-  "rustNeedBytes": 25769803776,
+  "rustMinimumBytes": 8589934592,
   "growthReserveBytes": 4294967296,
+  "alignBytes": 1073741824,
   "platformCapBytes": {
    "darwin": 34359738368,
    "linux": 137438953472,
@@ -20,7 +21,7 @@
  },
  "cases": [
   {
-   "name": "256 GB worker with 40 GiB free gets its need, a floor of a tenth and the parent",
+   "name": "256 GB worker with 40 GiB free gets its share above the floor, a floor of a tenth and the parent",
    "volumeBytes": 250685575168,
    "freeBytes": 42949672960,
    "heldBytes": 0,
@@ -34,7 +35,7 @@
    "parentBytes": 17179869184
   },
   {
-   "name": "256 GB worker with 15 GiB free refuses before anything is born",
+   "name": "256 GB worker with 15 GiB free builds without the image",
    "volumeBytes": 250685575168,
    "freeBytes": 16428249907,
    "heldBytes": 0,

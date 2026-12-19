@@ -133,7 +133,7 @@ mod tests {
             }
             let bundle = seal::task_overlay(&sealing, &authority, &|| false);
             if matches!(name, "ownerClaim" | "provider" | "external") {
-                assert!(matches!(bundle, Err(semio_framework_repo_graph_producer::Error::Io(error)) if error.kind() == std::io::ErrorKind::InvalidInput));
+                assert!(matches!(&bundle, Err(semio_framework_repo_graph_producer::Error::Io(error)) if error.kind() == std::io::ErrorKind::InvalidInput), "{name}: {:?}", bundle.as_ref().err());
                 continue;
             }
             let mut bundle = bundle.unwrap();

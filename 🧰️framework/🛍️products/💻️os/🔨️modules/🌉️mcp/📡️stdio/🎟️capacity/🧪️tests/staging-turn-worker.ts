@@ -24,7 +24,7 @@ try{
   return;
  }
  const host=await import(pathToFileURL(join(framework,"🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts")).href);
- const gate=async(options:any,body:(grant:any)=>Promise<unknown>)=>host.withHostCapacityV1({...options,sample:async()=>({host:{version:1,atMs:Date.now(),platform:process.platform,cores:64,totalMegabytes:262144,availableMegabytes:200000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:1,openFilesMaximum:100000},swappedOutMegabytes:0})},async(grant:any)=>{mark("grant");return body(grant);});
+ const gate=async(options:any,body:(grant:any)=>Promise<unknown>)=>host.withHostCapacityV1({...options,sample:async()=>({host:{version:1,atMs:Date.now(),platform:process.platform,cores:64,totalMegabytes:262144,availableMegabytes:200000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:1,openFilesMaximum:100000,attachedImages:null},swappedOutMegabytes:0})},async(grant:any)=>{mark("grant");return body(grant);});
   await withMcpBuildCapacityV1("fixture",abort.signal,()=>{},async()=>{
    mark("entered");
    mark("body");

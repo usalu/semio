@@ -143,6 +143,41 @@ Still open and recorded in the log for the coordinator:
 - g1-server-47: two cache-store tests fail.
 - The accepted p1 worker readiness faults.
 
+## Round 3: the coordinator works the ranked list fleet-wide
+
+The coordinator read `repo blocker list` (ranked by score, duplicates rolled up), grouped the top families, and handed each family to one agent. Each agent root-caused the family, fixed it for every worker, and resolved or triaged its blockers. Every family has its own report in this folder.
+
+### Reporting got sharper
+| Change | Report |
+| --- | --- |
+| The fingerprint no longer depends on the readiness stage, so one cause folds across stages. Sizes, durations and inline JSON fold to `<n>` or to the JSON's `reason`. | `auto-report-dedupe-round3.md` |
+| `repo blocker list` prints one language only. | `auto-report-dedupe-round3.md` |
+| Every failed stage log ends in a declared cause line, and 67 "exit code 1" reports were re-derived into their real families. | `opaque-exit-causes.md` |
+| A compile or import error in a recently edited file is `source-in-flux`: it is retried after the tree settles and folds to one blocker per file. | `source-in-flux-gate.md` |
+| Stale-base overwrites found by the replica are named as findings. | `replica-stale-overwrite.md` |
+
+### Fleet-wide fixes by family
+| Family | Fix | Report |
+| --- | --- | --- |
+| Dangling `node_modules` links (`@iarna/toml`) | The bootstrap heal runs before any import, with sh and ps1 twins. | `iarna-toml-dangling-link.md` |
+| Storage partitions, leaked images, APFS commitments | Reads use removal-only custody. Leaked `birth-*` and obsolete lane images are reaped, and sparse images are compacted. Dead holders' commitments are reclaimed. The rust cache image is sized to the host and falls back to a degraded native lane. | `worker-storage-faults.md`, `leaked-image-reclamation.md`, `apfs-commitment-faults.md` |
+| Darwin compiler fence and lane paths | A private fence, and the lane moved to the short root `~/.l/<4hex>/x/p-<8hex>`. Path-budget offenders went from 456 crates to 0. | `worker-compiler-faults.md`, `compiler-lane-path-budget.md`, `compiler-lane-short-root.md` |
+| Expired readiness and crash loops | An expired record restarts the agent, and crashes are recorded. The ready role falls back to a sealed snapshot when the live tree won't import. `ready.json` reports the repo generation. | `expired-readiness-workers.md`, `ready-role-sealed-fallback.md` |
+| Dependency store | `dependencies lock` and publish are bounded and report progress. The ownership index is saved. Store generations are write-once, because the CAS reflink rewrite was removed. | `dependency-publish-progress.md`, `store-generation-rewrite.md` |
+| Process leaks and load | Test runs carry a token and leftovers fail the run. Cargo sessions reap their whole group on cancel or parent death. | `test-process-leaks.md`, `cargo-orphan-reaping.md` |
+| Snapshot slot races | Lane readers are registered, so retirement cannot pull a slot from a live reader. | `snapshot-slot-reclaim-race.md` |
+| Memory admission | A request that doesn't fit is reshaped instead of refused, and the launcher no longer refuses forever. | `memory-admission-refusals.md` |
+| Tool pins | wasm-pack, wasm-bindgen and node are probed and upgraded zero-touch. | `wasm-tool-pins.md`, `node-bazel-pins.md` |
+| Install stalls | Frozen time is credited to the watchdog, and lease waits get their own budget. | `install-end-to-end.md` |
+| Green generations | An elected heal install republishes a green receipt after every contract edit, and the `repo-mcp` stage waits for it. | `green-republish.md`, `heal-aware-repo-mcp.md` |
+| Worker status and launcher | A silent first start is retried, and stage retries show the real fault. | `worker-status-and-launcher.md` |
+| Stale overwrites | Earlier content found on resume is never republished. | `replica-stale-overwrite.md` |
+
+### Fleet state
+- **Installed generation:** g1-server runs 89f45bf6. Workers adopt published green receipts, and the heal watcher keeps one available.
+- **Readiness:** the furthest workers have reached the later stages (m11 workspace 6/6, m10 repo-mcp). The rest sit on the families above, whose fixes reach them with the next promotion.
+- **Need an operator:** m02 is powered down, m09 was never enrolled, and m19 is retired.
+
 ## Follow-ups (recorded as blockers or deferred audit items)
 
 - Audit items 12 and 16 are deferred (request constructors; German MCP tool descriptions need a

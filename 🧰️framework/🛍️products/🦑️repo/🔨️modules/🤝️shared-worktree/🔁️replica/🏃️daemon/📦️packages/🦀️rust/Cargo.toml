@@ -30,6 +30,7 @@ semio-framework-replica-engine-persist = { path = "../../../💽️engine-persis
 semio-framework-replica-lock = { path = "../../../🔒️lock/📦️packages/🦀️rust" }
 semio-framework-process-identity = { path = "../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
 semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
+semio-framework-compaction = { path = "../../../../🗜️compaction/📦️packages/🦀️rust" }
 semio-framework-replica-boundary = { path = "../../../../🚧️boundary/📦️packages/🦀️rust" }
 semio-framework-replica-book = { path = "../../../📇️book/📦️packages/🦀️rust" }
 semio-framework-replica-apply = { path = "../../../🛬️materialise/📦️packages/🦀️rust" }
@@ -51,4 +52,5 @@ semio-framework-replica-converge = { path = "../../../🧩️converge/📦️pac
 serde_json = { workspace = true }
 
 [dev-dependencies]
+semio-framework-replica-operations = { path = "../../../🧮️operations/📦️packages/🦀️rust" }
 semio-framework-replica-delete-breaker = { path = "../../../🧯️delete-breaker/📦️packages/🦀️rust" }

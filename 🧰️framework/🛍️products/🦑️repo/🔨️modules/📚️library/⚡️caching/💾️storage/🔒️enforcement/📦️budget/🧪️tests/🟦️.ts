@@ -1,6 +1,7 @@
 import type {DarwinHostCommitmentV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🟦️.ts";
 import{createIssuedResourceControlV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {expect,test} from "bun:test";
+import {afterAll,beforeAll,expect,test} from "bun:test";
+import {pinHostFreeBytesForSizingV1,pinVolumeBytesForSizingV1} from "../📐️elastic/🟦️.ts";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import schema from "../🧬️schema/🔣️.json";
@@ -8,7 +9,8 @@ import authoredPolicy from "../🔣️policy.json";
 import platformProjection from "./🧫️fixtures/platform-projection.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import {pinnedPartitionCapacityV1} from "../📌️receipt/🟦️.ts";
-import {essentialRepositoryCachePartitionsV1,readRepositoryCacheBudgetV1,repositoryCacheBudgetV1} from "../🟦️.ts";
+import {essentialRepositoryCachePartitionsV1,readRepositoryCacheBudgetV1,repositoryCacheBudgetV1,repositoryPartitionBaseDirectoryV1} from "../🟦️.ts";
+import {repositoryShortRootV1} from "../📂️paths/🏠️short-root.ts";
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {repositoryStrictStorageV1} from "../../🟦️.ts";
@@ -41,7 +43,8 @@ test("compiler parent projection agrees with the shared platform matrix and SQLi
    expect(actual.partitionBytes-fixture.expectedPartitionBytes).toBe(row.extraBytes);
    expect(actual.partitions.darwinCompilerParent?.capacityBytes).toBe(row.includesParent?darwinCompilerParent.capacityBytes:undefined);
   }
-  expect(darwinCompilerParent.directory.startsWith(".cache/b/")).toBe(false);
+  expect(darwinCompilerParent.directory.startsWith(".cache/")).toBe(false);
+  expect(darwinCompilerParent.placement).toBe("short-root");
   expect(readRepositoryCacheBudgetV1(authoredPolicy,"darwin").headroomBytes).toBeGreaterThanOrEqual(0);
  }finally{database.close();}
 });
@@ -51,7 +54,7 @@ test("generic cleanup protects the dedicated compiler parent and funded sibling"
  const parent=repositoryCacheBudgetV1(repository.root).partitions.darwinCompilerParent;
  if(process.platform!=="darwin"){expect(parent).toBeUndefined();return;}
  expect(parent).toBeDefined();
- const fence=dirname(parent!.directory),child=parent!.directory+"-"+"ab".repeat(20);
+ const fence=dirname(parent!.directory),child=parent!.directory+"-"+"ab".repeat(8);
  const view={kind:()=>"missing" as const,children:()=>[],read:()=>undefined};
  expect(cleanProtectedPrefixes(repository.root)).toContain(fence);
  for(const target of [parent!.directory,child,join(child,"fixed.dmg"),join(child,"m","r")]){
@@ -61,7 +64,9 @@ test("generic cleanup protects the dedicated compiler parent and funded sibling"
 
 test("generic partition opener cannot birth the Darwin compiler parent without host funding",async()=>{
  if(process.platform!=="darwin")return;
- const directory=join(repository.root,darwinCompilerParent.directory);
+ const directory=repositoryPartitionBaseDirectoryV1(repository.root,"darwinCompilerParent");
+ expect(directory).toBe(join(repositoryShortRootV1(repository.root),"x","p"));
+ expect(directory.startsWith(repository.root)).toBe(false);
  expect(existsSync(directory)).toBe(false);
  await withBuildTestInvocationV1(async original=>{
   const control=createIssuedResourceControlV1(original,"cache:store-entry",0);
@@ -120,6 +125,11 @@ test("tiny cache partitions bound their logical limit by the filesystem bytes",(
  expect(()=>readRepositoryCacheBudgetV1(value)).toThrow("Tiny cache partition");
  value.partitions.leases.maximumLogicalBytes=leases.filesystemBytes;expect(()=>readRepositoryCacheBudgetV1(value)).not.toThrow();
 });
+
+/** 🏞️ Sizes against a host with room for every declared share, so the declared capacity is what a born receipt or the policy answers whatever the free bytes of the machine running the test. */
+const pinAmpleHostV1=():void=>{pinHostFreeBytesForSizingV1(2**50);pinVolumeBytesForSizingV1(2**51);};
+beforeAll(pinAmpleHostV1);
+afterAll(()=>{pinHostFreeBytesForSizingV1(undefined);pinVolumeBytesForSizingV1(undefined);});
 
 test("a policy target changed after birth leaves an existing partition at its own size until the explicit reset births a new one, and agrees with an independent Python model",()=>{
  const declared=policy.partitions.dependencies,unit=1048576,rows=[

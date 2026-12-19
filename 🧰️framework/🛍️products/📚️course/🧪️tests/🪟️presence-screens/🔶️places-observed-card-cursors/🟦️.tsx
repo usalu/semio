@@ -43,7 +43,7 @@ export function registerPlacesObservedCardCursorsTests(): void {
     expect([focus!.hidden, focus!.style.transform, focus!.style.width, focus!.style.height]).toEqual([false, "translate(50px, 250px)", "200px", "100px"]);
     container.querySelector("[data-grid-active]")!.removeAttribute("data-grid-active");
     placePeers(layer);
-    expect([cursor!.hidden, focus!.hidden]).toEqual([true, true]);
+    expect([cursor!.hidden, cursor!.dataset.edge, focus!.hidden]).toEqual([false, "away", true]);
   });
   it("maps viewport cursors over gaps above cards and scales them inside preview pages", () => {
     const layer = document.createElement("div");

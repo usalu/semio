@@ -32,7 +32,7 @@ The course site for architecture and technology students: it trains energy liter
 | 🏗️ `bim-concepts` — BIM | three classification tasks; 55 examples | data and information, object orientation, interfaces and coordination |
 | 🎯 `optimization-decisions` — Optimization / Optimierung | two classification tasks; 25 examples | objectives and constraints, strict Pareto dominance and trade-offs |
 
-Each subject has a perfect-quiz badge from medium challenge onward. Public access follows the course release schedule; author review uses the explicit `?preview=1` URL argument. Mockups show given data and keep grading categories in the solution documents.
+Each subject has a perfect-quiz badge from medium challenge onward. Public access follows the course release schedule; the hidden `show` URL argument chooses how much of the unreleased material an author sees. Mockups show given data and keep grading categories in the solution documents.
 
 All magnitudes use logarithmic scales, so confusing neighbours costs little and confusing orders of magnitude costs a
 lot (design §6 of the ticket `QUIZ-PRODUCT-AND-TEACHING-PROCTOR`).

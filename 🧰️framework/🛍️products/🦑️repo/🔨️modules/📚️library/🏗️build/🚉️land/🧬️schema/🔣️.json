@@ -221,7 +221,7 @@
       "additionalProperties": false,
       "required": ["id", "status", "seconds", "detail"],
       "properties": {
-        "id": {"enum": ["debug-lines", "dangling-imports", "limits", "typecheck", "rust", "suite-law", "tests", "bench"]},
+        "id": {"enum": ["lock-sync", "debug-lines", "dangling-imports", "limits", "typecheck", "rust", "suite-law", "tests", "bench"]},
         "status": {"enum": ["passed", "failed", "skipped", "unverified"]},
         "seconds": {"type": "number", "minimum": 0},
         "detail": {"type": "array", "items": {"type": "string"}},

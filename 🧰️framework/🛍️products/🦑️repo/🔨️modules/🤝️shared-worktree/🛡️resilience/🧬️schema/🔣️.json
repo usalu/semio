@@ -10,6 +10,54 @@
     "staleMilliseconds": 1800000
    }
   },
+  "CodeLeasePolicy": {
+   "description": "EN: A reader that streams a sealed code snapshot of the store (`adopt` to a slow peer) pins it with a lease file `<store>/v1/bootstrap/code/<prefix><digest>-<token>.json` (a `CodeLease`) for the length of the stream, refreshed every `refreshMilliseconds` to `now + ttlMilliseconds`; the pruner of the store never removes a snapshot with a lease that has not expired, and removes expired lease files. A lease that claims more than `maximumMilliseconds` ahead is ignored, so a broken clock cannot pin a snapshot for ever. DE: Wer einen versiegelten Code-Stand des Stores streamt (`adopt` an einen langsamen Partner), sichert ihn für die Dauer des Stroms mit einer Leihdatei (`CodeLease`), die alle `refreshMilliseconds` auf `jetzt + ttlMilliseconds` verlängert wird; der Aufräumer des Stores entfernt keinen Stand mit gültiger Leihe und löscht abgelaufene Leihdateien. Eine Leihe, die mehr als `maximumMilliseconds` vorausliegt, gilt nicht.",
+   "const": {
+    "prefix": ".lease-",
+    "ttlMilliseconds": 120000,
+    "refreshMilliseconds": 30000,
+    "maximumMilliseconds": 3600000
+   }
+  },
+  "CodeLease": {
+   "description": "EN: The body of a lease file of `CodeLeasePolicy`. DE: Der Inhalt einer Leihdatei.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "digest", "holder", "expiresMs"],
+   "properties": {
+    "version": {"const": 1},
+    "digest": {"$ref": "#/definitions/Sha256"},
+    "holder": {"type": "string", "maxLength": 128},
+    "expiresMs": {"$ref": "#/definitions/Count"}
+   }
+  },
+  "CodeSnapshotLayoutPolicy": {
+   "description": "Where the local sealed code snapshots live below a worktree and how one is named, so the longest mirrored source path stays inside the 256 character path envelope: `<worktree>/<directory>/<digest prefix of keyCharacters>/{sealed.json,files/}`. The directory name is the leading `keyCharacters` hex characters of the digest (the full digest is in `sealed.json` and is what every reader compares); the store keeps the full digest as the name. The prefix `<directory>/<key>/files/` takes `prefixCharacters`, the declared share of the path envelope. `obsoleteDirectories` are layouts of earlier versions that the disk recovery reclaims.",
+   "const": {
+    "directory": [".cache", "f", "k"],
+    "keyCharacters": 12,
+    "prefixCharacters": 30,
+    "obsoleteDirectories": [[".cache", "f", "code"]]
+   }
+  },
+  "SealCompanionsPolicy": {
+   "description": "EN: The files that no module imports but that provisioning runs from a checkout, as `/` paths relative to the module directory: the provision scripts, the watchdog scripts the provision scripts install and the shell and PowerShell entries of the boot program (its `.mjs` program is imported by the replica module and so belongs to the digest). A seal carries them next to the imported code (they are part of the seal and its hashes, not of the code digest), so the kit and a machine with an old checkout get them from the same sealed files. `executable` lists the ones that carry the execute bit. The TypeScript library, the Rust twin of the supervised daemon and the test fixtures all read this one list. DE: Die Dateien, die kein Modul importiert, die die Bereitstellung aber aus einem Checkout ausführt, als `/`-Pfade relativ zum Modulverzeichnis: die Bereitstellungsskripte, die Wächter-Skripte, die sie installieren, und die Shell- und PowerShell-Einstiege des Boot-Programms (sein `.mjs`-Programm importiert das Replica-Modul und gehört daher zum Digest). Ein Siegel trägt sie neben dem importierten Code (sie gehören zum Siegel und seinen Hashes, nicht zum Code-Digest), sodass das Kit und eine Maschine mit altem Checkout sie aus denselben versiegelten Dateien erhalten. `executable` nennt die mit Ausführungsrecht.",
+   "const": {
+    "paths": [
+     "🗺️topology/🥾️provision/🐚️.sh",
+     "🗺️topology/🥾️provision/🔵️.ps1",
+     "🗺️topology/🐕️watchdog/🐚️.sh",
+     "🗺️topology/🐕️watchdog/🔵️.ps1",
+     "🔁️replica/🥾️entry/🐚️.sh",
+     "🔁️replica/🥾️entry/🔵️.ps1"
+    ],
+    "executable": [
+     "🗺️topology/🥾️provision/🐚️.sh",
+     "🗺️topology/🐕️watchdog/🐚️.sh",
+     "🔁️replica/🥾️entry/🐚️.sh"
+    ]
+   }
+  },
   "CodeRestartPolicy": {
    "description": "When a daemon of a live shared tree moves onto changed code: the digest of the code on disk must stay the same for `stableMilliseconds` before the self-check starts, and a tree that never rests is followed after `deferLimitMilliseconds` at the latest, so a stream of edits by many lanes does not restart the daemon on every edit; a reload that is due while a sweep runs waits for the sweep to end, at most `sweepDeferLimitMilliseconds`, so the first full sweep can complete and verify. Directed restarts and boot-program installs are not reloads and stay immediate.",
    "const": {
@@ -998,6 +1046,11 @@
      "const": 1
     },
     "count": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "streak": {
+     "description": "EN: How many blocked ends in a row this record stands for (the ends younger than an hour before it count): the boot stage doubles the kill limit of the next daemon once per end, up to the ready limit, so a block that needs longer than the limit for work that goes on finishes. DE: Wie viele blockierte Enden in Folge dieser Eintrag vertritt.",
      "type": "integer",
      "minimum": 1
     },

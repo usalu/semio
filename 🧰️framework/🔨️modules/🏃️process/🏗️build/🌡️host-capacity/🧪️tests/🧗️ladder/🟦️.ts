@@ -62,7 +62,7 @@ test("a resident service is charged what it holds once its build is over: the le
 test("the heavy rule equals the independent Python oracle: whole need above the share of the bookable memory",()=>{
  fixture.heavy.forEach((row,at)=>{
   const request={id:"request0001",operation:"operation" in row.request?row.request.operation as string:"build",priority:"priority" in row.request?row.request.priority as "lent":"batch",minimumJobs:1,preferredJobs:row.request.preferredJobs,fixedMegabytes:row.request.fixed,perJobMegabytes:row.request.perJob,cpuPerJob:1,...("label" in row.request)?{label:row.request.label as string}:{}} as HostRequestV1;
-  expect(hostHeavyWaiterV1(policy,row.cap,{request,...("upgrade" in row)?{upgrade:true}:{}}),row.name).toBe(expected.heavy[at]!);
+  expect(hostHeavyWaiterV1(policy,row.cap,{request,...("upgrade" in row)?{upgrade:true}:{}},"reachable" in row?row.reachable:Infinity),row.name).toBe(expected.heavy[at]!);
  });
 });
 
@@ -70,7 +70,7 @@ const play=(row:typeof fixture.scenarios[number])=>{
  const {heavyBasisPoints:_h,...bare}=shipped.wait,tuned=readHostCapacityPolicyV1("withoutHeavy" in row?{...shipped,wait:bare}:shipped);
  const grants=(("grants" in row?row.grants:[]) as readonly {id:string;reserved:number;observed:number;ageSeconds:number;heavy?:boolean}[]);
  const ledger:HostGrantV1[]=grants.map(each=>({id:each.id,operation:"build",jobs:1,cpu:1,reservedMegabytes:each.reserved,admittedAtMs:now-each.ageSeconds*1000,observedMegabytes:each.observed,priority:"interactive",pid:1,startMs:1,bootAtMs:0,...each.heavy===true?{heavy:true}:{}}));
- const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.total,availableMegabytes:row.available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760},ledger);
+ const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.total,availableMegabytes:row.available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null},ledger);
  const queue:HostWaiterV1[]=row.waiters.map((each,at)=>({request:{id:each.id,operation:"build",priority:(each.class==="critical"?"top":each.class) as "batch",minimumJobs:("minimumJobs" in each?each.minimumJobs:1) as number,preferredJobs:("preferredJobs" in each?each.preferredJobs:1) as number,fixedMegabytes:each.fixed,perJobMegabytes:("perJob" in each?each.perJob:0) as number,cpuPerJob:1},arrivedAtMs:now-1000+at,pid:1,startMs:1}));
  const evaluation=evaluateHostCapacityV1(tuned,host,ledger,queue,now);
  const outcome=(decision:HostDecisionV1):ScenarioV1=>decision.verdict==="admit"?{verdict:"admit",jobs:decision.jobs,reservedMegabytes:decision.reservedMegabytes}:{verdict:"wait",reason:decision.reason};
@@ -91,6 +91,7 @@ test("the live stalls: a speculative request never starts ahead of work that wai
  expect(byName("G:")["heavy000002"]).toMatchObject({verdict:"wait",reason:"queue-order"});
  expect(byName("G:")["small000001"]).toMatchObject({verdict:"admit"});
  expect(byName("H:")["heavy000002"]).toMatchObject({verdict:"admit",jobs:2});
+ expect(byName("I:")["cargo0000001"]).toMatchObject({verdict:"admit"});
 });
 
 test("hold-and-wait takes speculative grants back first, then batch, then every other class, like the oracle",()=>{

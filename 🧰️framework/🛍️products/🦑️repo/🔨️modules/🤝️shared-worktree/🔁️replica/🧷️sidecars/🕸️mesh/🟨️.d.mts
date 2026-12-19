@@ -129,7 +129,13 @@ export function meshAdoptNativeV1(entry: string, directory: string, digest: stri
 /** 🩹️ Loads the replica agent again (macOS) when launchd lost it but its property list exists; answers whether it did. */
 export function meshRegisterReplicaV1(platform?: MeshPlatformV1, home?: string): boolean;
 /** 🔁️ Restarts the replica daemon of this machine. */
-export function meshRestartReplicaV1(platform?: MeshPlatformV1): MeshRowV1;
+export function meshRestartReplicaV1(platform?: MeshPlatformV1, ports?: Readonly<{ run?: (command: string, args: readonly string[]) => Readonly<{ status: number | null; stdout: string; stderr: string }>; pidOf?: (platform: MeshPlatformV1) => number | null; stageOf?: (platform: MeshPlatformV1) => number | null; alive?: (pid: number) => boolean; kill?: (pid: number, signal: string) => void; sleep?: (milliseconds: number) => void }>): MeshRowV1;
+/** 🔦️ Whether the build agent logged the start of its readiness role at or after `sinceMs`. */
+export function meshReadyStartedV1(file: string, sinceMs: number, policy?: Readonly<{ startMarker: string; tailBytes: number }>): boolean;
+/** 🚑️ Restarts the readiness role of this machine by ending the process tree of its `build-agent` (and a readiness process that outlived it); the replica supervisor starts a fresh agent. */
+export function meshRestartReadyV1(platform?: MeshPlatformV1, ports?: Readonly<{ worktree?: string; alive?: (pid: number) => boolean; now?: () => number; sleep?: (milliseconds: number) => void; signal?: (pid: number, name: "SIGTERM" | "SIGKILL") => void }>): Readonly<{ before: number | null; after: number | null; ended: readonly number[]; recordAgeMs: number | null; restarted: boolean; readyStarted?: boolean; reason?: "no-agent" }>;
+/** 🩺️ Why a restart brought no daemon up, from the state of the boot stage, in both languages. */
+export function meshRestartFailureV1(before: number | null, after: number | null, platform?: MeshPlatformV1, windowSeconds?: number): string;
 /** 🗄️ What a rebaseline kept under `.cache/f/lost/`. */
 export function meshLostFactsV1(worktree: string, policy?: MeshRowV1): MeshRowV1 | null;
 /** 🔌️ Removes the pause switch of the replica of this worktree. */
@@ -154,6 +160,8 @@ export function meshSweepLostV1(stream: AsyncIterable<Buffer>, platform?: MeshPl
 export function meshRebaselineV1(cancel: boolean, platform?: MeshPlatformV1, nowMs?: number, restart?: (platform?: MeshPlatformV1) => MeshRowV1): MeshRowV1;
 /** 📦️ The bytes of the adoption stream of this directory. */
 export function meshAdoptStreamV1(directory: string): Generator<Uint8Array>;
+/** 🔒️ Pins a sealed code snapshot of the store against its pruner for the length of a stream (a lease file, refreshed, released at the end). */
+export function meshAdoptLeaseV1(storeRoot: string, digest: string, now?: () => number, policy?: MeshRowV1): Readonly<{ file: string; refresh: () => void; release: () => void }>;
 /** 🚰️ The stdin writer that streams the sealed snapshot `digest` of the store into the gate verb `adopt`. */
 export function meshAdoptStdinV1(storeRoot: string, digest: string): (stdin: NodeJS.WritableStream) => void;
 /** 📥️ Adopts the code of `digest` from `stream`. */
@@ -184,7 +192,11 @@ export function meshReclaimV1(floorBytes?: number, policy?: MeshRowV1): Readonly
 /** 🗃️ The collectable ledger trees of the worktree cache (native, tree, quiet or pid custody). */
 export function meshLedgerTreesV1(worktree: string, ledger?: readonly string[]): MeshRowV1[];
 /** 🗂️ Removes the unheld, aged, rebuildable entries of the ledger trees; stops when cancelled or the deadline passes. */
-export function meshCollectLedgerV1(directory: string, worktree: string, nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean, emergency?: boolean): Readonly<{ bytes: number; files: number; note?: string }>;
+export function meshCollectLedgerV1(directory: string, worktree: string, nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean, emergency?: boolean, dryRun?: boolean, say?: (row: MeshRowV1) => void): Readonly<{ bytes: number; files: number; note?: string }>;
+/** 🧭️ The rule for the folders of the native cache root that no ledger area declares: the root, the claimed first segments, the names never touched and the ledger ages; `undefined` without a native root. */
+export function meshUndeclaredCacheV1(worktree: string, ledger?: readonly string[], policy?: MeshRowV1): Readonly<{ directory: string; claimed: ReadonlySet<string>; kept: ReadonlySet<string>; unusedAgeMs: number | null; quietMs: number }> | undefined;
+/** 🗑️ Removes the undeclared folders of the native cache root that are idle, unheld and no mount point, biggest first below the hard floor and oldest first above it, until `until()` says the target is met. */
+export function meshCollectUndeclaredV1(directory: string, worktree: string, nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean, emergency?: boolean, until?: () => boolean, environment?: Record<string, string | undefined>, policy?: MeshRowV1, dryRun?: boolean, say?: (row: MeshRowV1) => void): Readonly<{ bytes: number; files: number; note?: string }>;
 /** 🗑️ Removes the `birth-*` partitions the cache opener set aside once they are unmounted and quiet for the declared age. */
 export function meshCollectRetainedBirthsV1(directory: string, roots: readonly string[], nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean): Readonly<{ bytes: number; files: number; note?: string }>;
 /** 🖼️ Retires build images below the reclaim trigger, least recently written first, never a held or recently written one. */
@@ -214,6 +226,8 @@ export function meshProbeRoundV1(input: MeshRowV1): Promise<Readonly<Record<stri
 /** 🩻️ What the files of the worktree say about the daemon child while it hangs or loads, structured and without log text; null when `worktree` is not a string. */
 export function meshDaemonFactsV1(worktree: string, nowMs?: number, alive?: (pid: number) => boolean): MeshRowV1 | null;
 /** 🗂️ The categories of disk use the semio account of this machine owns, cheapest to rebuild first. */
+/** 💽️ The attachment and release ports of a disk image among the build outputs (macOS). */
+export function meshOutputImagePortsV1(environment?: Readonly<Record<string, string | undefined>>): Required<Pick<BuildOutputsPortsV1, "attachment" | "release">>;
 export function meshDiskPlanV1(platform?: string, environment?: Readonly<Record<string, string | undefined>>, outputPorts?: Partial<BuildOutputsPortsV1>, discoverMs?: number): MeshRowV1[];
 /** 🛖️ What the disk warden says about a stuck disk (level, futile passes, the one thing that helps), or undefined when it says nothing recent. */
 export function meshDiskStuckV1(platform?: string, nowMs?: number, environment?: Readonly<Record<string, string | undefined>>): MeshRowV1 | undefined;

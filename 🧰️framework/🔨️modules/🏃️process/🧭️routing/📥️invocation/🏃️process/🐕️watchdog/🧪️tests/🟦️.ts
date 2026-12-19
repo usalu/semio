@@ -9,7 +9,7 @@ import fixture from"./🔣️.json";
 import{createVirtualScriptProcessClockV1,type VirtualScriptProcessClockV1}from"./🕰️virtual/🟦️.ts";
 import doorPolicy from"../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🔣️.json";
 import ownedHeartbeat from"../../../../../🎛️owned-execution/🧬️schema/📣️heartbeat.json";
-import{enterScriptProcessServiceV1,scriptProcessServiceCountV1,scriptProcessStallActionV1,createScriptTerminationGuardV1,liveChildCountV1,treeCpuMillisecondsV1,waitingDelayV1,enterScriptProcessWaitV1,activeScriptProcessWaitsV1,noteScriptProcessProgressV1,scriptProcessProgressAgeMillisecondsV1,scriptProcessQuietNoticeV1,useScriptProcessClockV1,isScriptProcessHeartbeatTextV1,observeScriptProcessOutputV1,scriptProcessWaitEpisodeV1,scriptProcessStallDecisionV1,scriptProcessWatchdogNoticeV1,startScriptProcessWatchdogV1}from"../🟦️.ts";
+import{admissionWaitedMillisecondsV1,enterScriptProcessServiceV1,scriptProcessServiceCountV1,scriptProcessStallActionV1,createScriptTerminationGuardV1,reprieveScriptProcessTerminationsV1,liveChildCountV1,treeCpuMillisecondsV1,waitingDelayV1,enterScriptProcessWaitV1,activeScriptProcessWaitsV1,noteScriptProcessProgressV1,scriptProcessProgressAgeMillisecondsV1,scriptProcessQuietNoticeV1,useScriptProcessClockV1,isScriptProcessHeartbeatTextV1,observeScriptProcessOutputV1,scriptProcessWaitEpisodeV1,scriptProcessStallDecisionV1,scriptProcessWatchdogNoticeV1,startScriptProcessWatchdogV1}from"../🟦️.ts";
 const withVirtualClock=async(body:(clock:VirtualScriptProcessClockV1)=>Promise<void>):Promise<void>=>{const clock=createVirtualScriptProcessClockV1(),restore=useScriptProcessClockV1(clock);try{await body(clock);}finally{restore();}};
 test("the stall decision agrees with the closed schema and an independent SQLite table",()=>{
  const database=new Database(":memory:"),validate=new Ajv({strict:true}).compile({...schema.definitions.State,definitions:{}});
@@ -22,10 +22,27 @@ test("a process without progress and without a live child reports once and is st
  try{await clock.advance(250);expect(stalls).toBe(0);alive=0;for(let round=0;round<5;round++){noteScriptProcessProgressV1();await clock.advance(40);}expect(stalls).toBe(0);await clock.advance(400);expect(stalls).toBe(1);await clock.advance(100);expect(stalls).toBe(1);}
  finally{stop();}
 }));
+test("a frozen process tree is not stalled for the time it was frozen, only for idleness after it resumed",()=>withVirtualClock(async clock=>{
+ const seen:string[]=[];
+ const stop=startScriptProcessWatchdogV1({children:()=>[4242],cpu:()=>7,treeWorkMinimumMilliseconds:1,stallMilliseconds:60,idleTreeMilliseconds:150,checkMilliseconds:10,onStall:(_idle,decision)=>{seen.push(decision);}});
+ try{await clock.advance(100);expect(seen).toEqual([]);clock.skip(5000);await clock.advance(20);expect(seen).toEqual([]);await clock.advance(100);expect(seen).toEqual([]);await clock.advance(300);expect(seen).toEqual(["tree-stalled"]);}finally{stop();}
+}));
+test("frozen time is credited to the admission ledger that deadlines use, and only once per frozen gap",()=>withVirtualClock(async clock=>{
+ const before=admissionWaitedMillisecondsV1();
+ const stop=startScriptProcessWatchdogV1({children:()=>[4242],cpu:()=>7,treeWorkMinimumMilliseconds:1,stallMilliseconds:60,idleTreeMilliseconds:150,checkMilliseconds:10,onStall:()=>{}});
+ try{await clock.advance(100);expect(admissionWaitedMillisecondsV1()-before).toBe(0);clock.skip(5000);await clock.advance(20);const credited=admissionWaitedMillisecondsV1()-before;expect(credited).toBeGreaterThanOrEqual(4900);expect(credited).toBeLessThanOrEqual(5010);await clock.advance(100);expect(admissionWaitedMillisecondsV1()-before).toBe(credited);}finally{stop();}
+}));
 test("a termination signal always ends the process: after the grace, or at once on the second signal",()=>withVirtualClock(async clock=>{
  const exits:number[]=[],notices:string[]=[],guard=createScriptTerminationGuardV1({exit:code=>{exits.push(code);},notice:text=>{notices.push(text);},languages:()=>["en","de"],graceMilliseconds:30});
  guard("SIGTERM",143);expect(exits).toEqual([]);expect(notices).toHaveLength(1);expect(notices[0]).toContain("SIGTERM received");expect(notices[0]).toContain("SIGTERM empfangen");expect(notices[0]!.split("\n").filter(Boolean).length).toBe(2);await clock.advance(29);expect(exits).toEqual([]);await clock.advance(1);expect(exits).toEqual([143]);expect(notices).toHaveLength(2);expect(notices[1]).toContain("did not end this process");expect(notices[1]!.split("\n").filter(Boolean).length).toBe(2);
  const second=createScriptTerminationGuardV1({exit:code=>{exits.push(code);},notice:()=>{},languages:()=>["en"],graceMilliseconds:60000});second("SIGINT",130);second("SIGINT",130);expect(exits).toEqual([143,130]);const silent:string[]=[],third=createScriptTerminationGuardV1({exit:()=>{},notice:text=>{silent.push(text);},languages:()=>["de"],graceMilliseconds:60000});third("SIGINT",130);expect(silent).toHaveLength(1);expect(silent[0]).toContain("SIGINT empfangen");expect(silent[0]).toContain("spätestens nach 60 s");expect(silent[0]).not.toContain("received");
+}));
+test("a reprieve cancels every pending grace exit and a later signal arms a new grace",()=>withVirtualClock(async clock=>{
+ reprieveScriptProcessTerminationsV1();const exits:number[]=[],make=(grace:number)=>createScriptTerminationGuardV1({exit:code=>{exits.push(code);},notice:()=>{},languages:()=>["en"],graceMilliseconds:grace}),first=make(30),second=make(50);
+ first("SIGTERM",143);second("SIGINT",130);await clock.advance(20);
+ expect(reprieveScriptProcessTerminationsV1()).toBe(2);expect(reprieveScriptProcessTerminationsV1()).toBe(0);await clock.advance(100);expect(exits).toEqual([]);
+ first("SIGTERM",143);await clock.advance(29);expect(exits).toEqual([]);await clock.advance(1);expect(exits).toEqual([143]);
+ second("SIGINT",130);second("SIGINT",130);expect(exits).toEqual([143,130]);expect(reprieveScriptProcessTerminationsV1()).toBe(0);
 }));
 test.skipIf(process.platform==="win32")("the live child count agrees with the system's own parent query",async()=>{
  expect(liveChildCountV1()).toBe(0);

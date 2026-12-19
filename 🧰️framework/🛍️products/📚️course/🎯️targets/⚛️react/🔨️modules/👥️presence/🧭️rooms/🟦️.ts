@@ -1,125 +1,17 @@
 /** 🧭️ The presence rooms of the quiz client: who stands where and what they draft, per page and task, and the watch over the rooms of the home pages. */
 
 import { presenceSocketUrl } from "@semio-tech/framework-server";
-import { cursorProblem, presenceProblem, roomScope, rosterScope, thinkingAnswer, thinkingProblem, thinkingScope, type Anchor, type Cursor, type CursorState, type Identity, type Place, type PresencePresentation, type PresenceState, type RunView, type ThinkingAnswer, type ThinkingState } from "@semio-tech/course";
-import { localized, type CourseLocale } from "../../🌐️i18n/🟦️.ts";
-import { type RetryTiming } from "../../🛂️proctor/🟦️.ts";
-import { HOME_PAGES, type CourseState, type CourseStep } from "../../🧭️session/🧮️state/🟦️.ts";
+import { cursorProblem, presenceProblem, roomScope, rosterScope, thinkingProblem, thinkingScope, type Anchor, type Cursor, type CursorState, type Place, type PresenceState, type ThinkingState } from "@semio-tech/course";
+import { THINKING_SUFFIX, type CoursePresenceInput, type CoursePresenceOptions, type CoursePresenceSnapshot, type PresenceChannel, type WatchedState } from "../🧭️places/🟦️.ts";
 import { browserPresenceConnect, MAX_WATCHED_ROOMS, type PresenceConnect, PresenceRoom, type PresenceRoomOptions, type RoomSnapshot, THINKING_FRAME_INTERVAL_MS } from "../🔌️socket/🟦️.ts";
 
 //#region 🧭️Rooms
-/** 🪪️ Who shares presence: the public tag and the identity of the learner on this device. */
-export interface PresenceSelf {
-  readonly tag: string;
-  readonly identity: Identity;
-}
+export { THINKING_SUFFIX, presenceDrafts, presencePlace, sheetItemLabels, type CoursePresenceInput, type CoursePresenceOptions, type CoursePresenceSnapshot, type PresenceChannel, type PresenceDrafts, type PresencePlace, type PresenceSelf, type WatchedState } from "../🧭️places/🟦️.ts";
 
-/** 📌️ Where the learner is, and whether that place has a cursor room (its anchors are on screen). */
-export interface PresencePlace {
-  readonly place: Place;
-  readonly room: boolean;
-}
-
-/** 📙️ The drafts of the open run on screen: its quiz and the answers per task. */
-export interface PresenceDrafts {
-  readonly quiz: string;
-  readonly answers: Readonly<Record<string, ThinkingAnswer>>;
-}
-
-/** 📥️ What the client knows right now: the course and its quizzes, the learner (none before identification), where it
- * is, whether it is on home (which watches the rooms of every page behind the cards), the drafts of the open run on
- * screen, and whether its tab is visible. */
-export interface CoursePresenceInput {
-  readonly course: string | undefined;
-  readonly quizzes?: readonly string[];
-  readonly self: PresenceSelf | undefined;
-  readonly at: PresencePlace | undefined;
-  readonly home?: boolean;
-  readonly homeRoute?: string;
-  readonly view?: PresencePresentation;
-  readonly drafts?: PresenceDrafts;
-  readonly active: boolean;
-}
-
-/** 👀️ A state of a watched room: a cursor state (a page, a quiz) or a thinking state (a quiz's thinking room). */
-export type WatchedState = CursorState | ThinkingState;
-
-/** 📸️ The rooms as the client sees them: the own tag, the roster, the joined room of the place with every watched
- * room, the joined thinking room, and the scopes joined. */
-export interface CoursePresenceSnapshot {
-  readonly tag: string | undefined;
-  readonly place?: Place;
-  readonly home?: string;
-  readonly roster: RoomSnapshot<PresenceState> | undefined;
-  readonly room: RoomSnapshot<CursorState, WatchedState> | undefined;
-  readonly thinking: RoomSnapshot<ThinkingState> | undefined;
-  readonly scopes: { readonly room: string | undefined; readonly thinking: string | undefined };
-}
-
-/** ⚙️ The proctor base URL (`""` is this page's origin) and the seams: sockets, backoff bounds and jitter. */
-export interface CoursePresenceOptions {
-  readonly proctor: string;
-  readonly connect?: PresenceConnect;
-  readonly timing?: RetryTiming;
-  readonly random?: () => number;
-}
-
-export const THINKING_SUFFIX = "/thinking";
 const parsePresence = (state: unknown): PresenceState | undefined => (presenceProblem(state) === undefined ? (state as PresenceState) : undefined);
 const parseCursor = (state: unknown): CursorState | undefined => (cursorProblem(state) === undefined ? (state as CursorState) : undefined);
 const parseThinking = (state: unknown): ThinkingState | undefined => (thinkingProblem(state) === undefined ? (state as ThinkingState) : undefined);
 const parseWatched = (scope: string, state: unknown): WatchedState | undefined => (scope.endsWith(THINKING_SUFFIX) ? parseThinking(state) : parseCursor(state));
-
-/** 🪜️ Where a step is in presence terms. Home is the overview, or the page opened over it: a quiz's page is in that
- * quiz, the leaderboard, badges, learner and preferences pages are their places with cursor rooms. A run or its results is in the quiz of the run (the run on screen, with the
- * task of `task`); identity has no cursor room either. `undefined` while a run's quiz is not known yet. */
-export function presencePlace(step: CourseStep, state: Pick<CourseState, "runs" | "course">, task: string | undefined): PresencePlace | undefined {
-  switch (step.screen) {
-    case "introduction":
-      return { place: { screen: "introduction" }, room: true };
-    case "identity":
-      return { place: { screen: "identity" }, room: false };
-    case "home":
-      switch (step.page) {
-        case undefined:
-          return { place: { screen: "home" }, room: true };
-        case HOME_PAGES.leaderboard:
-          return { place: { screen: "leaderboard" }, room: true };
-        case HOME_PAGES.badges:
-          return { place: { screen: "badges" }, room: true };
-        case HOME_PAGES.learner:
-          return { place: { screen: "learner" }, room: true };
-        case HOME_PAGES.preferences:
-          return { place: { screen: "preferences" }, room: true };
-        default:
-          return state.course?.quizzes.some((quiz) => quiz.id === step.page) === true ? { place: { screen: "quiz", quiz: step.page }, room: true } : { place: { screen: "home" }, room: true };
-      }
-    case "run":
-    case "results": {
-      const quiz = state.runs[step.run]?.quiz;
-      if (quiz === undefined) return undefined;
-      return { place: { screen: step.screen, quiz, ...(task === undefined ? {} : { task }) }, room: true };
-    }
-  }
-}
-
-/** 💭️ The drafts of an open run as its learner shares them while thinking along: each answer in the form peers can read. */
-export function presenceDrafts(view: RunView | undefined): PresenceDrafts | undefined {
-  if (view === undefined || view.status !== "open") return undefined;
-  const answers = view.sheet.tasks.flatMap((sheetTask) => {
-    const answer = view.answers[sheetTask.id];
-    const draft = answer === undefined ? undefined : thinkingAnswer(sheetTask, answer);
-    return draft === undefined ? [] : [[sheetTask.id, draft] as const];
-  });
-  return { quiz: view.quiz, answers: Object.fromEntries(answers) };
-}
-
-/** 🏷️ The labels of the items of a run's sheet by id in `locale`, for what the others drag. */
-export function sheetItemLabels(view: RunView | undefined, locale: CourseLocale): ((item: string) => string | undefined) | undefined {
-  if (view === undefined) return undefined;
-  const labels = new Map(view.sheet.tasks.flatMap((sheetTask) => sheetTask.items.map((item) => [item.id, localized(item.label, locale)] as const)));
-  return (item) => labels.get(item);
-}
 
 /** 🏠️ The rooms home watches besides the one it joined: the room of every page behind the cards (introduction,
  * leaderboard, badges, learner, preferences, every quiz) and every quiz's thinking room, at most {@link MAX_WATCHED_ROOMS}. */
@@ -135,7 +27,7 @@ type Joined<S, W = never> = { readonly scope: string; readonly room: PresenceRoo
  * one (watching the rooms of the pages behind the cards while on home), the thinking room of the open run on screen,
  * its presence state, its drafts, and its cursor, keyboard focus and drag in the place's room. Feed it with
  * {@link update}, {@link point}, {@link focusOn} and {@link drag}; read the rooms through {@link subscribe}/{@link getSnapshot}. */
-export class CoursePresence {
+export class CoursePresence implements PresenceChannel {
   private readonly listeners = new Set<() => void>();
   private snapshot: CoursePresenceSnapshot = { tag: undefined, roster: undefined, room: undefined, thinking: undefined, scopes: { room: undefined, thinking: undefined } };
   private roster: Joined<PresenceState> | undefined;

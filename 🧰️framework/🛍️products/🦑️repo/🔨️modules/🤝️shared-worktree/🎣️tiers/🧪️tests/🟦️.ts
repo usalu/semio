@@ -7,7 +7,7 @@ import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {ReplicaBookV1} from "../../🔁️replica/🟦️.ts";
-import {ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,gitBlobIdV1,baseGuardVerdictV1,lineageRelationV1,setGateVerdictV1,setVerdictV1,setPlanV1,SET_POLICY_V1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,unprovenRevertIsStaleV1,incomingFateV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,LIFT_REASON_TEXTS_V1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
+import {STALE_WRITER_POLICY_V1,staleWriterVerdictV1,ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,gitBlobIdV1,baseGuardVerdictV1,lineageRelationV1,setGateVerdictV1,setVerdictV1,setPlanV1,SET_POLICY_V1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,unprovenRevertIsStaleV1,incomingFateV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,LIFT_REASON_TEXTS_V1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,driftAuditVerdictV1,driftAuditDueV1,DRIFT_AUDIT_POLICY_V1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
 
 const readAndAcknowledge=async(root:string,limit?:number):Promise<string[]>=>{
  const receipts=await readHintsV1(root,limit);
@@ -408,6 +408,11 @@ for(const row of fixture.ringVerdicts)test(`ring vector: ${row.name}`,()=>{
  expect(ringVerdictV1(row.ring,row.head,row.sha256,row.base)).toBe((row.verdict) as never);
 });
 
+for(const row of fixture.staleWriters)test(`stale writer vector: ${row.name}`,()=>{
+ expect(row.graceSeconds).toBe(STALE_WRITER_POLICY_V1.graceSeconds);
+ expect(staleWriterVerdictV1(row.ring,row.head,row.sha256,row.base,row.headAgeSeconds,row.graceSeconds)).toBe((row.verdict) as never);
+});
+
 test("the ancestry policy is bounded by the schema",()=>{
  expect(ANCESTRY_POLICY_V1).toEqual({enabled:true,maxCommits:256,paths:4096,refs:["refs/heads/main","HEAD"]});
 });
@@ -468,6 +473,19 @@ for(const row of fixture.publishGrounds)test(`publish ground vector: ${row.name}
  expect(publishGroundVerdictV1(row.sealed,row.basis as never,row.manifestRows,row.missing,row.extra,row.files)).toBe(row.reason as never);
 });
 
+for(const row of fixture.driftAudits)test(`drift audit vector: ${row.name}`,()=>{
+ expect(driftAuditVerdictV1(row.same,row.pending,row.held,row.ageSeconds,row.quietSeconds)).toBe(row.verdict as never);
+});
+
+for(const row of fixture.driftAuditDues)test(`drift audit cadence vector: ${row.name}`,()=>{
+ expect(driftAuditDueV1(row.startedMs,row.running,row.nowMs,row.cycleSeconds)).toBe(row.verdict as never);
+});
+
+test("the drift audit policy is the declared one",()=>{
+ expect(DRIFT_AUDIT_POLICY_V1.sliceFiles).toBeGreaterThan(0);
+ expect(DRIFT_AUDIT_POLICY_V1.sliceMilliseconds).toBeLessThanOrEqual(1000);
+});
+
 for(const row of fixture.registerLagVerdicts)test(`register lag vector: ${row.name}`,()=>{
  expect(registerLagVerdictV1(row.manifestLive,row.files,row.queue)).toBe((row.verdict) as never);
 });
@@ -524,7 +542,7 @@ for(const row of fixture.incomingFates)test(`incoming fate vector: ${row.name}`,
 });
 
 for(const row of fixture.unprovenReverts)test(`unproven revert vector: ${row.name}`,()=>{
- expect(unprovenRevertIsStaleV1(row.head,row.sha256,row.known,row.row,row.fileMtimeMs)).toBe(row.stale);
+ expect(unprovenRevertIsStaleV1(row.head,row.sha256,row.known,row.row,row.fileMtimeMs,row.resumed)).toBe(row.stale);
 });
 
 for(const row of fixture.probationPuts)test(`probation put vector: ${row.name}`,()=>{

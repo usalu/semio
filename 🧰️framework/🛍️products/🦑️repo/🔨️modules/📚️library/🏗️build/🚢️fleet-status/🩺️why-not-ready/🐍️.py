@@ -6,6 +6,12 @@ ready_schema=Path(__file__).parent.parent.parent/"🌐️remote-execution/🛰�
 offline=json.loads(ready_schema.read_text(encoding="utf8"))["definitions"]["Policy"]["const"]["offlineMilliseconds"]
 def cut(text):
     return text if len(text)<=P["maximumDetailCharacters"] else text[:P["maximumDetailCharacters"]]
+HEX=re.compile(r"^[0-9a-f]{64}$")
+def gen(value):
+    return value if isinstance(value,str) and HEX.match(value) else None
+def binary_of(e):
+    g=gen((e["ready"] or {}).get("generation"));x=gen(e.get("expectedGeneration"))
+    return {"state":"unknown" if x is None else "unreported" if g is None else "current" if g==x else "behind","generation":g,"expected":x}
 def kind_of(e):
     r=e["retired"];ready=e["ready"]
     if r and r["retired"]:return "retired",""
@@ -18,10 +24,13 @@ def kind_of(e):
     if updated>e["nowMs"]:return "unverified-record","@detail-record-future"
     if e["nowMs"]-updated>=offline:return "unverified-record","@detail-record-stale"
     if ready["consentBlocked"]:return "credential","@detail-consent"
-    if ready["refusal"]:return "refusal",cut(ready["refusal"])
+    if ready["refusal"] and not (ready["refusal"] in P["retryRefusalCodes"] and (ready["fault"] or ready["lastFault"] or "")):return "refusal",cut(ready["refusal"])
+    if ready.get("fallback"):return "sealed-fallback",cut(ready["fallback"]["reason"])
     if ready["ready"]:
         d=ready.get("degraded")
-        return ("degraded",cut(d.get("fault") or "")) if d else ("ready","")
+        if d:return "degraded",cut(d.get("fault") or "")
+        if binary_of(e)["state"]=="behind":return "binary-behind",""
+        return "ready",""
     text=ready["fault"] or ready["lastFault"] or ""
     if re.search(P["diskPattern"],text,re.I):return "disk",cut(text)
     mem=e["memory"]
@@ -32,12 +41,14 @@ def render(e,lang):
     k,detail=kind_of(e);ready=e["ready"]
     key=k
     if k in("stage","degraded") and not detail:key=k+"-plain"
+    elif k=="stage" and not (ready or {}).get("fault"):key="stage-previous"
     minutes=0
     if k=="probation":minutes=-(-(e["retired"]["probationUntilMs"]-e["nowMs"])//60000)
-    f={"origin":e["origin"],"detail":detail,"minutes":str(minutes),"stage":((ready or {}).get("degraded") or {}).get("stage","") if k=="degraded" else (ready or {}).get("stage") or "","withheld":", ".join(((ready or {}).get("degraded") or {}).get("withheld",[])) if k=="degraded" else "","index":str((ready or {}).get("stageIndex") or 0) if k in("stage",) else "","count":str((ready or {}).get("stageCount") or "")}
+    b=binary_of(e)
+    f={"generation":(b["generation"] or "")[:12],"expected":(b["expected"] or "")[:12],"origin":e["origin"],"detail":detail,"minutes":str(minutes),"stage":((ready or {}).get("degraded") or {}).get("stage","") if k=="degraded" else (ready or {}).get("stage") or "","withheld":", ".join(((ready or {}).get("degraded") or {}).get("withheld",[])) if k=="degraded" else "","index":str((ready or {}).get("stageIndex") or 0) if k in("stage",) else "","count":str((ready or {}).get("stageCount") or "")}
     if detail.startswith("@"):f["detail"]=M[lang][detail[1:]]
     return k,re.sub(r"\{(\w+)\}",lambda m:f.get(m.group(1),""),M[lang][key])
 out=[]
 for c in cases:
-    k,en=render(c["evidence"],"en");_,de=render(c["evidence"],"de");out.append({"kind":k,"en":en,"de":de})
+    k,en=render(c["evidence"],"en");_,de=render(c["evidence"],"de");out.append({"kind":k,"en":en,"de":de,"binary":binary_of(c["evidence"])})
 print(json.dumps(out,ensure_ascii=False))

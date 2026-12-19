@@ -158,7 +158,8 @@
         { \tl_set:Nx \l_tmpa_tl { \dim_use:N \l_semio_window_textsize_dim } }
         { \tl_set:Nx \l_tmpa_tl { \semio@chrome@font@body } }
     }
-  \fontsize{\tl_use:N \l_tmpa_tl}{\tl_use:N \l_tmpa_tl}\selectfont
+  \dim_set:Nn \l_tmpa_dim { \tl_use:N \l_tmpa_tl }
+  \fontsize{\dim_use:N \l_tmpa_dim}{\semio@text@leading{\l_tmpa_dim}}\selectfont
 }
 \ExplSyntaxOff
 
@@ -265,33 +266,13 @@
 
 \newcommand{\semio@table@colspec@glossary@long}{@{\semio@table@border@L}@{\semio@table@padendL}>{\semio@table@long@cellfill}m{\dimexpr0.22\semio@table@long@inner@w\relax}<{\semio@cell@strutbot}@{\semio@table@padcp}@{\semio@table@padcp}>{\semio@table@long@cellfill}m{\dimexpr0.56\semio@table@long@inner@w\relax}<{\semio@cell@strutbot}@{\semio@table@padcp}@{\semio@table@padcp}>{\semio@table@long@cellfillR}m{\dimexpr0.22\semio@table@long@inner@w\relax}<{\semio@cell@strutbot}@{\semio@table@padendR}@{\semio@table@border@R}}
 
-% ?? Symmetric vertical cell padding. Cells are vertically centred (m-columns);
-% every cell also carries an invisible strut pair that reserves \semio@table@vtop
-% above its first line and \semio@table@vbot below its last line. One pair of
-% tokens drives EVERY table (short, long, register, glossary, project), so the
-% padding is identical everywhere; values are em-relative so they track each
-% table's text-size.
-%
-% Why a top value ? bottom value: an m-column centres the whole cell box on the
-% math axis, and a text line box is ascender-heavy (cap ? 0.7em up, descender
-% ? 0.2em down). Making \vtop about 0.66em larger than \vbot cancels that skew,
-% so the *visible* top margin (top rule ? cap) equals the *visible* bottom
-% margin (baseline/descender ? bottom rule). Both are then tuned to ? the
-% horizontal inset (\semio@table@hpad + frame gap ? 5.5pt at the 9.6pt chrome
-% body size) ? text sits the same distance from all four cell borders. Measured
-% on the rendered PDF: cap?toprule ? 5.8pt, matching the ?5.5pt side inset.
-\providecommand{\semio@table@vtop}{1.78em}
-\providecommand{\semio@table@vbot}{1.12em}
-% Exception: the register/TOC listing (Inhaltsverzeichnis) opts into HALF the
-% vertical padding ? it is a dense, single-line index where the full data-table
-% air reads as too loose. These are applied by locally \renewcommand-ing
-% \semio@table@vtop/@vbot to these values around ONLY the main TOC render (see
-% \semio_window_toc_render: in semio-window.sty); every other table, including
-% the appendix list and glossaries, keeps the full padding. Kept symmetric the
-% same way (vtop-vbot ? 0.7em cancels the ascender-heavy line box): measured
-% cap?toprule ? 2.9pt, ? half of the standard 5.8pt.
-\providecommand{\semio@table@vtop@toc}{1.40em}
-\providecommand{\semio@table@vbot@toc}{0.70em}
+% 📏️ Cell text is padded like all text: the first baseline sits the text padding
+% plus the strut height below the cell's top edge and the last baseline the text
+% padding plus the strut depth above its bottom edge. The strut is the table
+% font's, whose leading keeps the body text's proportion. One pair drives every
+% table (short, long, register, glossary, project).
+\newcommand{\semio@table@vtop}{\dimexpr\semio@text@pad+\ht\strutbox\relax}
+\newcommand{\semio@table@vbot}{\dimexpr\semio@text@pad+\dp\strutbox\relax}
 % Top strut: zero-width rule that only sets the first line's height (no depth,
 % so interline spacing in multi-line cells is untouched).
 \newcommand{\semio@cell@struttop}{\rule[\z@]{\z@}{\semio@table@vtop}}

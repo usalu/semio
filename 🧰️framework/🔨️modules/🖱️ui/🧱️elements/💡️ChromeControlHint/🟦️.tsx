@@ -13,7 +13,7 @@ import { useFlow } from "../../🔨️modules/🧭️flow-direction-context/🟦
 import { useControlAccessibleLabel, useControlTooltipText } from "../🏷️Label/🟦️.tsx";
 import { useShellFloatingSurfaceHost } from "../🐚️ShellScope/🟦️.tsx";
 import { SurfaceScope } from "../🌈️Surface/🟦️.tsx";
-import { resolvePopoverPlacement } from "../🗨️Popover/🟦️.tsx";
+import { resolvePopoverPlacement } from "../🗨️Popover/📍️placement/🟦️.ts";
 // #endregion 🔌️Adapters
 
 // #region 💡️ChromeControlHint

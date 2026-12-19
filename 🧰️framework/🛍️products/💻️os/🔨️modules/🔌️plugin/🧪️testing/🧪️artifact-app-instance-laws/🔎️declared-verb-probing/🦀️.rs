@@ -25,6 +25,7 @@ fn declared_verb_lane_name(lane: TypedOperationResultLane) -> &'static str {
         TypedOperationResultLane::EphemeralWrite => "ephemeralWrite",
         TypedOperationResultLane::CommitWitness => "commitWitness",
         TypedOperationResultLane::HostCancel => "hostCancel",
+        TypedOperationResultLane::WindowSelection => "windowSelection",
         }
 }
 

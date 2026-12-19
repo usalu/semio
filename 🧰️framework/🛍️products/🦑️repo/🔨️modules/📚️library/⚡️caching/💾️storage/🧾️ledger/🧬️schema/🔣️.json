@@ -242,6 +242,12 @@
             "pinned"
           ]
         },
+        "admission": {
+          "description": "evict: the area holds derived, recomputable entries that a lane growth or a plan preflight may ask the collector to evict (least recently used first) before it refuses. / evict: der Bereich hält abgeleitete, neu berechenbare Einträge, die ein Lane-Wachstum oder eine Plan-Vorprüfung vom Collector (zuletzt benutzte zuerst) entfernen lassen darf, bevor sie ablehnt.",
+          "enum": [
+            "evict"
+          ]
+        },
         "lease": {
           "type": "string",
           "minLength": 1,
@@ -504,6 +510,7 @@
       "additionalProperties": false,
       "required": [
         "quietMs",
+        "scanMs",
         "ignoredSegments",
         "excludedDirectories",
         "reason"
@@ -511,6 +518,10 @@
       "properties": {
         "quietMs": {
           "$ref": "#/$defs/milliseconds"
+        },
+        "scanMs": {
+          "$ref": "#/$defs/milliseconds",
+          "description": "Budget of the repository scan that looks for stray cache roots (every ignored entry of the checkout is listed); the test stretches it by the host contention. / Budget des Repository-Durchlaufs, der verirrte Cache-Wurzeln sucht (jeder ignorierte Eintrag des Checkouts wird aufgelistet); der Test dehnt es um die Last des Hosts."
         },
         "ignoredSegments": {
           "type": "array",

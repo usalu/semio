@@ -15,7 +15,7 @@ test("the reason lines are read from the data of the refusal, and the evidence v
   expect(cargoArtifactBuildFailureLinesV1(Error(waited))).toBeUndefined();
   expect(new Ajv().validate(schema.definitions.CargoAdmissionTempfailEvidenceV1,cargoAdmissionTempfailEvidenceV1())).toBe(true);
   expect(new Ajv().validate(schema.definitions.CargoAdmissionTempfailEvidenceV1,{...cargoAdmissionTempfailEvidenceV1(),extra:1})).toBe(false);
-  expect(ADMISSION_BOUNDS_V1.tempfailStalledRuns).toBeGreaterThanOrEqual(1);
+  expect("tempfailStalledRuns" in ADMISSION_BOUNDS_V1).toBe(false);
 });
 
 test("only the typed evidence makes a failure a tempfail, never its message", () => {
@@ -37,17 +37,19 @@ test("a progressing run is run again beyond the old limit and succeeds", async (
   expect(waits.every(ms=>ms===ADMISSION_BOUNDS_V1.tempfailPauseMilliseconds)).toBe(true);
 });
 
-test("a stalled run stops after the runs of the schema with the last error", async () => {
-  let runs=0;const failure=failed(waited,true),said:string[]=[];
-  await expect(retryArtifactCompilerTempfailV1(async()=>{runs++;throw failure;},ports({progress:()=>0,report:(text:string)=>said.push(text)}))).rejects.toBe(failure);
-  expect({runs,reports:said.length}).toEqual({runs:ADMISSION_BOUNDS_V1.tempfailStalledRuns,reports:ADMISSION_BOUNDS_V1.tempfailStalledRuns-1});
+test("a stalled run is run again without limit while it only waits, and every run is told in both languages", async () => {
+  let runs=0;const failure=failed(waited,true),said:string[]=[],waits:number[]=[];
+  const built=await retryArtifactCompilerTempfailV1(async()=>{if(++runs<=500)throw failure;return "built";},ports({progress:()=>0,report:(text:string)=>said.push(text),wait:async(ms:number)=>{waits.push(ms);}}));
+  expect({built,runs,reports:said.length}).toEqual({built:"built",runs:501,reports:500});
   expect(said[0]).toContain(" / ");
+  expect(Math.max(...waits)).toBe(ADMISSION_BOUNDS_V1.tempfailPauseMaximumMilliseconds);
 });
 
-test("a run that finishes a unit resets the stalled count", async () => {
-  let runs=0,finished=0;const failure=failed(waited,true),steps=[1,0,0,1,0,0,0];
-  await expect(retryArtifactCompilerTempfailV1(async()=>{finished+=steps[runs++]!;throw failure;},ports({progress:()=>finished}))).rejects.toBe(failure);
-  expect(runs).toBe(steps.length);
+test("a run that finishes a unit resets the pause", async () => {
+  let runs=0,finished=0;const failure=failed(waited,true),steps=[1,0,0,1,0,0,0],waits:number[]=[];
+  const built=await retryArtifactCompilerTempfailV1(async()=>{if(runs<steps.length){finished+=steps[runs++]!;throw failure;}return "built";},ports({progress:()=>finished,wait:async(ms:number)=>{waits.push(ms);}}));
+  expect(built).toBe("built");
+  expect(waits).toEqual([5000,5000,10000,5000,5000,10000,20000]);
 });
 
 test("a real compiler failure and a cancellation are never run again", async () => {
@@ -70,15 +72,13 @@ test("a component pass whose only failure is a memory or admission wait is tempf
   expect(facts([memoryWait,"  process didn't exit successfully: `rustc` (exit status: 1)"])).toBe(false);
 });
 
-test("a tempfail component pass error is a tempfail by its typed evidence, is run again while units finish and stops when none do", async () => {
+test("a tempfail component pass error is a tempfail by its typed evidence and is run again until it succeeds", async () => {
   const error=new AdmissionTempfailErrorV1("Native build failed: pass");
   expect(isArtifactCompilerTempfailV1(error)).toBe(true);
   expect(isArtifactCompilerTempfailV1(Error("Native build failed: pass"))).toBe(false);
-  let runs=0,finished=0;
-  expect(await retryArtifactCompilerTempfailV1(async()=>{finished++;if(++runs<=ADMISSION_BOUNDS_V1.tempfailStalledRuns*3)throw error;return "built";},ports({progress:()=>finished}))).toBe("built");
-  runs=0;
-  await expect(retryArtifactCompilerTempfailV1(async()=>{runs++;throw error;},ports({progress:()=>0}))).rejects.toBe(error);
-  expect(runs).toBe(ADMISSION_BOUNDS_V1.tempfailStalledRuns);
+  let runs=0;
+  expect(await retryArtifactCompilerTempfailV1(async()=>{if(++runs<=40)throw error;return "built";},ports({progress:()=>0}))).toBe("built");
+  expect(runs).toBe(41);
 });
 
 test("the progress of a run is the units Cargo started that no admission refused", () => {

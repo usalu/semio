@@ -18,7 +18,7 @@ test("a run of 2048 MB waits for floor, the host-scaled lane and its own need an
  expect(rows.length).toBe(vectors.hosts.length*vectors.edges.length);
  for(const row of rows){
   const running=[{id:"runningxxxxxx",operation:vectors.running.operation,jobs:1,cpu:1,reservedMegabytes:vectors.running.megabytes,admittedAtMs:now-5000,observedMegabytes:vectors.running.megabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0}] as unknown as HostGrantV1[];
-  const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:row.total,availableMegabytes:row.available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760} as HostSampleV1,running);
+  const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:row.total,availableMegabytes:row.available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null} as HostSampleV1,running);
   const queue:HostWaiterV1[]=[{request:{id:"readinessxxxxxx",operation:vectors.request.operation,priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:vectors.request.megabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:now-1000,pid:2,startMs:1}];
   const evaluation=evaluateHostCapacityV1(policy,host,running,queue,now);
   expect(evaluation.decisions[0]!.verdict,`${row.total} MB host with ${row.available} MB available`).toBe(row.verdict);

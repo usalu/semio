@@ -8,6 +8,7 @@ import {startClusterV1} from "../../../🧪️tests/🧰️cluster/🟦️.ts";
 import {emitOffloadStageV1,offloadRustcUnitV1,openOffloadSessionV1} from "../../🟦️.ts";
 import {createTestCheckoutV1,testRustEnvironmentV1} from "../🧰️workspace/🟦️.ts";
 import {httpRemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
+import {OFFLOAD_PREPARATION_FULL_V1} from "../../🩺️failure/🟦️.ts";
 import {executeOffloadV1,offloadExecuteBudgetMillisecondsV1,runBoundedOffloadPhaseV1} from "../../🔌️client/🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadDeadlineMillisecondsV1} from "../../📐️policy/🟦️.ts";
 import {GRPC_CODES_V1,GrpcErrorV1,startGrpcServerV1,type GrpcHandlersV1} from "../../../📡️wire/🚪️grpc/🟦️.ts";
@@ -172,6 +173,24 @@ const operation=(stage:"QUEUED"|"EXECUTING"|"COMPLETED",outcome?:object)=>remote
 const served=async(handlers:GrpcHandlersV1)=>{const server=await startGrpcServerV1({host:"127.0.0.1",port:0,handlers});return {server,endpoint:server.url};};
 const hang=():Promise<never>=>new Promise(()=>{});
 const input=(endpoint:string,extra:object={})=>({endpoint,token:undefined,instance:"main",action:{hash:DIGEST.hash,size_bytes:1},...extra});
+
+test("a scheduler whose preparation slots are all taken is asked again within the wait and answers the action; one that stays full leaves the unit to its own machine",async()=>{
+ let submitted=0;
+ const full=()=>operation("COMPLETED",{status:{code:GRPC_CODES_V1.RESOURCE_EXHAUSTED,message:OFFLOAD_PREPARATION_FULL_V1}});
+ const {server,endpoint}=await served({[`${NS}.Execution/Execute`]:async function*(){submitted++;if(submitted<3)yield full();else yield operation("COMPLETED",{status:{code:0,message:""},actionResult:encodeProtobufV1(REAPI_V1.actionResult,{exit_code:0}),cached:false,worker:"w3"});}});
+ try{
+  const outcome=await executeOffloadV1(input(endpoint,{executeMilliseconds:20000}));
+  expect(submitted,"two pushed back submissions and the one that was taken").toBe(3);
+  expect(outcome).toMatchObject({kind:"done",origin:"w3"});
+ }finally{await server.stop();}
+ let always=0;
+ const stuck=await served({[`${NS}.Execution/Execute`]:async function*(){always++;yield full();}});
+ try{
+  const started=Date.now(),outcome=await executeOffloadV1(input(stuck.endpoint,{executeMilliseconds:60000}));
+  expect(outcome).toMatchObject({kind:"declined",reason:"no-idle-machine",detail:OFFLOAD_PREPARATION_FULL_V1});
+  expect(always).toBeGreaterThan(2);expect(Date.now()-started,"bounded by the preparation wait").toBeLessThan(stretchedBudgetMillisecondsV1(timeouts.preparationWaitMilliseconds+8000));
+ }finally{await stuck.server.stop();}
+},60000);
 
 test("a stream that falls silent is closed and re-attached by name on a new connection, and the answer the re-attach delivers is the answer of the action",async()=>{
  let attaches=0;

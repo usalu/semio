@@ -58,7 +58,7 @@ fn pointer_admitted(pointer: &Json) -> bool {
 
 fn receipt_admitted(receipt: &Json) -> bool {
     let (changes, validation) = (receipt.at("changes"), receipt.at("validation"));
-    closed(receipt, &["version", "entry", "digest", "loader", "createdAtMs", "changes", "validation", "tree"]) && receipt.at("version").num() == 1.0 && text(receipt.at("entry"), maximum_text())
+    closed(receipt, &["version", "entry", "digest", "loader", "createdAtMs", "changes", "validation", "tree"]) && receipt.at("version").num() == 2.0 && text(receipt.at("entry"), maximum_text())
         && hex(receipt.at("digest")) && hex(receipt.at("loader")) && count(receipt.at("createdAtMs"))
         && closed(changes, &["previous", "added", "removed", "changed", "paths"]) && (changes.at("previous").is_null() || hex(changes.at("previous")))
         && count(changes.at("added")) && count(changes.at("removed")) && count(changes.at("changed"))

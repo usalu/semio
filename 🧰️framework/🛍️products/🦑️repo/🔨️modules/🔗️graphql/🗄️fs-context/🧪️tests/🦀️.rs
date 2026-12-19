@@ -4,6 +4,13 @@ use super::*;
 
 const VECTORS: &str = include_str!("🧫️fixtures/🧭️analyze-scope.csv");
 
+/// 📁️ The owned artifact directory of the test run (`SEMIO_TEST_ARTIFACT_DIR`, else the system temporary directory), created when missing and resolved, because the ticket reads refuse a root below a symbolic link (`/var` on macOS).
+fn artifacts() -> std::path::PathBuf {
+    let directory = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    std::fs::create_dir_all(&directory).unwrap();
+    directory.canonicalize().unwrap()
+}
+
 fn describe(scope: &AnalyzeScope) -> (&'static str, &str) {
     match scope {
         AnalyzeScope::Repo => ("repo", ""),
@@ -37,8 +44,8 @@ fn dated_ticket_returns_the_addressed_document_or_null() {
     let date = fixture["date"].as_array().unwrap().iter().map(|value| value.as_i64().unwrap()).collect::<Vec<_>>();
     let (year, month, day) = (date[0], date[1], date[2]);
     let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-    let directory = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned test artifact directory");
-    let root = Scratch(std::path::Path::new(&directory).join(format!("t-{nonce}")));
+    let directory = artifacts();
+    let root = Scratch(directory.join(format!("t-{nonce}")));
     let context = FsRepoContext::open(&root.0);
     let executor = semio_framework_repo_graphql::Executor::new(&context);
     let variables = serde_json::Map::new();
@@ -113,8 +120,7 @@ fn ticket_and_goal_reads_do_not_warm_the_technology_cache() {
 
 #[test]
 fn returned_todo_ids_address_the_created_changed_and_removed_item() {
-    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned test artifacts");
-    let root = std::path::Path::new(&artifacts).join(format!("todo-roundtrip-{}", std::process::id()));
+    let root = artifacts().join(format!("todo-roundtrip-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
     let document = root.join(".todos.md");
     std::fs::write(&document, "- TODO Existing").unwrap();
@@ -139,8 +145,8 @@ fn listing_selections_are_answered_from_the_ticket_index_exactly_as_the_full_rea
     }
     let fixture: Json = serde_json::from_str(include_str!("../../🧪️tests/🌿️tickets/📁️scope/dated-ticket.json")).unwrap();
     let date = fixture["date"].as_array().unwrap().iter().map(|value| value.as_i64().unwrap()).collect::<Vec<_>>();
-    let directory = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned test artifact directory");
-    let root = Scratch(std::path::Path::new(&directory).join(format!("ix-{}", std::process::id())));
+    let directory = artifacts();
+    let root = Scratch(directory.join(format!("ix-{}", std::process::id())));
     let context = FsRepoContext::open(&root.0);
     let executor = semio_framework_repo_graphql::Executor::new(&context);
     let variables = serde_json::Map::new();

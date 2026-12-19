@@ -155,6 +155,10 @@
           "minLength": 1,
           "maxLength": 100
         },
+        "placement": {
+          "description": "EN: Where `directory` is relative to. `checkout` (the default) is the checkout's own cache; `short-root` is the machine-local short root of the checkout (`~/.l/<4 hex of the checkout path>`, the one placement of the cut store, the snapshot lanes and the scratch overlays), so every path below the partition has a length that does not depend on where the checkout lives. DE: Wozu `directory` relativ ist. `checkout` (Vorgabe) ist der Cache des Checkouts selbst; `short-root` ist die maschinenlokale kurze Wurzel des Checkouts (`~/.l/<4 Hex des Checkout-Pfads>`, die eine Platzierung von Schnittspeicher, Snapshot-Spuren und Scratch-Overlays), sodass jeder Pfad unterhalb der Partition eine Länge hat, die nicht davon abhängt, wo der Checkout liegt.",
+          "enum": ["checkout", "short-root"]
+        },
         "capacityBytes": {
           "type": "integer",
           "minimum": 33554432,
@@ -238,6 +242,33 @@
         },
         "needBytes": {
           "description": "The capacity a new fixed image must at least get per host platform, whatever share of the host it would otherwise be cut down to: what its writers need (for the dependencies image the package cache, scratch space and the installed generations plus one building set of the platform's install backend, divided by what the ledger leaves the store beside its nested areas); a host that cannot give it is refused before the image is born.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "darwin",
+            "linux",
+            "win32"
+          ],
+          "properties": {
+            "darwin": {
+              "type": "integer",
+              "minimum": 33554432,
+              "maximum": 34359738368
+            },
+            "linux": {
+              "type": "integer",
+              "minimum": 33554432,
+              "maximum": 34359738368
+            },
+            "win32": {
+              "type": "integer",
+              "minimum": 33554432,
+              "maximum": 34359738368
+            }
+          }
+        },
+        "minimumBytes": {
+          "description": "EN: The smallest capacity a new cache image of the partition may get per host platform; the image is sized by `hostSharePercent` of the free bytes above the host floor and a host that cannot give this minimum builds without the image (degraded) instead of refusing. DE: Die kleinste Kapazität, die ein neues Cache-Abbild der Partition je Wirtsplattform bekommen darf; das Abbild wird mit `hostSharePercent` der freien Bytes über dem Wirtsboden bemessen, und ein Wirt, der dieses Minimum nicht geben kann, baut ohne Abbild (eingeschränkt), statt abzulehnen.",
           "type": "object",
           "additionalProperties": false,
           "required": [

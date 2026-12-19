@@ -178,14 +178,27 @@ export const workerStatusLifecycleV1=Object.freeze(service.$defs.lifecycle.const
 export const workerStatusFreshV1=(identity,sinceMs)=>identity!==undefined&&identity!==null&&!identity.draining&&(sinceMs===undefined||identity.startedAtMs>=sinceMs);
 
 /** ⏳️ Asks `ports.identity` every poll interval of the lifecycle policy until a fresh service answers (`sinceMs`) or, with `gone`, until none answers; returns the last answer once the policy's wait is spent. */
-export async function settleWorkerStatusV1(ports,{gone=false,sinceMs}={}){
- const {answerMilliseconds,pollMilliseconds}=workerStatusLifecycleV1;
+export async function settleWorkerStatusV1(ports,{gone=false,sinceMs,answerMilliseconds=workerStatusLifecycleV1.answerMilliseconds}={}){
+ const {pollMilliseconds}=workerStatusLifecycleV1;
  for(let waited=0;waited<answerMilliseconds;waited+=pollMilliseconds){
   const identity=await ports.identity();
   if(gone?identity===undefined:workerStatusFreshV1(identity,sinceMs))return identity;
   await ports.sleep(pollMilliseconds);
  }
  return await ports.identity();
+}
+
+/** 🔁️ Starts the service with `start(attempt)` (it answers the trouble it met, empty when none) and waits for a fresh answer; a silent service is started again after a doubling backoff up to the attempts of the lifecycle policy, so the first start of a loaded machine is retried and never given up on the first silence. Answers the fresh identity, or `undefined` with the last trouble. */
+export async function bootWorkerStatusV1(ports,start,{sinceMs=Date.now()}={}){
+ const {attempts,backoffMilliseconds,answerMilliseconds,retryAnswerMilliseconds}=workerStatusLifecycleV1;
+ let trouble="";
+ for(let attempt=0;attempt<attempts;attempt++){
+  if(attempt>0)await ports.sleep(backoffMilliseconds*2**(attempt-1));
+  trouble=await start(attempt);
+  const identity=await settleWorkerStatusV1(ports,{sinceMs,answerMilliseconds:attempt===0?answerMilliseconds:retryAnswerMilliseconds});
+  if(workerStatusFreshV1(identity,sinceMs))return {identity,trouble:""};
+ }
+ return {identity:undefined,trouble};
 }
 
 export function workerStatusImplementationV1(){

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "retryMilliseconds": 200,
+  "cases": [
+    {"id": "refused-once-then-healthy-with-patience", "refusals": 1, "retryUnreachable": true, "deadlineMs": 900},
+    {"id": "refused-four-times-then-healthy-within-the-deadline", "refusals": 4, "retryUnreachable": true, "deadlineMs": 900},
+    {"id": "refused-past-the-deadline-is-reported-as-a-connection-failure", "refusals": 5, "retryUnreachable": true, "deadlineMs": 900},
+    {"id": "refused-once-without-patience-is-reported-at-once", "refusals": 1, "retryUnreachable": false, "deadlineMs": 900},
+    {"id": "healthy-at-once-asks-once", "refusals": 0, "retryUnreachable": true, "deadlineMs": 900},
+    {"id": "never-reachable-with-patience-stops-at-the-deadline", "refusals": 1000, "retryUnreachable": true, "deadlineMs": 500}
+  ]
+}

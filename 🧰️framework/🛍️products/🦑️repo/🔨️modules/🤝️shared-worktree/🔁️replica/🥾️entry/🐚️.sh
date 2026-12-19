@@ -61,7 +61,6 @@ run_one() {
   fi
   if [ "$rc" -eq 74 ] && [ -z "$stopping" ]; then
     lock="$worktree/.cache/f/daemon.lock"
-    holder=$(sed -n 's/.*"pid":\([0-9][0-9]*\).*/\1/p' "$lock" 2>/dev/null | head -n 1)
     note "$1 $2 found the worktree or origin held by a live daemon (74): waiting for it to end, no restart loop / $1 $2 fand das Arbeitsverzeichnis oder den Ursprung von einem laufenden Daemon gehalten (74): wartet auf dessen Ende, keine Neustart-Schleife"
     waited=0
     while [ -z "$stopping" ]; do
@@ -74,8 +73,7 @@ run_one() {
       waited=$(( waited + poll ))
       [ "$waited" -ge "${SEMIO_BOOT_HELD_MIN_SECONDS:-30}" ] || continue
       [ -f "$lock" ] || break
-      if [ -n "$holder" ]; then kill -0 "$holder" 2>/dev/null || break; fi
-      [ -z "$(find "$lock" -mmin +1 2>/dev/null)" ] || break
+      "$1" "$2" held --worktree "$worktree" >/dev/null 2>&1 || break
     done
     [ -n "$stopping" ] && exit 143
     exec /bin/sh "$dir/boot.sh" run

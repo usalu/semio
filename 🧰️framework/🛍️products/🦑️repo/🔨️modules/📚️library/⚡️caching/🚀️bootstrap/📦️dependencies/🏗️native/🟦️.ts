@@ -4,8 +4,8 @@ import {requireNativeStorageReservationV1} from "../../../../../../../../🔨️
 import {browserSystemPortV1,prepareBrowserDependenciesV1,type BrowserSystemPortV1} from "./🌐️system/🟦️.ts";
 import { parseCargoPreparationStorageV1, type CargoPreparationStorageV1 } from "../../../../🗂️workspaces/🦀️cargo/🛠️preparation/📦️storage/🟦️.ts";
 import nativeSchema from "../../../📦️artifacts/📋️native-orchestration/📥️invocation/🧬️schema/🔣️.json" with { type: "json" };
-import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { type NativeCallerPhaseV1 } from "../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import { OwnedCommandFailure } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { Script, createIssuedResourceControlV1, requireIssuedResourceControlInvocationV1, scriptInvocationEnvironment, type ScriptInvocation } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -14,7 +14,7 @@ import { discoverCargoWorkspaces } from "../../../../🗂️workspaces/🦀️ca
 import { cargoSyncManifestsV1 } from "../../../../🗂️workspaces/🦀️cargo/🔒️sync/🟦️.ts";
 import { withRepositoryCargoPreparationV1 } from "../../../📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
 import { repoToolCacheEnv } from "../../../../🏃️process/🌿️environment/🟦️.ts";
-import { requireWasmBindgenLocksV1, wasmBindgenVersion, wasmBindgenCargoCommandV1, wasmBindgenCommandMatchesV1 } from "../../../🦀️cargo/🕸️wasm-bindgen/🟦️.ts";
+import { cargoToolCommandV1, requireWasmBindgenLocksV1, wasmBindgenVersion, wasmBindgenCommandMatchesV1 } from "../../../🦀️cargo/🕸️wasm-bindgen/🟦️.ts";
 import { selectPackageManagerV1 } from "../🔌️managers/📚️catalog/🟦️.ts";
 import { repositoryCachePartitionRootV1 } from "../../../../📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import { NATIVE_TOOLCHAINS_V1, pythonEnvironmentOfProjectV1, toolchainMessageV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
@@ -53,13 +53,20 @@ export async function prepareDependencies(kind: string, workspace: string, invoc
     catch(error){signal.throwIfAborted();phase.budget();if(!(error instanceof OwnedCommandFailure))throw error;return "";}
   };
   const tool = async (crate: string, command: string[], version: string): Promise<void> => {
-    const binding=crate==="wasm-bindgen-cli",explicit=binding?boundedEnvironment.SEMIO_TOOL_WASM_BINDGEN:undefined,executable=binding?(explicit?resolve(workspace,explicit):wasmBindgenCargoCommandV1(boundedEnvironment.CARGO_HOME??"")):command[0]!;
-    const ready=async():Promise<boolean>=>{if(binding&&!existsSync(executable))return false;const output=await probe(executable,[...command.slice(1),"--version"]);return binding?wasmBindgenCommandMatchesV1(output,version):output.split(/\s+/).includes(version);};
-    if(await ready())return;
+    const binding=crate==="wasm-bindgen-cli",explicit=binding?boundedEnvironment.SEMIO_TOOL_WASM_BINDGEN:undefined,executable=explicit?resolve(workspace,explicit):cargoToolCommandV1(boundedEnvironment.CARGO_HOME??"",command[0]!);
+    const ready=async():Promise<boolean>=>{if(!existsSync(executable))return false;const output=await probe(executable,[...command.slice(1),"--version"]);return binding?wasmBindgenCommandMatchesV1(output,version):output.split(/\s+/).includes(version);};
+    const mirror=async():Promise<void>=>{
+      const stable=cargoToolCommandV1(join(repositoryCachePartitionRootV1(workspace,"rust"),"cargo","home"),command[0]!),matches=async():Promise<boolean>=>{if(!existsSync(stable))return false;const output=await probe(stable,[...command.slice(1),"--version"]);return binding?wasmBindgenCommandMatchesV1(output,version):output.split(/\s+/).includes(version);};
+      if(explicit||resolve(stable)===resolve(executable)||await matches())return;
+      mkdirSync(dirname(stable),{recursive:true});copyFileSync(executable,stable+".part");chmodSync(stable+".part",0o755);renameSync(stable+".part",stable);
+      if(!await matches())throw Error("Provisioned "+command[0]+" must match its pin: "+version);
+    };
+    if(await ready()){await mirror();return;}
     if(explicit)throw Error("Explicit wasm-bindgen must match Cargo.lock: "+version);
     const install=async():Promise<void>=>{await run("cargo", ["install", crate, "--version", version, "--locked",...(binding?["--force"]:[])], false, currentCargoToolInstallEnvironmentV1(boundedEnvironment));},channel=rustChannelV1(readFileSync(join(workspace,"rust-toolchain.toml"),"utf8"));
     if(channel===undefined)await install();else await fleetCargoToolV1(fleetFetchContextV1(process.env,workspace),{crate,version,channel,home:boundedEnvironment.CARGO_HOME??join(homedir(),".cargo")},install,{verify:ready,check:()=>signal.throwIfAborted(),say:line=>console.log(line)});
-    if(binding&&!await ready())throw Error("Prepared wasm-bindgen must match Cargo.lock: "+version);
+    if(!await ready())throw Error("Prepared "+command[0]+" must match its pin: "+version);
+    await mirror();
   };
   const target = async (name: string): Promise<void> => {
     if (!(await probe("rustup", ["target", "list", "--installed"])).trim().split(/\r?\n/).includes(name))

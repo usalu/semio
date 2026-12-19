@@ -24,15 +24,6 @@ test("the exact g1-m06 name is an in-flight temporary of its admission, not an u
  expect(load.temporaryBase(name)).toBe("selected/"+hash+".admission.json");
 });
 
-test("only the exact admission memo segment is a spill and its atomic staging file is temporary",()=>{
- const published="selected/f6cc383ae5885f0a2577e361a7ca95f68331b4b72555ea021e7f7a7b3fe19472.partial.000006.json";
- const staged=published+".c563b94f-ee72-4de8-901f-20dd46683881";
- expect(load.spill(published)).toBe(true);
- expect(load.spill(staged)).toBe(false);
- expect(load.temporaryBase(staged)).toBe(published);
- expect(load.temporaryBase(published.replace(".000006.",".006.")+"."+uuid)).toBeUndefined();
-});
-
 test("every publication kind has its temporaries recognised, whatever suffix its writer uses",()=>{
  const bases=["selected/"+scope+".json","selected/"+scope+".authority.json","selected/"+scope+".admission.json","canonical.json","authority.json","graph.json","format.json","directory-stamps.json","build-input-closures/"+scope+".json","build-lock-closures/"+scope+".json","snapshots/"+scope+".json","snapshots/"+scope+".gz","snapshots/retained.ledger","generations/current.json","generations/m/"+scope+".json","generations/o/"+scope+".json.br","generations/x/"+scope+".facts.br","generations/f/"+scope+".json.br","generations/members.jsonl","inference/selections/"+scope+"/np/"+token+"-aaaaaaaaaaaa.json","inference/selections/"+scope+"/ip/"+token+".json","inference/selections/"+scope+"/rr/"+token+".json","inference/selections/"+scope+"/ob/"+scope+".br","inference/selections/"+scope+"/members.jsonl","retired/"+scope+".json"];
  const suffixes=["."+uuid,".4242.tmp",".4242.1763470000000.tmp",".4242.k3j9x1.tmp",".0123456789abcdef.tmp",".0123456789ab",".0123456789abcdef","~0123abcd","~0123456789abcdef",".tmp","~7.next","~7.prior"];
@@ -57,7 +48,7 @@ test("a temporary is an orphan when its writer is dead or it is older than the s
 });
 
 test("the classification equals an independent Python implementation on the same names",()=>{
- const names=["selected/"+hash+".admission.json."+uuid,"selected/"+hash+".json."+uuid,"selected/"+hash+".authority.json."+uuid,"selected/"+scope+".partial.000006.json."+uuid,"selected/"+scope+".partial.006.json."+uuid,"snapshots/"+scope+".json.4242.tmp","canonical.json.4242.tmp","selected/"+scope+".bogus.json."+uuid,"build-input-closures/~"+uuid,"stray.bin"];
+ const names=["selected/"+hash+".admission.json."+uuid,"selected/"+hash+".json."+uuid,"selected/"+hash+".authority.json."+uuid,"snapshots/"+scope+".json.4242.tmp","canonical.json.4242.tmp","selected/"+scope+".bogus.json."+uuid,"build-input-closures/~"+uuid,"stray.bin"];
  const program="import json,re,sys\nU='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'\nK=[r'^selected/[a-f0-9]{64}(?:\\.authority|\\.admission)?\\.json$',r'^selected/[a-f0-9]{64}\\.partial\\.[0-9]{6}\\.json$',r'^snapshots/[a-f0-9]{64}\\.json$',r'^canonical\\.json$']\nS=re.compile(r'^(.+?)(?:\\.'+U+r'|\\.[0-9]+(?:\\.[0-9a-z]+)?\\.tmp)$')\nout=[]\nfor n in json.load(sys.stdin):\n  s=re.match(r'^(build-input-closures|build-lock-closures)/~'+U+'$',n)\n  m=S.match(n)\n  out.append(s.group(1)+'/' if s else (m.group(1) if m and any(re.match(k,m.group(1)) for k in K) else None))\nprint(json.dumps(out))";
  const run=spawnSync("python3",["-I","-c",program],{input:JSON.stringify(names),encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);

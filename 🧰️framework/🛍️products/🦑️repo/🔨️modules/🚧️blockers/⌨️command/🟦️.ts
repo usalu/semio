@@ -1,6 +1,7 @@
 import allowed from "../../📐️model/🧬️schema/🔣️allowed-values.json" with {type:"json"};
 import {currentAgentSessionV1,findAgentSessionWorktreeV1} from "../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🌿️current/🟦️.ts";
-import {Blockers,BlockerError,CATEGORIES,DECISIONS,PRIORITIES,SEVERITIES,STATUSES,SUGGESTION_KINDS,SUGGESTION_SCOPES,VOCABULARIES,listed,listing,nowMs,origin,valueJson,type Blocker,type Environment,type Warning,warningRow} from "../🟦️.ts";
+import {chooseLanguageV1,languageRefusalV1} from "../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
+import {Blockers,BlockerError,CATEGORIES,DECISIONS,PRIORITIES,SEVERITIES,STATUSES,SUGGESTION_KINDS,SUGGESTION_SCOPES,TABLE_LANGUAGES,VOCABULARIES,listed,listing,nowMs,origin,table,valueJson,type Blocker,type Environment,type Warning,warningRow} from "../🟦️.ts";
 
 export type Sinks={out(text:string):void;err(text:string):void};
 export type CommandOptions={cwd:string;environment:Environment;sinks:Sinks;now?:()=>number;root?:string};
@@ -44,7 +45,7 @@ function rootHelp():string{
 
 function parse(verb:Verb,args:readonly string[]):Parsed{
  const flags=new Map<string,string[]>(),switches=new Set<string>(),positional:string[]=[];
- const valued=new Set([...verb.flags.map(([name])=>name),...verb.identity?IDENTITY.map(([name])=>name):[],"format"]);
+ const valued=new Set([...verb.flags.map(([name])=>name),...verb.identity?IDENTITY.map(([name])=>name):[],"format","language"]);
  const boolean=new Set(["json","help",...(verb.booleans??[]).map(([name])=>name),...verb.identity?[...allowed.llms,...allowed.clients]:[]]);
  for(let index=0;index<args.length;index++){
   const argument=args[index]!;
@@ -86,22 +87,6 @@ const ticketOfDirectory=(directory:string,tickets="\u{1F3AB}️tickets/"):string
 };
 const ticketOf=(explicit:string|undefined,environment:Environment):string|undefined=>present(explicit)!==undefined?ticketReference(explicit!.trim()):environment.SEMIO_TICKET_DIR===undefined?undefined:ticketOfDirectory(environment.SEMIO_TICKET_DIR);
 
-const clipped=(value:string,width:number):string=>{const flat=value.split(/\s+/u).filter(part=>part!=="").join(" "),points=[...flat];return points.length<=width?flat:`${points.slice(0,width-1).join("")}…`;};
-const fixed1=(value:number):string=>{const scaled=value*10,floor=Math.floor(scaled);return scaled-floor===0.5?((floor%2===0?floor:floor+1)/10).toFixed(1):value.toFixed(1);};
-const columns=(cells:readonly string[]):string=>`${cells[0]!.padStart(3)}  ${cells[1]!.padEnd(16)} ${cells[2]!.padEnd(9)} ${cells[3]!.padEnd(4)} ${cells[4]!.padEnd(9)} ${cells[5]!.padEnd(13)} ${cells[6]!.padStart(5)} ${cells[7]!.padStart(4)} ${cells[8]!.padStart(7)}  ${cells[9]}`;
-
-/** 📊️ The human table of ranked blockers, one block per blocker with its suggestion below; the header names every column in English and German. */
-export function table(rows:readonly Blocker[]):string[]{
- if(rows.length===0)return [both("no blockers","keine Blocker")];
- const lines=[columns(["#","ID","STATUS","PRI","SEVERITY","CATEGORY","SEEN","ORIG","SCORE","SUMMARY"]),columns(["","","STATUS","PRIO","SCHWERE","KATEGORIE","GES.","URSP","PKT","TEXT"])];
- rows.forEach((row,index)=>{
-  lines.push(columns([String(index+1),clipped(row.id,16),row.status,row.priority??"",row.severity,row.category,`${row.confirmations+1}x`,String(row.origins.length),fixed1(row.score),clipped(row.summary,90)]));
-  const linked=[row.triageTicket,row.ticket].find(ticket=>ticket!==undefined&&ticket!=="");
-  lines.push(`${"".padStart(5)}↳ [${row.suggestion.scope}/${row.suggestion.kind}] ${clipped(row.suggestion.summary,100)}${linked===undefined?"":`  (${linked})`}`);
- });
- return lines;
-}
-
 function agentOf(root:string,options:CommandOptions,explicit:string|undefined,client:string|undefined):string{
  const named=present(explicit);
  if(named!==undefined)return named;
@@ -128,7 +113,10 @@ export function runBlockerCommand(args:readonly string[],options:CommandOptions)
    const client=present(vocabularyOf(parsed,"client",allowed.clients)),llm=present(vocabularyOf(parsed,"llm",allowed.llms)),agent=agentOf(root,options,text(parsed,"agent"),client);
    return {agent,...client===undefined?{}:{client},...llm===undefined?{}:{llm}};
   };
-  const show=(row:Blocker):void=>{if(json)emit(row);else table([row]).forEach(line);};
+  const language=json?undefined:chooseLanguageV1(TABLE_LANGUAGES,args,environment);
+  if(language!==undefined&&"refusal" in language)return refuse(languageRefusalV1(TABLE_LANGUAGES,language.refusal).message);
+  const tabled=(rows:readonly Blocker[]):string[]=>table(rows,language===undefined||"refusal" in language?"":language.language)??refuse("no table language");
+  const show=(row:Blocker):void=>{if(json)emit(row);else tabled([row]).forEach(line);};
   const guarded=<T>(run:()=>T):T=>{try{return run();}catch(error){if(error instanceof Error&&!(error instanceof Refusal))throw new Refusal(`graphql errors: [${field}: ${error.message}]`);throw error;}};
   if(name==="report"){
    const summary=present(text(parsed,"summary"))??present(parsed.positional[0])??refuse(both("missing --summary (one line: what blocks)","--summary fehlt (eine Zeile: was blockiert)"));
@@ -137,8 +125,8 @@ export function runBlockerCommand(args:readonly string[],options:CommandOptions)
    const who=identity(),outcome=guarded(()=>blockers.report({...who,at:now(),summary,category:vocabularyValue("category",category),severity:vocabularyValue("severity",severity),suggestion:{summary:suggestion,kind:vocabularyValue("suggestion.kind",kind),scope:vocabularyValue("suggestion.scope",scope)},evidence:parsed.flags.get("evidence")??[],...["area","detail","goal"].reduce((members,flag)=>text(parsed,flag)===""?members:{...members,[flag]:text(parsed,flag)},{}),...(ticket=>ticket===undefined?{}:{ticket})(ticketOf(text(parsed,"ticket"),environment))}));
    if(json){emit(outcome);return 0;}
    line(outcome.confirmedExisting?both(`confirmed existing blocker ${outcome.blocker.id}`,`bestehenden Blocker ${outcome.blocker.id} bestätigt`):both(`reported blocker ${outcome.blocker.id}`,`Blocker ${outcome.blocker.id} gemeldet`));
-   table([outcome.blocker]).forEach(line);
-   if(outcome.similar.length>0){line(both("similar open blockers (confirm one with `repo blocker confirm <id>` if it is the same):","ähnliche offene Blocker (mit `repo blocker confirm <id>` bestätigen, falls derselbe):"));table(outcome.similar).forEach(line);}
+   tabled([outcome.blocker]).forEach(line);
+   if(outcome.similar.length>0){line(both("similar open blockers (confirm one with `repo blocker confirm <id>` if it is the same):","ähnliche offene Blocker (mit `repo blocker confirm <id>` bestätigen, falls derselbe):"));tabled(outcome.similar).forEach(line);}
    return 0;
   }
   if(name==="confirm"){const id=identifier(parsed),who=identity();show(guarded(()=>blockers.confirm({...who,at:now(),blocker:id,...text(parsed,"note")===""?{}:{note:text(parsed,"note")},...(ticket=>ticket===undefined?{}:{ticket})(ticketOf(text(parsed,"ticket"),environment))})));return 0;}
@@ -158,7 +146,7 @@ export function runBlockerCommand(args:readonly string[],options:CommandOptions)
   const listing_=guarded(()=>blockers.list({...status===""?{}:{status:[vocabularyValue("status",status)]},...text(parsed,"category")===""?{}:{category:vocabularyValue("category",text(parsed,"category"))},...text(parsed,"origin")===""?{}:{origin:text(parsed,"origin")}},now()));
   const found=listed(listing_.blockers,parsed.switches.has("all")||status!=="",Math.max(0,Number(limitText||0)));
   if(json){line(valueJson(listing(found,listing_.warnings)));return 0;}
-  table(found).forEach(line);
+  tabled(found).forEach(line);
   listing_.warnings.map(warningRow).forEach(warning=>line(`! ${warning.origin} #${warning.sequence}: ${warning.message}`));
   return 0;
  }catch(error){

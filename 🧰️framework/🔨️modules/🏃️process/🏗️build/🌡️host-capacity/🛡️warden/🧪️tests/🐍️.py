@@ -711,13 +711,20 @@ def marks(case):
     by_pid = {r["pid"]: r for r in case["rows"]}
     services = [re.compile(p) for p in SERVICES]
     out = []
-    for subject in case["subjects"]:
-        members = [by_pid[pid] for pid in scope_pids(case["rows"], subject) if pid in by_pid]
-        chain, seen, at = [], {subject["pid"]}, by_pid.get(by_pid[subject["pid"]]["parent"]) if subject["pid"] in by_pid else None
+
+    def ancestry(pid):
+        chain, seen, at = [], {pid}, by_pid.get(by_pid[pid]["parent"]) if pid in by_pid else None
         while at is not None and at["pid"] not in seen and len(chain) < 256:
             seen.add(at["pid"])
             chain.append(at)
             at = by_pid.get(at["parent"])
+        return chain
+
+    subject_pids = {subject["pid"] for subject in case["subjects"]}
+    drivers = {row["pid"] for subject in case["subjects"] for row in ancestry(subject["pid"]) if row["pid"] in subject_pids}
+    for subject in case["subjects"]:
+        members = [by_pid[pid] for pid in scope_pids(case["rows"], subject) if pid in by_pid]
+        chain = ancestry(subject["pid"])
         own = any(s.search(m["command"]) for m in members for s in services)
         inherited = not own and any(s.search(m["command"]) for m in chain for s in services)
         service = own or inherited
@@ -727,6 +734,8 @@ def marks(case):
             mark["service"] = True
         if inherited:
             mark["underService"] = True
+        if subject["pid"] in drivers:
+            mark["driver"] = True
         if measured:
             mark["residentMegabytes"] = sum(max(0, m["memoryKilobytes"] - m.get("nonresidentKilobytes", 0)) for m in members) // 1024
         out.append(mark)

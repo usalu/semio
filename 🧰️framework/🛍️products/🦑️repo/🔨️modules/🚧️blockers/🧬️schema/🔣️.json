@@ -234,6 +234,16 @@
       },
       "required": ["blockers", "warnings"],
       "additionalProperties": false
+    },
+    "Table": {
+      "description": "📊️ EN: The human table of ranked blockers: the column labels and the empty answer in each language the table is rendered in, one language per rendering, never several at once. DE: Die menschenlesbare Tabelle gerankter Blocker: die Spaltenbezeichnungen und die leere Antwort in jeder Sprache, in der die Tabelle ausgegeben wird, je Ausgabe genau eine Sprache, nie mehrere zugleich.",
+      "const": {
+        "columns": {
+          "en": ["#", "ID", "STATUS", "PRI", "SEVERITY", "CATEGORY", "SEEN", "ORIG", "SCORE", "SUMMARY"],
+          "de": ["#", "ID", "STATUS", "PRIO", "SCHWERE", "KATEGORIE", "GES.", "URSP", "PKT", "TEXT"]
+        },
+        "empty": {"en": "no blockers", "de": "keine Blocker"}
+      }
     }
   }
 }

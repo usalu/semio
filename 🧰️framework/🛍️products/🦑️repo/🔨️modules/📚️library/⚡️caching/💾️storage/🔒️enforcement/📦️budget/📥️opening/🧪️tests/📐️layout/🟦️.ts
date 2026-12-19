@@ -21,7 +21,7 @@ test("no recomputable image shares its filesystem with the machine state: Produc
 });
 test("development State opens its own partition and Products opens without any layout reconciliation",()=>{
  const opening=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),store=readFileSync(new URL("../../🏪️store/🟦️.ts",import.meta.url),"utf8");
- expect(opening).toContain('image=await open();restoreCarriedPathsV1');
+ expect(opening).toContain('restoreCarriedPathsV1(id,declaration.directory,image.root)');
  expect(opening).toContain('await open(workspace,"state",control)');expect(opening).toContain('parentPolicy:stateChargePolicyV1(workspace,scope.image.root)');
  expect(opening).not.toContain("productsChargePolicyV1");expect(opening).not.toContain("openRepositoryProductsLayoutV1");
  expect(store).toContain("await openRepositoryCachePartitionV1(workspace,id,");

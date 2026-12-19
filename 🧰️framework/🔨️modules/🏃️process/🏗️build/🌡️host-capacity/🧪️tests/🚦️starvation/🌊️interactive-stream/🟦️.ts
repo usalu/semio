@@ -13,7 +13,7 @@ const oracle=(()=>{const done=Bun.spawnSync([python,"-I",fileURLToPath(new URL("
 const policyOf=(wait:Record<string,unknown>)=>readHostCapacityPolicyV1({...base.policy,wait:{...base.policy.wait,headOfLineMilliseconds:60000,interactiveAhead:true,...wait}} as never);
 const request=(id:string,megabytes:number,priority:"batch"|"interactive")=>({id,operation:"command",priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
 const grant=(id:string,megabytes:number,admittedAtMs:number):HostGrantV1=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs,observedMegabytes:megabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0}) as never;
-const sample=(now:number,used:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760}) as never;
+const sample=(now:number,used:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null}) as never;
 
 const scenario=(wait:Record<string,unknown>)=>{
  const policy=policyOf(wait),{stream}=fixture;

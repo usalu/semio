@@ -78,10 +78,10 @@ fn the_manifest_set_of_a_workspace_equals_the_typescript_walk() {
     }
 }
 
-struct Script { steps: RefCell<Vec<Value>>, calls: RefCell<Vec<Vec<String>>>, lines: RefCell<Vec<String>>, on_run: Option<Box<dyn Fn(&[String]) -> Option<Run>>> }
+struct Script { steps: RefCell<Vec<Value>>, calls: RefCell<Vec<Vec<String>>>, lines: RefCell<Vec<String>>, on_run: Option<Box<dyn Fn(&[String]) -> Option<Run>>>, registry: Option<Box<dyn Fn() -> Result<usize, Failure>>> }
 
 impl Script {
-    fn new(steps: &[Value]) -> Self { Self { steps: RefCell::new(steps.to_vec()), calls: RefCell::default(), lines: RefCell::default(), on_run: None } }
+    fn new(steps: &[Value]) -> Self { Self { steps: RefCell::new(steps.to_vec()), calls: RefCell::default(), lines: RefCell::default(), on_run: None, registry: None } }
 }
 
 impl Port for Script {
@@ -94,6 +94,7 @@ impl Port for Script {
     fn try_hold(&self, _resource: &str) -> Option<Hold> { Some(Box::new(())) }
     fn pause(&self, _milliseconds: u64) -> bool { true }
     fn report(&self, line: &str) { self.lines.borrow_mut().push(line.to_owned()); }
+    fn ensure_registry(&self, _manifest: &Path) -> Option<Result<usize, Failure>> { self.registry.as_ref().map(|fetch| fetch()) }
 }
 
 fn summary(diagnostic: &Diagnostic) -> Value {
@@ -201,7 +202,7 @@ fn real_cargo(args: &[&str], cwd: &Path, home: &Path) -> Run {
     let environment = [("CARGO_HOME".to_owned(), home.to_string_lossy().into_owned()), ("CARGO_TARGET_DIR".to_owned(), cwd.join(".target").to_string_lossy().into_owned())];
     let sink = |_: &str| {};
     let never = || false;
-    let port = ProcessPort { program: &cargo_program(), prefix: &[], cwd, environment: &environment, lease_directory: &cwd.join(".leases"), cancelled: &never, sink: &sink };
+    let port = ProcessPort { home: None, program: &cargo_program(), prefix: &[], cwd, environment: &environment, lease_directory: &cwd.join(".leases"), cancelled: &never, sink: &sink };
     port.run(&args.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>())
 }
 
@@ -219,7 +220,7 @@ fn the_real_cargo_corpus_of_the_typescript_tests_ends_as_expected_and_cargo_agre
         let program = cargo_program();
         let (sink, never) = (|_: &str| {}, || false);
         let leases = root.join(".leases");
-        let port = ProcessPort { program: &program, prefix: &[], cwd: &root, environment: &environment, lease_directory: &leases, cancelled: &never, sink: &sink };
+        let port = ProcessPort { home: None, program: &program, prefix: &[], cwd: &root, environment: &environment, lease_directory: &leases, cancelled: &never, sink: &sink };
         let request = |force: bool| Request { workspace_root: &root, manifest: &manifest, receipt_directory: Some(&receipts), offline: !online, force, refresh: true };
         for step in case["steps"].as_array().unwrap() {
             let expect = &step["expect"];
@@ -262,5 +263,57 @@ fn a_stale_lock_is_refused_with_the_lock_command_and_no_unlocked_call_is_made() 
     let Err(Failure::Refused(refused)) = ensure(&request, &script) else { panic!("refused") };
     for text in [&refused.en, &refused.de] { assert!(text.contains("repo cargo --store=shared --configuration=prototype -- update --workspace --manifest-path /original/Cargo.toml"), "{text}"); }
     assert!(refused.en.contains("never rewrites") && refused.de.contains("schreibt nie"));
-    assert!(script.calls.borrow().iter().filter(|call| call[0] != "locate-project").all(|call| call.iter().any(|word| word == "--locked")));
+    assert!(script.calls.borrow().iter().filter(|call| call[0] != "locate-project").all(|call| call.iter().any(|word| word == "--locked") || call.starts_with(&locked_arguments::refresh_arguments())));
+}
+
+#[test]
+fn a_cold_registry_is_fetched_once_before_the_offline_refresh_retries_on_the_typescript_corpus() {
+    let before = "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"dep\"\nversion = \"1.0.0\"\nsource = \"registry+https://example.test\"\n";
+    let after = format!("{before}\n[[package]]\nname = \"b\"\nversion = \"0.1.0\"\n");
+    for row in ts("🧷️locked-arguments/🧪️tests/cold-registry.json").as_array().unwrap() {
+        let base = scratch("cold");
+        let (manifest, lock) = (base.join("Cargo.toml"), base.join("Cargo.lock"));
+        std::fs::write(&manifest, "[workspace]\n").unwrap();
+        std::fs::write(&lock, before).unwrap();
+        let (offline, kind, gap) = (row["offline"].as_bool().unwrap(), row["kind"].as_str().unwrap().to_owned(), row["gap"].as_i64().unwrap());
+        let metadata_calls = std::cell::Cell::new(0);
+        let fetches = std::rc::Rc::new(std::cell::Cell::new(0));
+        let offline_flags = std::rc::Rc::new(RefCell::new(Vec::<bool>::new()));
+        let flags = offline_flags.clone();
+        let mut script = Script::new(&[]);
+        let (manifest_text, lock_text, before_text, after_text, kind_text) = (manifest.to_string_lossy().into_owned(), lock.clone(), before.to_owned(), after.clone(), kind.clone());
+        script.on_run = Some(Box::new(move |args| {
+            if args[0] == "locate-project" { return Some(Run { status: Some(0), stdout: manifest_text.clone(), stderr: String::new() }); }
+            if args[0] == "metadata" && !args.iter().any(|word| word == "--no-deps") {
+                metadata_calls.set(metadata_calls.get() + 1);
+                flags.borrow_mut().push(args.iter().any(|word| word == "--offline"));
+                std::fs::write(&lock_text, if kind_text == "changed" { before_text.replace("1.0.0", "1.0.1") } else { after_text.clone() }).unwrap();
+                let stderr = match kind_text.as_str() { "other" => "error: missing path", "emptyIndex" => "error: no matching package named `serde_json` found\nlocation searched: crates.io index", _ => "error: failed to download `matrixmultiply v0.3.10`\nCaused by: attempting to make an HTTP request, but --offline was specified" };
+                return Some(if metadata_calls.get() == 1 { Run { status: Some(101), stdout: String::new(), stderr: stderr.to_owned() } } else { Run { status: Some(0), ..Run::default() } });
+            }
+            Some(Run { status: Some(if args[0] == "update" && metadata_calls.get() == 0 { 101 } else { 0 }), ..Run::default() })
+        }));
+        let counter = fetches.clone();
+        script.registry = Some(Box::new(move || {
+            counter.set(counter.get() + 1);
+            if gap == -2 { return Err(Failure::Refused(Box::new(Refused { crate_name: None, diagnostic: Diagnostic { version: 1, status: Some(101), stderr: "error: cannot update the lock file /w/Cargo.lock because --locked was passed to prevent this".to_owned(), stdout: String::new(), truncated: false }, en: "x".to_owned(), de: "y".to_owned() }))); }
+            if gap < 0 { Err(Failure::Cancelled) } else { Ok(gap as usize) }
+        }));
+        let request = Request { workspace_root: &base, manifest: &manifest, receipt_directory: None, offline, force: true, refresh: false };
+        let success = ensure(&request, &script).is_ok();
+        assert_eq!(success, row["success"].as_bool().unwrap(), "{}", row["id"]);
+        assert_eq!(success, !offline && ((matches!(kind.as_str(), "cold" | "emptyIndex") && gap > 0) || kind == "stale"), "{}", row["id"]);
+        assert_eq!(fetches.get() as i64, row["fetches"].as_i64().unwrap(), "{}", row["id"]);
+        if kind == "stale" && success { assert_eq!(*offline_flags.borrow(), vec![true, false], "{}", row["id"]); }
+        assert_eq!(std::fs::read_to_string(&lock).unwrap(), if success { after.as_str() } else { before }, "{}", row["id"]);
+        let _ = std::fs::remove_dir_all(&base);
+    }
+}
+
+#[test]
+fn the_cold_registry_marker_equals_the_policy_regex_on_the_corpus() {
+    let pattern = regex::Regex::new(policy()["coldRegistryMarker"].as_str().unwrap()).unwrap();
+    for text in ["error: no matching package named `serde_json` found\nlocation searched: crates.io index", "error: failed to download `a v1.0.0`\nCaused by: attempting to make an HTTP request, but --offline was specified", "error: failed to download `a v1.0.0`\nCaused by: connection refused", "error: missing path", "failed to select a version for `a`"] {
+        assert_eq!(cold_registry(text), pattern.is_match(text), "{text:?}");
+    }
 }

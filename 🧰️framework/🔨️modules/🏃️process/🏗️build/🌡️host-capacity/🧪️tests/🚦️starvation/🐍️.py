@@ -53,7 +53,7 @@ def run_foreign():
         if big <= total - foreign - floor - used and big <= share - used:
             return {"admittedAtSecond": t}
         override = json.load(open(os.path.join(HERE, "..", "🧫️fixtures", "🔣️.json"), encoding="utf-8"))["policy"]["load"]["overrideAfterMilliseconds"]
-        if not live and t * 1000 >= override and big <= total - foreign - floor:
+        if not live and t * 1000 >= override and big <= total - foreign - floor + floor // 2:
             return {"admittedAtSecond": t}
         since = len([row for row in live if row[1] >= 0])
         drains = big <= total - foreign - floor and big <= share

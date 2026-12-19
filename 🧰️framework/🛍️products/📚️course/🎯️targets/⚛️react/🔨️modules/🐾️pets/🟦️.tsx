@@ -13,14 +13,11 @@
  * layer never takes the keyboard or a place in the accessibility tree; a press is a pet's only where nothing of the
  * quiz acts on it.
  *
- * The learner decides whether the pets answer clicks and can be picked up (`petsPlay`) and whether they may play with
- * the page (`petsMischief`); still pets do neither. A run stays a time of concentration: the layer hears that it is
- * quiet and the pets' own stage decides what they may do then — the glue only says what the learner allows. Pets play
- * with the page only on lifted copies of what the quiz marks with a topic key among the grounds of the menagerie
- * (`data-pet-prop`: `<quiz>`, `<quiz>/<task>`, `<quiz>/<task>/<item>`, composed by {@link petProp}): the tasks of an
- * opened quiz's page, the items of a run that are no table rows and the true order of a sorting's results. The cards of
- * the overview carry their quiz as `data-pet-topic` instead, since a card is never lifted. The settings offer the play
- * of the hand without a pointer ({@link PetsPlay}).
+ * The learner decides whether the pets answer clicks and can be picked up (`petsPlay`); still pets do not. A run stays a time of concentration: the layer hears that it is
+ * quiet and the pets' own stage decides what they may do then — the glue only says what the learner allows. Pets stand
+ * and walk on the footer line only, in a lane that every screen keeps clear ({@link usePetsLane}): they never cover text
+ * or a control, so none of them climbs, swings or lifts a copy of what the quiz shows. The cards of the overview carry
+ * their quiz as `data-pet-topic`. The settings offer the play of the hand without a pointer ({@link PetsPlay}).
  *
  * Pets start lively. A device that asks for reduced motion does not hold them still — some devices report that hint
  * without the learner having asked for it (every browser in a Remote Desktop session does). The learner chooses off,
@@ -66,14 +63,7 @@ export function switchedPets(shown: boolean, before: PetLiveliness): PetChoice {
 }
 //#endregion 🎚️Choice
 
-//#region 🗺️Topics
-/** 🔑️ The topic key of `part` within `topic` (`<quiz>` or `<quiz>/<task>`): `<topic>/<part>`, one of the grounds a
- * species may name; none without a topic. A key says what an element is about, never a value or an answer. */
-export function petProp(topic: string | undefined, part: string): string | undefined {
-  return topic === undefined ? undefined : `${topic}/${part}`;
-}
-
-const PetTopicContext = createContext<string | undefined>(undefined);
+//#region 🗺️Questions
 type PetQuestion = { readonly run: string; readonly task: string };
 const PetQuestionContext = createContext<(owner: symbol, question: PetQuestion | undefined) => void>(() => undefined);
 
@@ -86,18 +76,7 @@ export function usePetQuestion(run: string, task: string | undefined): void {
     return () => setQuestion(owner.current, undefined);
   }, [setQuestion, run, task]);
 }
-
-/** 🧭️ Names the topic of everything inside it — the task of a run or of results, as `<quiz>/<task>` — so the items it
- * shows mark themselves with their own key ({@link petProp}); it adds no element. */
-export function PetTopic(props: { readonly topic: string | undefined; readonly children: ReactNode }): ReactElement {
-  return <PetTopicContext.Provider value={props.topic}>{props.children}</PetTopicContext.Provider>;
-}
-
-/** 🧩️ The topic named around the caller ({@link PetTopic}); none outside one, where nothing marks itself. */
-export function usePetTopic(): string | undefined {
-  return useContext(PetTopicContext);
-}
-//#endregion 🗺️Topics
+//#endregion 🗺️Questions
 
 //#region 🚚️Loading
 /** ⏳️ The longest the pets wait for a calm main thread before they come anyway. */
@@ -160,19 +139,20 @@ const courseHalf = (): Promise<CoursePetsHalf> => import("./🎪️stage/🟦️
 
 /** 🎟️ What the layer shows once the pets came: the species, the render target and the half of the glue that came with
  * them, the scene of the step on screen, how lively the pets are, whether a run asks for quiet, what the learner allows
- * (`play`, `mischief`), the handle the settings ask for deeds by, and where the layer says who is on stage. */
+ * (`play`), the handle the settings ask for deeds by, and where the layer says who is on stage. */
 export interface ShownPets extends StagedPets {
   readonly half: CoursePetsHalf;
 }
 
 type LoadedPets = Pick<ShownPets, "menagerie" | "target" | "half">;
 
-/** 🗒️ What the client knows about its pets: whether the site has any (`offered`), whether the device asks for reduced
+/** 🗒️ What the client knows about its pets: whether the site has any (`offered`), whether the page keeps their lane clear (`lane`), whether the device asks for reduced
  * motion and thereby holds the pets of a learner who has not chosen still (`reduced`), whether it forces its own colours, under which the layer
  * shows nobody (`forced`), what the layer draws once it is fetched (`shown`), the names of the pets on stage right
  * now, in the learner's language (`names`), and how the settings play with them (`playing`: only while they may). */
 interface CoursePetsNotes {
   readonly offered: boolean;
+  readonly lane: boolean;
   readonly reduced: boolean;
   readonly forced: boolean;
   readonly shown: ShownPets | undefined;
@@ -182,7 +162,7 @@ interface CoursePetsNotes {
 
 const NO_NAMES: readonly string[] = [];
 const NO_SPECIES: readonly Slug[] = [];
-const NO_PETS: CoursePetsNotes = { offered: false, reduced: false, forced: false, shown: undefined, names: NO_NAMES, playing: undefined };
+const NO_PETS: CoursePetsNotes = { offered: false, lane: false, reduced: false, forced: false, shown: undefined, names: NO_NAMES, playing: undefined };
 const CoursePetsContext = createContext<CoursePetsNotes>(NO_PETS);
 
 /** 🚚️ Fetches the menagerie of `source`, the render target and the half of the glue that comes with the pets once the
@@ -191,7 +171,7 @@ const CoursePetsContext = createContext<CoursePetsNotes>(NO_PETS);
  * fetched without a source or while the choice is `off`; a fetch that fails is forgotten (choosing pets again tries anew) and one that outlives the provider or the
  * wish is dropped. A run is a time of concentration: the pets rest while one is on screen. Results are not: a learner who reads
  * a score is done concentrating, the pets live again, and the switch on that screen hides them for whoever minds.
- * Whether the pets answer clicks and can be picked up (`play`) and whether they may play with the page (`mischief`) is
+ * Whether the pets answer clicks and can be picked up (`play`) is
  * what the learner allows, handed on as it is while they are calm or lively and switched off while they are still; in
  * a run the pets' stage decides what of it fits a time of concentration. While play is allowed and somebody is on
  * stage, {@link PetsPlay} asks the pets for deeds through the layer's handle. `stage` replaces the render target in
@@ -201,13 +181,12 @@ export function CoursePetsProvider(props: {
   readonly choice: PetChoice;
   readonly chosen: boolean;
   readonly play: boolean;
-  readonly mischief: boolean;
   readonly state: Pick<CourseState, "step" | "runs" | "course" | "learnerView" | "learner" | "awards">;
   readonly locale: CourseLocale;
   readonly stage?: CoursePetsStage;
   readonly children: ReactNode;
 }): ReactElement {
-  const { source, choice, play, mischief, state, locale, stage = renderTarget } = props;
+  const { source, choice, play, state, locale, stage = renderTarget } = props;
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const forcedColors = useMediaQuery("(forced-colors: active)");
   const mode = effectivePetMode(choice);
@@ -250,17 +229,18 @@ export function CoursePetsProvider(props: {
   const lively = mode === "calm" || mode === "lively";
   const shiny = useMemo(() => loaded?.half.shinyPetSpecies(loaded.menagerie, state) ?? NO_SPECIES, [loaded, state.course, state.learnerView, state.learner, state.runs, state.awards]);
   const notes = useMemo<CoursePetsNotes>(() => {
-    const shown = loaded === undefined || scene === undefined || mode === "off" ? undefined : { ...loaded, scene, mode, quiet, play: lively && play, mischief: lively && mischief, shiny, handle, onCast: setOnStage };
+    const shown = loaded === undefined || scene === undefined || mode === "off" ? undefined : { ...loaded, scene, mode, quiet, play: lively && play, shiny, handle, onCast: setOnStage };
     const players = shown === undefined ? [] : shown.half.petPlayers(shown.menagerie, onStage, locale);
     return {
       offered,
+      lane: offered && !forcedColors && mode !== "off",
       reduced: offered && reducedMotion,
       forced: offered && forcedColors,
       shown,
       names: players.length === 0 ? NO_NAMES : players.map((player) => player.name),
       playing: shown?.play === true && players.length > 0 ? { players, play: ask } : undefined,
     };
-  }, [offered, reducedMotion, forcedColors, loaded, mode, scene, quiet, lively, play, mischief, shiny, ask, onStage, locale]);
+  }, [offered, reducedMotion, forcedColors, loaded, mode, scene, quiet, lively, play, shiny, ask, onStage, locale]);
   return <PetQuestionContext.Provider value={setQuestion}><CoursePetsContext.Provider value={notes}>{props.children}</CoursePetsContext.Provider></PetQuestionContext.Provider>;
 }
 
@@ -289,9 +269,9 @@ export function usePetsForced(): boolean {
   return useContext(CoursePetsContext).forced;
 }
 
-/** 🛤️ Whether the pets' layer stands on the footer line right now: the screens keep that strip of the page clear. */
-export function usePetsOnStage(): boolean {
-  return useContext(CoursePetsContext).shown !== undefined;
+/** 🛤️ Whether the page keeps the pets' lane clear right now: from the first paint on while the site has pets, the learner wants them and the device shows them, so that they come to a strip that was empty all along and nothing moves when they arrive. */
+export function usePetsLane(): boolean {
+  return useContext(CoursePetsContext).lane;
 }
 //#endregion 🚚️Loading
 

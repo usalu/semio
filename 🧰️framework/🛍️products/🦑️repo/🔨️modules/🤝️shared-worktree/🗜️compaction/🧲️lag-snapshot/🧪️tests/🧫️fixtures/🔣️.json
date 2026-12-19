@@ -1,0 +1,788 @@
+{
+  "version": 1,
+  "verdict": [
+    {
+      "name": "a joiner a thousand events behind with unknown pace is fine",
+      "behindEvents": 1000,
+      "ratePerMinute": null,
+      "newestSavesEvents": null,
+      "expected": "ok",
+      "expectedMinutes": null
+    },
+    {
+      "name": "exactly the event bound is still fine",
+      "behindEvents": 150000,
+      "ratePerMinute": null,
+      "newestSavesEvents": null,
+      "expected": "ok",
+      "expectedMinutes": null
+    },
+    {
+      "name": "one event beyond the bound with no snapshot needs a fresh snapshot",
+      "behindEvents": 150001,
+      "ratePerMinute": null,
+      "newestSavesEvents": null,
+      "expected": "publish",
+      "expectedMinutes": null
+    },
+    {
+      "name": "m21 at 667k behind and 12 a minute needs a fresh snapshot",
+      "behindEvents": 667000,
+      "ratePerMinute": 12,
+      "newestSavesEvents": null,
+      "expected": "publish",
+      "expectedMinutes": 55583.333333333336
+    },
+    {
+      "name": "a quick pace keeps a mid distance fine (200 minutes)",
+      "behindEvents": 100000,
+      "ratePerMinute": 500,
+      "newestSavesEvents": null,
+      "expected": "ok",
+      "expectedMinutes": 200.0
+    },
+    {
+      "name": "a slow pace beyond the minutes bound is hopeless (250 minutes)",
+      "behindEvents": 100000,
+      "ratePerMinute": 400,
+      "newestSavesEvents": null,
+      "expected": "publish",
+      "expectedMinutes": 250.0
+    },
+    {
+      "name": "a stalled joiner is judged at the minimum pace",
+      "behindEvents": 100000,
+      "ratePerMinute": 0,
+      "newestSavesEvents": null,
+      "expected": "publish",
+      "expectedMinutes": 100000.0
+    },
+    {
+      "name": "a joiner at the head with no pace is fine",
+      "behindEvents": 0,
+      "ratePerMinute": 0,
+      "newestSavesEvents": null,
+      "expected": "ok",
+      "expectedMinutes": 0.0
+    },
+    {
+      "name": "a hopeless joiner whose newest snapshot saves enough switches",
+      "behindEvents": 400000,
+      "ratePerMinute": 12,
+      "newestSavesEvents": 60000,
+      "expected": "switch",
+      "expectedMinutes": 33333.333333333336
+    },
+    {
+      "name": "a snapshot one event short of the saving does not switch",
+      "behindEvents": 400000,
+      "ratePerMinute": 12,
+      "newestSavesEvents": 49999,
+      "expected": "publish",
+      "expectedMinutes": 33333.333333333336
+    },
+    {
+      "name": "the exact saving switches",
+      "behindEvents": 400000,
+      "ratePerMinute": null,
+      "newestSavesEvents": 50000,
+      "expected": "switch",
+      "expectedMinutes": null
+    },
+    {
+      "name": "a joiner within both bounds ignores a good snapshot",
+      "behindEvents": 1000,
+      "ratePerMinute": 10,
+      "newestSavesEvents": 900000,
+      "expected": "ok",
+      "expectedMinutes": 100.0
+    }
+  ],
+  "rate": [
+    {
+      "name": "no sample has no pace",
+      "samples": [],
+      "nowMs": 10000000000,
+      "expected": null
+    },
+    {
+      "name": "one sample has no pace",
+      "samples": [
+        {
+          "atMs": 10000000000,
+          "behind": 1000
+        }
+      ],
+      "nowMs": 10000000000,
+      "expected": null
+    },
+    {
+      "name": "two samples two minutes apart give the pace",
+      "samples": [
+        {
+          "atMs": 9999880000,
+          "behind": 1000
+        },
+        {
+          "atMs": 10000000000,
+          "behind": 880
+        }
+      ],
+      "nowMs": 10000000000,
+      "expected": 60.0
+    },
+    {
+      "name": "samples closer than the minimum span give no pace",
+      "samples": [
+        {
+          "atMs": 9999970000,
+          "behind": 1000
+        },
+        {
+          "atMs": 10000000000,
+          "behind": 880
+        }
+      ],
+      "nowMs": 10000000000,
+      "expected": null
+    },
+    {
+      "name": "a sample older than the window is not used",
+      "samples": [
+        {
+          "atMs": 9998199999,
+          "behind": 5000
+        },
+        {
+          "atMs": 10000000000,
+          "behind": 880
+        }
+      ],
+      "nowMs": 10000000000,
+      "expected": null
+    },
+    {
+      "name": "the oldest sample inside the window gives the span",
+      "samples": [
+        {
+          "atMs": 9998200000,
+          "behind": 4000
+        },
+        {
+          "atMs": 9999400000,
+          "behind": 1000
+        },
+        {
+          "atMs": 10000000000,
+          "behind": 400
+        }
+      ],
+      "nowMs": 10000000000,
+      "expected": 120.0
+    },
+    {
+      "name": "a joiner that fell further behind has pace zero",
+      "samples": [
+        {
+          "atMs": 9999880000,
+          "behind": 1000
+        },
+        {
+          "atMs": 10000000000,
+          "behind": 1500
+        }
+      ],
+      "nowMs": 10000000000,
+      "expected": 0.0
+    }
+  ],
+  "rank": [
+    {
+      "name": "the group server is first on a clean record",
+      "number": 1,
+      "origin": "g1-server",
+      "failures": 0,
+      "expected": 0.0
+    },
+    {
+      "name": "a failed server falls back to the hash",
+      "number": 1,
+      "origin": "g1-server",
+      "failures": 1,
+      "expected": 0.5412856829352677
+    },
+    {
+      "name": "a worker ranks by hash",
+      "number": 1,
+      "origin": "g1-m14",
+      "failures": 0,
+      "expected": 0.05341118876822293
+    },
+    {
+      "name": "the order changes with the number",
+      "number": 2,
+      "origin": "g1-m14",
+      "failures": 0,
+      "expected": 0.6452443231828511
+    },
+    {
+      "name": "another worker",
+      "number": 1,
+      "origin": "g1-m03",
+      "failures": 0,
+      "expected": 0.026032533729448915
+    },
+    {
+      "name": "a worker with a failure record ranks by hash too",
+      "number": 7,
+      "origin": "g1-m20",
+      "failures": 2,
+      "expected": 0.43054210115224123
+    }
+  ],
+  "decision": [
+    {
+      "name": "nothing needed",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": false,
+        "eligible": true,
+        "rank": 0.0,
+        "readySinceMs": 9999999000,
+        "view": {
+          "latest": null,
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": null,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "none",
+      "expectedWaitMs": 0,
+      "expectedNumber": null
+    },
+    {
+      "name": "inside the cool-down after a published snapshot",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.0,
+        "readySinceMs": 9999999000,
+        "view": {
+          "latest": null,
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": 9999000000,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "cooldown",
+      "expectedWaitMs": 800000,
+      "expectedNumber": null
+    },
+    {
+      "name": "exactly at the end of the cool-down the host may claim",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.0,
+        "readySinceMs": 9999999000,
+        "view": {
+          "latest": null,
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": 9998200000,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "claim",
+      "expectedWaitMs": 0,
+      "expectedNumber": 1
+    },
+    {
+      "name": "an ineligible host waits",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": false,
+        "rank": 0.0,
+        "readySinceMs": 9999999000,
+        "view": {
+          "latest": null,
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": null,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "ineligible",
+      "expectedWaitMs": 0,
+      "expectedNumber": null
+    },
+    {
+      "name": "a live claim of another host holds",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.0,
+        "readySinceMs": 9999999000,
+        "view": {
+          "latest": {
+            "number": 7,
+            "origin": "g1-m03",
+            "lastBeatMs": 9999900000,
+            "outcome": null
+          },
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": null,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "held",
+      "expectedWaitMs": 800000,
+      "expectedNumber": 7
+    },
+    {
+      "name": "a claim whose beat stopped is abandoned at the lease",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.0,
+        "readySinceMs": 9999999000,
+        "view": {
+          "latest": {
+            "number": 7,
+            "origin": "g1-m03",
+            "lastBeatMs": 9999100000,
+            "outcome": null
+          },
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": null,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "claim",
+      "expectedWaitMs": 0,
+      "expectedNumber": 8
+    },
+    {
+      "name": "a claim with an outcome does not hold",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.0,
+        "readySinceMs": 9999999000,
+        "view": {
+          "latest": {
+            "number": 7,
+            "origin": "g1-m03",
+            "lastBeatMs": 9999999900,
+            "outcome": {
+              "state": "failed",
+              "atMs": 9900000000
+            }
+          },
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": null,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "claim",
+      "expectedWaitMs": 0,
+      "expectedNumber": 8
+    },
+    {
+      "name": "one failure backs off for the base",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.0,
+        "readySinceMs": 9999999000,
+        "view": {
+          "latest": null,
+          "failures": {
+            "count": 1,
+            "lastMs": 9999900000
+          },
+          "lastPublishedMs": null,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "backoff",
+      "expectedWaitMs": 500000,
+      "expectedNumber": null
+    },
+    {
+      "name": "three failures back off four bases",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.0,
+        "readySinceMs": 9999999000,
+        "view": {
+          "latest": null,
+          "failures": {
+            "count": 3,
+            "lastMs": 9999900000
+          },
+          "lastPublishedMs": null,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "backoff",
+      "expectedWaitMs": 2300000,
+      "expectedNumber": null
+    },
+    {
+      "name": "five failures are capped at the maximum",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.0,
+        "readySinceMs": 9999999000,
+        "view": {
+          "latest": null,
+          "failures": {
+            "count": 5,
+            "lastMs": 9999900000
+          },
+          "lastPublishedMs": null,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "backoff",
+      "expectedWaitMs": 3500000,
+      "expectedNumber": null
+    },
+    {
+      "name": "a host with rank one half staggers for the rest of its place",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.5,
+        "readySinceMs": 9999990000,
+        "view": {
+          "latest": null,
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": null,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "staggering",
+      "expectedWaitMs": 20000,
+      "expectedNumber": null
+    },
+    {
+      "name": "a host whose place has passed claims",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.5,
+        "readySinceMs": 9999960000,
+        "view": {
+          "latest": null,
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": null,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "claim",
+      "expectedWaitMs": 0,
+      "expectedNumber": 1
+    },
+    {
+      "name": "a host that just saw the need staggers by its whole place",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.25,
+        "readySinceMs": null,
+        "view": {
+          "latest": null,
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": null,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "staggering",
+      "expectedWaitMs": 15000,
+      "expectedNumber": null
+    },
+    {
+      "name": "rank zero claims at once",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.0,
+        "readySinceMs": null,
+        "view": {
+          "latest": null,
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": null,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "claim",
+      "expectedWaitMs": 0,
+      "expectedNumber": 1
+    },
+    {
+      "name": "the next number follows the newest claim",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.0,
+        "readySinceMs": 9999999000,
+        "view": {
+          "latest": {
+            "number": 12,
+            "origin": "g1-m09",
+            "lastBeatMs": 9999999999,
+            "outcome": {
+              "state": "published",
+              "atMs": 9999999999
+            }
+          },
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": 9995000000,
+          "windowPublished": {
+            "count": 0,
+            "oldestMs": null
+          }
+        }
+      },
+      "expected": "claim",
+      "expectedWaitMs": 0,
+      "expectedNumber": 13
+    },
+    {
+      "name": "a spent daily budget waits until the oldest snapshot leaves the window",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.0,
+        "readySinceMs": 9999999000,
+        "view": {
+          "latest": null,
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": 9995000000,
+          "windowPublished": {
+            "count": 6,
+            "oldestMs": 9920000000
+          }
+        }
+      },
+      "expected": "cooldown",
+      "expectedWaitMs": 6400000,
+      "expectedNumber": null
+    },
+    {
+      "name": "one snapshot short of the daily budget may claim",
+      "input": {
+        "nowMs": 10000000000,
+        "needed": true,
+        "eligible": true,
+        "rank": 0.0,
+        "readySinceMs": 9999999000,
+        "view": {
+          "latest": null,
+          "failures": {
+            "count": 0,
+            "lastMs": null
+          },
+          "lastPublishedMs": 9995000000,
+          "windowPublished": {
+            "count": 5,
+            "oldestMs": 9920000000
+          }
+        }
+      },
+      "expected": "claim",
+      "expectedWaitMs": 0,
+      "expectedNumber": 1
+    }
+  ],
+  "jump": [
+    {
+      "name": "automatic compaction off never jumps",
+      "automatic": false,
+      "nowMs": 10000000000,
+      "triedMs": null,
+      "behindEvents": 667000,
+      "savesEvents": null,
+      "catchUpEvents": 20000,
+      "expected": "skip"
+    },
+    {
+      "name": "a replica below the catch-up bound reads the journal",
+      "automatic": true,
+      "nowMs": 10000000000,
+      "triedMs": null,
+      "behindEvents": 19999,
+      "savesEvents": null,
+      "catchUpEvents": 20000,
+      "expected": "skip"
+    },
+    {
+      "name": "exactly the catch-up bound looks at the newest snapshot",
+      "automatic": true,
+      "nowMs": 10000000000,
+      "triedMs": null,
+      "behindEvents": 20000,
+      "savesEvents": null,
+      "catchUpEvents": 20000,
+      "expected": "look"
+    },
+    {
+      "name": "a look less than the retry ago waits",
+      "automatic": true,
+      "nowMs": 10000000000,
+      "triedMs": 9999980000,
+      "behindEvents": 667000,
+      "savesEvents": null,
+      "catchUpEvents": 20000,
+      "expected": "skip"
+    },
+    {
+      "name": "a look exactly the retry ago looks again",
+      "automatic": true,
+      "nowMs": 10000000000,
+      "triedMs": 9999970000,
+      "behindEvents": 667000,
+      "savesEvents": null,
+      "catchUpEvents": 20000,
+      "expected": "look"
+    },
+    {
+      "name": "a snapshot that saves less than the bound is not taken",
+      "automatic": true,
+      "nowMs": 10000000000,
+      "triedMs": null,
+      "behindEvents": 667000,
+      "savesEvents": 19999,
+      "catchUpEvents": 20000,
+      "expected": "look"
+    },
+    {
+      "name": "a snapshot that saves exactly the bound is taken",
+      "automatic": true,
+      "nowMs": 10000000000,
+      "triedMs": null,
+      "behindEvents": 667000,
+      "savesEvents": 20000,
+      "catchUpEvents": 20000,
+      "expected": "jump"
+    },
+    {
+      "name": "a snapshot behind the replica saves a negative count and is not taken",
+      "automatic": true,
+      "nowMs": 10000000000,
+      "triedMs": null,
+      "behindEvents": 667000,
+      "savesEvents": -5,
+      "catchUpEvents": 20000,
+      "expected": "look"
+    },
+    {
+      "name": "m21 stood 667k behind and the newest snapshot saved 656k",
+      "automatic": true,
+      "nowMs": 10000000000,
+      "triedMs": null,
+      "behindEvents": 667000,
+      "savesEvents": 656944,
+      "catchUpEvents": 20000,
+      "expected": "jump"
+    }
+  ]
+}

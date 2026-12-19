@@ -2,9 +2,10 @@
  * @see ./🧬️schema/🔣️.json
  * @see ./README.md */
 export * from "./📐️model/🟦️.ts";
+export {cutCodePoints,loneSurrogateEscape,wellFormed,wellFormedJson} from "./✂️text/🟦️.ts";
 export {byBytes,fingerprint,jaccard,normalize,tokens} from "./🔑️fingerprint/🟦️.ts";
 export {normalizeHost,origin,validId,validOrigin,type Environment} from "./🏷️origin/🟦️.ts";
 export {declared,decode,gate,judge,problems,warningRow,type Event,type Problem,type Warning} from "./🛡️replay/🟦️.ts";
 export {canonical,closesCycle,fold,rank,score,similar,unresolved,type Folded,type LogRecord} from "./📈️projection/🟦️.ts";
-export {float,listed,listing,valueJson} from "./🪞️wire/🟦️.ts";
+export {float,listed,listing,table,TABLE_LANGUAGES,valueJson} from "./🪞️wire/🟦️.ts";
 export {Blockers,Store,StoreError,checksum,nowMs,type Interrupt,type StoreEvent,type StoreInput} from "./🗄️store/🟦️.ts";

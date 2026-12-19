@@ -25,14 +25,15 @@ export function tempfailPauseV1(round:number):number{
  return Math.min(ADMISSION_BOUNDS_V1.tempfailPauseMilliseconds*2**Math.min(Math.max(round-1,0),16),ADMISSION_BOUNDS_V1.tempfailPauseMaximumMilliseconds);
 }
 
-/** 🔁️ Runs a build, and again after a pause (told in both languages) while it failed only on units that waited too long for admission and the budget `queueMilliseconds` from the first run holds the pause; cancellation ends it with 130 and is never retried. */
-export async function retryWhenTempfailV1<T extends Readonly<{status:number;lines:readonly string[]}>>(input:Readonly<{run:()=>Promise<T>;wait:(milliseconds:number)=>Promise<void>;cancelled:()=>boolean;report:(text:string)=>void;now?:()=>number}>):Promise<T|Readonly<{status:130}>>{
- const now=input.now??Date.now,began=now();let round=0;
+/** 🔁️ Runs a build, and again after a pause (told in both languages) while it failed only on units that waited for admission or memory. The runs have no limit of count or time: a unit that waits for memory the host only does not have yet is never a failure of the build (the units that can never fit end in a final refusal, not in this tag); success, a failure of another kind and cancellation (130, never retried) end it.
+ * @see ../🧪️tests/⌛️deadlines/tempfail.json */
+export async function retryWhenTempfailV1<T extends Readonly<{status:number;lines:readonly string[]}>>(input:Readonly<{run:()=>Promise<T>;wait:(milliseconds:number)=>Promise<void>;cancelled:()=>boolean;report:(text:string)=>void}>):Promise<T|Readonly<{status:130}>>{
+ let round=0;
  for(;;){
   const outcome=await input.run();round++;
+  if(outcome.status===0||input.cancelled()||!onlyTempfailV1(outcome.lines))return outcome;
   const pause=tempfailPauseV1(round);
-  if(outcome.status===0||input.cancelled()||!onlyTempfailV1(outcome.lines)||now()-began+pause>=ADMISSION_BOUNDS_V1.queueMilliseconds)return outcome;
-  input.report(`units waited too long for compiler admission and ended so that Cargo frees its unit locks; running the build again in ${Math.round(pause/1000)} s (run ${round}), finished units are kept / Einheiten warteten zu lange auf die Compiler-Zulassung und endeten, damit Cargo seine Einheiten-Sperren freigibt; der Build läuft in ${Math.round(pause/1000)} s erneut (Lauf ${round}), fertige Einheiten bleiben erhalten`);
+  input.report(`units wait for compiler admission or memory and ended so that Cargo frees its unit locks; running the build again in ${Math.round(pause/1000)} s (run ${round}), no time limit, finished units are kept, cancel to stop / Einheiten warten auf Compiler-Zulassung oder Speicher und endeten, damit Cargo seine Einheiten-Sperren freigibt; der Build läuft in ${Math.round(pause/1000)} s erneut (Lauf ${round}), ohne Zeitgrenze, fertige Einheiten bleiben erhalten, zum Beenden abbrechen`);
   await input.wait(pause);if(input.cancelled())return{status:130};
  }
 }
@@ -102,7 +103,7 @@ export const recordFinishedUnitsV1=(count:number):void=>{finishedUnits.count+=Ma
 /** 📈️ The units finished so far in this process. */
 export const finishedUnitsV1=():number=>finishedUnits.count;
 
-/** 🔁️ Runs the whole production again, after the pause of the schema (bilingual report per run), while it failed only on tempfail units and keeps making progress: the runs end only after `tempfailStalledRuns` consecutive failed runs that finished no new unit (`progress` grows with every finished unit), however many runs that takes. Every run is a complete production, so the leases of the failed run are released first and Cargo keeps its finished units; cancellation (`ports.check` throws) ends the pause, any other failure and the stalled end rethrow the last error.
+/** 🔁️ Runs the whole production again, after the pause of the schema (bilingual report per run), while it failed only on units that waited for admission or memory. The runs have no limit: waiting for memory the host does not have yet is never a failure, every run is a complete production whose leases are released first and whose finished units Cargo keeps, so a run that finished nothing is still waiting in line (`progress` only fills the report); the units that can never fit are refused finally and are not this failure. Cancellation (`ports.check` throws) ends the pause, any other failure is rethrown.
  * @see ../🧪️tests/🔁️tempfail/🟦️.ts */
 export async function retryArtifactCompilerTempfailV1<T>(run:()=>Promise<T>,ports:Readonly<{check():void;signal?:AbortSignal;report?:(text:string)=>void;wait?:(milliseconds:number)=>Promise<void>;progress?:()=>number}>):Promise<T>{
  const progress=ports.progress??finishedUnitsV1,report=ports.report??(text=>{process.stderr.write(text+"\n");});
@@ -114,9 +115,8 @@ export async function retryArtifactCompilerTempfailV1<T>(run:()=>Promise<T>,port
    if(!isArtifactCompilerTempfailV1(error))throw error;
    ports.check();
    const now=progress();stalled=now>seen?0:stalled+1;seen=Math.max(seen,now);
-   if(stalled>=ADMISSION_BOUNDS_V1.tempfailStalledRuns)throw error;
    const pause=tempfailPauseV1(Math.max(stalled,1));
-   report(`units waited too long for compiler admission and ended so that Cargo frees its unit locks; running the build again in ${Math.round(pause/1000)} s (run ${runs}, ${stalled} of ${ADMISSION_BOUNDS_V1.tempfailStalledRuns} without a new finished unit), finished units are kept / Einheiten warteten zu lange auf die Compiler-Zulassung und endeten, damit Cargo seine Einheiten-Sperren freigibt; der Build läuft in ${Math.round(pause/1000)} s erneut (Lauf ${runs}, ${stalled} von ${ADMISSION_BOUNDS_V1.tempfailStalledRuns} ohne neue fertige Einheit), fertige Einheiten bleiben erhalten`);
+   report(`units wait for compiler admission or memory and ended so that Cargo frees its unit locks; running the build again in ${Math.round(pause/1000)} s (run ${runs}, ${stalled} without a new finished unit), no time limit, finished units are kept, cancel to stop / Einheiten warten auf Compiler-Zulassung oder Speicher und endeten, damit Cargo seine Einheiten-Sperren freigibt; der Build läuft in ${Math.round(pause/1000)} s erneut (Lauf ${runs}, ${stalled} ohne neue fertige Einheit), ohne Zeitgrenze, fertige Einheiten bleiben erhalten, zum Beenden abbrechen`);
    await wait(pause);ports.check();
   }
  }

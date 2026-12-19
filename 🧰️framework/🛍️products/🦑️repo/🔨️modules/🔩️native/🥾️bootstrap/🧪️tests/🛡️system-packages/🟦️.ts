@@ -28,3 +28,15 @@ test("the pacman branch is guarded by the capability check and never logs a fail
   expect(script).toContain("elif manager=\"$(linux_package_manager)\"");
   expect(script).toContain("if ! system_packages_installable; then");
 });
+
+test("only the packages that are missing are handed to the package manager, none when the toolchain is complete", () => {
+  const missing = /^missing_linux_packages\(\) \{\n[\s\S]*?\n\}\n/mu.exec(script)![0];
+  const bin = mkdtempSync(join(tmpdir(), "sp-"));
+  try {
+    writeFileSync(join(bin, "pacman"), "#!/bin/sh\ncase \"$2\" in git|curl) exit 0;; *) exit 1;; esac\n"); chmodSync(join(bin, "pacman"), 0o755);
+    const ask = (...names: string[]) => spawnSync("/bin/bash", ["-c", `${missing}\nmissing_linux_packages pacman ${names.join(" ")}`], {encoding: "utf8", env: {PATH: `${bin}:/usr/bin:/bin`}}).stdout;
+    expect(ask("git", "curl")).toBe("");
+    expect(ask("git", "lldb", "curl", "icu")).toBe("lldb\nicu\n");
+  } finally { rmSync(bin, {recursive: true, force: true}); }
+  expect(script).toContain("nothing to install");
+});

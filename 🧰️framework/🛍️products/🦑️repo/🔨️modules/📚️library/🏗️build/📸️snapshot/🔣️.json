@@ -53,6 +53,8 @@
     "directory": "s",
     "manifestFile": "manifest.json",
     "lockSuffix": ".lock",
+    "readersDirectory": ".lane-readers",
+    "retiringMarker": ".retiring",
     "keepHours": 8,
     "maximumLanes": 6
   },

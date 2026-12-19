@@ -23,7 +23,7 @@ const content=(label:string)=>{const body=JSON.stringify({value:label}),header=J
 const read=(root:string,path:string,captured:string)=>{
  const packet=JSON.stringify({files:[{path,stamp:captured,kind:"inference",bytes:lstatSync(path).size}],imageRoot:root,remainingBytes:P.maximumProofBytes,root:process.cwd()});
  const input=JSON.stringify({version:1,maximumReplyBytes:16764800})+"\n"+packet+"\nnull\n";
- const run=spawnSync(process.versions.bun?"node":process.execPath,["--input-type=module","-e","const module=await import(process.argv[1]);await module.runCapturedBuildSourceV1();",pathToFileURL(worker).href],{input,cwd:root,encoding:"utf8",maxBuffer:P.maximumResultBytes});
+ const run=spawnSync(process.execPath,["-e","const module=await import(process.argv[1]);await module.runCapturedBuildSourceV1();",pathToFileURL(worker).href],{input,cwd:root,encoding:"utf8",maxBuffer:P.maximumResultBytes});
  return JSON.parse(run.stdout.split("\n").find(Boolean)!);
 };
 const mutate=(step:string,path:string,at:number)=>{

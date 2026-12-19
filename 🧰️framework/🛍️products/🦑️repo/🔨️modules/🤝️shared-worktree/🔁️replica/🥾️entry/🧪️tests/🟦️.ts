@@ -4,7 +4,7 @@ import {Database} from "bun:sqlite";
 import {chmodSync,copyFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {basename,dirname,extname,join,relative as relativePath,resolve,sep} from "node:path";
 import {applyQueue,closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,runV1,seedV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../../🟦️.ts";
-import {nativePromotionProofV1,nativePromotionHoldsV1,promoteNativeV1,gateCompanionsV1,gateClosureV1,runBootV1,nativeUpgradeHoldV1,rebaseliningV1,bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
+import {nativePromotionProofV1,nativePromotionHoldsV1,promoteNativeV1,gateCompanionsV1,gateClosureV1,runBootV1,nativeUpgradeHoldV1,rebaseliningV1,rebaselineAgeV1,bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {admitEntryScriptV1,entryDirectoryV1,entryGuardedV1,entryScriptPathV1,maintainEntryV1,migrateAgentV1,readEntryStateV1,requireEntryShapeV1} from "../🟦️.ts";
 import {running,scratch,sha,relative,put,fixture,sourceDirectory,program,sandbox,readerInstalled,readerSource,closureInstalled,closureSource,cleanEnvironment,temp,installWith,makeSource,startShim,until,ranOf,phaseOf,stopShim,supervisorFile,workingSupervisor,trampoline,reporting} from "./🧰️support.ts";
@@ -12,8 +12,9 @@ import {running,scratch,sha,relative,put,fixture,sourceDirectory,program,sandbox
 setDefaultTimeout(180_000);
 afterAll(()=>{for(const proc of running)try{proc.kill("SIGKILL");}catch{}for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const failingSupervisor="import \"./does-not-exist.ts\";\nexport const x=1;\n";
+const slot=(base:string,digest:string):string=>base.endsWith(join("f","k"))?digest.slice(0,12):digest;
 const writeSnapshot=(codeDirectory:string,seed:string,body:string,tamper=false,createdMs=Date.now()):string=>{
- const digest=sha(seed),directory=join(codeDirectory,digest),path=`${relative}/🔁️replica/🛟️supervisor/🟦️.ts`;
+ const digest=sha(seed),directory=join(codeDirectory,slot(codeDirectory,digest)),path=`${relative}/🔁️replica/🛟️supervisor/🟦️.ts`;
  put(directory,`files/${path}`,tamper?`${body}// tampered\n`:body);
  writeFileSync(join(directory,"sealed.json"),JSON.stringify({version:1,digest,createdMs,moduleRoot:relative,files:[{path,bytes:Buffer.byteLength(body),sha256:sha(body)}]}));
  return digest;
@@ -269,7 +270,7 @@ test("the installed supervisor replaces its exact child after a proven asynchron
 
 test("a worktree supervisor with a broken static import falls back to the newest sealed snapshot, which runs with its reason shown in both languages",async()=>{
  const box=sandbox("static",{supervisor:failingSupervisor});
- const digest=writeSnapshot(join(box.repo,".cache","f","code"),"sealed-1",workingSupervisor);
+ const digest=writeSnapshot(join(box.repo,".cache","f","k"),"sealed-1",workingSupervisor);
  const shim=startShim(box);
  await until(()=>ranOf(box).startsWith("snapshot")&&phaseOf(box)==="running");
  const state=readEntryStateV1(box.entry)!;
@@ -326,7 +327,7 @@ test("a corrupt store snapshot (hash mismatch) is never run or installed, and a 
 
 test("a snapshot that fails early is refused for a while and not run again, while the worktree code is tried again every round",async()=>{
  const box=sandbox("refused",{supervisor:failingSupervisor,store:true});
- const bad=writeSnapshot(join(box.repo,".cache","f","code"),"bad",failingSupervisor);
+ const bad=writeSnapshot(join(box.repo,".cache","f","k"),"bad","process.exit(70);\n");
  const shim=startShim(box);
  await until(()=>(readEntryStateV1(box.entry)?.attempts.filter(item=>item.source==="worktree").length??0)>=2);
  const attempts=readEntryStateV1(box.entry)!.attempts;
@@ -338,7 +339,7 @@ test("a snapshot that fails early is refused for a while and not run again, whil
 test("a worktree that does not start never runs a sealed snapshot older than the code the store pins: the pinned code runs instead, and without it the daemon stays stopped with the reason",async()=>{
  const old=Date.now()-3_600_000;
  const first=sandbox("floor-pinned",{supervisor:failingSupervisor,store:true});
- const ancient=writeSnapshot(join(first.repo,".cache","f","code"),"ancient",workingSupervisor,false,old);
+ const ancient=writeSnapshot(join(first.repo,".cache","f","k"),"ancient",workingSupervisor,false,old);
  const pinned=writeSnapshot(join(first.store,"v1","bootstrap","code"),"pinned",workingSupervisor);
  writeFileSync(join(first.store,"v1","bootstrap","event-pins.json"),JSON.stringify({version:1,pins:{"1":pinned}}));
  const running=startShim(first);
@@ -346,7 +347,7 @@ test("a worktree that does not start never runs a sealed snapshot older than the
  expect(ranOf(first).startsWith("store")).toBe(true);expect(readEntryStateV1(first.entry)!.digest).toBe(pinned);expect(readEntryStateV1(first.entry)!.digest).not.toBe(ancient);
  await stopShim(running);
  const second=sandbox("floor-stopped",{supervisor:failingSupervisor,store:true});
- writeSnapshot(join(second.repo,".cache","f","code"),"ancient",workingSupervisor,false,old);
+ writeSnapshot(join(second.repo,".cache","f","k"),"ancient",`${workingSupervisor}// another build\n`,false,old);
  const newest=writeSnapshot(join(second.store,"v1","bootstrap","code"),"pinned-only-in-pin",workingSupervisor);
  rmSync(join(second.store,"v1","bootstrap","code",newest,"files"),{recursive:true,force:true});
  writeFileSync(join(second.store,"v1","bootstrap","event-pins.json"),JSON.stringify({version:1,pins:{"1":newest}}));
@@ -355,6 +356,15 @@ test("a worktree that does not start never runs a sealed snapshot older than the
  await Bun.sleep(400);
  expect(ranOf(second)).toBe("");
  await stopShim(stopped);
+ const third=sandbox("floor-donor",{supervisor:failingSupervisor,store:true});
+ const donor=writeSnapshot(join(third.repo,".cache","f","k"),"ancient",workingSupervisor,false,old);
+ const rebuilt=writeSnapshot(join(third.store,"v1","bootstrap","code"),"pinned-from-donor",workingSupervisor);
+ rmSync(join(third.store,"v1","bootstrap","code",rebuilt,"files"),{recursive:true,force:true});
+ writeFileSync(join(third.store,"v1","bootstrap","event-pins.json"),JSON.stringify({version:1,pins:{"1":rebuilt}}));
+ const healed=startShim(third);
+ await until(()=>ranOf(third).length>0&&phaseOf(third)==="running");
+ expect(ranOf(third).startsWith("store")).toBe(true);expect(readEntryStateV1(third.entry)!.digest).toBe(rebuilt);expect(readEntryStateV1(third.entry)!.digest).not.toBe(donor);
+ await stopShim(healed);
 });
 
 test("the trampoline hands run over to the installed program of its own worktree, and uses the supervisor for every other command, a foreign worktree, a damaged installation and a program that fails at once",async()=>{
@@ -477,7 +487,7 @@ test("a directive in the origin folder stops the daemon gracefully, the boot sta
 
 test("a daemon that finds its worktree held (74) is not restarted in a loop: the shim waits for the live holder and starts again only when it has ended",async()=>{
  const box=sandbox("held"),lock=join(box.repo,".cache","f","daemon.lock"),runs=join(box.base,"runs.txt");
- writeFileSync(join(box.entry,"boot.mjs"),`import {appendFileSync} from "node:fs";\nappendFileSync(${JSON.stringify(runs)},"run\\n");\nprocess.exit(74);\n`);
+ writeFileSync(join(box.entry,"boot.mjs"),`import {appendFileSync,readFileSync} from "node:fs";\nif(process.argv[2]==="held"){try{process.kill(JSON.parse(readFileSync(${JSON.stringify(lock)},"utf8")).pid,0);process.exit(0);}catch{process.exit(1);}}\nappendFileSync(${JSON.stringify(runs)},"run\\n");\nprocess.exit(74);\n`);
  const holder=Bun.spawn(["sleep","300"],{stdout:"ignore",stderr:"ignore"});
  mkdirSync(dirname(lock),{recursive:true});
  const beat=setInterval(()=>{writeFileSync(lock,JSON.stringify({version:1,pid:holder.pid,hb:true}));},200);
@@ -568,7 +578,7 @@ test("the boot program prunes the runs of the worktree by the one bound of the p
  expect(selectRunFoldersV1([{name:"20261101T000000000Z-1-abcdef",newestMs:now,record:null}],now+100*DAY,bound,()=>false)).toEqual([]);
 });
 
-test("a running daemon is held while a rebaseline runs, before its dwell and before the newest record stood quiet, and takes over only after all three",async()=>{
+test("a running daemon is held while a rebaseline runs for less than its bound, before its dwell and before the newest record stood quiet, and takes over only after all three",async()=>{
  const box=sandbox("upgrade-hold",{store:true}),limits={...limitsV1({}),gateMs:20_000},environment=cleanEnvironment(),counter=join(box.base,"calls.txt"),file=join(box.entry,"native","repo"),source=join(box.base,"binary");
  const sources="b".repeat(64),body=reporting(sources,counter,"# published"),old=reporting(null,counter,"# old");
  writeFileSync(source,old);
@@ -577,11 +587,12 @@ test("a running daemon is held while a rebaseline runs, before its dwell and bef
  writeFileSync(source,body);
  expect(publishNativeV1(box.store,source,{sourceDigest:sources,publisher:"g1-m01",nowMs:published})).toBe(true);
  promoteNativeV1(box.store,{flight:"flight-test",nowMs:1});
- expect(await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,published+quiet,{uptimeMs:dwell,rebaselining:true})).toEqual({action:"held",digest:null,reason:"rebaseline"});
- expect(await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,published+quiet,{uptimeMs:dwell-1,rebaselining:false})).toEqual({action:"held",digest:null,reason:"dwell"});
- expect(await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,published+quiet-1,{uptimeMs:dwell,rebaselining:false})).toEqual({action:"held",digest:null,reason:"quiet"});
+ expect(await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,published+quiet,{uptimeMs:dwell,rebaselineAgeMs:0})).toEqual({action:"held",digest:null,reason:"rebaseline"});
+ expect(await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,published+quiet,{uptimeMs:dwell,rebaselineAgeMs:nativePublicationV1.rebaselineHoldMaximumMilliseconds-1})).toEqual({action:"held",digest:null,reason:"rebaseline"});
+ expect(await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,published+quiet,{uptimeMs:dwell-1,rebaselineAgeMs:null})).toEqual({action:"held",digest:null,reason:"dwell"});
+ expect(await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,published+quiet-1,{uptimeMs:dwell,rebaselineAgeMs:null})).toEqual({action:"held",digest:null,reason:"quiet"});
  expect(readFileSync(file,"utf8")).toBe(old);
- expect((await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,published+quiet,{uptimeMs:dwell,rebaselining:false})).action).toBe("staged");
+ expect((await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,published+quiet,{uptimeMs:dwell,rebaselineAgeMs:nativePublicationV1.rebaselineHoldMaximumMilliseconds})).action).toBe("staged");
  expect(readFileSync(file,"utf8")).toBe(body);
 });
 
@@ -591,6 +602,18 @@ test("a worktree is rebaselining while its marker exists and it is not yet resyn
  expect(rebaseliningV1(worktree)).toBe(false);
  writeFileSync(join(worktree,".cache","f","boot","rebaseline.json"),"{}");expect(rebaseliningV1(worktree)).toBe(true);
  writeFileSync(join(worktree,".cache","f","boot","resynced.json"),"{}");expect(rebaseliningV1(worktree)).toBe(false);
+});
+
+test("the age of a rebaseline is the time since the modification of its marker, never negative, and null once it is resynced or without a marker",()=>{
+ const worktree=join(sandbox("rebaseline-age",{store:true}).base,"tree"),boot=join(worktree,".cache","f","boot"),marker=join(boot,"rebaseline.json"),now=Date.now();
+ mkdirSync(boot,{recursive:true});
+ expect(rebaselineAgeV1(worktree,now)).toBeNull();
+ writeFileSync(marker,"{}");utimesSync(marker,(now-90_000)/1000,(now-90_000)/1000);
+ expect(rebaselineAgeV1(worktree,now)).toBe(90_000);
+ utimesSync(marker,(now+60_000)/1000,(now+60_000)/1000);
+ expect(rebaselineAgeV1(worktree,now)).toBe(0);
+ writeFileSync(join(boot,"resynced.json"),"{}");
+ expect(rebaselineAgeV1(worktree,now)).toBeNull();
 });
 /** 🔌️ Pins the install port of `maintainEntryV1`: the boot program is started through an injected installer (a fake that records the call), with the exact install command, and the three attempts of an incomplete install, a refused one and an abort behave without any real process. */
 test("maintainEntryV1 runs the install through its port: the exact command, the retry of an incomplete install and an abort, all on a recording fake",async()=>{

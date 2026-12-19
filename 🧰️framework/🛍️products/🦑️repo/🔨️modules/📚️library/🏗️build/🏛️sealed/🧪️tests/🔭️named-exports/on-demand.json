@@ -1,0 +1,69 @@
+[
+ {
+  "name": "only the checked importer and the table of its target are decoded",
+  "files": {
+   "a/main.ts": "import{one,gone}from\"./lib.ts\";export const x=[one,gone];",
+   "a/lib.ts": "export const one=1;export const x=2;",
+   "a/other.ts": "export const other=3;",
+   "a/unrelated.ts": "import{x}from\"./lib.ts\";export const y=x;"
+  },
+  "checked": [
+   "a/main.ts"
+  ],
+  "reads": {
+   "a/main.ts": 1,
+   "a/lib.ts": 1,
+   "a/other.ts": 0,
+   "a/unrelated.ts": 0
+  }
+ },
+ {
+  "name": "a checked file without an import is decoded once and no target is",
+  "files": {
+   "a/plain.ts": "export const plain=1;",
+   "a/lib.ts": "export const one=1;"
+  },
+  "checked": [
+   "a/plain.ts"
+  ],
+  "reads": {
+   "a/plain.ts": 1,
+   "a/lib.ts": 0
+  }
+ },
+ {
+  "name": "a target shared by two checked importers is decoded once",
+  "files": {
+   "a/first.ts": "import{one}from\"./lib.ts\";export const a=one;",
+   "a/second.ts": "import{one,two}from\"./lib.ts\";export const b=[one,two];",
+   "a/lib.ts": "export const one=1;"
+  },
+  "checked": [
+   "a/first.ts",
+   "a/second.ts"
+  ],
+  "reads": {
+   "a/first.ts": 1,
+   "a/second.ts": 1,
+   "a/lib.ts": 1
+  }
+ },
+ {
+  "name": "data files and unchecked modules are never decoded",
+  "files": {
+   "a/main.ts": "import{one}from\"./lib.ts\";export const x=one;",
+   "a/lib.ts": "export const one=1;",
+   "a/data.json": "{\"import\":1}",
+   "a/free.ts": "export const free=1;"
+  },
+  "checked": [
+   "a/main.ts"
+  ],
+  "reads": {
+   "a/main.ts": 1,
+   "a/lib.ts": 1,
+   "a/data.json": 0,
+   "a/free.ts": 0
+  }
+ }
+]

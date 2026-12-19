@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "role": "--semio-role=door-kernel",
+  "roleArguments": [
+    {"args": ["--semio-role=door-kernel", "capacity", "status"], "command": ["capacity", "status"]},
+    {"args": ["--semio-role=door-kernel", "--language=de", "fleet", "status", "--", "--x"], "command": ["--language=de", "fleet", "status", "--", "--x"]},
+    {"args": ["--semio-role=door-kernel"], "command": []},
+    {"args": ["capacity", "status"], "command": null},
+    {"args": ["capacity", "--semio-role=door-kernel"], "command": null},
+    {"args": [], "command": null}
+  ],
+  "hosts": [
+    {"kernel": "graph-pinned", "arguments": ["graph", "--json"], "environment": {"SEMIO_BUILD_REUSE_GRAPH": "true", "SEMIO_BUILD_GRAPH_PATH": "/owned/graph.json", "SEMIO_BUILD_GRAPH_DIGEST": "requested-digest"}}
+  ],
+  "kernelEntries": [
+    {"environment": {}, "defaultKernel": true},
+    {"environment": {"SEMIO_SEALED_DOOR_KERNEL": ""}, "defaultKernel": true},
+    {"environment": {"SEMIO_SEALED_DOOR_KERNEL": "a/b/🟦️.ts"}, "entry": "a/b/🟦️.ts"}
+  ],
+  "selfCheck": {
+    "variable": "SEMIO_SEALED_SELF_CHECK",
+    "commands": [["repo", "leases", "status"], ["repo", "capacity", "status"]],
+    "answers": [
+      {"environmentValue": "1", "emptyStoreStatus": 0, "startsCommand": false},
+      {"environmentValue": "0", "emptyStoreStatus": "refused", "startsCommand": true},
+      {"environmentValue": null, "emptyStoreStatus": "refused", "startsCommand": true}
+    ]
+  }
+}

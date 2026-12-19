@@ -26,7 +26,7 @@ afterEach(cleanup);
 
 describe("👆️ touch and large screens", () => {
   it("gives every button, select, summary, text field and block link the finger size under a coarse pointer, of any width", () => {
-    const rule = inMedia("(pointer:coarse)", ".course-app :is(button:not([data-layered-neighbour]),select,summary");
+    const rule = inMedia("(pointer:coarse)", ".course-app :is(button,select,summary");
     expect(rule).toContain("min-block-size:var(--layout-touch-min,2.75rem)");
     expect(rule).toContain("a[href]:not(");
   });
@@ -41,7 +41,7 @@ describe("👆️ touch and large screens", () => {
   });
 
   it("scales the root size with the window from 1920 px of width, without a viewport query, and lifts the tiniest label to 12 px", () => {
-    expect(printed).toMatch(/:root\{font-size:max\(calc\(100% \* var\(--course-text-scale,1\)\), calc\(\.833333vw \* var\(--course-text-scale,1\)\)\)/u);
+    expect(printed).toMatch(/:root\{font-size:max\(calc\(100% \* var\(--course-text-scale,1\)\), calc\(\(16px \+ \(100vw - 1920px\) \* \.00625\) \* var\(--course-text-scale,1\)\)\)/u);
     expect(printed).not.toContain("min-width:2200px");
     expect(printed).toMatch(/\.course-app \.text-tiny\{font-size:var\(--text-xs,\.75rem\)/u);
   });

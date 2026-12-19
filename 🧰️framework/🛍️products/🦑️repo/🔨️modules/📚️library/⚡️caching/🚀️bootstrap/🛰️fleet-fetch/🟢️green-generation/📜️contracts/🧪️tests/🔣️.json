@@ -106,10 +106,52 @@
    "equal": true
   },
   {
-   "name": "capacity policy: a changed host value is another contract",
+   "name": "capacity policy: a changed host value of the same kind is the same contract (the binary serves the checkout's own policy)",
    "kind": "capacity-policy",
    "left": "{\"hostCapacity\": {\"floor\": 1, \"nested\": {\"a\": 2}}, \"other\": 1}",
    "right": "{\"hostCapacity\": {\"floor\": 2, \"nested\": {\"a\": 2}}, \"other\": 1}",
+   "equal": true
+  },
+  {
+   "name": "capacity policy: a removed host key is another contract",
+   "kind": "capacity-policy",
+   "left": "{\"hostCapacity\": {\"floor\": 1, \"nested\": {\"a\": 2}, \"tags\": [\"x\"]}, \"other\": 1}",
+   "right": "{\"hostCapacity\": {\"floor\": 1, \"nested\": {}, \"tags\": [\"x\"]}, \"other\": 1}",
+   "equal": false
+  },
+  {
+   "name": "capacity policy: an added host key is another contract (conservative)",
+   "kind": "capacity-policy",
+   "left": "{\"hostCapacity\": {\"floor\": 1, \"nested\": {\"a\": 2}, \"tags\": [\"x\"]}, \"other\": 1}",
+   "right": "{\"hostCapacity\": {\"floor\": 1, \"nested\": {\"a\": 2, \"b\": 3}, \"tags\": [\"x\"]}, \"other\": 1}",
+   "equal": false
+  },
+  {
+   "name": "capacity policy: a changed kind of a host value is another contract",
+   "kind": "capacity-policy",
+   "left": "{\"hostCapacity\": {\"floor\": 1, \"nested\": {\"a\": 2}, \"tags\": [\"x\"]}, \"other\": 1}",
+   "right": "{\"hostCapacity\": {\"floor\": \"1\", \"nested\": {\"a\": 2}, \"tags\": [\"x\"]}, \"other\": 1}",
+   "equal": false
+  },
+  {
+   "name": "capacity policy: array members are free",
+   "kind": "capacity-policy",
+   "left": "{\"hostCapacity\": {\"floor\": 1, \"nested\": {\"a\": 2}, \"tags\": [\"x\"]}, \"other\": 1}",
+   "right": "{\"hostCapacity\": {\"floor\": 1, \"nested\": {\"a\": 2}, \"tags\": [\"y\", \"z\"]}, \"other\": 1}",
+   "equal": true
+  },
+  {
+   "name": "ledger: prose inside a named definition is free",
+   "kind": "ledger",
+   "left": "{\"x-contract\": [\"/definitions/A\"], \"definitions\": {\"A\": {\"type\": \"string\", \"description\": \"p\"}}}",
+   "right": "{\"x-contract\": [\"/definitions/A\"], \"definitions\": {\"A\": {\"type\": \"string\", \"description\": \"q\", \"title\": \"T\"}}}",
+   "equal": true
+  },
+  {
+   "name": "ledger: a changed enum inside a named definition is another contract",
+   "kind": "ledger",
+   "left": "{\"x-contract\": [\"/definitions/A\"], \"definitions\": {\"A\": {\"enum\": [\"x\"]}}}",
+   "right": "{\"x-contract\": [\"/definitions/A\"], \"definitions\": {\"A\": {\"enum\": [\"y\"]}}}",
    "equal": false
   }
  ]

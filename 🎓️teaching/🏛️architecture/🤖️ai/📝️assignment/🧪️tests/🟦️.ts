@@ -86,7 +86,7 @@ function referenceLaw(law: string, situation: Situation): boolean {
   return Boolean(evaluate(expanded.replace(/\bimplies\b/g, "<=").replace(/\biff\b/g, "=="), scope));
 }
 
-/** 🤖️ Checks the logic digression against an own evaluator and mathjs and the bilingual structure of the LLM finger exercise. */
+/** 🤖️ Checks the logic digression against an own evaluator and mathjs and the impersonal bilingual structure of the LLM finger exercise. */
 export function verifyLlmAssignmentContentV1(): void {
   if (!new Ajv().compile(schema)(cases)) throw Error("Invalid LLM exercise cases");
   const all = [0, 1, 2, 3].flatMap(worlds);
@@ -127,6 +127,11 @@ export function verifyLlmAssignmentContentV1(): void {
     for (const page of cases.pages[locale]) if (!text.includes("\\LlmPromptPage{" + page + "}")) throw Error(locale + ": missing prompt page " + page);
     for (const token of cases.required[locale]) if (!text.includes(token)) throw Error(locale + ": missing " + token);
     for (const token of cases.forbidden[locale]) if (text.includes(token)) throw Error(locale + ": forbidden " + token);
+    if (JSON.stringify([...text.matchAll(/\\(?:sub)?section\{([^}]+)\}/g)].map(match => match[1])) !== JSON.stringify(cases.headings[locale])) throw Error(locale + ": headings");
+    const body = text.slice(text.indexOf("\\begin{document}")).replace(/\\texttt\{[^}]*\}/g, "");
+    for (const word of cases.address[locale]) if (new RegExp("(?<![\\p{L}])" + word + "(?![\\p{L}])", "iu").test(body)) throw Error(locale + ": personal address " + word);
+    if ((text.match(/\\SemioAssignmentCoverFact\{/g) ?? []).length !== cases.cover.facts || !text.includes("logo={" + cases.cover.logo + "}") || !text.includes("\\footerlogos{" + cases.cover.logo + "}")) throw Error(locale + ": cover facts and shared LUH logo on cover and footer");
+    if (/\\(?:qty|SI|enquote)\b/.test(text)) throw Error(locale + ": siunitx and csquotes are not used");
   }
   const model = readFileSync(new URL("../model.tex", import.meta.url), "utf8");
   const cover = model.slice(model.indexOf("\\newcommand{\\LlmCoverAxonometry}"));

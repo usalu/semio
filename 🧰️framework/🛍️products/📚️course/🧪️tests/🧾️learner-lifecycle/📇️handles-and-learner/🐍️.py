@@ -122,7 +122,7 @@ def evolve_learner(state, event):
     if kind == "learner-registered":
         state["identity"] = event["identity"]
     elif kind == "run-started":
-        state["runs"].append({"run": event["run"], "quiz": event["quiz"], "challenge": event["challenge"], "revision": event["revision"], "seed": event["seed"], "status": "open", "answers": {}, "recorded": 0, "opened": {}, "result": None, "startedAt": event["at"], "submittedAt": None})
+        state["runs"].append({"run": event["run"], "quiz": event["quiz"], "challenge": event["challenge"], "revision": event["revision"], "seed": event["seed"], "status": "open", "answers": {}, "recorded": 0, "answered": {}, "opened": {}, "result": None, "startedAt": event["at"], "submittedAt": None})
     elif kind == "run-voided":
         run_of(state, event["run"])["status"] = "voided"
     elif kind == "task-opened":
@@ -130,6 +130,7 @@ def evolve_learner(state, event):
     elif kind == "answer-recorded":
         run = run_of(state, event["run"])
         run["answers"][event["task"]] = event["answer"]
+        run["answered"][event["task"]] = event["at"]
         run["recorded"] += 1
     elif kind == "run-submitted":
         run = run_of(state, event["run"])
@@ -210,6 +211,9 @@ def decide_learner(state, command, context):
                 return {"rejection": "time-up"}
         else:
             at = acted(command["at"], run["startedAt"], now)
+        held = run["answered"].get(command["task"])
+        if held is not None and (held > at or (held == at and run["answers"].get(command["task"]) == command["answer"])):
+            return {"events": []}
         if answer_rejection(sheet_task_, command["answer"]) is not None:
             return {"rejection": "answer-invalid"}
         return {"events": [{"type": "answer-recorded", "learner": learner, "run": run["run"], "task": command["task"], "answer": command["answer"], "at": at}]}
@@ -245,7 +249,7 @@ def learner_view(state):
 
 
 def run_view(state, run, quizzes):
-    """🏃️ One run with its sheet at its challenge, latest answers and — once submitted — its result; when each task was opened on a timed run; the hints of an open run whose challenge hints, per task that has any."""
+    """🏃️ One run with its sheet at its challenge, latest answers and — once submitted — its result; when each task was opened on a timed run; the instant of the answer held per task; the hints of an open run whose challenge hints, per task that has any."""
     found = run_of(state, run)
     quiz = quizzes[found["quiz"]]["quiz"]
     rules = CHALLENGE_RULES[found["challenge"]]
@@ -255,6 +259,8 @@ def run_view(state, run, quizzes):
         view["result"], view["submittedAt"] = found["result"], found["submittedAt"]
     if rules["timed"]:
         view["opened"] = found["opened"]
+    if found["answered"]:
+        view["answeredAt"] = found["answered"]
     if rules["hints"] and found["status"] == "open":
         tasks = {task["id"]: task for task in quiz["tasks"]}
         hints = {presented["id"]: hints_of(tasks[presented["id"]], presented, found["answers"].get(presented["id"])) for presented in sheet["tasks"]}

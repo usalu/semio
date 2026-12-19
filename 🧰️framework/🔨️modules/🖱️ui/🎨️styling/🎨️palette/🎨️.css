@@ -248,14 +248,14 @@
 }
 
 :root {
-  --level-shade-step: 5%;
+  --level-shade-step: 3.5%;
   --element-shade-step: 6%;
-  --hover-shade-step: 12%;
-  --glass-alpha-step: 0.12;
-  --glass-blur-step: 0.5rem;
+  --hover-shade-step: 10%;
+  --glass-alpha-step: 0.03;
+  --glass-blur-step: 0.625rem;
   --glass-saturate: 1.45;
-  --veil-alpha: 0.4;
-  --veil-blur: 0.5rem;
+  --veil-alpha: 0.86;
+  --veil-blur: 1.5rem;
   --chip-tint: 10%;
 }
 

@@ -16,7 +16,7 @@ import { decodeBrowserActorHostEffectsV1 } from "@semio-tech/framework/browser-b
 import { InferencePortOpeningMailboxV1 } from "@semio-tech/framework/inference/opening";
 import { browserActorProgramIsFocusedV1, browserActorProgramIsPublishedV1, browserActorSpawnedRowV1, browserDocumentActorIdentityV1, sameBrowserActorProgramV1 } from "./🪪️owner/🟦️.ts";
 import { spawnedProgramViewStateV1 } from "../../🪟️spawned-program/🟦️.ts";
-import type { BrowserActorActionResultV1, BrowserActorMountedDownloadRequestV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import type { BrowserActorActionResultV1, BrowserActorMountedDownloadRequestV1, SignedOriginalMediaInput } from "@semio-tech/framework/browser-bundle/action-handoff";
 import type { ShellCoreAfterContributionsAndRefresh } from "../../🔁️contributions-refresh/🟦️.ts";
 import type { useDocumentServicesState } from "../🔶️document-services/🟦️.ts";
 
@@ -125,6 +125,13 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
           }, input);
           if (!current()) throw new Error("claimed-download-owner-retired");
           return receipt;
+        },
+        crossOriginalMedia: async (input: SignedOriginalMediaInput) => {
+          const store = retained.windows.get(identity.windowKindId);
+          if (!current() || store === undefined) throw new Error("signed-original-media.stale-owner");
+          const result = await retained.actions.crossOriginalMedia({ scope: retained.scope, verifiedSurfaceId: retained.verifiedSurfaceId, activationGeneration: retained.activationGeneration, appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, instanceId: identity.instanceId, surfaceRevision: store.getRevisionSnapshot() }, input);
+          if (!current()) throw new Error("signed-original-media.stale-owner");
+          return result;
         },
         refresh: (session: ActiveSession) => {
           if (current() && browserActorProgramIsFocusedV1(shellStateRef.current.pluginRuntime.session, session)) {

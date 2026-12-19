@@ -293,6 +293,15 @@
    "\\newcommand{\\LlmWordEffort}{Reasoning-Effort (z.\\,B. Instant, Low, Medium, High, Extra-High):}"
   ]
  },
+ "address": {
+  "en": ["you", "your", "yours", "we", "our", "us"],
+  "de": ["du", "dich", "dir", "dein", "deine", "deinen", "deiner", "ihr", "euch", "euer", "eure", "euren", "eurer", "wir", "uns", "unser", "unsere"]
+ },
+ "headings": {
+  "en": ["Brief", "Thesis", "Equivalent Formulations", "Submission", "Logic Digression", "General Logical Equivalences", "Predicates and Domain", "Sentences Whose Proof Proves the Conjecture", "Sentences Whose Proof Refutes the Conjecture", "Alternative Sentences with Explicit Realisability", "Two Similar-Sounding Sentences That Do Not Suffice"],
+  "de": ["Aufgabenstellung", "These", "Gleichwertige Formulierungen", "Abgabe", "Logikexkurs", "Allgemeine logische Äquivalenzen", "Prädikate und Grundmenge", "Sätze, deren Beweis die Vermutung beweist", "Sätze, deren Beweis die Vermutung widerlegt", "Alternative Sätze mit ausdrücklich genannter Realisierbarkeit", "Zwei ähnlich klingende Sätze, die nicht genügen"]
+ },
+ "cover": { "facts": 3, "logo": "assets/logo/luh/logo.png" },
  "forbidden": {
   "en": [
    "\\begin{Blockquote}",

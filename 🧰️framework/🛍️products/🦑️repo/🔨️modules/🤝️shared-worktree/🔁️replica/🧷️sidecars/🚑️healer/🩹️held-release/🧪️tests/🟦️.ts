@@ -42,7 +42,7 @@ test("lock files, closed prefixes and unsafe paths are excluded, ordinary paths 
 });
 
 test("the notices exist in both languages",()=>{
- for(const key of Object.keys(heldReleaseSchemaV1.definitions.Messages.const)){const notice=heldReleaseNoticeV1(key,{peer:"g1-m17",name:"x",bytes:1,error:"e",read:1,released:1,deferred:0,skipped:0,pending:0});expect(notice.en).not.toMatch(/\{[a-z]+\}/u);expect(notice.de).not.toMatch(/\{[a-z]+\}/u);expect(notice.en).not.toBe(notice.de);}
+ for(const key of Object.keys(heldReleaseSchemaV1.definitions.Messages.const)){const notice=heldReleaseNoticeV1(key,{peer:"g1-m17",name:"x",bytes:1,error:"e",read:1,released:1,requested:1,deferred:0,skipped:0,pending:0});expect(notice.en).not.toMatch(/\{[a-z]+\}/u);expect(notice.de).not.toMatch(/\{[a-z]+\}/u);expect(notice.en).not.toBe(notice.de);}
 });
 
 test("candidates keep the newest row per origin and path and mark the older ones of other origins as superseded",()=>{
@@ -159,6 +159,7 @@ test("a re-assertion of older disk content and a put without a plain file event 
  t.sizes.set("g1-m17/src/g.ts",5);t.sizes.set("g1-m17/src/h.ts",2);t.sizes.set("g1-m17/src/i.sh",2);
  const round=await heldReleaseRoundV1(t.input());
  expect(round.reasons).toEqual({reassert:1,"no-event":1});expect(round.released).toBe(1);
+ expect(round.refused.map((item:any)=>[item.path,item.newer]).sort()).toEqual([["src/g.ts",head],["src/h.ts",other]]);
  expect(readFileSync(join(t.worktree,"src/g.ts"),"utf8")).toBe("g0");expect(readFileSync(join(t.worktree,"src/h.ts"),"utf8")).toBe("h0");
  expect(statSync(join(t.worktree,"src/i.sh")).mode&0o111).toBe(0o111);
 });

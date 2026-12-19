@@ -4,6 +4,83 @@ import { pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 const require = createRequire(import.meta.url);
 
+/** 🖼️ Checks one visibly placed SVG image against the exact bytes supplied to the picker. */
+export function exactOriginalSvgImage(images, original) {
+  const expected = "data:" + original.mime + ";base64," + Buffer.from(original.bytes).toString("base64");
+  const matches = images.filter(image => image.painted && image.href === expected);
+  assert.equal(matches.length, 1, "one exact painted SVG Original is required");
+  const { width, height } = matches[0];
+  const extent = { width: Number(width), height: Number(height) };
+  assert.ok(Object.values(extent).every(value => Number.isFinite(value) && value > 0), "the exact painted SVG Original has positive extent");
+  return extent;
+}
+
+/** 🎨 Checks both source colors at their independently rasterized SVG positions. */
+export function compareOriginalPixels(reference, actual, palette) {
+  assert.equal(reference.length, actual.length, "raster dimensions match");
+  assert.equal(reference.length % 4, 0, "RGBA raster");
+  assert.equal(palette.length, 2, "two distinct source paint colors");
+  const counts = palette.map(() => ({ expected: 0, matched: 0 }));
+  const near = (data, offset, color) => color.every((channel, index) => Math.abs(channel - data[offset + index]) <= 10);
+  for (let offset = 0; offset < reference.length; offset += 4) {
+    if (reference[offset + 3] !== 255) continue;
+    for (let i = 0; i < palette.length; i++) {
+      if (!near(reference, offset, palette[i])) continue;
+      counts[i].expected++;
+      if (actual[offset + 3] === 255 && near(actual, offset, palette[i])) counts[i].matched++;
+    }
+  }
+  for (const count of counts) {
+    assert.ok(count.expected >= 4, "source color has a measurable painted area");
+    assert.ok(count.matched >= count.expected * 0.75, "source color appears at its authored position");
+  }
+  return counts;
+}
+
+/** 🖼️ Compares a downloaded raster or PDF page with the exact picked SVG image. */
+export async function validateOriginalRaster(format, bytes, svgBytes, original, pages) {
+  assert.ok(format === "png" || format === "pdf");
+  const { JSDOM } = require("jsdom"), sharp = require("sharp");
+  const svg = new JSDOM(svgBytes.toString("utf8"), { contentType: "image/svg+xml" }).window.document;
+  const expectedHref = "data:" + original.mime + ";base64," + Buffer.from(original.bytes).toString("base64");
+  const images = [...svg.documentElement.children].filter(element => element.localName === "image" && (element.getAttribute("href") ?? element.getAttributeNS("http://www.w3.org/1999/xlink", "href")) === expectedHref);
+  assert.equal(images.length, 1, "exact original is directly painted on the SVG page");
+  const isolated = svg.documentElement.cloneNode(false);
+  isolated.appendChild(images[0].cloneNode(true));
+  const svgOnly = Buffer.from(new svg.defaultView.XMLSerializer().serializeToString(isolated));
+  const decode = input => sharp(input).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [reference, picked] = await Promise.all([decode(svgOnly), decode(original.bytes)]);
+  const colors = new Map();
+  for (let i = 0; i < picked.data.length; i += 4) {
+    assert.equal(picked.data[i + 3], 255, "source fixture is opaque");
+    const color = [...picked.data.subarray(i, i + 3)];
+    colors.set(color.join(","), color);
+  }
+  let actual;
+  if (format === "png") {
+    const metadata = await sharp(bytes).metadata();
+    assert.equal(metadata.format, "png");
+    actual = await decode(bytes);
+  } else {
+    const canvas = require("@napi-rs/canvas");
+    for (const key of ["DOMMatrix", "ImageData", "Path2D"]) if (typeof globalThis[key] === "undefined") globalThis[key] = canvas[key];
+    const pdf = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    pdf.GlobalWorkerOptions.workerSrc = pathToFileURL(require.resolve("pdfjs-dist/legacy/build/pdf.worker.mjs")).href;
+    const document = await pdf.getDocument({ data: new Uint8Array(bytes), disableFontFace: true, isEvalSupported: false, standardFontDataUrl: join(dirname(require.resolve("pdfjs-dist/package.json")), "standard_fonts") + "/" }).promise;
+    try {
+      assert.equal(document.numPages, pages, "exported PDF page count");
+      const page = await document.getPage(1), unit = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: reference.info.width / unit.width });
+      assert.ok(Math.abs(viewport.height - reference.info.height) < 0.01, "PDF page aspect matches SVG");
+      const surface = canvas.createCanvas(reference.info.width, reference.info.height), context = surface.getContext("2d");
+      await page.render({ canvasContext: context, viewport }).promise;
+      actual = { data: context.getImageData(0, 0, surface.width, surface.height).data, info: { width: surface.width, height: surface.height } };
+    } finally { await document.destroy(); }
+  }
+  assert.deepEqual([actual.info.width, actual.info.height], [reference.info.width, reference.info.height], "exported page matches SVG dimensions");
+  return { valid: true, width: reference.info.width, height: reference.info.height, colors: compareOriginalPixels(reference.data, actual.data, [...colors.values()]), ...(format === "pdf" ? { pages } : {}) };
+}
+
 export async function validateMedia(format, bytes, expectedPages, expected = {}) {
   assert.ok(["svg", "png", "pdf"].includes(format), "supported media format");
   assert.ok(bytes.length > 32, "nonempty media payload");
@@ -13,6 +90,15 @@ export async function validateMedia(format, bytes, expectedPages, expected = {})
     assert.equal(document.documentElement.localName, "svg");
     assert.equal(document.documentElement.namespaceURI, "http://www.w3.org/2000/svg");
     assert.ok(document.querySelector("path,rect,text,image,polygon,line"), "painted SVG content");
+    if (expected.original) {
+      const images = [...document.getElementsByTagNameNS(document.documentElement.namespaceURI, "image")].map(image => ({
+        href: image.getAttribute("href") ?? image.getAttributeNS("http://www.w3.org/1999/xlink", "href"),
+        width: image.getAttribute("width"),
+        height: image.getAttribute("height"),
+        painted: !image.closest('defs,symbol,clipPath,mask,marker,pattern,[display="none"],[visibility="hidden"]'),
+      }));
+      exactOriginalSvgImage(images, expected.original);
+    }
   }
   if (format === "svg" || format === "png") {
     const sharp = require("sharp");

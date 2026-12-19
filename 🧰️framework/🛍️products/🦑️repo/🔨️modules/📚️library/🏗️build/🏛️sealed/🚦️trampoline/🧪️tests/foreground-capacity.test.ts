@@ -7,6 +7,7 @@ import { readSealedPointerV1, sealedEntryOfV1, writeSealedCheckedV1 } from "../.
 import { fixtureEntryV1, makeFixtureWorkspaceV1, testPolicyV1 } from "../../🧪️tests/🧫️fixtures/🟦️.ts";
 import { startImplementationV1 } from "../🟦️.ts";
 import cases from "./foreground-capacity.json" with { type: "json" };
+import type { NxAuthorizerReadSessionV1 } from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
 
 test.each(cases)("foreground $startup capture requires capacity $admission", async row => {
   using database = new Database(":memory:");
@@ -97,9 +98,9 @@ test.each(cases)("foreground $startup capture requires capacity $admission", asy
 });
 
 test("each retained grant covers its shared foreground generation until every capture finishes",async()=>{
- const root=makeFixtureWorkspaceV1(),prior=process.exitCode??0,seen:unknown[]=[],released:number[]=[];let grants=0,held=false,active=0,peak=0,generation:undefined|{files:Map<string,unknown>};
+ const root=makeFixtureWorkspaceV1(),prior=process.exitCode??0,seen:unknown[]=[],released:number[]=[];let grants=0,held=false,active=0,peak=0,generation:NxAuthorizerReadSessionV1|undefined;const sizeOf=()=>generation?.files.size??-1;
  try{
-  await startImplementationV1(root,["repo","--help"],{SEMIO_REPO_SEAL:"sealed"},{policy:testPolicyV1,promotionCapacity:async(environment,_write,_signal,work)=>{grants++;generation=undefined;held=true;try{return await work({...environment,SEMIO_HOST_CAPACITY_GRANT:"fixture"},new AbortController().signal);}finally{released.push(generation?.files.size??-1);held=false;}},promote:async(_root,entry,environment,_write,_stage,read)=>{expect(held).toBe(true);expect(environment.SEMIO_HOST_CAPACITY_GRANT).toBe("fixture");if(generation)expect(read).toBe(generation);else generation=read as typeof generation;read!.files.set(entry,Promise.resolve(new Uint8Array(8)));seen.push(entry);active++;peak=Math.max(peak,active);await Promise.resolve();active--;return{status:"blocked",pointer:{digest:"a".repeat(64)}};}});
+  await startImplementationV1(root,["repo","--help"],{SEMIO_REPO_SEAL:"sealed"},{policy:testPolicyV1,promotionCapacity:async(environment,_write,_signal,work)=>{grants++;generation=undefined;held=true;try{return await work({...environment,SEMIO_HOST_CAPACITY_GRANT:"fixture"},new AbortController().signal);}finally{released.push(sizeOf());held=false;}},promote:async(_root,entry,environment,_write,_stage,read)=>{expect(held).toBe(true);expect(environment.SEMIO_HOST_CAPACITY_GRANT).toBe("fixture");if(generation)expect(read).toBe(generation);else generation=read;read!.files.set(entry,Promise.resolve(new Uint8Array(8)));seen.push(entry);active++;peak=Math.max(peak,active);await Promise.resolve();active--;return{status:"blocked",pointer:{digest:"a".repeat(64)}};}});
   expect(seen.length).toBeGreaterThan(1);expect(grants).toBeGreaterThan(0);expect(peak).toBe(1);expect(released).toEqual(Array(grants).fill(0));expect(held).toBe(false);
  }finally{process.exitCode=prior;rmSync(root,{recursive:true,force:true});}
 });

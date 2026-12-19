@@ -13,7 +13,7 @@ import{readNativeImageRetirementFileV1}from"../../../../../../../../../../../../
 import{withArtifactRelativeDirectoryV1}from"../../../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
 import{spawnSync}from"node:child_process";
 import{readdirSync,readFileSync,rmSync}from"node:fs";
-import{leaseElapsedSecondsV1}from"../../../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📈️standing/🤝️yield/🟦️.ts";
+import{leaseElapsedSecondsV1,observeLeaseHolderV1}from"../../../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📈️standing/🤝️yield/🟦️.ts";
 import{leaseProcessStartedAtMsV1,leaseRegistryFolderV1,leaseRegistryRootV1,type LeaseRegistryEntryV1}from"../../../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🗂️registry/🟦️.ts";
 import{repositoryCacheImagePublicationOptionsV1}from"../../🟦️.ts";
 import setupSchema from"../🧬️schema.json"with{type:"json"};
@@ -37,10 +37,10 @@ export function dependencyStoreVerdictV1(evidence:Readonly<{envelope:boolean;pen
   return evidence.holders.live.length>0&&evidence.holders.live.every(holder=>holder.mode==="shared")?"occupied":"verified";
 }
 /** 🪪️ One process that holds the dependency store lease, as the lease registry published it: who (`pid`, `command`), since when (`sinceMs`), in which mode, and whether it is this process or one of its ancestors, whose release this process can never wait for. */
-export type DependencyStoreHolderV1=Readonly<{pid:number;command:string;sinceMs:number;silentMs?:number;mode:"shared"|"exclusive";ancestor:boolean}>;
+export type DependencyStoreHolderV1=Readonly<{pid:number;command:string;sinceMs:number;silentMs?:number;progressSilentMs?:number;mode:"shared"|"exclusive";ancestor:boolean}>;
 /** 👁️ What one look at the registry found: the holders that are alive, and those whose process is gone and whose entry was removed by that look. */
 export type DependencyStoreHoldersV1=Readonly<{live:readonly DependencyStoreHolderV1[];gone:readonly DependencyStoreHolderV1[]}>;
-export type DependencyStoreWaitPortsV1=Readonly<{now():number;sleep(milliseconds:number,signal:AbortSignal):Promise<void>;say(seconds:number,limit:number,holder?:DependencyStoreHolderV1):void;limitMilliseconds:number;observe?():DependencyStoreHoldersV1;sayGone?(holder:DependencyStoreHolderV1):void}>;
+export type DependencyStoreWaitPortsV1=Readonly<{now():number;sleep(milliseconds:number,signal:AbortSignal):Promise<void>;say(seconds:number,limit:number,holder?:DependencyStoreHolderV1):void;limitMilliseconds:number;observe?():DependencyStoreHoldersV1;sayGone?(holder:DependencyStoreHolderV1):void;reclaim?(holder:DependencyStoreHolderV1):void|Promise<void>}>;
 /** 🔌️ What the holder lookup touches outside its decisions: the registry entries of one lease directory with their files, process liveness, the ancestors of this process, the removal of an entry and the process start time. */
 export type DependencyStoreRegistryPortsV1=Readonly<{entries(directory:string):readonly Readonly<{path:string;entry:LeaseRegistryEntryV1}>[];alive(pid:number):boolean;osStartedAtMs?(pid:number):number|undefined;now?():number;ancestors():readonly number[];remove(path:string):void;pid:number;startedAtMs:number}>;
 /** 🧬️ Walks the parents of a process upward, nearest first, until a root, a repeat or the bound; a parent that cannot be read ends the walk. */
@@ -86,7 +86,7 @@ export function observeDependencyStoreHoldersV1(directory:string,resource:string
   const parents=new Set<number>(ports.ancestors()),live:DependencyStoreHolderV1[]=[],gone:DependencyStoreHolderV1[]=[];
   for(const{path,entry}of ports.entries(directory)){
     const hold=entry.holds.find(row=>row.resource===resource);if(!hold)continue;
-    const self=entry.pid===ports.pid,silentMs=Number.isFinite(entry.updatedAtMs)?Math.max(0,(ports.now?.()??Date.now())-entry.updatedAtMs):0,holder=(ancestor:boolean):DependencyStoreHolderV1=>Object.freeze({pid:entry.pid,command:entry.command.slice(0,160),sinceMs:hold.sinceMs,silentMs,mode:hold.mode,ancestor});
+    const self=entry.pid===ports.pid,silentMs=Number.isFinite(entry.updatedAtMs)?Math.max(0,(ports.now?.()??Date.now())-entry.updatedAtMs):0,holder=(ancestor:boolean):DependencyStoreHolderV1=>Object.freeze({pid:entry.pid,command:entry.command.slice(0,160),sinceMs:hold.sinceMs,silentMs,...Number.isFinite(entry.standing?.progressAtMs)?{progressSilentMs:Math.max(0,(ports.now?.()??Date.now())-entry.standing.progressAtMs)}:{},mode:hold.mode,ancestor});
     if(!self&&!dependencyStoreHolderPresentV1(ports.alive(entry.pid),entry.startedAtMs,ports.alive(entry.pid)?ports.osStartedAtMs?.(entry.pid):undefined,parents.has(entry.pid)?0:silentMs)){ports.remove(path);gone.push(holder(false));continue;}
     live.push(holder(self||parents.has(entry.pid)&&entry.startedAtMs<=ports.startedAtMs));
   }
@@ -96,7 +96,7 @@ const holderValuesV1=(holder:DependencyStoreHolderV1)=>({pid:holder.pid,command:
 const dependencyStoreWaitPorts:DependencyStoreWaitPortsV1=Object.freeze({now:()=>Date.now(),sleep:(milliseconds,signal)=>new Promise<void>((done,fail)=>{signal.throwIfAborted();const stop=()=>{clearTimeout(timer);fail(signal.reason);},timer=setTimeout(()=>{signal.removeEventListener("abort",stop);done();},milliseconds);signal.addEventListener("abort",stop,{once:true});}),say:(seconds,limit,holder)=>{const line=dependencyStoreWaitLineV1(seconds,limit,holder);sayCachingV1(line.key,line.values);},sayGone:holder=>sayCachingV1("dependency-store.holder-gone",holderValuesV1(holder),"warn"),limitMilliseconds:DEPENDENCY_STORE_WAIT_V1.limitMilliseconds});
 /** 🧭️ The wait ports for one dependency store: the defaults plus a look at the registry for the holder of its image lease; the lease is named lazily, so a lookup that cannot even name it simply finds no holder. */
 export function dependencyStoreWaitPortsForV1(lease:()=>Readonly<{directory:string;resource:string}>,registry:DependencyStoreRegistryPortsV1=registryPortsV1):DependencyStoreWaitPortsV1{
-  return Object.freeze({...dependencyStoreWaitPorts,observe:()=>{try{const named=lease();return observeDependencyStoreHoldersV1(named.directory,named.resource,registry);}catch{return Object.freeze({live:Object.freeze([]),gone:Object.freeze([])});}}});
+  return Object.freeze({...dependencyStoreWaitPorts,observe:()=>{try{const named=lease();return observeDependencyStoreHoldersV1(named.directory,named.resource,registry);}catch{return Object.freeze({live:Object.freeze([]),gone:Object.freeze([])});}},reclaim:async holder=>{try{const named=lease();await observeLeaseHolderV1({directory:named.directory,resource:named.resource,headPid:holder.pid,headMode:holder.mode,headArrivalMs:holder.sinceMs});}catch{}}});
 }
 /** 🔁️ Repeats an attempt that found the dependency store parent held by a sibling until it is acquired: a busy parent means wait, never fail. Cancellation and the deadline of the control end the wait at once; so does the bound, with a bilingual refusal. */
 export async function retryWhileDependencyStoreBusyV1<T>(control:ResourceLeaseControl,attempt:()=>Promise<Readonly<{acquired:true;value:T}>|Readonly<{acquired:false}>>,ports:DependencyStoreWaitPortsV1=dependencyStoreWaitPorts):Promise<T>{
@@ -107,7 +107,7 @@ export async function retryWhileDependencyStoreBusyV1<T>(control:ResourceLeaseCo
     for(const holder of seen?.gone??[])ports.sayGone?.(holder);
     if(live.length>0&&live.every(holder=>holder.ancestor)){ancestorSince??=now;if(now-ancestorSince>=DEPENDENCY_STORE_WAIT_V1.ancestorGraceMilliseconds)throw refuseCachingV1("refused","dependency-store.ancestor-holds",{seconds:Math.round((now-ancestorSince)/1000),...holderValuesV1(live[0]!)});}else ancestorSince=undefined;
     if(waited>=limit)throw refuseCachingV1("timeout","dependency-store.busy-timeout",{seconds:Math.round(waited/1000)});
-    if(said===undefined||waited-said>=DEPENDENCY_STORE_WAIT_V1.progressMilliseconds){ports.say(Math.round(waited/1000),Math.round(limit/1000),live.find(holder=>!holder.ancestor)??live[0]);said=waited;}
+    if(said===undefined||waited-said>=DEPENDENCY_STORE_WAIT_V1.progressMilliseconds){const stalled=live.find(holder=>!holder.ancestor&&holder.mode==="exclusive");if(stalled!==undefined&&ports.reclaim!==undefined)await ports.reclaim(stalled);ports.say(Math.round(waited/1000),Math.round(limit/1000),live.find(holder=>!holder.ancestor)??live[0]);said=waited;}
     await ports.sleep(Math.min(Math.round(step*randomInt(75,126)/100),limit-waited),control.signal);step=Math.min(step*2,DEPENDENCY_STORE_WAIT_V1.maximumMilliseconds);
   }
 }

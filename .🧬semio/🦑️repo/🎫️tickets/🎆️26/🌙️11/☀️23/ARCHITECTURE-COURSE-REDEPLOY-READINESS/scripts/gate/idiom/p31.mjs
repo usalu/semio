@@ -1,0 +1,11 @@
+import { launch, geometry, played } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/🏃️run.mjs";
+const [w,h,hash,click]=process.argv.slice(2);
+const b = await launch();
+const ctx = await b.newContext({ viewport:{width:+w,height:+h}, locale:"de-DE", storageState: await played(b), hasTouch:+w<1024, isMobile:+w<500 });
+await ctx.addInitScript(([k])=>localStorage.setItem(k,"true"),[geometry.introducedKey]);
+const p = await ctx.newPage();
+await p.goto("http://127.0.0.1:6061/#"+hash,{waitUntil:"domcontentloaded"});
+await p.waitForTimeout(4000);
+await p.locator(click).first().click(); await p.waitForTimeout(1200);
+console.log(await p.evaluate(()=>{const R=e=>{const q=e.getBoundingClientRect();return `${q.x.toFixed(1)},${q.y.toFixed(1)} ${q.width.toFixed(1)}x${q.height.toFixed(1)}`};const e=[...document.querySelectorAll("[role=dialog] button")].find(x=>/Schlie/.test(x.innerText));const out=[];for(let a=e,i=0;a&&i<7;a=a.parentElement,i++){const s=getComputedStyle(a);out.push(a.tagName+"."+[...a.classList].slice(0,4).join(".")+"["+(a.dataset.slot||"")+"] "+R(a)+" pad "+s.paddingLeft+"/"+s.paddingRight+" disp "+s.display)}return out.join("\n")}));
+await b.close();

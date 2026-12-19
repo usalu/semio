@@ -1,0 +1,145 @@
+{
+  "title": "Unified Architecture Assignment Style",
+  "emoji": "📝️",
+  "status": "open",
+  "description": "Bring every other assignment of the architecture course (parametrization, typology, heating-cooling, llm) in line with the style of Aufgabe 2 (high-rise): assignment class with cover, section structure, SemioTable tables, A/B/C grouped submission table, impersonal German, English mirroring German, unicode units, no \\qty/\\SI/\\enquote. Extend leaf tests like the high-rise tests, compile de/en PDFs cleanly with cached tectonic, update README, report changes.",
+  "summary": "Typology, heating-cooling, LLM and parametrization assignments now follow the Aufgabe 2 style. Each has the assignment cover with course facts and the shared LUH logo, and the German text is impersonal with an English mirror. The section trees are aligned, and the submission tables are grouped A/B/C where files exist. Typology merges its group and individual submissions into one grouped table. Heating-cooling gains the NGS partner, the unit kWh/(m²·a) and \\ref section references. Two pre-existing LLM layout bugs are fixed: a 3.9pt prompt-page overflow that pushed the PDF from 12 to 18 pages, and a 5.3pt cover overflow. The prose-free parametrization worksheet gains a cover with the three worked-example shapes. Leaf tests were extended: grouped submission rows checked in order, headings and row counts, address word lists, cover facts, column fractions summed with mathjs, and units. All five contracts and all adapter scenarios pass via run-tests.ts. All de/en PDFs compiled with pinned tectonic 0.16.9 with no errors and no overfull boxes. repo test-file on the course suite is blocked on this host by the case-sensitive filesystem requirement. See report.md.",
+  "goal": "R26-02/UPDATED-DOCS/UPDATED-USER-DOCS/UPDATED-TUTORIALS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-18 12:44:02",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "prompt": "Bring every other assignment of the architecture course (parametrization, typology, heating-cooling, llm) in line with the style of Aufgabe 2 (high-rise): assignment class with cover, section structure, SemioTable tables, A/B/C grouped submission table, impersonal German, English mirroring German, unicode units, no \\qty/\\SI/\\enquote. Extend leaf tests like the high-rise tests, compile de/en PDFs cleanly with cached tectonic, update README, report changes.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-18 13:17:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "summary": "Typology, heating-cooling, LLM and parametrization assignments now follow the Aufgabe 2 style. Each has the assignment cover with course facts and the shared LUH logo, and the German text is impersonal with an English mirror. The section trees are aligned, and the submission tables are grouped A/B/C where files exist. Typology merges its group and individual submissions into one grouped table. Heating-cooling gains the NGS partner, the unit kWh/(m²·a) and \\ref section references. Two pre-existing LLM layout bugs are fixed: a 3.9pt prompt-page overflow that pushed the PDF from 12 to 18 pages, and a 5.3pt cover overflow. The prose-free parametrization worksheet gains a cover with the three worked-example shapes. Leaf tests were extended: grouped submission rows checked in order, headings and row counts, address word lists, cover facts, column fractions summed with mathjs, and units. All five contracts and all adapter scenarios pass via run-tests.ts. All de/en PDFs compiled with pinned tectonic 0.16.9 with no errors and no overfull boxes. repo test-file on the course suite is blocked on this host by the case-sensitive filesystem requirement. See report.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🏙️typology/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🏙️typology/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🏙️typology/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🏙️typology/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🏙️typology/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🏙️typology/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/⚡️energy/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/⚡️energy/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/⚡️energy/📝️assignment/README.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/⚡️energy/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/⚡️energy/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/⚡️energy/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/⚡️energy/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/sheet.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/model.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/README.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📐️parametric/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📐️parametric/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📐️parametric/📝️assignment/geometry.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📐️parametric/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📐️parametric/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📐️parametric/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📐️parametric/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/README.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️18/UNIFIED-ARCHITECTURE-ASSIGNMENT-STYLE/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️18/UNIFIED-ARCHITECTURE-ASSIGNMENT-STYLE/compile.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️18/UNIFIED-ARCHITECTURE-ASSIGNMENT-STYLE/svg.swift"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️18/UNIFIED-ARCHITECTURE-ASSIGNMENT-STYLE/rasterize.swift"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️18/UNIFIED-ARCHITECTURE-ASSIGNMENT-STYLE/run-tests.ts"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-18 13:20:15",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "prompt": "Show all PDFs of the architecture assignments."
+    }
+  ]
+}

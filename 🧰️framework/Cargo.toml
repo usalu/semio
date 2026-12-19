@@ -513,6 +513,7 @@ members = [
     "🔨️modules/🧬️schema/✨️derive/📦️packages/🦀️rust",
     "🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust",
     "🔨️modules/🧬️schema/📦️packages/🦀️rust",
+    "🔨️modules/🧬️schema/📽️projection/📦️packages/🦀️rust",
     "🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust",
     "🔨️modules/🧬️schema/🗿️artifact-reference/📦️blob/🧬️schema/📦️packages/🦀️rust",
     "🔨️modules/🧬️schema/🗿️artifact-reference/🔗️borrow/📦️packages/🦀️rust",
@@ -1818,6 +1819,9 @@ semio-framework-value-original-slot = { path = "🔨️modules/🌱️value/🧬
 
     [workspace.dependencies.semio-framework-schema-composition]
     path = "🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-schema-projection]
+    path = "🔨️modules/🧬️schema/📽️projection/📦️packages/🦀️rust"
 
     [workspace.dependencies.semio-framework-schema-registry]
     path = "🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust"

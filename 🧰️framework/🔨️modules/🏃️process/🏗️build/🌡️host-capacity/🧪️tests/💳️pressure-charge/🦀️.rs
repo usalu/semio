@@ -24,7 +24,7 @@ fn an_idle_host_admits_the_waiter_that_fits_the_raw_memory_when_only_the_charge_
     policy["memory"]["pressureCharge"].as_object_mut().unwrap().remove("maximumBasisPoints");
     let now = 1_800_000_000_000_f64;
     for row in vectors["guarantee"]["cases"].as_array().unwrap() {
-        let mut sample = json!({"version": 1, "atMs": now, "platform": "darwin", "openFiles": 100, "openFilesMaximum": 245760, "swapOutMegabytesPerSecond": 0});
+        let mut sample = json!({"version": 1, "atMs": now, "platform": "darwin", "openFiles": 100, "openFilesMaximum": 245760,"attachedImages": null, "swapOutMegabytesPerSecond": 0});
         for (key, value) in row["host"].as_object().unwrap() { sample[key] = value.clone(); }
         let ledger: Vec<Value> = row["grants"].as_array().cloned().unwrap_or_default().iter().enumerate().map(|(at, grant)| json!({"id": format!("grant{at}xxxxxxxx"), "operation": "command", "jobs": 1, "cpu": 1, "reservedMegabytes": grant["observedMegabytes"], "observedMegabytes": grant["observedMegabytes"], "admittedAtMs": now - 3_600_000., "pid": 1, "startMs": 1, "bootAtMs": 0})).collect();
         let waiter = json!({"request": {"id": "guarantee-waiter", "operation": "command", "priority": "batch", "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": 0, "perJobMegabytes": row["needMegabytes"], "cpuPerJob": 1}, "arrivedAtMs": now - 1_200_000., "pid": 2, "startMs": 1});

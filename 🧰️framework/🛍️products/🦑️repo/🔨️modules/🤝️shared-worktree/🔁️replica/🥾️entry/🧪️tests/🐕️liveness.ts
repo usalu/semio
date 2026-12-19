@@ -35,6 +35,25 @@ test("the installed boot program ends a daemon whose beat says its loop is block
  await stopShim(shim);
 });
 
+test("a block that outlasts the kill limit is ended once and the next start in the window gets the doubled limit, so a long block that goes on finishes instead of being ended at the same point for ever, and the end leaves evidence on every platform",async()=>{
+ const box=sandbox("blocked-escalation",{supervisor:blockedSupervisor});
+ const shim=startShim(box,{SEMIO_FLEET_ENTRY_KILL_MS:"3000",SEMIO_FLEET_ENTRY_EARLY_MS:"200",FAKE_LAG:"4000"});
+ const directory=join(box.repo,".cache","f","boot"),recordFile=join(directory,"loop-blocked-restart.json"),readyFile=join(directory,"ready.json");
+ const record=():{count:number;streak:number;pid:number;sample:string|null}=>JSON.parse(readFileSync(recordFile,"utf8"));
+ await until(()=>existsSync(recordFile),60_000);
+ const first=record();
+ expect(first.count).toBe(1);expect(first.streak).toBe(1);
+ await until(()=>{try{return (JSON.parse(readFileSync(readyFile,"utf8")) as {pid:number}).pid!==first.pid;}catch{return false;}},30_000);
+ const second=(JSON.parse(readFileSync(readyFile,"utf8")) as {pid:number}).pid;
+ await Bun.sleep(4500);
+ expect(record().count,"the second daemon blocks for 4 s, below its doubled limit of 6 s").toBe(1);
+ expect(JSON.parse(readFileSync(readyFile,"utf8")).pid).toBe(second);
+ const ended=record();
+ expect(ended.sample,"a stack sample on macOS, the thread table and kernel counters elsewhere").not.toBeNull();
+ expect(readFileSync(join(directory,ended.sample!),"utf8").length).toBeGreaterThan(0);
+ await stopShim(shim);
+});
+
 test("watchdog silence retains its owned running beat across missing and foreign samples",async()=>{
  const rows=JSON.parse(readFileSync(join(import.meta.dirname,"🧫️fixtures","🔣️.json"),"utf8")).watchdogSilence as {name:string;pidOffset:number|null}[];
  const silentMs=750,db=new Database(":memory:");
@@ -137,13 +156,13 @@ test("the leftovers of the replica tmp folder are cleared before a start, only t
  const worktree=temp("tmp-clear"),tmp=join(worktree,".cache","f","tmp"),other=join(worktree,".cache","f","keep.txt");
  mkdirSync(join(tmp,"half-copied"),{recursive:true});writeFileSync(join(tmp,"half-copied","big.part"),"x".repeat(50_000));writeFileSync(join(tmp,"loose"),"y");writeFileSync(other,"keep");
  writeFileSync(join(worktree,".cache","f","daemon.lock"),JSON.stringify({pid:4242}));
- expect(clearReplicaTmpV1(worktree,pid=>pid===4242)).toBeNull();expect(existsSync(join(tmp,"loose"))).toBe(true);
+ expect(clearReplicaTmpV1(worktree,record=>record.pid===4242)).toBeNull();expect(existsSync(join(tmp,"loose"))).toBe(true);
  expect(clearReplicaTmpV1(worktree,()=>false)).toBe(2);
  expect(readdirSync(tmp)).toEqual([]);expect(existsSync(tmp)).toBe(true);expect(readFileSync(other,"utf8")).toBe("keep");
  expect(clearReplicaTmpV1(worktree,()=>false)).toBe(0);expect(clearReplicaTmpV1(temp("tmp-none"),()=>false)).toBe(0);
  const held=temp("lock-kinds"),lockFile=join(held,".cache","f","daemon.lock");mkdirSync(join(held,".cache","f","tmp"),{recursive:true});writeFileSync(join(held,".cache","f","tmp","loose"),"x");
  expect(lockHolderV1(held)).toEqual({state:"absent",pid:null});
- writeFileSync(lockFile,JSON.stringify({pid:4242,startMs:1}));expect(lockHolderV1(held)).toEqual({state:"record",pid:4242});
+ writeFileSync(lockFile,JSON.stringify({pid:4242,startMs:1}));expect(lockHolderV1(held)).toMatchObject({state:"record",pid:4242,startMs:1});
  writeFileSync(lockFile,"{}");expect(lockHolderV1(held)).toEqual({state:"invalid",pid:null});
  rmSync(lockFile);expect(Bun.spawnSync(["mkfifo",lockFile]).exitCode).toBe(0);
  expect(lockHolderV1(held)).toEqual({state:"not-regular",pid:null,kind:"fifo"});expect(clearReplicaTmpV1(held,()=>false),"a lock that is no regular file keeps the folder").toBeNull();
@@ -175,4 +194,16 @@ test("the graceful reload decision equals the oracle on the receipt vectors and 
   expect(gracefulReloadV1({...good,extra:1},7,"x")).toBe(false);
   expect(gracefulReloadV1(null,7,"x")).toBe(false);
  }finally{oracle.close();}
+});
+
+test("the held command of the boot program answers by identity: a lock whose pid another process took over is no live daemon, so the shim stops waiting for it",async()=>{
+ const worktree=temp("held-identity"),lockFile=join(worktree,".cache","f","daemon.lock"),program=join(import.meta.dir,"..","🟨️.mjs");
+ mkdirSync(dirname(lockFile),{recursive:true});
+ const own=await import("../../🧷️sidecars/🕸️mesh/🫀️holder/🟨️.mjs"),seen=own.holderReadV1(process.pid) as {startMs:number};
+ const held=()=>{const run=spawnSync(process.execPath,[program,"held","--worktree",worktree],{encoding:"utf8"});return {code:run.status,answer:JSON.parse(run.stdout)};};
+ expect(held()).toMatchObject({code:1,answer:{held:false,state:"absent"}});
+ writeFileSync(lockFile,JSON.stringify({version:1,pid:process.pid,startMs:seen.startMs,hb:true}));
+ expect(held()).toMatchObject({code:0,answer:{held:true,pid:process.pid}});
+ writeFileSync(lockFile,JSON.stringify({version:1,pid:process.pid,startMs:seen.startMs-3_600_000,hb:true}));
+ expect(held(),"the pid exists but it is another process now").toMatchObject({code:1,answer:{held:false,state:"record"}});
 });

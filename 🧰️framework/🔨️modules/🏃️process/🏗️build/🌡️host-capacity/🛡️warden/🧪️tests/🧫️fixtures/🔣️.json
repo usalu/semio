@@ -13564,7 +13564,7 @@
    "expect": {
     "level": "danger",
     "calmTicks": 0,
-    "swapMilliseconds": 500,
+    "swapMilliseconds": 1000,
     "hold": true,
     "trigger": "available",
     "guardMegabytes": 1638,
@@ -13621,7 +13621,7 @@
    "expect": {
     "level": "danger",
     "calmTicks": 0,
-    "swapMilliseconds": 500,
+    "swapMilliseconds": 1000,
     "hold": true,
     "trigger": "available",
     "guardMegabytes": 1638,
@@ -13728,7 +13728,7 @@
    "expect": {
     "level": "calm",
     "calmTicks": 1,
-    "swapMilliseconds": 500,
+    "swapMilliseconds": 1000,
     "hold": false,
     "trigger": null,
     "guardMegabytes": 1638,
@@ -13781,7 +13781,7 @@
    "expect": {
     "level": "danger",
     "calmTicks": 0,
-    "swapMilliseconds": 500,
+    "swapMilliseconds": 1000,
     "hold": true,
     "trigger": "pressure",
     "guardMegabytes": 1638,
@@ -13954,7 +13954,7 @@
    "expect": {
     "level": "danger",
     "calmTicks": 0,
-    "swapMilliseconds": 500,
+    "swapMilliseconds": 1000,
     "hold": true,
     "trigger": "pressure",
     "guardMegabytes": 1638,
@@ -14766,7 +14766,7 @@
    "expect": {
     "level": "danger",
     "calmTicks": 0,
-    "swapMilliseconds": 500,
+    "swapMilliseconds": 1000,
     "hold": true,
     "trigger": "pressure",
     "guardMegabytes": 1638,
@@ -15615,7 +15615,7 @@
    "expect": {
     "level": "guard",
     "calmTicks": 1,
-    "swapMilliseconds": 500,
+    "swapMilliseconds": 1000,
     "hold": true,
     "trigger": "pressure",
     "guardMegabytes": 1638,
@@ -15662,7 +15662,7 @@
    "expect": {
     "level": "guard",
     "calmTicks": 1,
-    "swapMilliseconds": 500,
+    "swapMilliseconds": 1000,
     "hold": true,
     "trigger": "pressure",
     "guardMegabytes": 1638,
@@ -15723,7 +15723,7 @@
    "expect": {
     "level": "guard",
     "calmTicks": 0,
-    "swapMilliseconds": 500,
+    "swapMilliseconds": 1000,
     "hold": true,
     "trigger": "available",
     "guardMegabytes": 1638,
@@ -15783,7 +15783,7 @@
    "expect": {
     "level": "danger",
     "calmTicks": 0,
-    "swapMilliseconds": 500,
+    "swapMilliseconds": 1000,
     "hold": true,
     "trigger": "available",
     "guardMegabytes": 1638,
@@ -15844,7 +15844,7 @@
    "expect": {
     "level": "danger",
     "calmTicks": 0,
-    "swapMilliseconds": 500,
+    "swapMilliseconds": 1000,
     "hold": true,
     "trigger": "available",
     "guardMegabytes": 1638,
@@ -17469,7 +17469,7 @@
    "expect": {
     "level": "guard",
     "calmTicks": 0,
-    "swapMilliseconds": 500,
+    "swapMilliseconds": 1000,
     "hold": true,
     "trigger": "pressure",
     "guardMegabytes": 1638,
@@ -26087,7 +26087,8 @@
      "canCancel": true,
      "scope": "tree",
      "admission": 512,
-     "service": true
+     "service": true,
+     "driver": true
     },
     {
      "id": "p101",

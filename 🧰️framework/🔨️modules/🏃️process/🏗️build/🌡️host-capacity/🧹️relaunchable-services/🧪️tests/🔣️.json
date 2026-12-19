@@ -1,0 +1,464 @@
+{
+ "_comment": "Cases of the relaunchable-service rule (2026-12-16). `expect` is written by the independent Python oracle (python3 🐍️.py --write 🔣️.json), never by the TypeScript implementation.",
+ "cases": [
+  {
+   "name": "g1-m08 2026-12-16: 27772 MB at guard level is ended",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 27772
+     }
+    ],
+    "last": {}
+   },
+   "expect": [
+    {
+     "name": "VTDecoderXPCService",
+     "pid": 35340,
+     "start": 1800000000000,
+     "megabytes": 27772,
+     "thresholdMegabytes": 4096
+    }
+   ]
+  },
+  {
+   "name": "danger level ends it too",
+   "input": {
+    "platform": "darwin",
+    "level": "danger",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 27772
+     }
+    ],
+    "last": {}
+   },
+   "expect": [
+    {
+     "name": "VTDecoderXPCService",
+     "pid": 35340,
+     "start": 1800000000000,
+     "megabytes": 27772,
+     "thresholdMegabytes": 4096
+    }
+   ]
+  },
+  {
+   "name": "calm level never ends it",
+   "input": {
+    "platform": "darwin",
+    "level": "calm",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 27772
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "below the threshold of a 16 GB host (4096 MB) it stays",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 4095
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "exactly at the threshold it is ended",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 4096
+     }
+    ],
+    "last": {}
+   },
+   "expect": [
+    {
+     "name": "VTDecoderXPCService",
+     "pid": 35340,
+     "start": 1800000000000,
+     "megabytes": 4096,
+     "thresholdMegabytes": 4096
+    }
+   ]
+  },
+  {
+   "name": "a 64 GB host allows 16384 MB",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 65536,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 10000
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "a 64 GB host ends it above 16384 MB",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 65536,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 20000
+     }
+    ],
+    "last": {}
+   },
+   "expect": [
+    {
+     "name": "VTDecoderXPCService",
+     "pid": 35340,
+     "start": 1800000000000,
+     "megabytes": 20000,
+     "thresholdMegabytes": 16384
+    }
+   ]
+  },
+  {
+   "name": "a process of another user is never ended",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 0,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 27772
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "a name match outside /System is never ended",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/Users/x/VTDecoderXPCService",
+      "megabytes": 27772
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "a sibling service with a longer name is never ended",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCServiceZonto",
+      "megabytes": 27772
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "an unlisted large process is never ended",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT",
+      "megabytes": 27772
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "arguments after the executable still match",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService --xpc",
+      "megabytes": 27772
+     }
+    ],
+    "last": {}
+   },
+   "expect": [
+    {
+     "name": "VTDecoderXPCService",
+     "pid": 35340,
+     "start": 1800000000000,
+     "megabytes": 27772,
+     "thresholdMegabytes": 4096
+    }
+   ]
+  },
+  {
+   "name": "an unknown creation time is never ended",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 0,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 27772
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "a reserved pid is never ended",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 1,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 27772
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "another platform has an empty list",
+   "input": {
+    "platform": "linux",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 27772
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "the minimum interval holds a service that was ended 5 minutes ago",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 27772
+     }
+    ],
+    "last": {
+     "VTDecoderXPCService": 1800000600000
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "after the minimum interval it is ended again",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 35340,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 27772
+     }
+    ],
+    "last": {
+     "VTDecoderXPCService": 1800000300000
+    }
+   },
+   "expect": [
+    {
+     "name": "VTDecoderXPCService",
+     "pid": 35340,
+     "start": 1800000000000,
+     "megabytes": 27772,
+     "thresholdMegabytes": 4096
+    }
+   ]
+  },
+  {
+   "name": "at most two per tick, the largest first",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 10,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 5000
+     },
+     {
+      "pid": 11,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 9000
+     },
+     {
+      "pid": 12,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+      "megabytes": 7000
+     }
+    ],
+    "last": {}
+   },
+   "expect": [
+    {
+     "name": "VTDecoderXPCService",
+     "pid": 11,
+     "start": 1800000000000,
+     "megabytes": 9000,
+     "thresholdMegabytes": 4096
+    },
+    {
+     "name": "VTDecoderXPCService",
+     "pid": 12,
+     "start": 1800000000000,
+     "megabytes": 7000,
+     "thresholdMegabytes": 4096
+    }
+   ]
+  }
+ ]
+}

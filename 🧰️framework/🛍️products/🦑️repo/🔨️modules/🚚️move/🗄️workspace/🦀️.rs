@@ -114,6 +114,17 @@ impl Workspace {
             .collect()
     }
 
+    /// 🔏️ The SHA-256 of every file as this workspace read it, by path: what the author of a plan saw, so an executor can refuse to write a file that changed since.
+    pub fn digests(&self) -> BTreeMap<String, String> {
+        self.entries
+            .iter()
+            .filter_map(|(path, entry)| match entry {
+                Entry::File(content) => Some((path.clone(), semio_framework_hash::sha256_hex(content.as_bytes()))),
+                Entry::Directory => None,
+            })
+            .collect()
+    }
+
     /// 🌳️ Every path inside `root`, `root` itself excluded.
     pub fn descendants(&self, root: &str) -> Vec<String> {
         let prefix = format!("{}/", clean_relative(root));

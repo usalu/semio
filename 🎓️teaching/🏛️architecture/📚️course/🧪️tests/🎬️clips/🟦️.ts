@@ -1,6 +1,6 @@
 /** 🎬️ The learning clips of the course site are held to the videos the energy authoring manifest renders and to the poster
  * images on disk: one clip per video, its poster the still of the video's first chapter, a 640 × 360 PNG the site builds
- * into its hashed assets, and no address until the owner hosts the clip; the release document admits frames of the
+ * into its hashed assets, and the owner's Stud.IP Opencast address for the energy clips only; the release document admits frames of the
  * site's own origin for the assignment PDFs and nothing else.
  * @see ../../🔣️.json — the clips
  * @see ../../📚️course/🖼️posters/🟦️.ts — the poster images as built assets
@@ -58,9 +58,13 @@ describe("learning clips of the architecture course", () => {
     }
   });
 
-  it("waits for the owner's links: no clip has an address yet and each address, once given, is HTTPS", () => {
-    for (const clip of clips) for (const url of Object.values(clip.urls ?? {})) expect(url, clip.id).toMatch(/^https:\/\//u);
-    expect(clips.filter((clip) => clip.urls !== undefined).map((clip) => clip.id)).toEqual([]);
+  it("links the energy clips to the owner's Stud.IP Opencast player, the same recording in both languages, and no other clip yet", () => {
+    const hosted = clips.filter((clip) => clip.urls !== undefined);
+    expect(hosted.map((clip) => clip.id)).toEqual(["clip-physical-fundamentals", "clip-ventilation", "clip-heating", "clip-cooling", "clip-energy-balance"]);
+    for (const clip of hosted) {
+      expect(clip.urls?.en, clip.id).toMatch(/^https:\/\/studip\.uni-hannover\.de\/plugins\.php\/opencastpluginluh\/media\/player\/[0-9a-f-]{36}\?cid=[0-9a-f]{32}$/u);
+      expect(clip.urls?.de, clip.id).toBe(clip.urls?.en);
+    }
   });
 
   it("builds exactly the posters its clips name, each a 640 × 360 PNG on disk", () => {

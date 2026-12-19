@@ -1,0 +1,13 @@
+import { launch, geometry, played } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/🏃️run.mjs";
+const b = await launch();
+const ctx = await b.newContext({ viewport:{width:1440,height:900}, locale:"de-DE", storageState: await played(b) });
+await ctx.addInitScript(([k])=>localStorage.setItem(k,"true"),[geometry.introducedKey]);
+const p = await ctx.newPage();
+await p.goto("http://127.0.0.1:6061/",{waitUntil:"domcontentloaded"});
+await p.waitForSelector("[data-course-grid], #course-main");
+await p.evaluate(()=>{location.hash="heating"});
+await p.getByText(/^(Leicht|Easy)$/).first().click();
+await p.waitForTimeout(2000);
+console.log(await p.getByRole("button").allInnerTexts(), await p.evaluate(()=>location.hash));
+await p.screenshot({path:"p4.png"});
+await b.close();

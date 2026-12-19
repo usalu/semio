@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import * as material from "../../📚️course/🟦️.ts";
 import courseContract from "../../🧫️fixtures/📚️course/🔣️.json";
-import { isCourseView } from "../../../../../🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { isCourseView, wholeMaterial } from "../../../../../🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 
 const siteRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const coursePath = resolve(siteRoot, "🔣️.json");
@@ -146,8 +146,17 @@ describe("architecture course", () => {
     expect(perfect.filter(({ rule }) => rule.kind === "completed-quizzes" || rule.challenge === undefined || !challengeMeets(rule.challenge, "medium")).map(({ id }) => id)).toEqual([]);
   });
 
-  it("is what the site ships as its material: the module's lazy imports equal the documents on disk, in the course's order, and it exports nothing else", async () => {
-    expect(await material.loadArchitectureCourseMaterial()).toEqual({ course, quizzes: quizzes.map(({ quiz }) => quiz) });
+  it("is what the site ships as its material: the course and the index of its quizzes in the course's order, and the body of each in each language, equal to the documents on disk", async () => {
+    const shipped = await material.loadArchitectureCourseMaterial();
+    const whole = wholeMaterial(course, quizzes.map(({ quiz }) => quiz));
+    expect(shipped.course).toEqual(course);
+    expect(shipped.quizzes).toEqual(whole.quizzes);
+    expect(shipped.locales).toEqual(Object.keys(course.title));
+    const signal = new AbortController().signal;
+    for (const { quiz } of quizzes) {
+      expect(await shipped.body(quiz.id, ["en", "de"], signal)).toEqual(quiz);
+      expect(await shipped.body(quiz.id, ["de"], signal)).toEqual(await whole.body(quiz.id, ["de"], signal));
+    }
     expect(Object.keys(material)).toEqual(["loadArchitectureCourseMaterial"]);
   });
 

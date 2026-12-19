@@ -223,7 +223,7 @@ test("the compiler parent and its machine quota project only on Darwin",()=>{
    expect(oracle.stores).toBe(sample.partitionCount+1);
    expect(oracle.weights).toBe(10000);
    expect(actual.stores.some(store=>store.partition==="darwinCompilerParent")).toBe(sample.includesParent);
-   expect(actual.stores.find(store=>store.loose)?.weightBasisPoints).toBe(sample.includesParent?1763:2213);
+   expect(actual.stores.find(store=>store.loose)?.weightBasisPoints).toBe(sample.includesParent?2328:2982);
   }
  }finally{db.close();}
 });

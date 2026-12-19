@@ -20,7 +20,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect } from "vitest";
 import { decodeCommandEnvelope, decodeQueryEnvelope, encodeCommandOutcome, encodeQueryResult, type CommandEnvelope, type CommandOutcome, type EventRecord, type HttpRequest, type HttpResponse, type HttpTransport } from "@semio-tech/framework-server";
 import { DEFAULT_LIMITS, WIRE_VERSION, courseView, crowdView, decideHandle, decideLearner, emptyHandleState, emptyLearnerState, evolveHandle, evolveLearner, leaderboard, learnerView, normalizeHandle, runView, transcript, type Answer, type Course, type CourseView, type Command, type Event, type HandleState, type LearnerState, type LoadedQuiz, type Query, type Quiz, type SheetTask } from "@semio-tech/course";
-import { Deputy, ProctorClient, ProctorUnavailable, CourseApp, CourseSession, commandTarget, formatQuantity, localStore, newId, courseInstance, type PresenceConnect, type CourseMaterial, type StorageArea } from "@semio-tech/course-react";
+import { Deputy, ProctorClient, ProctorUnavailable, CourseApp, CourseSession, commandTarget, formatQuantity, localStore, newId, courseInstance, type PresenceConnect, type CourseMaterial, type StorageArea, wholeMaterial } from "@semio-tech/course-react";
 
 beforeEach(() => window.history.replaceState(null, "", "/"));
 
@@ -136,7 +136,7 @@ export class FakeProctor {
   now = 1_760_000_000_000;
   private readonly queries: Query[] = [];
 
-  constructor(material: CourseMaterial = { course: COURSE, quizzes: [QUIZ] }) {
+  constructor(material: WholeMaterial = { course: COURSE, quizzes: [QUIZ] }) {
     this.course = material.course;
     this.quizzes = Object.fromEntries(material.quizzes.map((quiz) => [quiz.id, { quiz, revision: "0".repeat(64) }]));
     this.view = courseView(material.course, material.quizzes);
@@ -350,10 +350,10 @@ export async function openConnection(user: ReturnType<typeof userEvent.setup>): 
   return screen.findByRole("dialog", { name: /^(?:Connection status|Verbindungsstatus)$/u });
 }
 
-export function app(proctor: FakeProctor, storage: StorageArea, material?: CourseMaterial) {
+export function app(proctor: FakeProctor, storage: StorageArea, material?: WholeMaterial) {
   return (
     <StrictMode>
-      <CourseApp proctor="" tenant={COURSE.id} material={material} presence={QUIET_PRESENCE} transport={() => proctor.transport} storage={storage} languages={["de-CH", "fr"]} timing={TIMING} />
+      <CourseApp proctor="" tenant={COURSE.id} material={material === undefined ? undefined : sourced(material)} presence={QUIET_PRESENCE} transport={() => proctor.transport} storage={storage} languages={["de-CH", "fr"]} timing={TIMING} />
     </StrictMode>
   );
 }
@@ -365,7 +365,7 @@ export async function dismissWalkthrough(user: ReturnType<typeof userEvent.setup
 }
 
 /** 🔑️ Signs in through the tile of the overview and the identity dialog: the card of `kind` (anonymous, or a pseudonym typed as `handle`), then every step to the last one. */
-export async function signIn(user: ReturnType<typeof userEvent.setup>, locale: "en" | "de", kind: "anonymous" | "pseudonym", handle = ""): Promise<void> {
+export async function signIn(user: ReturnType<typeof userEvent.setup>, locale: "en" | "de", kind: "anonymous" | "pseudonym", handle = "", onConfirm?: (dialog: HTMLElement) => void): Promise<void> {
   const en = locale === "en";
   await user.click(await screen.findByRole("radio", { name: new RegExp(kind === "anonymous" ? "^Anonym" : "^Pseudonym", "u") }));
   await user.click(screen.getByRole("button", { name: en ? "Continue" : "Weiter" }));
@@ -374,6 +374,7 @@ export async function signIn(user: ReturnType<typeof userEvent.setup>, locale: "
     await user.type(within(dialog).getByRole("textbox", { name: en ? "Your pseudonym" : "Dein Pseudonym" }), handle);
     await user.click(within(dialog).getByRole("button", { name: en ? "Continue" : "Weiter" }));
   }
+  onConfirm?.(dialog);
   await user.click(within(dialog).getByRole("button", { name: en ? "Sign in" : "Anmelden" }));
 }
 
@@ -443,11 +444,22 @@ export function everyItemTo(task: Extract<SheetTask, { readonly kind: "classific
   return { kind: "classification", assignments: Object.fromEntries(task.items.map((item) => [item.id, task.categories[category]!.id])) };
 }
 
-export const MATERIAL: CourseMaterial = { course: COURSE, quizzes: [QUIZ] };
+/** 📚️ A course and its quizzes held whole, as a proctor double holds them. */
+export interface WholeMaterial {
+  readonly course: Course;
+  readonly quizzes: readonly Quiz[];
+}
+
+export const MATERIAL: WholeMaterial = { course: COURSE, quizzes: [QUIZ] };
+
+/** 🫡️ The material of `whole` as the site hands it to the client: its index and a source of its bodies. */
+export function sourced(whole: WholeMaterial): CourseMaterial {
+  return wholeMaterial(whole.course, whole.quizzes);
+}
 
 /** 🫡️ A started session that holds the site's material, so its deputy decides while the proctor is away. */
 export function deputisedOn(proctor: FakeProctor, area: StorageArea): CourseSession {
-  const session = new CourseSession({ proctor: new ProctorClient(() => proctor.transport, COURSE.id), store: localStore(area, COURSE.id), deputy: new Deputy(MATERIAL), timing: TIMING });
+  const session = new CourseSession({ proctor: new ProctorClient(() => proctor.transport, COURSE.id), store: localStore(area, COURSE.id), deputy: Deputy.whole(MATERIAL.course, MATERIAL.quizzes), timing: TIMING });
   session.start();
   return session;
 }
@@ -479,8 +491,8 @@ export async function playedRun(session: CourseSession): Promise<string> {
 export const WHOLE_RUN = ["start-run", "record-answer", "record-answer", "record-answer", "submit-run"];
 
 /** 🕰️ A started session whose clock is the proctor double's own, so the instants it stamps and the proctor's agree. */
-export function clockedOn(proctor: FakeProctor, area: StorageArea, material?: CourseMaterial): CourseSession {
-  const session = new CourseSession({ proctor: new ProctorClient(() => proctor.transport, COURSE.id), store: localStore(area, COURSE.id), ...(material === undefined ? {} : { deputy: new Deputy(material) }), timing: TIMING, now: () => proctor.now });
+export function clockedOn(proctor: FakeProctor, area: StorageArea, material?: WholeMaterial): CourseSession {
+  const session = new CourseSession({ proctor: new ProctorClient(() => proctor.transport, COURSE.id), store: localStore(area, COURSE.id), ...(material === undefined ? {} : { deputy: Deputy.whole(material.course, material.quizzes) }), timing: TIMING, now: () => proctor.now });
   session.start();
   return session;
 }

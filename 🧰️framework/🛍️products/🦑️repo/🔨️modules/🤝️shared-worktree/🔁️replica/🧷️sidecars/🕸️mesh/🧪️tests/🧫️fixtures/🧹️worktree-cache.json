@@ -1,0 +1,57 @@
+{
+ "version": 1,
+ "description": "EN: Language-agnostic cases of the worktree cache sweep of the mesh collector: the folders of the native cache root that no ledger area declares go by priority (oldest first above the hard floor, biggest first below it), and a runaway file of a declared area is emptied by its apparent size. DE: Sprachunabhängige Fälle der Aufräumung des Arbeitsbaum-Caches durch den Mesh-Sammler.",
+ "ledger": {"claimed": ["command", "t", "scratch", "b", "f"], "unusedAgeMs": 604800000, "quietMs": 3600000, "ignored": ["b/image-relocation.json"]},
+ "policy": {"protected": ["b", "f", "c"], "emergencyAgeMs": 1800000, "emergencyMinimumBytes": 20000},
+ "cases": [
+  {
+   "name": "above the hard floor only folders unused for the ledger age go, oldest first; held, mounted, young, claimed, protected and dot names stay",
+   "emergency": false,
+   "targetBytes": null,
+   "entries": [
+    {"name": "old-a", "bytes": 5000, "idleMinutes": 20000},
+    {"name": "old-b", "bytes": 9000, "idleMinutes": 12000},
+    {"name": "week-less", "bytes": 9000, "idleMinutes": 9000},
+    {"name": "old-held", "bytes": 7000, "idleMinutes": 30000, "held": true},
+    {"name": "old-mount", "bytes": 7000, "idleMinutes": 30000, "mounted": true},
+    {"name": "command", "bytes": 7000, "idleMinutes": 30000},
+    {"name": "c", "bytes": 7000, "idleMinutes": 30000},
+    {"name": ".snapshot-leases", "bytes": 7000, "idleMinutes": 30000}
+   ],
+   "expect": {"removed": ["old-a", "old-b"], "kept": {"week-less": "idle", "old-held": "held", "old-mount": "mount"}, "untouched": ["command", "c", ".snapshot-leases"]}
+  },
+  {
+   "name": "below the hard floor the biggest idle folder goes first and the sweep stops once the target is met",
+   "emergency": true,
+   "targetBytes": 60000,
+   "entries": [
+    {"name": "big", "bytes": 40000, "idleMinutes": 60},
+    {"name": "mid", "bytes": 30000, "idleMinutes": 45},
+    {"name": "small-old", "bytes": 25000, "idleMinutes": 5000},
+    {"name": "held-big", "bytes": 50000, "idleMinutes": 600, "held": true},
+    {"name": "young-big", "bytes": 45000, "idleMinutes": 10}
+   ],
+   "expect": {"removed": ["big", "mid"], "kept": {"held-big": "held", "young-big": "idle"}, "untouched": ["small-old"]}
+  },
+  {
+   "name": "below the hard floor a folder under the minimum size is kept until the ledger age",
+   "emergency": true,
+   "targetBytes": null,
+   "entries": [
+    {"name": "tiny-idle", "bytes": 3000, "idleMinutes": 600},
+    {"name": "tiny-week", "bytes": 3000, "idleMinutes": 20000},
+    {"name": "large-idle", "bytes": 30000, "idleMinutes": 600}
+   ],
+   "expect": {"removed": ["large-idle", "tiny-week"], "kept": {"tiny-idle": "idle"}, "untouched": []}
+  }
+ ],
+ "oversize": {
+  "budgetBytes": 65536,
+  "rows": [
+   {"name": "history.journal", "apparentBytes": 104857600, "sparse": true, "expect": "emptied"},
+   {"name": "dense.journal", "apparentBytes": 131072, "sparse": false, "expect": "emptied"},
+   {"name": "tickets.json", "apparentBytes": 2048, "sparse": false, "expect": "kept"},
+   {"name": "exact.bin", "apparentBytes": 65536, "sparse": false, "expect": "kept"}
+  ]
+ }
+}

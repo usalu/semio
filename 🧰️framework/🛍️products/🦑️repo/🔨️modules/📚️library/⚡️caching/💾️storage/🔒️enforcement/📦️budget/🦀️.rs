@@ -49,6 +49,8 @@ fn overlap(a: &str, b: &str) -> bool {
 
 fn partition_applies(id: &str, platform: &str) -> bool { id != "darwinCompilerParent" || platform == "macos" }
 
+fn short_rooted(row: &JsonValue) -> bool { row["placement"].as_str() == Some("short-root") }
+
 impl RepositoryBudget {
     /// 🔒️ The partitions the authored policy marks `essential`: every read needs their published receipt, and a partition without the mark keeps its authored capacity when it is missing.
     pub fn essential_partitions() -> impl Iterator<Item = &'static str> {
@@ -63,14 +65,14 @@ impl RepositoryBudget {
         Self::project(&value, cancelled)
     }
 
-    /// 🗺️ Enumerates the authored checkout-relative directories used to observe existing partition receipts.
+    /// 🗺️ Enumerates the authored checkout-relative directories used to observe existing partition receipts: partitions placed below the machine-local short root of the checkout (`placement` `short-root`) are no part of the checkout and are not listed.
     pub fn partition_directories() -> impl Iterator<Item = (&'static str, &'static str)> {
         Self::partition_directories_for_platform(std::env::consts::OS)
     }
 
     fn partition_directories_for_platform(platform: &str) -> impl Iterator<Item = (&'static str, &'static str)> + '_ {
         POLICY["partitions"].as_object().expect("authored cache partitions").iter()
-            .filter(move |(id, _)| partition_applies(id, platform))
+            .filter(move |(id, row)| partition_applies(id, platform) && !short_rooted(row))
             .map(|(id, row)| (id, row["directory"].as_str().expect("authored partition directory")))
     }
 
@@ -146,6 +148,7 @@ impl RepositoryBudget {
         let tiny = field(&SCHEMA["$defs"]["filesystemOverhead"]["const"], "tinyCapacityBytes");
         let mut partitions = BTreeMap::new();
         let mut paths = Vec::<String>::new();
+        let mut short_paths = Vec::<String>::new();
         let mut partition_bytes = 0u64;
         for (id, row) in value["partitions"].as_object().ok_or(Invalid)?.iter() {
             if cancelled() { return Err(BudgetError::Cancelled); }
@@ -154,8 +157,9 @@ impl RepositoryBudget {
             let folded = directory.to_lowercase();
             if directory.split('/').any(|part| matches!(part, "" | "." | "..")) ||
                 directory.chars().any(|c| c < ' ' || c == ':' || c == '\\') ||
-                overlap(&folded, ".cache/b/c") || paths.iter().any(|previous| overlap(&folded, previous)) { return Err(Invalid); }
-            paths.push(folded);
+                !short_rooted(row) && overlap(&folded, ".cache/b/c") ||
+                (if short_rooted(row) { &short_paths } else { &paths }).iter().any(|previous| overlap(&folded, previous)) { return Err(Invalid); }
+            if short_rooted(row) { short_paths.push(folded); } else { paths.push(folded); }
             let capacity_bytes = row["capacityBytes"].as_u64().ok_or(Invalid)?;
             let maximum_logical_bytes = row["maximumLogicalBytes"].as_u64().ok_or(Invalid)?;
             let unit = 1_048_576;

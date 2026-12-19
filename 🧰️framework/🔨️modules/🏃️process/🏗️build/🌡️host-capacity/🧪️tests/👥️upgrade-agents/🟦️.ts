@@ -19,7 +19,7 @@ import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 const policy=readHostCapacityPolicyV1(decisionFixture.policy),fast=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:10}});
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"ag16-"));roots.push(root);return root;};
 const sweep=()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});};
-const machine=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:0,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:15490,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:27,openFiles:8000,openFilesMaximum:245760,...over});
+const machine=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:0,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:15490,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:27,openFiles:8000,openFilesMaximum:245760,attachedImages:null,...over});
 const session=(index:number)=>`a0000000000${index}.claude`;
 const running=(id:string,owner:number,reservedMegabytes:number,observedMegabytes=400):HostGrantV1=>({id,operation:"run",jobs:8,cpu:8,reservedMegabytes,admittedAtMs:900_000,observedMegabytes,priority:"interactive",pid:1000+owner,startMs:1,bootAtMs:1,session:session(owner),rampMilliseconds:168_836,resumedAtMs:901_000,upgradedAtMs:901_000});
 const quiet=(id:string,owner:number,arrivedAtMs:number):HostGrantV1=>({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:1502,admittedAtMs:arrivedAtMs,observedMegabytes:200,priority:"interactive",pid:1000+owner,startMs:1,bootAtMs:1,session:session(owner),quiet:true,arrivedAtMs,rampMilliseconds:60_000});

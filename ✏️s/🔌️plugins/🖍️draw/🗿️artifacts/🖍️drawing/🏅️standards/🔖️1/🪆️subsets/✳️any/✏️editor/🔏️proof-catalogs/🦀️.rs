@@ -1,6 +1,6 @@
 //! 🔏️ Drawing proof catalogs: the gesture, path, image, export and bounded command proof records.
 
-use super::{DrawingBoundedCommandJobFactory, DrawingExportCommandJobFactory, DrawingGestureOperationJobFactory, DrawingImageCommandJobFactory, DrawingPathCommandJobFactory, DrawingPlayApp, DrawingSvgCommandJobFactory};
+use super::{DrawingAddLayerCommandJobFactory, DrawingBoundedCommandJobFactory, DrawingExportCommandJobFactory, DrawingGestureOperationJobFactory, DrawingImageCommandJobFactory, DrawingPathCommandJobFactory, DrawingPlayApp, DrawingSvgCommandJobFactory};
 
 //#region 🧾️ProofCatalogs
 /// 🧾️ One `bounded_first_step_tool_proofs!` invocation per owned factory — the macro emits the whole
@@ -81,6 +81,17 @@ impl DrawingExportProofs {
     }
 }
 
+struct DrawingAddLayerProofs;
+impl DrawingAddLayerProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: semio_plugin::EditorApp<DrawingPlayApp>,
+        owner_file: "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.draw.drawing@1/*#editor", artifact_schema: "drawing.document",
+        factory: "DrawingAddLayerCommandJobFactory", factory_type: DrawingAddLayerCommandJobFactory,
+        contract: super::bounded_commands::DRAWING_ADD_LAYER_CONTRACT, tools: ["addLayer"]
+    }
+}
+
 struct DrawingBoundedProofs;
 
 impl DrawingBoundedProofs {
@@ -94,7 +105,7 @@ impl DrawingBoundedProofs {
         contract: semio_framework::ToolExecutionContract::bounded_first_step(65_536, 4_096, 1, 262_144, 7_500),
         tools: [
             "replaceDocument", "commitDocument", "loadDocumentJson", "setActiveExample", "setSelectedOpacity", "engagementSubmit",
-            "addLayer", "dropLayerKind", "moveLayer", "dropOnLayerTree", "deleteLayer", "duplicateLayer", "toggleLayerVisible", "combineBoolean",
+            "dropLayerKind", "moveLayer", "dropOnLayerTree", "deleteLayer", "duplicateLayer", "toggleLayerVisible", "combineBoolean",
             "patchLayer", "patchLayers", "setCamera", "setCameraZoom", "engagementInput", "editSelection", "editFill",
             "deleteSelection",
     "nudgeSelectionLeft", "nudgeSelectionLeftFast", "nudgeSelectionRight", "nudgeSelectionRightFast", "nudgeSelectionUp", "nudgeSelectionUpFast", "nudgeSelectionDown", "nudgeSelectionDownFast",
@@ -105,6 +116,7 @@ pub(super) fn drawing_bounded_proofs() -> Vec<semio_plugin::ArtifactBoundedFirst
     DrawingGestureProofs::bounded_first_step_tool_proofs()
         .into_iter()
         .chain(DrawingBoundedProofs::bounded_first_step_tool_proofs())
+        .chain(DrawingAddLayerProofs::bounded_first_step_tool_proofs())
         .chain(DrawingPathProofs::bounded_first_step_tool_proofs())
         .chain(DrawingImageProofs::bounded_first_step_tool_proofs())
         .chain(DrawingSvgProofs::bounded_first_step_tool_proofs())

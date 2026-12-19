@@ -9,7 +9,7 @@ import{boundCargoRequestV1,cargoOffloadAllowedV1}from"../../🦀️cargo-grant/�
 import vectors from"./🧫️cases.json"with{type:"json"};
 
 const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),now=1_000_000_000,total=16384;
-const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:100,openFilesMaximum:100000,compressedMegabytes:0} as HostSampleV1);
+const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:100,openFilesMaximum:100000,attachedImages:null,compressedMegabytes:0} as HostSampleV1);
 const holder:HostGrantV1={id:"gis",operation:"run-many",jobs:1,cpu:1,reservedMegabytes:4700,admittedAtMs:now-600000,observedMegabytes:4700,pid:100,bootAtMs:0,label:"run-many"} as HostGrantV1;
 const cargo=(offloadable:boolean):HostRequestV1=>({id:"cargo-1",operation:"cargo",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:1024,perJobMegabytes:5419,cpuPerJob:1,minimumMegabytes:vectors.minimumMegabytes,floorMegabytes:vectors.floorMegabytes,...offloadable?{offloadable:true}:{}} as HostRequestV1);
 

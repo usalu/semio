@@ -14,7 +14,7 @@ import i18next from "i18next";
 import { afterEach, describe, expect, it } from "vitest";
 import { decodeQueryEnvelope, encodeQueryResult, type HttpResponse, type HttpTransport } from "@semio-tech/framework-server";
 import type { CourseView, Query } from "@semio-tech/course";
-import { COURSE_LOCALES, CourseApp, documentTitle, initialCourseState, localStore, memoryStorageOrigin, initialLocale, mountCourse, preferredLocale, courseInstance, readPreferences, type PresenceConnect, type CourseState, type StorageArea } from "@semio-tech/course-react";
+import { COURSE_LOCALES, CourseApp, LOCALE_AUTONYMS, documentTitle, initialCourseState, localStore, memoryStorageOrigin, initialLocale, mountCourse, preferredLocale, courseInstance, readPreferences, type PresenceConnect, type CourseState, type StorageArea } from "@semio-tech/course-react";
 import choice from "../../🧫️fixtures/🌍️language-choice/🔣️.json";
 
 type Locale = (typeof COURSE_LOCALES)[number];
@@ -211,5 +211,11 @@ describe("🌍️ language choice", () => {
     await userEvent.setup().keyboard("{Escape}");
     await userEvent.setup().click(screen.getByRole("button", { name: "Weiter" }));
     await waitFor(() => expect(document.title).toBe(title("identity", "de")));
+  });
+});
+
+describe("the names of the languages", () => {
+  it("are plain text in each language's own words, so a language that is not loaded yet is named too", () => {
+    expect(COURSE_LOCALES.map((locale) => LOCALE_AUTONYMS[locale])).toEqual(fixture.neutral.choices.map((entry) => entry.name));
   });
 });

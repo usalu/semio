@@ -9,25 +9,25 @@ impl FsRepoContext {
     /// 📑️ Renames a section of one file and reports the plan lines.
     pub fn move_section(&self, file: &str, old_name: &str, new_name: &str) -> Result<Vec<String>, ContextError> {
         let workspace = self.workspace(&[file], &[]);
-        self.apply(semio_framework_repo_move::plan_section_move(&workspace, file, old_name, new_name))
+        self.apply(&workspace, semio_framework_repo_move::plan_section_move(&workspace, file, old_name, new_name))
     }
 
     /// 🧩️ Integrates a whole file into a named section of another file.
     pub fn integrate_file(&self, source: &str, target_section: &str, target_file: &str, target_parent: &str) -> Result<Vec<String>, ContextError> {
         let workspace = self.workspace(&[source, target_file], &[]);
-        self.apply(semio_framework_repo_move::plan_integrate(&workspace, source, target_section, target_file, target_parent))
+        self.apply(&workspace, semio_framework_repo_move::plan_integrate(&workspace, source, target_section, target_file, target_parent))
     }
 
     /// 🧲️ Extracts one section of a file into a file of its own.
     pub fn extract_section(&self, source_file: &str, source_section: &str, target_file: &str) -> Result<Vec<String>, ContextError> {
         let workspace = self.workspace(&[source_file, target_file], &[]);
-        self.apply(semio_framework_repo_move::plan_extract(&workspace, source_file, source_section, target_file))
+        self.apply(&workspace, semio_framework_repo_move::plan_extract(&workspace, source_file, source_section, target_file))
     }
 
     /// 🔤️ Rewrites every casing of one token across the contents and names below a scope.
     pub fn rename_token(&self, old_token: &str, new_token: &str, scope: &str) -> Result<Vec<String>, ContextError> {
         let workspace = self.workspace(&[], &[if scope.is_empty() { "." } else { scope }]);
-        self.apply(semio_framework_repo_move::plan_rename(&workspace, old_token, new_token, scope))
+        self.apply(&workspace, semio_framework_repo_move::plan_rename(&workspace, old_token, new_token, scope))
     }
 
     /// 📂️ Reads cached breaches in document order, retaining the selected scope.

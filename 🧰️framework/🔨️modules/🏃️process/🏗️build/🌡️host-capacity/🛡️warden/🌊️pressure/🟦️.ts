@@ -1,9 +1,11 @@
 import type {HostWardenHostV1,HostWardenMemoryPolicyV1,HostWardenSubjectV1} from "../🟦️.ts";
 
-/** 🧱️ Whether the swap in use reached the hard line (`memorySwapHardBasisPoints` of the physical memory) while the OS pressure is at least warn: the host pages its working set, whatever the available memory reads (2026-12-10: 3394 MB available, 31 GB swapped, two WindowServer watchdog timeouts).
+/** 🧱️ Whether the swap in use reached the hard line (`memorySwapHardBasisPoints` of the physical memory) while the OS pressure is at least warn and the swap is live or ours: the host pages its working set (swap-out at `memoryChurnMegabytesPerSecond`, swap or compressed growth at `memoryGrowthMegabytesPerMinute`) or at least `memorySwapHardOwnedShareBasisPoints` of the backing memory is ours or unknown; stale swap of others never ends work (2026-12-16: g1-m17, 27.9 GB stale swap, 3368 MB available).
  * @see ../🧬️schema/🔣️.json (`Policy.memorySwapHardBasisPoints`) */
 export function memorySwapHardV1(policy:HostWardenMemoryPolicyV1,host:HostWardenHostV1):boolean{
- return host.pressure!=="normal"&&host.swapUsedMegabytes!==null&&host.swapUsedMegabytes>=Math.floor(host.totalMegabytes*policy.memorySwapHardBasisPoints/10000);
+ if(host.pressure==="normal"||host.swapUsedMegabytes===null||host.swapUsedMegabytes<Math.floor(host.totalMegabytes*policy.memorySwapHardBasisPoints/10000))return false;
+ const live=(host.swapOutMegabytesPerSecond??0)>=policy.memoryChurnMegabytesPerSecond||(host.swapGrowthMegabytesPerMinute??0)>=policy.memoryGrowthMegabytesPerMinute||(host.compressedGrowthMegabytesPerMinute??0)>=policy.memoryGrowthMegabytesPerMinute,owned=host.compressedOwnedMegabytes;
+ return live||owned===undefined||owned===null||owned>=Math.floor(((host.compressedMegabytes??0)+host.swapUsedMegabytes)*policy.memorySwapHardOwnedShareBasisPoints/10000);
 }
 
 /** 🌊️ Whether memory pressure is happening now: the OS reports critical pressure, the swap reached its hard line ({@link memorySwapHardV1}), or the available memory is below `memoryLowAvailableBasisPoints` of the physical memory while the swap-out rate, the swap growth or the compressed growth reaches its declared line; a swap or compressed level the OS keeps while nothing moves is not pressure.

@@ -1,11 +1,13 @@
-import { spawnSync } from "node:child_process";
-import {processPidExistsV1} from "../../../🔖️identity/🟦️.ts";
-import { appendFileSync, existsSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
-import { attachedDiskImagesV1, detachDiskImageGuardedV1, detachDiskImagesUnderV1, detachStrandedDiskImagesV1 } from "../🖼️images/🟦️.ts";
+import orphans from "../../🟨️bun/🪦️orphans/🧬️schema/🔣️.json" with { type: "json" };
+import { attachedDiskImagesV1, detachDiskImageGuardedV1, detachDiskImagesUnderV1, detachStrandedDiskImagesV1, mayHoldDiskImageV1 } from "../🖼️images/🟦️.ts";
 import { sandboxParentsV1 } from "../📐️layout/🟦️.ts";
+import { processStartV1, readSandboxOwnerV1, sandboxOwnerAliveV1, sandboxRootAliveV1, sandboxVerdictV1, testRunTokenRunnerV1, writeSandboxOwnerV1, type SandboxOwnerV1 } from "../👤️owner/🟦️.ts";
+
+export { processStartV1, readSandboxOwnerV1, sandboxOwnerAliveV1, sandboxRootAliveV1, sandboxVerdictV1, testRunTokenRunnerV1, writeSandboxOwnerV1, type SandboxOwnerV1 };
 
 const protocol = schema.definitions.Protocol.const;
 
@@ -20,11 +22,8 @@ export async function sweepWorkspaceSandboxImagesV1(workspace:string,signal?:Abo
   active.throwIfAborted();
 }
 
-/** 🪪️ Names the process that owns a sandbox: its pid and the start time the system reports for it, so a recycled pid is never taken for the owner. */
-export type SandboxOwnerV1 = Readonly<{ version: 1; pid: number; start: string | null }>;
-
 /** 📒️ One attached image registered in a sandbox ledger. */
-export type SandboxLedgerRowV1 = Readonly<{ version: 1; device: string; image: string; pid: number; start: string | null; atMs: number }>;
+export type SandboxLedgerRowV1 = Readonly<{ version: 1; device: string; image: string; pid: number; start: string | null; run: string | null; atMs: number }>;
 
 /** 🏷️ Names who an attached image belongs to. */
 export type ImageKindV1 = "ours" | "leaked" | "foreign";
@@ -35,40 +34,8 @@ export type ClassifiedImageV1 = Readonly<{ image: string; target: string; device
 /** 📊️ What one sweep saw and did. */
 export type ImageSweepReportV1 = Readonly<{ total: number; ours: number; leaked: number; foreign: number; detached: number; failed: number; sandboxesRemoved: number; sandboxesKept: number; leakedSandboxes: readonly string[] }>;
 
-/** ⏱️ Reads the start time the system reports for a process, or null when it is gone or unreadable. See https://man7.org/linux/man-pages/man1/ps.1.html */
-export function processStartV1(pid: number): string | null {
-  if (process.platform === "win32") return null;
-  const run = spawnSync("/bin/ps", ["-o", "lstart=", "-p", String(pid)], { encoding: "utf8", env: { PATH: "/usr/bin:/bin", LC_ALL: "C" } });
-  const text = run.status === 0 ? run.stdout.trim() : "";
-  return text === "" ? null : text;
-}
-
-/** 🙋️ Writes the owner row of a sandbox root for the current process. */
-export function writeSandboxOwnerV1(root: string, pid: number = process.pid, start: string | null = processStartV1(pid)): SandboxOwnerV1 {
-  const owner: SandboxOwnerV1 = { version: 1, pid, start };
-  writeFileSync(join(root, protocol.owner), JSON.stringify(owner));
-  return owner;
-}
-
-/** 📖️ Reads the owner row of a sandbox root; a bare pid number is read as an owner without a start time, and anything else as no owner. */
-export function readSandboxOwnerV1(root: string): SandboxOwnerV1 | undefined {
-  let text: string;
-  try { text = readFileSync(join(root, protocol.owner), "utf8").trim(); } catch { return undefined; }
-  if (/^[0-9]+$/u.test(text)) return Number(text) > 0 ? { version: 1, pid: Number(text), start: null } : undefined;
-  try {
-    const row = JSON.parse(text) as SandboxOwnerV1;
-    return row.version === 1 && Number.isSafeInteger(row.pid) && row.pid > 0 && (row.start === null || typeof row.start === "string") ? row : undefined;
-  } catch { return undefined; }
-}
-
-/** ❤️ Tells whether the owner still runs: the pid exists and, when a start time was recorded, the process has that start time. */
-export function sandboxOwnerAliveV1(owner: SandboxOwnerV1, start: (pid: number) => string | null = processStartV1): boolean {
-  if (!processPidExistsV1(owner.pid)) return false;
-  return owner.start === null || start(owner.pid) === owner.start;
-}
-
 /** 🧾️ Appends the attached images below a sandbox root that its ledger does not list yet, with the registering process. */
-export function recordSandboxImagesV1(root: string, images: readonly Readonly<{ image: string; device: string }>[] = attachedDiskImagesV1(), pid: number = process.pid, now: number = Date.now()): number {
+export function recordSandboxImagesV1(root: string, images: readonly Readonly<{ image: string; device: string }>[] = attachedDiskImagesV1(), pid: number = process.pid, now: number = Date.now(), run: string | null = readSandboxOwnerV1(root)?.run ?? (process.env[orphans.definitions.Protocol.const.tokenVariable] || null)): number {
   let real = root;
   try { real = realpathSync(root); } catch {}
   const path = join(real, protocol.ledger), known = new Set<string>();
@@ -77,23 +44,10 @@ export function recordSandboxImagesV1(root: string, images: readonly Readonly<{ 
   let added = 0;
   for (const row of images) {
     if (!row.image.startsWith(real + "/") || row.device === "" || known.has(`${row.device}\0${row.image}`)) continue;
-    appendFileSync(path, JSON.stringify({ version: 1, device: row.device, image: row.image, pid, start, atMs: now } satisfies SandboxLedgerRowV1) + "\n");
+    appendFileSync(path, JSON.stringify({ version: 1, device: row.device, image: row.image, pid, start, run, atMs: now } satisfies SandboxLedgerRowV1) + "\n");
     added++;
   }
   return added;
-}
-
-/** 🫀️ Decides whether a sandbox still lives: its owner row names a running process, or it has no owner row yet and is younger than the declared grace (a root is born before its owner row is written, and an owner row can be lost to a partial removal). Pure and language-agnostic. */
-export function sandboxVerdictV1(owner: "alive" | "dead" | "none", ageMilliseconds: number, graceMilliseconds: number = protocol.ownerlessGraceMilliseconds): boolean {
-  return owner === "none" ? ageMilliseconds <= graceMilliseconds : owner === "alive";
-}
-
-/** 🫀️ Tells whether the sandbox at a root still lives, reading its owner row and the age of its directory. */
-export function sandboxRootAliveV1(root: string, now: number = Date.now(), start: (pid: number) => string | null = processStartV1): boolean {
-  const owner = readSandboxOwnerV1(root);
-  let age = Infinity;
-  try { age = now - statSync(root).mtimeMs; } catch {}
-  return sandboxVerdictV1(owner === undefined ? "none" : sandboxOwnerAliveV1(owner, start) ? "alive" : "dead", age);
 }
 
 /** 🔖️ Names the sandbox root an image lies in: the earliest sandbox parent segment (a checkout's test sandbox directory or a short `sg` scratch parent) followed by a sandbox name and more path. */
@@ -158,9 +112,25 @@ export function releaseSandboxRootV1(root: string, options: Readonly<{ detach?: 
   let real = resolve(root);
   try { real = realpathSync(real); } catch {}
   try { (options.detach ?? detachDiskImagesUnderV1)(real); } catch {}
-  if ((options.images ?? attachedDiskImagesV1)().some(row => row.image.startsWith(real + sep))) return false;
+  if (attachedBelowV1(real, options.images).length > 0) return false;
   rmSync(real, { recursive: true, force: true });
   return true;
+}
+
+/** 🔎️ The images attached below a root; a tree that holds no image file is not asked to the system. */
+export function attachedBelowV1(root: string, images?: () => readonly Readonly<{ image: string }>[]): readonly string[] {
+  let real = resolve(root);
+  try { real = realpathSync(real); } catch {}
+  if (images === undefined && existsSync(real) && !mayHoldDiskImageV1(real)) return [];
+  return (images ?? attachedDiskImagesV1)().map(row => row.image).filter(image => image.startsWith(real + sep));
+}
+
+/** 🛑️ The harness assertion of a test end: no disk image stays attached below the sandbox root, or the test file fails naming them in English and German. */
+export function assertNoSandboxImagesAttachedV1(root: string, images?: () => readonly Readonly<{ image: string }>[]): void {
+  const left = attachedBelowV1(root, images);
+  if (left.length === 0) return;
+  const fill = (text: string): string => text.replace("{root}", root).replace("{list}", left.join(", "));
+  throw Error(`${fill(protocol.messages.attachedAtEnd.en)} / ${fill(protocol.messages.attachedAtEnd.de)}`);
 }
 
 /** 🗣️ Names the dead sandboxes that still hold images in the chosen language, a few by name and the rest counted. */

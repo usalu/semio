@@ -10,6 +10,7 @@ use semio_framework_repo_library_build_unit_exec::tool_admission::{self as tool_
 use semio_framework_repo_library_build_unit_exec::tool_admission::wildcard;
 #[cfg(test)]
 use std::collections::BTreeMap;
+#[cfg(test)]
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -284,7 +285,7 @@ pub(crate) fn prepare_admitted_go_test(root:&Path,cwd:&Path,tail:&[String])->Opt
     let parsed=Arguments{tool:"go",cwd:Some(cwd.to_str().or_else(||deny("workingDirectoryUnreadable",cwd,"go"))?),tail,light:true,capture:false,expected:None};
     let env=|name:&str|std::env::var(name).ok();
     let Prepared{command,..}=prepare(&parsed,&[],root,&env,Preparation::GoTest,&mut None)?;
-    crate::repo_cli::capacity_observation::verify_test_file_parent(root)?;
+    capacity_observation::verify_test_file_parent(root)?;
     Some(command)
 }
 

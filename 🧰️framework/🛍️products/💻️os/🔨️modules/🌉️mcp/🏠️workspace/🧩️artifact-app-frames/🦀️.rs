@@ -258,7 +258,7 @@ impl ArtifactChannel for PluginArtifactChannel {
                         let invocation = self.addressed_action_invocation(&capability_id, || Ok(arguments))?;
                         semio_framework::kernel::PureInvocation::Action(invocation)
                     };
-                    let request = semio_framework::kernel::PureCommandRequest { invocation, view_state };
+                    let request = semio_framework::kernel::PureCommandRequest { invocation, view_state, expected_document_witness: None };
                     let command = store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&request));
                     match self.exchange_one_real_scoped(
                         instance,
@@ -286,6 +286,7 @@ impl ArtifactChannel for PluginArtifactChannel {
                     match self.exchange_one_real_scoped(
                         instance,
                         store::AppCommand::TransactionPrepare { seq: 0, txn_id: txn_id.clone(), mutation_id: String::new(), payload: Vec::new(), prepared_ops: ops.document, origin: Vec::new(), prepared_child_ops: ops.children },
+                        scope,
                     )? {
                         store::AppFrame::TransactionPrepared { txn_id, rejection, .. } if rejection.is_empty() => AppFrame::TransactionPrepared { txn_id },
                         store::AppFrame::TransactionPrepared { rejection, .. } => return Err(decode_guest_fault(&rejection)),

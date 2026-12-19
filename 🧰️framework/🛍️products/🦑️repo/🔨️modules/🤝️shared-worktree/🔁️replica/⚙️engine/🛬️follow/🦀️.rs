@@ -98,11 +98,14 @@ impl Replica {
             if let Ok(at) = semio_framework_replica_journal::hlc::parse_hlc(hlc) { if at.ms >= self.started_ms { self.latency.apply(wall(&self.settings) as f64 - at.ms as f64); } }
         }
         if !landed.committed.is_empty() || !landed.held.is_empty() { queue.retain(|path| !landed.held.contains(path) && self.queue.contains(path)); }
-        stage_ahead(self, &queue, budget, turn);
+        let staged_first = stage_ahead(self, &queue, budget, turn);
         let mut handled = 0usize;
+        let mut restage_at = (staged_first / 2).max(16);
         let mut replacement: std::collections::HashMap<String, bool> = std::collections::HashMap::new();
         let mut pinned: Vec<String> = Vec::new();
-        while let Some(path) = queue.pop_front() {
+        loop {
+            if handled >= restage_at && self.prestaged.len() <= self.apply_state.limits.stage_rows / 2 { let staged = stage_ahead(self, &queue, budget, turn); restage_at = handled + (staged / 2).max(16); }
+            let Some(path) = queue.pop_front() else { break };
             if bounded && handled >= budget.paths { queue.push_front(path); break; }
             if bounded && handled > 0 && ((budget.stop)() || budget.slice.is_some_and(|slice| turn.elapsed() >= slice && applying.elapsed() >= slice / 2)) { queue.push_front(path); break; }
             if !self.queue.contains(&path) { continue; }

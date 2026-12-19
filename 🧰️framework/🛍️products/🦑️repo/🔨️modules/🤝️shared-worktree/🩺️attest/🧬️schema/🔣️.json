@@ -731,6 +731,64 @@
           ],
           "description": "EN: why this replica publishes or does not (`PublishGroundCase` of the tiers schema): `ok` it publishes; `unsealed` the native binary that runs is not a sealed one of the store, so it only receives; `basis` the manifest is not proven by the journals (basis none or save); `register` the live register disagrees with the manifest corrected by `manifestJudged` beyond the bound. DE: warum diese Replik veröffentlicht oder nicht (`PublishGroundCase` des Tiers-Schemas): `ok` sie veröffentlicht; `unsealed` die laufende native Binärdatei ist keine versiegelte des Stores, sie empfängt nur; `basis` das Manifest ist nicht durch die Journale belegt; `register` das lebende Register weicht vom mit `manifestJudged` berichtigten Manifest über die Grenze ab."
         },
+        "driftAudit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "checked",
+            "cycles",
+            "held",
+            "matched",
+            "pending",
+            "recent",
+            "restored",
+            "restoredTotal",
+            "running",
+            "skipped"
+          ],
+          "properties": {
+            "running": {
+              "type": "boolean"
+            },
+            "startedMs": {
+              "$ref": "#/definitions/Count"
+            },
+            "finishedMs": {
+              "$ref": "#/definitions/Count"
+            },
+            "cycles": {
+              "$ref": "#/definitions/Count"
+            },
+            "checked": {
+              "$ref": "#/definitions/Count"
+            },
+            "matched": {
+              "$ref": "#/definitions/Count"
+            },
+            "restored": {
+              "$ref": "#/definitions/Count"
+            },
+            "restoredTotal": {
+              "$ref": "#/definitions/Count"
+            },
+            "pending": {
+              "$ref": "#/definitions/Count"
+            },
+            "recent": {
+              "$ref": "#/definitions/Count"
+            },
+            "held": {
+              "$ref": "#/definitions/Count"
+            },
+            "skipped": {
+              "$ref": "#/definitions/Count"
+            },
+            "bytes": {
+              "$ref": "#/definitions/Count"
+            }
+          },
+          "description": "EN: what the rolling drift audit of this replica found (`DriftAuditPolicy` of the tiers schema): in idle turns it compares a bounded slice of its register rows with the fleet head; `checked` rows looked at in the current or last cycle (`running` while it has not reached the end of the register; it started at `startedMs` and ended at `finishedMs`), `matched` equal to the head, `restored` differing files that were no pending edit (head applied, local bytes kept under `lost/`), `pending` rows of a local edit on its way, `recent` differing files written within the quiet time, `held` rows skipped because the replica cannot publish, `skipped` files too large to hash in a slice, `bytes` hashed; `cycles` full cycles done and `restoredTotal` restores of all cycles. A restored count above zero means the replica had silently diverged from the head with an empty queue. DE: was die rollende Abweichungsprüfung dieser Replik fand: `checked` geprüfte Zeilen des laufenden oder letzten Zyklus, `matched` gleich dem Kopf, `restored` abweichende Dateien ohne ausstehende Änderung (Kopf angewendet, lokale Bytes unter `lost/`), `pending` ausstehende lokale Änderungen, `recent` jüngst geschriebene Abweichungen, `held` übersprungen, weil die Replik nicht veröffentlichen kann, `skipped` zu große Dateien, `bytes` gehasht; `cycles` volle Zyklen, `restoredTotal` Rücksetzungen aller Zyklen. Ein Wert über null bei `restored` heißt: die Replik war bei leerer Warteschlange still vom Kopf abgewichen."
+        },
         "unappliable": {
           "type": "object",
           "additionalProperties": false,
@@ -827,7 +885,7 @@
             },
             "blobs": {
               "type": "array",
-              "maxItems": 4096,
+              "maxItems": 256,
               "uniqueItems": true,
               "items": {
                 "$ref": "#/definitions/Sha256"

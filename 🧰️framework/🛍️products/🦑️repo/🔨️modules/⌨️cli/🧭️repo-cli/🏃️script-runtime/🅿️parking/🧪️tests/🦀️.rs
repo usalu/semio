@@ -110,7 +110,7 @@ fn limits_are_read_from_the_shipped_policy_and_the_spawned_cap_never_exceeds_the
 fn only_requests_that_queue_for_capacity_and_start_no_inherited_grant_are_parked() {
     let args = |words: &[&str]| words.iter().map(|word| word.to_string()).collect::<Vec<_>>();
     let none = |_: &str| None::<String>;
-    let names = Names { grant: "SEMIO_HOST_CAPACITY_GRANT".into(), handover: "SEMIO_HOST_CAPACITY_HANDOVER".into(), requester: "SEMIO_CAPACITY_REQUESTER".into() };
+    let names = Names { grant: "SEMIO_HOST_CAPACITY_GRANT".into(), handover: "SEMIO_HOST_CAPACITY_HANDOVER".into() };
     assert!(applies(Some("run"), &args(&["run", "a:b"]), &none, &names));
     assert!(applies(Some("test-file"), &args(&["test-file", "x.ts"]), &none, &names));
     assert!(!applies(Some("show"), &args(&["show", "projects"]), &none, &names), "a read never queues");

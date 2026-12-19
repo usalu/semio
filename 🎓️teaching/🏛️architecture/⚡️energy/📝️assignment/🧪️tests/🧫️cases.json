@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "cases": [
     { "name": "External volume", "expression": "3.0*9.0*2.6", "expected": 70.2 },
     { "name": "Usable floor area", "expression": "3.0*9.0", "expected": 27 },
@@ -17,6 +17,19 @@
   "required": ["Hannover", "Grasshopper", "Stud.IP", "10:00", "\\EnergySubmissionFile", "\\EnergyTemplateFile", "\\EnergyStudIpUpload", "energiebilanz.csv", "entwurf.gh", "UTF-8", "CRLF", "3.0", "9.0", "2.6", "0.2", "2.8", "2.4", "4.0", "5.8", "2.3", "4.2", "3.8", "6.0"],
   "withheld": ["72000", "3739", "89.736", "1005", "840", "W/(m^2K)", "Kh/a", "EUR/kWh", "^\\circ\\mathrm{C}", "m/s"],
   "forbidden": { "en": [], "de": ["Sie ", "Ihr", "Ihnen"] },
+  "address": {
+    "en": ["you", "your", "yours", "we", "our", "us"],
+    "de": ["du", "dich", "dir", "dein", "deine", "deinen", "deiner", "ihr", "euch", "euer", "eure", "euren", "eurer", "wir", "uns", "unser", "unsere"]
+  },
+  "structure": {
+    "en": { "headings": ["Brief", "Given", "Not Given", "Geometry", "Calculation", "Submission"], "paragraphs": ["Heating", "Cooling", "Recommendations for Grasshopper"], "tables": ["Content of the Submission"], "deadline": "Friday, 10:00" },
+    "de": { "headings": ["Aufgabenstellung", "Vorgegeben", "Nicht vorgegeben", "Geometrie", "Berechnung", "Abgabe"], "paragraphs": ["Heizen", "Kühlen", "Empfehlungen für Grasshopper"], "tables": ["Inhalt der Abgabe"], "deadline": "Freitag, 10:00" }
+  },
+  "tableRows": [3],
+  "elementRows": 6,
+  "submission": { "files": 1, "rows": [{ "group": "C", "format": "CSV", "count": 1, "macro": "\\EnergySubmissionFile", "file": "Fingerübung_Heizen+Kühlen_NAME.csv" }] },
+  "cover": { "facts": 4, "partners": ["NGS"], "logo": "assets/logo/luh/logo.png" },
+  "units": { "heating": "kWh/(m²·a)" },
   "template": { "file": "Fingerübung_Heizen+Kühlen.csv", "rows": 60 },
   "locales": ["en", "de"],
   "decimal": { "en": ".", "de": "{,}" }

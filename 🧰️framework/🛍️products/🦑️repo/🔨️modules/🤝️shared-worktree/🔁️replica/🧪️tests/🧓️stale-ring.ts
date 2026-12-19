@@ -40,6 +40,25 @@ test("a put of an older content on an older known base is held and audited, a pu
  }finally{await closeReplicaV1(b);}
 },120_000);
 
+test("a put of new content on a base the head replaced is held after the grace of a concurrent edit (replay lanes 2026-12-17) and applies within it",async()=>{
+ const {tree,put,open,events}=await world();
+ const b=await open();
+ try{
+  await put("good","one\n",-40_000_000,null);await followOnceV1(b);
+  await put("good","two\n",-39_000_000,sha("one\n"));await followOnceV1(b);
+  await put("good","three\n",-38_000_000,sha("two\n"));await followOnceV1(b);
+  await put("m03","forked\n",-3000,sha("two\n"));await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("three\n");
+  const rows=readFileSync(join(tree,".cache","f","held-stale.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
+  expect(rows.length).toBe(1);expect(rows[0].sha256).toBe(sha("forked\n"));expect(rows[0].reason).toBe("stale-writer");
+  expect(events.filter(event=>event.event==="stale-put-held").length).toBe(1);
+  await put("good","four\n",-2000,sha("three\n"));await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("four\n");
+  await put("m04","concurrent\n",-1000,sha("three\n"));await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("concurrent\n");
+ }finally{await closeReplicaV1(b);}
+},120_000);
+
 test("a same-batch reassert cannot replace an authored head",async()=>{
  const {tree,put,open}=await world();
  const b=await open();

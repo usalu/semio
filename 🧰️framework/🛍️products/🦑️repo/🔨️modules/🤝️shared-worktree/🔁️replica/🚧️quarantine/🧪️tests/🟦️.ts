@@ -1,5 +1,6 @@
 /** 🚧️ Contract: the quarantine finds the live put of a named origin that republished old content, keeps the stale bytes under `lost/`, puts the replaced content back over the file and writes one audit row; a dry run writes nothing; a file that changed since is left; a put with new content is kept.
  * @see ../../../🎣️tiers/🧬️schema/🔣️.json `StaleContentCase` */
+import {lostCopyV1} from "../../🗃️lost-layout/🟦️.ts";
 import {afterAll,expect,test} from "bun:test";
 import {createHash} from "node:crypto";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync,existsSync} from "node:fs";
@@ -39,7 +40,7 @@ test("a live put that republished old content is quarantined, audited and the re
  const audit=readFileSync(join(worktree,".cache","f","quarantine.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
  expect(audit).toHaveLength(1);
  expect(audit[0]).toMatchObject({path:"a.txt",origin:"bad",stale:sha("one\n"),restored:sha("two\n"),outcome:"restored"});
- expect(readFileSync(join(worktree,".cache","f","lost",audit[0].hlc,"a.txt"),"utf8")).toBe("one\n");
+ expect(readFileSync(lostCopyV1(join(worktree,".cache","f","lost"),audit[0].hlc,"a.txt"),"utf8")).toBe("one\n");
  const again=await quarantineStalePutsV1(store,worktree,{...request,dryRun:false});
  expect(again.restored).toBe(0);
 },60_000);

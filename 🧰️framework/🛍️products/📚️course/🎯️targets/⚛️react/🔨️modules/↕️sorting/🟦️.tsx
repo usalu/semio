@@ -36,7 +36,6 @@ import { Aside, BodyButton, CELL, CardIcon, GROUP, IconLabel, LiveRegion, Rows, 
 import { DragGrip, GuessField, Zone, HintNote, ICON_BUTTON_CLASS, LockedNote, compareText, describedBy, elementId, exampleGuess, hintName, useFocusAfterRender, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { formatQuantity } from "../📏️quantity/🟦️.ts";
-import { petProp, usePetTopic } from "../🐾️pets/🟦️.tsx";
 import { useGradualCount } from "../🧱️gradual-items/🟦️.ts";
 
 const ITEM_ZONE = "item:";
@@ -73,11 +72,10 @@ function without(guesses: Guesses, id: Slug): Guesses {
   return Object.fromEntries(Object.entries(guesses).filter(([item]) => item !== id));
 }
 
-/** 🪜️ The sorting interaction; inside a pets' topic every item is marked with its own. */
+/** 🪜️ The sorting interaction. */
 export function SortingTaskView(props: TaskViewProps<SheetSortingTask, SortingAnswer>): ReactElement {
   const { task, answer, onAnswer, onDropped, text, locale, hints = [], locked = false } = props;
   const scope = useId();
-  const topic = usePetTopic();
   const shownCount = useGradualCount(task.items.length, task.id);
   const { announcement, announce } = useAnnouncement();
   const focusAfterRender = useFocusAfterRender();
@@ -172,7 +170,6 @@ export function SortingTaskView(props: TaskViewProps<SheetSortingTask, SortingAn
               data-presence-anchor={PRESENCE_ANCHORS.item(id)}
               data-course-drag={keys === undefined ? undefined : ""}
               data-course-drop={keys === undefined ? undefined : `${ITEM_ZONE}${id}`}
-              data-pet-prop={petProp(topic, id)}
             >
               {keys === undefined ? null : <DragGrip title={text("course.sorting.drag", { item: label(id) })} locked={locked} onDrop={(zone) => zone.startsWith(ITEM_ZONE) && move(index, order.indexOf(zone.slice(ITEM_ZONE.length)))} />}
               <span {...CELL} className="course-sort-place" aria-hidden={keys === undefined ? "true" : undefined}>

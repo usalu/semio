@@ -1,0 +1,9 @@
+[
+  {"id":"exact","row":{"dev":"16777233","ino":"100","mode":16877},"held":{"dev":"16777233","ino":"100","mode":16877},"home":"16777233","holds":true},
+  {"id":"permission-drift","row":{"dev":"16777233","ino":"100","mode":16832},"held":{"dev":"16777233","ino":"100","mode":16877},"home":"16777233","holds":true},
+  {"id":"device-renumbered","row":{"dev":"16777234","ino":"100","mode":16877},"held":{"dev":"16777233","ino":"100","mode":16877},"home":"16777234","holds":true},
+  {"id":"device-renumbered-and-permission-drift","row":{"dev":"16777234","ino":"100","mode":16832},"held":{"dev":"16777233","ino":"100","mode":16877},"home":"16777234","holds":true},
+  {"id":"other-inode","row":{"dev":"16777233","ino":"101","mode":16877},"held":{"dev":"16777233","ino":"100","mode":16877},"home":"16777233","holds":false},
+  {"id":"same-inode-on-a-foreign-device","row":{"dev":"16777999","ino":"100","mode":16877},"held":{"dev":"16777233","ino":"100","mode":16877},"home":"16777234","holds":false},
+  {"id":"same-inode-other-file-type","row":{"dev":"16777233","ino":"100","mode":33188},"held":{"dev":"16777233","ino":"100","mode":16877},"home":"16777233","holds":false}
+]

@@ -308,9 +308,12 @@ impl<'ctx> PointerCtx<'ctx> {
     /// the three doors to the verb cannot diverge. Before this wave the wgpu shell had NO undo chord
     /// at all: undo was reachable only by opening the palette and typing "undo".
     pub async fn handle_keyboard_async(&mut self, action: semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
+        let focused_window = self.windows.active_window_id.clone();
+        let dialog_open = self.chrome.chrome_build.dialog_open();
         let can_abort_world_gesture = |state: &infinite_world::world::World3dState| {
             state.authority.handle_drag_armed()
                 || state.terrain.terrain_pointer_utility_active() && state.authority.terrain_stroke_armed()
+                || !dialog_open && state.selection.pointer_plane.is_some() && focused_window.is_some() && state.session.window_instance_id.as_deref() == focused_window.as_deref()
         };
         if action == semio_ui_wgpu_input::KeyAction::Escape && self.surfaces.world3d_states.values().any(can_abort_world_gesture) {
             for state in self.surfaces.world3d_states.values_mut().filter(|state| can_abort_world_gesture(state)) {
@@ -517,6 +520,18 @@ impl<'ctx> PointerCtx<'ctx> {
                 if let Some(event) = ui_event_from_key_action(&action, modifiers, focused_select) {
                     let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&surface, event, input);
                     self.chrome.chrome_build.note_content_focus_commands(&commands);
+                    for command in &commands {
+                        if let semio_ui_wgpu_events::UiCommand::FocusChanged { window_id, .. } = command {
+                            let body = self.dock.tree_window_body_key(window_id, &self.docs);
+                            self.dock.tree_windows.acknowledge_focus(&body);
+                        }
+                        if let semio_ui_wgpu_events::UiCommand::TreeWindowFocusRequested { window_id, path, position } = command {
+                            let body = self.dock.tree_window_body_key(window_id, &self.docs);
+                            if self.dock.tree_windows.seek_focus(&body, path, *position) {
+                                self.settle.owe_settle();
+                            }
+                        }
+                    }
                     return Ok(());
                 }
             }

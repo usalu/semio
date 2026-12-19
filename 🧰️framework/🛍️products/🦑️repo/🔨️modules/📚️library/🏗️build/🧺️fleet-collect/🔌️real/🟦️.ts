@@ -15,6 +15,7 @@ import{collectLeakedImagesV1,type LeakedImagePortsV1}from"../🧹️leaked-image
 import{collectLeakedProcessesV1,type LeakedProcessPortsV1}from"../🧹️leaked-processes/🟦️.ts";
 import{collectBuildOutputsV1,realBuildOutputsPortsV1}from"../🏗️build-outputs/🟦️.ts";
 import{collectRepositoryPartitionsV1,realRepositoryPartitionsPortsV1}from"../🧱️repository-partitions/🟦️.ts";
+import{collectWorktreeCacheV1,realWorktreeCachePortsV1}from"../🌳️worktree-cache/🟦️.ts";
 import{collectStaleDaemonV1,type StaleDaemonPortsV1}from"../🔄️stale-daemon/🟦️.ts";
 import{isolatedFleetCollectorV1}from"../🧒️isolated/🟦️.ts";
 import{cacheImageAttachedV1,cacheImageHeldV1,cacheImageReserveBytesV1,collectCacheImagesV1,type CacheImagePortsV1}from"../🖼️cache-images/🟦️.ts";
@@ -255,9 +256,10 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
   return collectImplementationV1(context.root,{...ports,replica,errors},{dryRun,signal,report,environment:context.environment});
  };
  const buildOutputs:FleetCollectCollectorV1=({dryRun,signal,advance})=>collectBuildOutputsV1(context.root,realBuildOutputsPortsV1(context.root),{dryRun,signal,advance});
+ const worktreeCache:FleetCollectCollectorV1=({dryRun,signal,report,advance})=>collectWorktreeCacheV1(context.root,realWorktreeCachePortsV1(()=>volume()?.freeBytes??null,context.environment),{dryRun,signal,report,advance,environment:context.environment});
 const repositoryPartitions:FleetCollectCollectorV1=({dryRun,signal,report,advance})=>collectRepositoryPartitionsV1(context.root,realRepositoryPartitionsPortsV1(()=>volume()?.freeBytes??null,context.environment),{dryRun,signal,report,advance});
  const staleDaemon:FleetCollectCollectorV1=({dryRun,signal,report})=>collectStaleDaemonV1(realStaleDaemonPortsV1(context),{dryRun,signal,report});
- return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages,"leaked-processes":leakedProcesses,"cache-images":cacheImages,"build-outputs":buildOutputs,implementation,"stale-daemon":staleDaemon,"repository-partitions":repositoryPartitions});
+ return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages,"leaked-processes":leakedProcesses,"worktree-cache":worktreeCache,"cache-images":cacheImages,"build-outputs":buildOutputs,implementation,"stale-daemon":staleDaemon,"repository-partitions":repositoryPartitions});
 }
 
 /** 🔒️ Reports a locked CAS with its observed holder and rejects unfinished preview scans. */
@@ -312,15 +314,15 @@ export function liveFleetCollectEntryV1(root:string,hostEntry:string):string{
  try{return statSync(live).isFile()?live:hostEntry;}catch{return hostEntry;}
 }
 
-/** 🧒️ The collectors of this worker as the host runs them: each class of the real collectors answers through a fresh child process of the current code (`isolatedFleetCollectorV1`), so the long-lived role that hosts the pickup never runs collector code from the day it started. */
-export function isolatedFleetCollectorsV1(context:Readonly<{root:string;environment:NodeJS.ProcessEnv;home?:string}>):Readonly<Record<string,FleetCollectCollectorV1>>{
- const entry=liveFleetCollectEntryV1(context.root,join(import.meta.dir,"..","🧒️isolated","🧿️entry","🟦️.ts"));
- return Object.freeze(Object.fromEntries(Object.keys(realFleetCollectorsV1(context)).map(name=>[name,isolatedFleetCollectorV1({spec:{class:name,root:context.root,...context.home===undefined?{}:{home:context.home}},entry,environment:context.environment})])));
+/** 🧒️ The collectors of this worker as the host runs them: each class of the real collectors (or, for the cache host, of its one CAS root) answers through a fresh child process of the current code (`isolatedFleetCollectorV1`), so the long-lived role that hosts the pickup never runs collector code from the day it started and never blocks its event loop on the walks of a collection (the cache host serves health, get and put from that loop). */
+export function isolatedFleetCollectorsV1(context:Readonly<{root:string;environment:NodeJS.ProcessEnv;home?:string;cacheHostCasRoot?:string}>):Readonly<Record<string,FleetCollectCollectorV1>>{
+ const entry=liveFleetCollectEntryV1(context.root,join(import.meta.dir,"..","🧒️isolated","🧿️entry","🟦️.ts")),classes=context.cacheHostCasRoot===undefined?realFleetCollectorsV1(context):cacheHostFleetCollectorsV1(context.cacheHostCasRoot,context.home);
+ return Object.freeze(Object.fromEntries(Object.keys(classes).map(name=>[name,isolatedFleetCollectorV1({spec:{class:name,root:context.root,...context.cacheHostCasRoot===undefined?{}:{cacheHostCasRoot:context.cacheHostCasRoot},...context.home===undefined?{}:{home:context.home}},entry,environment:context.environment})])));
 }
 
 /** 🛎️ The pickup of this worker's own role: the requests of the fleet store addressed to `origin`, verified with the fleet identity, run with the real collectors of this machine; `undefined` for a machine without a fleet store. `busy` names a reason to refuse; `draining` says the role is restarting, so a request is left for the pickup of the next process instead of being refused for good. */
 export function createRealFleetCollectPickupV1(input:Readonly<{root:string;environment:NodeJS.ProcessEnv;origin:string;say(line:string):void;signal:AbortSignal;busy?():string|null;draining?():boolean;cacheHostCasRoot?:string}>):FleetCollectPickupV1|undefined{
  const store=input.environment.SEMIO_FLEET_STORE_ROOT;
  if(store===undefined||store==="")return undefined;
- return createFleetCollectPickupV1({origin:input.origin,io:fleetCollectFilesV1(store),signing:realFleetCollectSigningV1(input.root,store),now:Date.now,busy:input.busy??(()=>null),...input.draining===undefined?{}:{draining:input.draining},collectors:input.cacheHostCasRoot===undefined?isolatedFleetCollectorsV1({root:input.root,environment:input.environment}):cacheHostFleetCollectorsV1(input.cacheHostCasRoot,input.environment.HOME),report:input.say,signal:input.signal,pressure:()=>{try{const row=nativeStatfsSyncV1(machinePathV1(input.root,".cache")),total=Number(row.blocks)*row.bsize;return{freeBytes:Number(row.bavail)*row.bsize,floorBytes:cacheImageReserveBytesV1(total)};}catch{return null;}}});
+ return createFleetCollectPickupV1({origin:input.origin,io:fleetCollectFilesV1(store),signing:realFleetCollectSigningV1(input.root,store),now:Date.now,busy:input.busy??(()=>null),...input.draining===undefined?{}:{draining:input.draining},collectors:isolatedFleetCollectorsV1({root:input.root,environment:input.environment,...input.cacheHostCasRoot===undefined?{}:{cacheHostCasRoot:input.cacheHostCasRoot,...input.environment.HOME===undefined?{}:{home:input.environment.HOME}}}),report:input.say,signal:input.signal,pressure:()=>{try{const row=nativeStatfsSyncV1(machinePathV1(input.root,".cache")),total=Number(row.blocks)*row.bsize;return{freeBytes:Number(row.bavail)*row.bsize,floorBytes:cacheImageReserveBytesV1(total)};}catch{return null;}}});
 }

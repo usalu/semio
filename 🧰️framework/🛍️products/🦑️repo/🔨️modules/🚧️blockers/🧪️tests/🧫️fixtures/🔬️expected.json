@@ -4404,5 +4404,79 @@
     ]
    }
   }
+ ],
+ "tables": [
+  {
+   "lines": [
+    "  #  ID               STATUS    PRI  SEVERITY  CATEGORY       SEEN ORIG   SCORE  SUMMARY",
+    "  1  g1-a-7           open           blocking  permission       1x    1    13.4  Untriaged secret leak in logs",
+    "     ↳ [fleet/fix] Redact tokens",
+    "  2  g1-d-1           open           friction  dependency       1x    1     0.0  Stale lockfile warning on checkout",
+    "     ↳ [local/documentation] Silence the warning",
+    "  3  g1-a-2           accepted  p0   degrading replica          3x    2    25.0  Replica lag after large checkout",
+    "     ↳ [fleet/refactor] Throttle the replica daemon",
+    "  4  g1-b-1           accepted  p1   friction  tooling          2x    2     3.7  Confusing error message in repo cli",
+    "     ↳ [local/documentation] Reword the message  (26/12/17/REWORD)",
+    "  5  g1-b-2           deferred       blocking  flaky            2x    2    48.1  Flaky integration test of events store",
+    "     ↳ [fleet/fix] Pin the clock",
+    "  6  g1-a-1           duplicate      blocking  capacity         1x    1     8.0  Disk full on build host",
+    "     ↳ [local/configuration] Garbage collect caches nightly"
+   ]
+  },
+  {
+   "lines": [
+    "  #  ID               STATUS    PRIO SCHWERE   KATEGORIE      GES. URSP     PKT  TEXT",
+    "  1  g1-a-7           open           blocking  permission       1x    1    13.4  Untriaged secret leak in logs",
+    "     ↳ [fleet/fix] Redact tokens",
+    "  2  g1-d-1           open           friction  dependency       1x    1     0.0  Stale lockfile warning on checkout",
+    "     ↳ [local/documentation] Silence the warning",
+    "  3  g1-a-2           accepted  p0   degrading replica          3x    2    25.0  Replica lag after large checkout",
+    "     ↳ [fleet/refactor] Throttle the replica daemon",
+    "  4  g1-b-1           accepted  p1   friction  tooling          2x    2     3.7  Confusing error message in repo cli",
+    "     ↳ [local/documentation] Reword the message  (26/12/17/REWORD)",
+    "  5  g1-b-2           deferred       blocking  flaky            2x    2    48.1  Flaky integration test of events store",
+    "     ↳ [fleet/fix] Pin the clock",
+    "  6  g1-a-1           duplicate      blocking  capacity         1x    1     8.0  Disk full on build host",
+    "     ↳ [local/configuration] Garbage collect caches nightly"
+   ]
+  },
+  {
+   "lines": [
+    "  #  ID               STATUS    PRI  SEVERITY  CATEGORY       SEEN ORIG   SCORE  SUMMARY",
+    "  1  g1-a-7           open           blocking  permission       1x    1    13.4  Untriaged secret leak in logs",
+    "     ↳ [fleet/fix] Redact tokens",
+    "  2  g1-d-1           open           friction  dependency       1x    1     0.0  Stale lockfile warning on checkout",
+    "     ↳ [local/documentation] Silence the warning",
+    "  3  g1-a-2           accepted  p0   degrading replica          3x    2    25.0  Replica lag after large checkout",
+    "     ↳ [fleet/refactor] Throttle the replica daemon"
+   ]
+  },
+  {
+   "lines": [
+    "  #  ID               STATUS    PRIO SCHWERE   KATEGORIE      GES. URSP     PKT  TEXT",
+    "  1  g1-a-7           open           blocking  permission       1x    1    13.4  Untriaged secret leak in logs",
+    "     ↳ [fleet/fix] Redact tokens",
+    "  2  g1-d-1           open           friction  dependency       1x    1     0.0  Stale lockfile warning on checkout",
+    "     ↳ [local/documentation] Silence the warning",
+    "  3  g1-a-2           accepted  p0   degrading replica          3x    2    25.0  Replica lag after large checkout",
+    "     ↳ [fleet/refactor] Throttle the replica daemon"
+   ]
+  },
+  {
+   "lines": [
+    "no blockers"
+   ]
+  },
+  {
+   "lines": [
+    "keine Blocker"
+   ]
+  },
+  {
+   "refused": true
+  },
+  {
+   "refused": true
+  }
  ]
 }

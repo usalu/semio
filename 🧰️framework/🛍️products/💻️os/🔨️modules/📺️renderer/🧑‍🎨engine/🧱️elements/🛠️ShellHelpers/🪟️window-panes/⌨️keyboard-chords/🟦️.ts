@@ -143,6 +143,10 @@ export function resolveToolShortcutIdV1(tools: readonly { readonly id: string; r
   return null;
 }
 
+export function keybindingInvokesWithArgs(definition: Pick<ActionDefinition, "args">, args: unknown): boolean {
+  if (typeof args !== "object" || args === null || Array.isArray(args)) return false;
+  return unresolvedActionArgs(definition.args, effectiveActionArgs(definition.args, args as Record<string, unknown>)).length === 0;
+}
 export type KeybindingIntent = { readonly kind: "fire" } | { readonly kind: "open"; readonly actionId: string } | { readonly kind: "execute"; readonly actionId: string; readonly args: Record<string, unknown> };
 
 /**

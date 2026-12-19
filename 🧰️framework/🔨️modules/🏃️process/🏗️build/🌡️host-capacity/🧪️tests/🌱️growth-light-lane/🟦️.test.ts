@@ -9,7 +9,7 @@ import fixture from "../../📏️decision/🧪️tests/native-cases.json";
 
 const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),scenario=fixture.scenarios.find(row=>row.name.startsWith("an unparented 729 MB growth"))!,now=fixture.now;
 const decide=(label:string)=>{
- const host={version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,...scenario.host} as never;
+ const host={version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,attachedImages:null,...scenario.host} as never;
  const grants=scenario.grants.map((row,at)=>({pid:at+10,bootAtMs:0,jobs:1,cpu:1,admittedAtMs:now-row.age,arrivedAtMs:now-row.age,...row,age:undefined})) as never;
  const waiters=scenario.requests.map((row,at)=>({pid:at+30,arrivedAtMs:now-2,request:{operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,perJobMegabytes:0,cpuPerJob:1,...row,label}})) as never;
  return evaluateHostCapacityV1(policy,host,grants,waiters,now);

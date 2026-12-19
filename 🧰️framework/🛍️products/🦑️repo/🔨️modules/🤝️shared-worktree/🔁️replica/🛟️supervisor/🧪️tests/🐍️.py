@@ -47,6 +47,18 @@ def play(case):
             else: verdict=None
 for case in FIXTURE["stall"]:
     check((case["phase"]=="run" and case["stallMs"]>0 and case["nowMs"]-case["progressAtMs"]>=case["stallMs"])==case["expected"],"stall %s"%case)
+def blocked_streak(record,now,window=3600000):
+    if not isinstance(record,dict): return 0
+    wall=record.get("wallMs")
+    if isinstance(wall,bool) or not isinstance(wall,(int,float)) or wall>now or now-wall>=window: return 0
+    streak=record.get("streak")
+    return streak if isinstance(streak,int) and not isinstance(streak,bool) and streak>0 else 1
+def block_kill_limit(kill,ready,streak,doublings=6):
+    return 0 if kill==0 else min(max(kill,ready),kill*(2**min(streak,doublings)))
+for case in FIXTURE["blockKill"]:
+    streak=blocked_streak(case["record"],case["nowMs"])
+    check(streak==case["expectedStreak"],"block streak %s"%case["name"])
+    check(block_kill_limit(case["killMs"],case["readyMs"],streak)==case["expectedLimitMs"],"block kill limit %s"%case["name"])
 for case in FIXTURE["stamp"]: check(stamp(case["line"],case["atMs"])==case["expected"],"stamp %s"%case["line"])
 for case in FIXTURE["exits"]:
     stop=case["stopping"] or case["code"]==0 or case["code"]==75 or (case["code"]!=74 and case["ranSeconds"]>=20)

@@ -121,8 +121,13 @@ fn the_running_code_is_sealed_then_published_and_pruned_in_the_store() {
 fn module(root: &Path, source: &str) {
     let directory = module_directory(root).join("🔁️replica");
     fs::create_dir_all(directory.join("🥾️entry")).unwrap();
-    fs::write(directory.join("🟦️.ts"), source).unwrap();
+    fs::write(directory.join("🟦️.ts"), format!("{source}\nexport const boot = () => import(\"./🥾️entry/🟨️.mjs\");\n")).unwrap();
     fs::write(directory.join("🥾️entry").join("🟨️.mjs"), "export const boot = 1;").unwrap();
+    for name in seal_companions() {
+        let file = name.split('/').fold(module_directory(root), |base, part| base.join(part));
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, "# companion\n").unwrap();
+    }
 }
 
 #[test]
@@ -136,6 +141,7 @@ fn the_code_of_the_worktree_is_shared_as_a_snapshot_of_the_store_only_when_none_
     let seal: Value = serde_json::from_str(&fs::read_to_string(code::store_directory(&store).join(&first).join("sealed.json")).unwrap()).unwrap();
     let paths: Vec<&str> = seal["files"].as_array().unwrap().iter().filter_map(|file| file["path"].as_str()).collect();
     assert!(paths.contains(&format!("{MODULE}/🔁️replica/🟦️.ts").as_str()) && paths.contains(&format!("{MODULE}/🔁️replica/🥾️entry/🟨️.mjs").as_str()), "{paths:?}");
+    for name in seal_companions() { assert!(paths.contains(&format!("{MODULE}/{name}").as_str()), "{name} is sealed: {paths:?}"); }
     assert_eq!(seal["moduleRoot"], MODULE);
     module(&root, "export const x = 2;");
     assert_eq!(share_code(&root, &store, "g1-m01", &"0".repeat(64), 4, 3_600_000, now()), Ok(None), "a young snapshot of the store keeps the tree from publishing again");
@@ -278,7 +284,7 @@ fn the_started_code_is_never_pruned_before_it_is_published_and_a_lost_seal_is_se
     let config = Config { exe: Some(exe), entry: Some(entry), restart: false, timing: Timing { seal_after: 0, publish_after: 1500, retry: 400, ..fast().timing }, ..fast() };
     let mut supervision = Supervision::open(config, &root, &store, "g1-m01", "g1", &running, digest_probe(Arc::new(Mutex::new(running.clone()))), now());
     drive(&mut supervision, 5_000, false, |_| code::list(&root).iter().any(|snapshot| snapshot.digest == running));
-    fs::remove_dir_all(code_directory(&root).join(&running)).unwrap();
+    fs::remove_dir_all(code_snapshot_directory(&root, &running)).unwrap();
     let notices = drive(&mut supervision, 15_000, false, |_| code::list_store(&store).len() == 1);
     assert_eq!(code::verify(&code::store_directory(&store).join(&running)), None, "{notices:?}");
     let failures = notices.iter().filter(|line| line["en"].as_str().is_some_and(|text| text.contains("no closed seal"))).count();

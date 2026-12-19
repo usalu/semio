@@ -1,0 +1,583 @@
+{
+ "version": 1,
+ "verdict": [
+  {
+   "name": "idle pause with nothing queued and fresh progress",
+   "record": {
+    "stage": "pause",
+    "done": 833,
+    "total": 833,
+    "progressMs": 24947500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "idle"
+  },
+  {
+   "name": "idle pause with nothing queued for 164 minutes is no stall",
+   "record": {
+    "stage": "pause",
+    "done": 833,
+    "total": 833,
+    "progressMs": 15159500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "idle"
+  },
+  {
+   "name": "idle pause of an empty queue that never had work",
+   "record": {
+    "stage": "pause",
+    "done": 0,
+    "total": 0,
+    "progressMs": 6999500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "idle"
+  },
+  {
+   "name": "queued work 61 minutes without progress is a stall",
+   "record": {
+    "stage": "apply",
+    "done": 10,
+    "total": 20,
+    "progressMs": 21339500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "stalled"
+  },
+  {
+   "name": "queued work in the pause with 164 minutes without progress is a stall",
+   "record": {
+    "stage": "pause",
+    "done": 1673,
+    "total": 1691,
+    "progressMs": 15159500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "stalled"
+  },
+  {
+   "name": "queued work exactly at the bound is a stall",
+   "record": {
+    "stage": "apply",
+    "done": 10,
+    "total": 20,
+    "progressMs": 21399500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "stalled"
+  },
+  {
+   "name": "queued work one millisecond below the bound is ok",
+   "record": {
+    "stage": "apply",
+    "done": 10,
+    "total": 20,
+    "progressMs": 21399501,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "ok"
+  },
+  {
+   "name": "catch-up of a large backlog that stood 26 minutes is ok",
+   "record": {
+    "stage": "hot",
+    "done": 443684,
+    "total": 443735,
+    "progressMs": 23439500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "ok"
+  },
+  {
+   "name": "queued work with a step that changes every second but no progress is a stall",
+   "record": {
+    "stage": "repair-register",
+    "done": 5,
+    "total": 9,
+    "progressMs": 19599500,
+    "sinceMs": 24998500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "stalled"
+  },
+  {
+   "name": "sync switched off with queued work is paused",
+   "record": {
+    "stage": "sync-paused",
+    "done": 5,
+    "total": 9,
+    "progressMs": 15159500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "paused"
+  },
+  {
+   "name": "store down with queued work is paused",
+   "record": {
+    "stage": "store-down",
+    "done": 5,
+    "total": 9,
+    "progressMs": 15159500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "paused"
+  },
+  {
+   "name": "sync switched off with nothing queued is paused",
+   "record": {
+    "stage": "sync-paused",
+    "done": 9,
+    "total": 9,
+    "progressMs": 15159500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "paused"
+  },
+  {
+   "name": "a lap standing still for 61 minutes with an empty queue is a stall",
+   "record": {
+    "stage": "follow",
+    "done": 9,
+    "total": 9,
+    "progressMs": 15159500,
+    "sinceMs": 21339500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "stalled"
+  },
+  {
+   "name": "a lap standing still for 5 minutes with an empty queue is ok",
+   "record": {
+    "stage": "follow",
+    "done": 9,
+    "total": 9,
+    "progressMs": 15159500,
+    "sinceMs": 24699500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "ok"
+  },
+  {
+   "name": "a lap that changes with an empty queue and old progress is ok",
+   "record": {
+    "stage": "publish",
+    "done": 9,
+    "total": 9,
+    "progressMs": 15159500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "ok"
+  },
+  {
+   "name": "done above total counts as nothing queued",
+   "record": {
+    "stage": "pause",
+    "done": 12,
+    "total": 9,
+    "progressMs": 15159500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "idle"
+  },
+  {
+   "name": "progress after the record time is no stall",
+   "record": {
+    "stage": "apply",
+    "done": 10,
+    "total": 20,
+    "progressMs": 25005500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "ok"
+  },
+  {
+   "name": "a record older than the freshness bound is stale",
+   "record": {
+    "stage": "apply",
+    "done": 10,
+    "total": 20,
+    "progressMs": 14860499,
+    "sinceMs": 24700499,
+    "wallMs": 24700499,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "stale"
+  },
+  {
+   "name": "a record exactly at the freshness bound is judged",
+   "record": {
+    "stage": "apply",
+    "done": 10,
+    "total": 20,
+    "progressMs": 14860500,
+    "sinceMs": 24700500,
+    "wallMs": 24700500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "stalled"
+  },
+  {
+   "name": "a record of an earlier daemon is foreign",
+   "record": {
+    "stage": "apply",
+    "done": 10,
+    "total": 20,
+    "progressMs": 15159500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 999999
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "foreign"
+  },
+  {
+   "name": "a record that started with the spawn is judged",
+   "record": {
+    "stage": "apply",
+    "done": 10,
+    "total": 20,
+    "progressMs": 15159500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000000
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "stalled"
+  },
+  {
+   "name": "a custom bound of one second stalls",
+   "record": {
+    "stage": "apply",
+    "done": 10,
+    "total": 20,
+    "progressMs": 24997500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "stalled",
+   "stallMs": 1000
+  },
+  {
+   "name": "a bound of zero never stalls",
+   "record": {
+    "stage": "apply",
+    "done": 10,
+    "total": 20,
+    "progressMs": 15159500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "ok",
+   "stallMs": 0
+  },
+  {
+   "name": "null is invalid",
+   "record": null,
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "invalid"
+  },
+  {
+   "name": "a text is invalid",
+   "record": "pause",
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "invalid"
+  },
+  {
+   "name": "a record without the stage is invalid",
+   "record": {
+    "done": 1,
+    "total": 1,
+    "progressMs": 24999500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "invalid"
+  },
+  {
+   "name": "a negative count is invalid",
+   "record": {
+    "stage": "pause",
+    "done": -1,
+    "total": 1,
+    "progressMs": 24999500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "invalid"
+  },
+  {
+   "name": "a fractional time is invalid",
+   "record": {
+    "stage": "pause",
+    "done": 1,
+    "total": 1,
+    "progressMs": 1.5,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "invalid"
+  },
+  {
+   "name": "a text count is invalid",
+   "record": {
+    "stage": "pause",
+    "done": 1,
+    "total": "1",
+    "progressMs": 24999500,
+    "sinceMs": 24999500,
+    "wallMs": 24999500,
+    "startedMs": 1000500
+   },
+   "nowMs": 25000500,
+   "spawnMs": 1000000,
+   "expected": "invalid"
+  }
+ ],
+ "restart": [
+  {
+   "name": "no earlier restart",
+   "history": [],
+   "nowMs": 8640000000,
+   "expected": "allowed"
+  },
+  {
+   "name": "a restart 30 minutes ago is in the cool-down",
+   "history": [
+    8638200000
+   ],
+   "nowMs": 8640000000,
+   "expected": "cooldown"
+  },
+  {
+   "name": "a restart exactly one hour ago is allowed",
+   "history": [
+    8636400000
+   ],
+   "nowMs": 8640000000,
+   "expected": "allowed"
+  },
+  {
+   "name": "a restart one millisecond short of the hour is in the cool-down",
+   "history": [
+    8636400001
+   ],
+   "nowMs": 8640000000,
+   "expected": "cooldown"
+  },
+  {
+   "name": "two restarts within the day, the latest 2 hours ago",
+   "history": [
+    8622000000,
+    8632800000
+   ],
+   "nowMs": 8640000000,
+   "expected": "allowed"
+  },
+  {
+   "name": "three restarts within the day exhaust the budget",
+   "history": [
+    8604000000,
+    8622000000,
+    8632800000
+   ],
+   "nowMs": 8640000000,
+   "expected": "budget"
+  },
+  {
+   "name": "three restarts with the budget exhausted and one in the cool-down",
+   "history": [
+    8604000000,
+    8622000000,
+    8638200000
+   ],
+   "nowMs": 8640000000,
+   "expected": "budget"
+  },
+  {
+   "name": "the oldest of three restarts left the day window",
+   "history": [
+    8553600000,
+    8622000000,
+    8632800000
+   ],
+   "nowMs": 8640000000,
+   "expected": "allowed"
+  },
+  {
+   "name": "the oldest of three restarts one millisecond inside the window",
+   "history": [
+    8553600001,
+    8622000000,
+    8632800000
+   ],
+   "nowMs": 8640000000,
+   "expected": "budget"
+  },
+  {
+   "name": "a restart in the future counts as recent",
+   "history": [
+    8640060000
+   ],
+   "nowMs": 8640000000,
+   "expected": "cooldown"
+  },
+  {
+   "name": "old restarts only",
+   "history": [
+    6048000000,
+    6912000000,
+    7776000000,
+    8208000000
+   ],
+   "nowMs": 8640000000,
+   "expected": "allowed"
+  }
+ ],
+ "limits": [
+  {
+   "name": "default",
+   "env": {},
+   "expectedStallMs": 3600000
+  },
+  {
+   "name": "override",
+   "env": {
+    "SEMIO_FLEET_BOOT_ACTIVITY_STALL_MS": "120000"
+   },
+   "expectedStallMs": 120000
+  },
+  {
+   "name": "zero turns it off",
+   "env": {
+    "SEMIO_FLEET_BOOT_ACTIVITY_STALL_MS": "0"
+   },
+   "expectedStallMs": 0
+  },
+  {
+   "name": "empty keeps the default",
+   "env": {
+    "SEMIO_FLEET_BOOT_ACTIVITY_STALL_MS": ""
+   },
+   "expectedStallMs": 3600000
+  },
+  {
+   "name": "negative keeps the default",
+   "env": {
+    "SEMIO_FLEET_BOOT_ACTIVITY_STALL_MS": "-5"
+   },
+   "expectedStallMs": 3600000
+  },
+  {
+   "name": "text keeps the default",
+   "env": {
+    "SEMIO_FLEET_BOOT_ACTIVITY_STALL_MS": "abc"
+   },
+   "expectedStallMs": 3600000
+  }
+ ],
+ "report": [
+  {
+   "name": "a restart is degrading",
+   "state": "restarted",
+   "stage": "apply",
+   "expectedSeverity": "degrading",
+   "expectedSummary": "replica made no progress while it claimed work and was restarted by its supervisor"
+  },
+  {
+   "name": "a refused restart is blocking",
+   "state": "limited",
+   "stage": "pause",
+   "expectedSeverity": "blocking",
+   "expectedSummary": "replica keeps making no progress while it claims work and the restart limit refused another restart"
+  }
+ ]
+}

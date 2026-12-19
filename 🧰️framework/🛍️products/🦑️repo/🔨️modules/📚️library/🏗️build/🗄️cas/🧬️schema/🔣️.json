@@ -31,6 +31,7 @@
           "serverBytes": 25769803776,
           "roleTtlMs": 604800000,
           "reserveFloorMaxPercent": 12,
+          "growthMarginPercent": 3,
           "defaultRole": "builder",
           "roles": [
             {"id": "worker", "sharePercent": 3, "freePercent": 0, "releases": 0, "server": false, "reservePercent": 4, "reserveFloorBytes": 8589934592},
@@ -384,13 +385,6 @@
             "mode": "hardlink",
             "exclude": [],
             "reason": "The Bazel disk cache CAS names every file by its digest and replaces, never edits, it."
-          },
-          {
-            "id": "dependency-installs",
-            "path": ".cache/b/d/m/j",
-            "mode": "reflink",
-            "exclude": [],
-            "reason": "Installed trees can be patched or rewritten by their tools, so only copy-on-write clones are safe."
           },
           {
             "id": "tool-installs",

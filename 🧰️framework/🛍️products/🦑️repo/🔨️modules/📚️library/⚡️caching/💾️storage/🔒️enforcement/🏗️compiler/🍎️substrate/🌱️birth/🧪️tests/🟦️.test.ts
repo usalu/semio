@@ -28,7 +28,7 @@ function trial(row:typeof rows[number],emptyRoot=false){
  const physicalRoot=join(directory,"m");let rootIdentity=3n;
  const dir=(ino:bigint)=>({isDirectory:()=>true,isSymbolicLink:()=>false,dev:1n,ino});
  const ports={
-  process:{platform:"darwin"},purpose:substrate.definitions.Protocol.const,protocol:schema.definitions.Protocol.const,schema,validateJsonSchemaSubset,
+  process:{platform:"darwin"},purpose:substrate.definitions.Protocol.const,DARWIN_RUST_COMPILER_PARTITION_V1:substrate.definitions.Protocol.const.partition,protocol:schema.definitions.Protocol.const,schema,validateJsonSchemaSubset,
   dirname,join,createHash,nativeImageCommitmentAdmitV1,nativeImageCommitmentLayoutFitsV1,nativeImageCommitmentRequestCostBytesV1,nativeImageHdiutilProgramV1,nativeImageSeededCreateArgumentsV1,nativeImageGrowRetryV1,nativeImageSparseAdmissionBytesV1,nativeImageSparseGrowArgumentsV1,nativeImageSparseInitialBytesV1,
   readIssuedScriptProcessEnvelopeV1:()=>({capabilities:{}}),readNativeCallerAuthorityV1:()=>({repositoryRoot:workspace,role:"build-orchestration",original:{arguments:["tools","setup","all"]}}),
   requireIssuedResourceControlInvocationV1:()=>{},requireIssuedResourceControlRefinementV1:()=>{},checkResourceLeaseControl:()=>{},

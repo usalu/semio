@@ -49,6 +49,10 @@
    "en": "Synchronisation is switched on again.",
    "de": "Die Synchronisation ist wieder eingeschaltet."
   },
+  "daemon.replica-resumed": {
+   "en": "The replica resumed ({cause}): files older than this moment that repeat earlier fleet content are held back as stale.",
+   "de": "Die Replikation wurde fortgesetzt ({cause}): Dateien, die älter als dieser Zeitpunkt sind und frühere Flottenstände wiederholen, werden als veraltet zurückgehalten."
+  },
   "daemon.retired": {
    "en": "This origin is retired: the daemon only receives and publishes new paths.",
    "de": "Dieser Ursprung ist stillgelegt: der Daemon empfängt nur und veröffentlicht nur neue Pfade."
@@ -60,6 +64,10 @@
   "daemon.walk": {
    "en": "Walked {files} paths in {milliseconds} ms: {published} published, {deleted} deleted.",
    "de": "{files} Pfade in {milliseconds} ms durchlaufen: {published} veröffentlicht, {deleted} gelöscht."
+  },
+  "daemon.drift.restored": {
+   "en": "Drift audit: {restored} file(s) differed from the fleet head while no edit was pending and are restored to the head; their local bytes are kept under lost/ ({looked} rows looked at in this slice).",
+   "de": "Abweichungsprüfung: {restored} Datei(en) wichen vom Netzkopf ab, ohne dass eine Änderung ausstand, und werden auf den Kopf zurückgesetzt; ihre lokalen Bytes bleiben unter lost/ ({looked} Zeilen in dieser Scheibe geprüft)."
   },
   "daemon.pack-check.progress": {
    "en": "Checking the pack {path} before publishing it: {done} of {total} bytes.",
@@ -77,6 +85,14 @@
    "en": "{count} local edit(s) of existing paths are NOT published while this origin is retired and exist on this disk only (first: {path}); peer content of these paths replaces them unless the origin is lifted.",
    "de": "{count} lokale Änderung(en) bestehender Pfade werden NICHT veröffentlicht, solange dieser Ursprung stillgelegt ist, und liegen nur auf dieser Platte (erste: {path}); Inhalt der Peers für diese Pfade ersetzt sie, solange der Ursprung nicht freigegeben ist."
   },
+  "daemon.authority.progress": {
+   "en": "Answering the stale puts of other machines with the authoritative content: {done} republished, {waiting} waiting.",
+   "de": "Veraltete Puts anderer Maschinen werden mit dem maßgeblichen Inhalt beantwortet: {done} neu veröffentlicht, {waiting} warten."
+  },
+  "daemon.authority.published": {
+   "en": "Republished {published} path(s) as a put on the stale content so that every peer converges.",
+   "de": "{published} Pfad(e) als Put auf dem veralteten Inhalt neu veröffentlicht, damit jeder Peer übereinstimmt."
+  },
   "daemon.published": {
    "en": "Published {published} change(s), {deleted} delete(s) after {waited} ms.",
    "de": "{published} Änderung(en) und {deleted} Löschung(en) nach {waited} ms veröffentlicht."
@@ -88,6 +104,10 @@
   "daemon.applied": {
    "en": "Applied {applied} change(s), dropped {dropped}.",
    "de": "{applied} Änderung(en) angewendet, {dropped} verworfen."
+  },
+  "daemon.jump": {
+   "en": "Far behind the journal of the store: jumping to the newest snapshot, which saves the replay.",
+   "de": "Weit hinter dem Journal des Speichers: Sprung zum neuesten Schnappschuss, der das Nachspielen spart."
   },
   "daemon.delete-breaker": {
    "en": "Publishing deletes is paused: run `repo replica confirm` after checking the tree.",

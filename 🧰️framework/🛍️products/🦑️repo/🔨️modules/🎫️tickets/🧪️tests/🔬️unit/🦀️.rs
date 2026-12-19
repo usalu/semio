@@ -26,6 +26,19 @@ fn a_title_becomes_an_upper_kebab_slug() {
 }
 
 #[test]
+fn a_slug_beyond_the_path_policy_is_refused_in_both_languages_and_the_schema_agrees() {
+    let schema: serde_json::Value = serde_json::from_str(include_str!("../../🧬️schema/🔣️.json")).unwrap();
+    let policy = &schema["$defs"]["TicketPathPolicy"]["const"];
+    assert_eq!(policy["maximumSlugCharacters"].as_u64().unwrap() as usize, TICKET_SLUG_MAXIMUM_CHARACTERS);
+    assert_eq!(schema["$defs"]["TicketId"]["properties"]["slug"]["maxLength"].as_u64().unwrap() as usize, TICKET_SLUG_MAXIMUM_CHARACTERS);
+    assert!(ensure_ticket_slug_bound(&"A".repeat(TICKET_SLUG_MAXIMUM_CHARACTERS)).is_ok());
+    let error = ensure_ticket_slug_bound(&"A".repeat(TICKET_SLUG_MAXIMUM_CHARACTERS + 1)).unwrap_err();
+    assert_eq!(error.class, "invalid");
+    assert!(error.message.contains("at most 80 are allowed") && error.message.contains("höchstens 80 sind erlaubt"));
+    assert!(ticket_slug_from_title(&"word ".repeat(30)).is_err());
+}
+
+#[test]
 fn the_encoder_html_escapes_the_way_go_does() {
     assert_eq!(go_json_string(">e-"), "\"\\u003ee-\"");
     assert_eq!(go_json_string("<e-"), "\"\\u003ce-\"");

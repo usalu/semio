@@ -5,7 +5,7 @@ import base from "../🧫️fixtures/🔣️.json";
 import fixture from "./🔣️.json";
 
 const policy=readHostCapacityPolicyV1({...base.policy,memory:{...base.policy.memory,maximumQuiet:16}}),now=1000000;
-const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:32,totalMegabytes:65536,availableMegabytes:60000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:1,openFilesMaximum:100000};
+const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:32,totalMegabytes:65536,availableMegabytes:60000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:1,openFilesMaximum:100000,attachedImages:null};
 
 test("exclusive staging keys constrain only competing work and do not block owner growth",()=>{
  for(const row of fixture.cases as {id:string;grants:{id:string;key?:string;reserved?:number;observed?:number;admitted?:number}[];waiters:{id:string;key?:string;grow?:boolean;priority?:string;holder?:string;elastic?:boolean}[];expected:Partial<Record<string,string[]>>}[]){

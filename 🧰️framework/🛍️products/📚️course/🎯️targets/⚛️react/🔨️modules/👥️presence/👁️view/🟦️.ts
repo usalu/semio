@@ -4,7 +4,7 @@ import { learnerTag, presenceRoster, type Anchor, type CourseView, type Cursor, 
 import { localized, type CourseLocale, type CourseText } from "../../🌐️i18n/🟦️.ts";
 import { learnerName } from "../../🪪️identity/🟦️.tsx";
 import type { RoomMember } from "../🔌️socket/🟦️.ts";
-import { type PresenceSelf, type CoursePresenceSnapshot, THINKING_SUFFIX, type WatchedState } from "../🧭️rooms/🟦️.ts";
+import { type PresenceSelf, type CoursePresenceSnapshot, THINKING_SUFFIX, type WatchedState } from "../🧭️places/🟦️.ts";
 
 //#region 👁️View
 /** 🖱️ Another learner in a room: its label, its palette slot (the one of its roster session, so a learner has one
@@ -45,7 +45,7 @@ function isThinking(state: WatchedState): state is ThinkingState {
 export function presenceView(snapshot: CoursePresenceSnapshot, text: CourseText): PresenceView {
   const rosterRoom = snapshot.roster;
   const joined = rosterRoom !== undefined && rosterRoom.status === "open";
-  const display = (state: PresenceState): string => learnerName(state.identity, state.tag, text);
+  const display = (state: PresenceState): string => learnerName(state.identity, state.tag, text, true);
   const roster = joined ? presenceRoster(rosterRoom.members, display) : undefined;
   const slot = new Map(rosterRoom?.members.map((member) => [member.session, member.colour]) ?? []);
   const colours = new Map((roster?.learners ?? []).map((learner) => [learner.tag, slot.get(learner.session) ?? 0]));
@@ -64,7 +64,7 @@ export function presenceView(snapshot: CoursePresenceSnapshot, text: CourseText)
       return [{
         session: member.session,
         tag: member.state.tag,
-        label: names.get(member.state.tag) ?? learnerName(undefined, member.state.tag, text),
+        label: names.get(member.state.tag) ?? learnerName(undefined, member.state.tag, text, true),
         colour: colours.get(member.state.tag) ?? member.colour,
         place,
         home,

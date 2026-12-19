@@ -16,7 +16,7 @@ const model=(mode:string,value:unknown):any=>{const done=Bun.spawnSync([python,"
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"um-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1(decisionFixture.policy);
-const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:1,platform:"linux",cores:16,totalMegabytes:16000,availableMegabytes:15000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:100,openFilesMaximum:100000,...over});
+const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:1,platform:"linux",cores:16,totalMegabytes:16000,availableMegabytes:15000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:100,openFilesMaximum:100000,attachedImages:null,...over});
 const request:HostRequestV1={id:"a",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:8,fixedMegabytes:1000,perJobMegabytes:1000,cpuPerJob:1};
 
 test("the unmanaged memory equals the independent model",()=>{

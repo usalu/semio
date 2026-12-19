@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Replica quarantine layout (lost)",
+  "description": "EN: Where the replica keeps the bytes it set aside (a local file an incoming event overwrote, the inbound content of a held conflict, a stale write). A kept file lives at `<directory>/<ms>-<digest>/<name>`: `ms` is the 13-digit millisecond of the hlc that caused the loss (the age of the entry), `digest` the first `digestCharacters` hex characters of the SHA-256 of `<hlc>\\n<path>`, `name` the file name cut to its last `maximumNameCharacters` characters (the extension stays). The original path never becomes part of the location, so no kept file exceeds the path budget however deep its source was; the folder holds a `manifestName` that records the original path, the hlc, its origin and the digest of the bytes. DE: Wo die Replikation zurückgestellte Bytes ablegt; der ursprüngliche Pfad ist nie Teil des Ablageorts, sondern steht im Manifest des Ordners.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "directory": ".cache/f/lost",
+        "digestCharacters": 12,
+        "maximumNameCharacters": 80,
+        "manifestName": ".lost.json",
+        "reservedPrefix": "_",
+        "zeroMilliseconds": "0000000000000"
+      }
+    },
+    "Location": {
+      "description": "EN: One vector: the hlc and the path of a kept file and where it is kept. DE: Ein Vektor.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hlc", "path", "folder", "name", "relative"],
+      "properties": {
+        "hlc": {"type": "string"},
+        "path": {"type": "string", "minLength": 1},
+        "folder": {"type": "string", "pattern": "^[0-9]{13}-[0-9a-f]{12}$"},
+        "name": {"type": "string", "minLength": 1},
+        "relative": {"type": "string"}
+      }
+    },
+    "Manifest": {
+      "description": "EN: The record in the folder of a kept file: where it came from. DE: Der Eintrag im Ordner einer abgelegten Datei.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "path", "hlc", "origin", "name", "bytes", "sha256"],
+      "properties": {
+        "version": {"const": 1},
+        "path": {"type": "string", "minLength": 1},
+        "hlc": {"type": "string"},
+        "origin": {"type": "string"},
+        "name": {"type": "string", "minLength": 1},
+        "bytes": {"type": "integer", "minimum": 0},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$|^$"}
+      }
+    }
+  }
+}

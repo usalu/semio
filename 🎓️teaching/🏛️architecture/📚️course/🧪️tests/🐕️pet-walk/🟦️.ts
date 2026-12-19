@@ -1,18 +1,16 @@
 import {dropColumnV1} from "./📐️geometry/🟦️.ts";
-/** 🐕️ The pets of the site in a real browser, as the second round made them (design-v2 §22): decoration that lives on
- * the cards and answers the learner's hand. A click on a pet says hello, the next clicks ask for a trick and then for a
- * purr; a pet picked up hangs in the hand, and let go high above the page it opens its parachute, glides and lands;
- * circling the pointer round a pet changes its state; during a lively minute in which the learner drags pets over each
- * other and throws them, no two pets' bodies ever overlap; a control under a pet still receives its click; the "Show
- * pets" switch and the play group of the settings work by keyboard; a pet whose topic is a task of a quiz's page pushes a
- * copy of that task out of its place while the learner stays still, and is thrown off the moment the learner points at
- * the task or focuses it, which is back at once; on a quiz's page, whose cards leave the footer line as the only perch,
- * a climber raises its ladder against the lowest card and climbs on up its wall, and on the home screen a grappler on
- * the footer line reels itself up a rope to a card once the hand holds whoever sat there. What the first round asked still holds: the pets
- * show up on the home screen within seconds, hidden from assistive technology and never a hit target of their own,
- * they stand on what the cards show, the cast follows the learner and rests during a run, the learner's choice stops
- * them (`still`) or removes them (`off`). A device that asks for reduced motion leaves the pets as the learner set
- * them. One that forces its own colours gets none and is told why. A phone shows at most two small
+/** 🐕️ The pets of the site in a real browser, as the idiom layout holds them: decoration that stands and walks on the
+ * footer line, in the lane every screen keeps clear above it, and answers the learner's hand. A click on a pet says
+ * hello, the next clicks ask for a trick and then for a purr; a pet picked up hangs in the hand, and let go high above
+ * the page it opens its parachute, glides and lands; circling the pointer round a pet changes its state; during a
+ * lively minute in which the learner drags pets over each other and throws them, no two pets' bodies ever overlap; a
+ * control under a pet still receives its click; the "Show pets" switch and the play group of the settings work by
+ * keyboard. The page offers no other perch and nothing to play with — no card, chip or row carries a pet, no copy of a
+ * task is lifted, no ladder leans and no rope hangs — because every one of them would cover text or a control. What the
+ * first round asked still holds: the pets show up on every screen, the settings included, within seconds, hidden from
+ * assistive technology and never a hit target of their own, the cast follows the learner and rests during a run, the
+ * learner's choice stops them (`still`) or removes them (`off`). A device that asks for reduced motion leaves the pets
+ * as the learner set them. One that forces its own colours gets none and is told why. A phone shows at most two small
  * ones, and every device stays clean throughout: no console error, no failed request, no policy violation.
  *
  * Every wait waits for a state the page shows: what a pet's depiction says it does (`data-pet-activity`), what carries
@@ -22,9 +20,8 @@ import {dropColumnV1} from "./📐️geometry/🟦️.ts";
  * (place, facing, size and tilt about the pivot). That box is the stage's body less its margin of 4 px on every side and
  * less what a canopy, a held gear or a floater's hover add, so two disjoint bodies leave these boxes at least 8 px apart;
  * the spec allows half a pixel for the transform's rounding to two decimals. The specs that wait for minutes of the
- * pets' time — calm pets that walk after a choice, a ladder and a rope — set the client's test seam `data-pets-tempo="8"` before the client
- * starts, and the mischief spec `data-pets-tempo="1"` (a prank within a minute, a copy out long enough for the hand to
- * reach it); everything else the learner's hand does runs at the wall clock, because the hand's timing (a hold, the
+ * pets' time — calm pets that walk after a choice — set the client's test seam `data-pets-tempo="8"` before the client
+ * starts; everything else the learner's hand does runs at the wall clock, because the hand's timing (a hold, the
  * leak of a pet's warmth, the speed of a circle) is the learner's. A spec that lets a pet fall watches the fall from before the hand lets go (the harness needs a
  * few frames for each call, on a loaded host a second, and a fall is over sooner) and tries again when another pet's head broke the fall: the casts and their places are random.
  * @see ../../../🐾️pets/🔣️.json — the ensemble whose casts, gear and states are expected on screen
@@ -34,7 +31,7 @@ import {dropColumnV1} from "./📐️geometry/🟦️.ts";
  * @see https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html — why `still` and `off` exist
  * @see https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures.html — why the settings offer every deed of the hand */
 import {QUIZZES, card, titleLink, expect, layoutQuiet, pane, test, way} from "../../🎭️e2e/🚶️learner/🟦️.ts";
-import { ANSWER_MS, APPEAR_MS, bodies, eventually, type Body, CHIPS, carry, choosePets, CIRCLE_LAP_MS, CIRCLE_LAPS, CIRCLE_POINTS, circled, circleRound, CONTROLS, CURSOR, DEEDS, DROP_HEIGHT, EDGES, enterWithPets, expectCast, expectMoving, expectPerched, floorSpot, framesPass, HOME, inOrder, instrumented, type Instruments, KINDS, LANDING_MS, layer, LIVELY_MS, middleOf, misplaced, overControls, OVERLAP_SLACK, paceTo, pets, PLAY_LABEL, reachable, RECAST_MS, RELEASE_DEPTH, said, seenBoxes, takenTargets, trailOf, TEMPO } from "./🧰️pet-kit/🟦️.ts";
+import { ANSWER_MS, APPEAR_MS, bodies, eventually, type Body, carry, choosePets, CIRCLE_LAP_MS, CIRCLE_LAPS, CIRCLE_POINTS, circled, circleRound, CONTROLS, CURSOR, DEEDS, DROP_HEIGHT, EDGES, enterWithPets, expectCast, expectMoving, expectPerched, floorSpot, framesPass, HOME, inOrder, instrumented, type Instruments, KINDS, LANDING_MS, layer, LIVELY_MS, middleOf, misplaced, overControls, OVERLAP_SLACK, paceTo, pets, PLAY_LABEL, reachable, RECAST_MS, RELEASE_DEPTH, said, seenBoxes, takenTargets, trailOf, TEMPO } from "./🧰️pet-kit/🟦️.ts";
 
 /** 🔂️ How often a spec that lets a pet fall tries again when another pet's head broke the fall or the pet was not seen in front of the card: the casts and their places are random, a host that is busy sees fewer frames of a fall. */
 const FALL_ATTEMPTS = 5;
@@ -49,7 +46,7 @@ interface Falling {
   readonly footing: string;
 }
 
-test("pets live on the home screen as decoration: hidden from assistive technology, never a hit target of their own, standing on what the cards show", async ({ device }) => {
+test("pets live on the home screen as decoration: hidden from assistive technology, never a hit target of their own, standing on the footer line", async ({ device }) => {
   const learner = await device("en");
   await enterWithPets(learner);
   await expect(learner.page.locator(".course-app")).toHaveAttribute("data-pets", "lively");
@@ -74,6 +71,29 @@ test("pets live on the home screen as decoration: hidden from assistive technolo
   await expect(pane(learner.page, "board")).not.toHaveAttribute("data-opened", "");
   await expect(pets(learner)).not.toHaveCount(0, { timeout: APPEAR_MS });
   expect(await learner.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+for (const width of [390, 1024, 1440]) test(`pets stand on the footer line of every page, the settings included, in a lane that holds nothing else, at ${width}px`, async ({ device }) => {
+  const learner = await device("en");
+  const page = learner.page;
+  await page.setViewportSize({ width, height: width < 768 ? 844 : 800 });
+  await enterWithPets(learner);
+  await instrumented(page);
+  await expect(page.locator(".course-app")).toHaveAttribute("data-pets-lane", "");
+  for (const hash of ["quizzes", "board", "badges", "prefs"]) {
+    await page.evaluate((id) => (window.location.hash = id), hash);
+    await expect(pane(page, hash)).toHaveAttribute("data-opened", "");
+    await expect(pets(learner), `a pet stands on ${hash}`).not.toHaveCount(0, { timeout: RECAST_MS });
+    const lane = await page.evaluate(() => {
+      const main = document.querySelector("#course-main")!.getBoundingClientRect();
+      const footer = document.querySelector(".course-app > footer")!.getBoundingClientRect();
+      return footer.top - main.bottom;
+    });
+    expect(lane, `the lane above the footer on ${hash}`).toBeGreaterThanOrEqual(48);
+    await expect.poll(() => misplaced(page), { message: `no pet on ${hash} stands off the footer line or over text or a control`, timeout: RECAST_MS }).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
+  expect(await takenTargets(learner)).toEqual([]);
 });
 
 test("a click on a pet says hello, the next one asks for a trick and the ones after it for a purr, and nothing beneath the pet acts", async ({ device }) => {
@@ -236,7 +256,7 @@ test("circling the pointer round a pet changes its state", async ({ device }) =>
   await expect(async () => {
     let chosen = await plan();
     if (chosen === undefined) {
-      const spot = await page.evaluate(floorSpot, { parts: CHIPS, controls: CONTROLS, reach: 70, room: 140 });
+      const spot = await page.evaluate(floorSpot, { controls: CONTROLS, reach: 70, room: 140 });
       expect(spot, "a place on the footer line with room for a circle").not.toBeNull();
       const pet = await reachable(page, (body) => !tried.has(body.id));
       await carry(page, pet, { x: spot!.x, y: spot!.top - 100 });
@@ -443,7 +463,7 @@ test("a control under a pet still receives its click: the challenge level a fall
   await expect(pane(page, quiz.id)).toHaveAttribute("data-opened", "");
   await expectCast(learner, quiz.id, true);
   await instrumented(page);
-  const levels = `[data-layered-pane="${quiz.id}"] [data-card="quiz-challenge"] [role="radiogroup"] label[data-state="off"]`;
+  const levels = `[data-layered-pane="${quiz.id}"] [data-card="quiz-challenge"] [role="radiogroup"] label[data-state="inactive"]`;
   const chooser = pane(page, quiz.id).locator('[data-card="quiz-challenge"] [role="radiogroup"]');
   let passing: Passing | null = null;
   let chosen = "";

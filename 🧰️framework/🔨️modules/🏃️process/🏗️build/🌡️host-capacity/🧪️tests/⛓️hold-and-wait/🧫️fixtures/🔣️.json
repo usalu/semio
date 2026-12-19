@@ -189,7 +189,7 @@
     },
     {
       "name": "unsatisfiable-request",
-      "description": "Other applications hold 9500 MB of a 16384 MB host: a 6004 MB command can never get its memory, even with nothing of ours running, and is refused after the unreachable time instead of queueing for ever; smaller requests run one at a time beside it.",
+      "description": "Other applications hold 9500 MB of a 16384 MB host: a 6004 MB command can never get its memory, even with nothing of ours running, and is reshaped to what the host could give out (2788 MB) after the unreachable time and admitted at that size instead of queueing for ever; smaller requests run one at a time beside it.",
       "horizonSeconds": 400,
       "preemptLatencySeconds": 2,
       "totalMegabytes": 16384,

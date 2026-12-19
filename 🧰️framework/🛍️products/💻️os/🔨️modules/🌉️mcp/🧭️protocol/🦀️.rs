@@ -350,6 +350,11 @@ pub fn intercept_cancellation(line: &str) -> bool {
     true
 }
 
+/// 🛑️ Whether a request of this method owns a cancellable operation the request-scoped `notifications/cancelled` can stop: only `tools/call` runs long enough to be cancelled, every other method answers inside one dispatch.
+pub fn method_has_scoped_cancellation(method: &str) -> bool {
+    method == METHOD_TOOLS_CALL
+}
+
 //#endregion 🔖️Methods
 
 //#region 🔖️ToolNameCharset

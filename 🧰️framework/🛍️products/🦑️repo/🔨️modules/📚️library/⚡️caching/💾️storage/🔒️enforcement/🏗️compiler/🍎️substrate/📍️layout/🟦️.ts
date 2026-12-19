@@ -15,16 +15,34 @@ export function requireDarwinFundedCompilerLayoutV1(value:unknown):void{
  if(!nativeStorageSiblingMountOfV1(parentRoot,mount)||compilerDirectory!==join(mount,"r"))throw Error("Compiler directory must belong to its funded Native mount");
 }
 
-/** 📏️ Bounds a funded compiler image by the original partition allocation policy. */
+/** 📏️ Bounds a funded compiler image by the declared (host-independent) capacity of the original partition: the pinned capacity of a host-fitted or older receipt never decides a lane that its own parent funds. */
 export function requireFundedDarwinCompilerGeometryV1(
  child:Readonly<{filesystemBytes:number;maximumPhysicalBytes:number}>,
- budget:Readonly<{capacityBytes:number;maximumWorkspaceBytes:number;maximumArtifactBytes:number}>,
+ budget:Readonly<{declaredCapacityBytes:number;maximumWorkspaceBytes:number;maximumArtifactBytes:number}>,
  unit:number,
 ):void{
  const {filesystemBytes,maximumPhysicalBytes}=child;
  const payloadBytes=budget.maximumWorkspaceBytes+budget.maximumArtifactBytes;
  if(!Number.isSafeInteger(filesystemBytes)||filesystemBytes<=0||filesystemBytes%unit!==0
-  ||maximumPhysicalBytes-filesystemBytes!==unit||maximumPhysicalBytes>budget.capacityBytes
+  ||maximumPhysicalBytes-filesystemBytes!==unit||maximumPhysicalBytes>budget.declaredCapacityBytes
   ||filesystemBytes<payloadBytes||nativeImageUsableBytesV1(filesystemBytes)<payloadBytes)
   throw Error("Exact dedicated funded compiler geometry required");
+}
+
+/** 🧮️ Quotes the compiler lane: the workspace plus the birth floor and the container overhead, whole allocation units, and one unit of physical headroom; `undefined` when no valid lane fits the declared envelope.
+ * @see ./🧪️tests/lane.json */
+export function darwinCompilerLaneGeometryV1(
+ budget:Readonly<{declaredCapacityBytes:number;maximumWorkspaceBytes:number;maximumArtifactBytes:number}>,
+ policy:Readonly<{minimumBirthBytes:number;containerOverheadBytes:number}>,
+ unit:number,
+):Readonly<{filesystemBytes:number;maximumPhysicalBytes:number}>|undefined{
+ const filesystemBytes=Math.ceil((budget.maximumWorkspaceBytes+policy.minimumBirthBytes+policy.containerOverheadBytes)/unit)*unit,child={filesystemBytes,maximumPhysicalBytes:filesystemBytes+unit};
+ try{requireFundedDarwinCompilerGeometryV1(child,budget,unit);}catch{return undefined;}
+ return Object.freeze(child);
+}
+
+/** 🏪️ Whether the usable bytes of the original compiler parent fund the charge of the quoted lane and the parent's own artifacts; the parent keeps the size its receipt pinned, which may be smaller than its declaration.
+ * @see ./🧪️tests/parent.json */
+export function darwinCompilerParentFundsLaneV1(parentFilesystemBytes:number,chargeBytes:number,parentArtifactBytes:number):boolean{
+ return nativeImageUsableBytesV1(parentFilesystemBytes)>=chargeBytes+parentArtifactBytes;
 }

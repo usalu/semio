@@ -20,13 +20,5 @@
   {"name": "aged units tie on first ask then arrival", "nowMs": 1000000, "waiters": [
     {"id": "second", "remainingMs": 1, "predictedBytes": 1, "arrival": 5, "firstAskedMs": 500000},
     {"id": "first", "remainingMs": 1, "predictedBytes": 1, "arrival": 4, "firstAskedMs": 500000}], "expected": ["first", "second"]}
- ],
- "budgetMilliseconds": 2700000,
- "budget": [
-  {"name": "no progress keeps the start of the first run", "beganMs": 0, "nowMs": 1000000, "startedBefore": 3, "started": 3, "expectedBeganMs": 0},
-  {"name": "a round that started more units than the one before made progress", "beganMs": 0, "nowMs": 1000000, "startedBefore": 3, "started": 9, "expectedBeganMs": 1000000},
-  {"name": "the first round counts its started units beyond the refused one as progress", "beganMs": 0, "nowMs": 600000, "startedBefore": 0, "started": 2, "expectedBeganMs": 600000},
-  {"name": "a first round with only the refused unit made none", "beganMs": 0, "nowMs": 600000, "startedBefore": 0, "started": 1, "expectedBeganMs": 0},
-  {"name": "fewer started units than before is no progress", "beganMs": 100, "nowMs": 900000, "startedBefore": 9, "started": 4, "expectedBeganMs": 100}
  ]
 }

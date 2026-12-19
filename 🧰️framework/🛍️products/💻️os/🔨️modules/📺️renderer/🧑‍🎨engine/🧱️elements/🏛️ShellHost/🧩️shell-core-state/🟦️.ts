@@ -112,7 +112,7 @@ import type { ShellState } from "../../🐚️Shell/🗃️state-shapes/🟦️.
 import type { SpaceArtifactCreationCatalogAuthorityV1 } from "../🧾️space-artifact-creation/🟦️.ts";
 import { type AppSurfaceSessionFactory } from "@semio-tech/framework/canvas/react-renderer";
 
-import type { BrowserActorMountedDownloadRequestV1, BrowserActorMountedDownloadReceiptV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import type { BrowserActorActionResultV1, BrowserActorMountedDownloadRequestV1, BrowserActorMountedDownloadReceiptV1, SignedOriginalMediaInput } from "@semio-tech/framework/browser-bundle/action-handoff";
 
 export type ShellEffectOwnerForward = {
   presentation: ShellDialogOriginV1 | null;
@@ -128,6 +128,7 @@ export type ShellEffectOwnerForward = {
     readonly refresh: (session: ActiveSession) => void;
     readonly takeSegmentedDownloadChunk: (operationId: bigint) => Promise<Uint8Array | undefined>;
     readonly mountedDownloadStep?: (input: BrowserActorMountedDownloadRequestV1) => Promise<BrowserActorMountedDownloadReceiptV1>;
+    readonly crossOriginalMedia?: (input: SignedOriginalMediaInput) => Promise<BrowserActorActionResultV1>;
   };
 };
 

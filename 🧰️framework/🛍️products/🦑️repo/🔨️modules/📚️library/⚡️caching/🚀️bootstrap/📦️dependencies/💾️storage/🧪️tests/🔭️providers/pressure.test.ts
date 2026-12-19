@@ -22,10 +22,12 @@ const put=(path:string,value:unknown)=>{mkdirSync(path,{recursive:true});writeFi
 const artifacts=()=>{const root=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!root)throw Error("Original pressure test artifact root required");return root;};
 const summary=(result:Awaited<ReturnType<typeof readJavascriptDependencySourceOwnerExecutionV1>>)=>result.relations.flatMap(relation=>relation.edges.map(edge=>({source:relation.source,memberScope:relation.memberScope,ownerScope:relation.ownerScope,name:edge.name,range:edge.range,version:edge.provider?.version??null}))).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
 
-test("provider replay publishes only verified physical observations across both passes",async()=>{
+test("provider replay publishes every verified physical observation exactly once",async()=>{
+ const protocol=javascriptInstallSchemaV1.$defs.SourceOwnerExecutionProtocol.const as{progressIntervalMilliseconds:number;turnOverheadRatio:number},saved={...protocol};
  await withBuildTestInvocationV1(async original=>{
   const control=issued.createIssuedResourceControlV1(original,"dependencies:provider-replay",0),root=mkdtempSync(join(artifacts(),"pr-")),workspace=join(root,"s"),cache=join(root,"n"),generation="c".repeat(64),stage=join(cache,"j",generation.slice(0,20)),members:string[]=[],progress:number[]=[];
   try{
+   protocol.progressIntervalMilliseconds=0;protocol.turnOverheadRatio=0;
    put(workspace,{name:"replay-scope",version:"1.0.0"});put(stage,{name:"replay-scope",version:"1.0.0"});
    for(let index=0;index<48;index++){
     const member="m"+String(index).padStart(2,"0"),slot=join(stage,"w",String(index)),document={name:member,version:"1.0.0"};members.push(member);
@@ -34,9 +36,23 @@ test("provider replay publishes only verified physical observations across both 
    mkdirSync(join(stage,"node_modules"));link(join(stage,"node_modules"),join(workspace,"node_modules"));
    const context=Object.freeze({root:cache,invocation:original,control,check:()=>leases.checkResourceLeaseControl(control),recheck:async()=>{leases.checkResourceLeaseControl(control);}}),input={version:1,requested:["."],owners:{version:1,scopes:[{manifest:"package.json",packages:members}]},generations:[{scope:".",generation}]};
    const result=await issued.withIssuedResourceActivityV1(control,activity=>{if(activity.resource.startsWith("javascript-source-provider-replay:")){expect(activity.mode).toBe("shared");progress.push(Number(activity.resource.split(":").at(-1)));}},()=>readJavascriptDependencySourceOwnerExecutionV1(workspace,context as never,control,input));
-   expect(result.observations.length).toBeGreaterThan(64);expect(progress.length).toBeGreaterThan(1);
-   expect(progress.every((value,index)=>Number.isSafeInteger(value)&&value>0&&value<=result.observations.length*2&&(index===0||value>progress[index-1]!))).toBe(true);
-   expect(progress.some(value=>value>result.observations.length)).toBe(true);
+   expect(result.observations.length).toBeGreaterThan(64);
+   expect(progress).toEqual(Array.from({length:result.observations.length},(_,index)=>index+1));
+  }finally{Object.assign(protocol,saved);rmSync(root,{recursive:true,force:true});}
+ });
+},120000);
+
+test("provider walk turns are paced by elapsed time and never by work units",async()=>{
+ const protocol=javascriptInstallSchemaV1.$defs.SourceOwnerExecutionProtocol.const;expect(protocol.progressIntervalMilliseconds).toBeGreaterThanOrEqual(50);expect(protocol.progressIntervalMilliseconds).toBeLessThanOrEqual(1000);expect(protocol.turnOverheadRatio).toBeGreaterThanOrEqual(4);
+ await withBuildTestInvocationV1(async original=>{
+  const control=issued.createIssuedResourceControlV1(original,"dependencies:provider-turns",0),root=mkdtempSync(join(artifacts(),"pt-")),workspace=join(root,"s"),cache=join(root,"n"),generation="d".repeat(64),stage=join(cache,"j",generation.slice(0,20)),members:string[]=[];let turns=0;
+  try{
+   put(workspace,{name:"turn-scope",version:"1.0.0"});put(stage,{name:"turn-scope",version:"1.0.0"});
+   for(let index=0;index<48;index++){const member="m"+String(index).padStart(2,"0"),slot=join(stage,"w",String(index)),document={name:member,version:"1.0.0"};members.push(member);put(join(workspace,member),document);put(slot,document);mkdirSync(join(slot,"node_modules"));link(join(slot,"node_modules"),join(workspace,member,"node_modules"));}
+   mkdirSync(join(stage,"node_modules"));link(join(stage,"node_modules"),join(workspace,"node_modules"));
+   const context=Object.freeze({root:cache,invocation:original,control,check:()=>leases.checkResourceLeaseControl(control),recheck:async()=>{leases.checkResourceLeaseControl(control);}}),input={version:1,requested:["."],owners:{version:1,scopes:[{manifest:"package.json",packages:members}]},generations:[{scope:".",generation}]},started=performance.now();
+   const result=await issued.withIssuedResourceActivityV1(control,activity=>{if(activity.resource.startsWith("javascript-source-provider"))turns++;},()=>readJavascriptDependencySourceOwnerExecutionV1(workspace,context as never,control,input)),wall=performance.now()-started;
+   expect(result.observations.length).toBeGreaterThan(64);expect(turns).toBeLessThanOrEqual(Math.ceil(wall/protocol.progressIntervalMilliseconds)+1);
   }finally{rmSync(root,{recursive:true,force:true});}
  });
 },120000);

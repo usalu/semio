@@ -118,8 +118,8 @@ test("a build that failed only on waiting units runs again, a real failure and a
  expect(real.status).toBe(101);expect(runs).toBe(1);
  let stop=false;runs=0;const cancelled=await retryWhenTempfailV1({run:async()=>{runs++;return waiting;},wait:async()=>{stop=true;},cancelled:()=>stop,report:()=>undefined});
  expect(cancelled.status).toBe(130);expect(runs).toBe(1);
- let clock=0;runs=0;const spent=await retryWhenTempfailV1({run:async()=>{runs++;clock+=ADMISSION_BOUNDS_V1.queueMilliseconds;return waiting;},wait:async()=>undefined,cancelled:()=>false,report:()=>undefined,now:()=>clock});
- expect(spent.status).toBe(101);expect(runs).toBe(1);
+ runs=0;const patient=await retryWhenTempfailV1({run:async()=>{runs++;return runs<=1000?waiting:{status:0,lines:[]};},wait:async()=>undefined,cancelled:()=>false,report:()=>undefined});
+ expect(patient.status).toBe(0);expect(runs).toBe(1001);
 });
 
 test("a compile slot wait that reaches the tempfail bound ends the unit with a temporary failure instead of compiling without the slot",async()=>{

@@ -11,14 +11,15 @@ const workspaceRoot = new URL("../../../../../", import.meta.url);
 const sourceRoot = new URL("../", import.meta.url);
 const read = (name: string): string => readFileSync(fileURLToPath(new URL(name, sourceRoot)), "utf8");
 type Configuration = { variant: number; heatingDemand: number; coolingLoad: number };
+type Facade = { inset: number; sill: number; head: number; overhang: number; lamella: number };
 type Segment = { storeys: [number, number]; x: [number, number]; y: [number, number]; evaluated: boolean };
 
 /** 🧮 Counts the submitted images and files from the fixture or with mathjs. */
 function composition(useOracle: boolean): unknown {
   const variants = fixture.variants.length, views = fixture.views.length;
   return useOracle
-    ? { images: evaluate("2 + v + w", { v: variants, w: views }), workbooks: evaluate("v", { v: variants }), files: evaluate("1 + 2 + v + w + v + 1", { v: variants, w: views }) }
-    : { images: 2 + variants + views, workbooks: variants, files: 1 + 2 + variants + views + variants + 1 };
+    ? { images: evaluate("3 + v + w", { v: variants, w: views }), models: evaluate("v + 1", { v: variants }), performance: evaluate("v", { v: variants }), files: evaluate("1 + 3 + v + w + (v + 1) + v + 1", { v: variants, w: views }) }
+    : { images: 3 + variants + views, models: variants + 1, performance: variants, files: 1 + 3 + variants + views + variants + 1 + variants + 1 };
 }
 
 /** 🏆 Selects the Pareto-optimal variants by pairwise dominance or by an independent D3 sort-and-sweep. */
@@ -35,20 +36,35 @@ function pareto(useOracle: boolean): number[] {
   return sort(front);
 }
 
-/** 🏢 Counts the modules of the cover tower from its TikZ source or with D3 ranges over the fixture segments. */
+/** 🏢 Counts the modules, the staffage and the text elements and reads the façade parameters of the four cover towers from their TikZ source or with D3 ranges and mathjs over the fixture. */
 function tower(useOracle: boolean): unknown {
-  const span = ([from, to]: [number, number]): number => to - from + 1;
-  const segments: Segment[] = useOracle ? fixture.tower.segments : [...read(fixture.tower.drawing).matchAll(/\\HighriseSegment\{(\d+)\}\{(\d+)\}\{(\d+)\}\{(\d+)\}\{(\d+)\}\{(\d+)\}\{([\w-]+)\}/g)].map(match => {
+  const span = ([from, to]: [number, number]): number => to - from + 1, source = useOracle ? "" : read(fixture.tower.drawing);
+  const segments: Segment[] = useOracle ? fixture.tower.segments : [...source.matchAll(/\\HighriseSegment\{(\d+)\}\{(\d+)\}\{(\d+)\}\{(\d+)\}\{(\d+)\}\{(\d+)\}\{([\w-]+)\}/g)].map(match => {
     const [z0, z1, x0, x1, y0, y1] = match.slice(1, 7).map(Number);
     return { storeys: [z0!, z1!], x: [x0!, x1!], y: [y0!, y1!], evaluated: match[7] === "semio-primary" };
   });
   const count = (segment: Segment): number => useOracle
     ? cross(range(segment.storeys[0], segment.storeys[1] + 1), range(segment.x[0], segment.x[1] + 1), range(segment.y[0], segment.y[1] + 1)).length
     : span(segment.storeys) * span(segment.x) * span(segment.y);
-  return { segments, modules: segments.reduce((sum, segment) => sum + count(segment), 0), lowerSegmentModules: count(segments.find(segment => segment.evaluated)!) };
+  const variants: number[] = useOracle ? range(fixture.tower.facades.length) : [...source.matchAll(/\\HighriseTower\{(\d+)\}/g)].map(match => Number(match[1]));
+  const facades: Facade[] = useOracle ? fixture.tower.facades : [...source.matchAll(/\\HighriseFacade\{([\d.]+)\}\{([\d.]+)\}\{([\d.]+)\}\{([\d.]+)\}\{([\d.]+)\}/g)].map(match => {
+    const [inset, sill, head, overhang, lamella] = match.slice(1, 6).map(Number);
+    return { inset: inset!, sill: sill!, head: head!, overhang: overhang!, lamella: lamella! };
+  });
+  const modules = segments.reduce((sum, segment) => sum + count(segment), 0);
+  const staffage: Record<string, number> = useOracle ? fixture.tower.staffage : {};
+  if (!useOracle) for (const match of source.slice(source.indexOf("\\newcommand{\\HighriseVariants}")).matchAll(/\\Highrise(\w+)\{[^}]*\}\{/g)) staffage[match[1]!] = (staffage[match[1]!] ?? 0) + 1;
+  return {
+    variants, segments, modules, evaluatedModules: segments.filter(segment => segment.evaluated).reduce((sum, segment) => sum + count(segment), 0),
+    coverModules: useOracle ? evaluate("v * m", { v: variants.length, m: modules }) : variants.length * modules,
+    storey: useOracle ? fixture.tower.storey : Number(source.match(/\\newcommand\{\\HighriseStorey\}\{([\d.]+)\}/)?.[1]),
+    texts: useOracle ? fixture.tower.texts : (source.match(/\\(?:node|put|text\w*|pgftext|Semio\w*|label)\b|\bnode\s*[\[{(]|label\s*=|pin\s*=/g) ?? []).length,
+    staffage: Object.fromEntries(sort(Object.entries(staffage), ([kind]) => kind)), staffageCount: useOracle ? evaluate("sum(counts)", { counts: Object.values(staffage) }) : Object.values(staffage).reduce((sum, value) => sum + value, 0),
+    facades, glazing: facades.map(facade => useOracle ? evaluate("round((1 - 2 * inset) * (head - sill), 4)", facade) : Math.round((1 - 2 * facade.inset) * (facade.head - facade.sill) * 1e4) / 1e4),
+  };
 }
 
-/** 📦 Expands the individual submission into the image and workbook file names. */
+/** 📦 Expands the individual submission into the image and model file names. */
 function submission(useOracle: boolean): unknown {
   const fixed = ["Nachname_Hochhaus_SchnittAxo.png", "Nachname_Hochhaus_AxoAggregation.png"];
   const variant = (extension: string): string[] => useOracle
@@ -57,8 +73,9 @@ function submission(useOracle: boolean): unknown {
   const views = useOracle ? cross(["Nachname_Ansicht"], fixture.views as string[]).map(parts => parts.join("") + ".png") : fixture.views.map((view: string) => `Nachname_Ansicht${view}.png`);
   const rows = fixture.submission.rows as { format: string; count: number; files: string[] }[];
   return {
-    images: [...fixed, ...variant("png"), ...views],
-    workbooks: variant("xlsx"),
+    images: [...fixed, ...variant("png"), ...views, "Nachname_Hochhaus_EnergieAxo.png"],
+    models: [...variant("glb"), "Nachname_Hochhaus_EnergieAxo.glb"],
+    performance: variant("csv"),
     files: useOracle ? evaluate("sum(counts)", { counts: rows.map(row => row.count) }) : rows.reduce((sum, row) => sum + row.count, 0),
   };
 }
@@ -85,8 +102,14 @@ function languages(): unknown {
     for (const file of [fixture.submission.archive, ...fixture.submission.rows.flatMap((row: { files: string[] }) => row.files)]) assert.ok(monospace.has(file), language + " " + file);
     const workflow = [...tables[0]![3]!.matchAll(/\\SemioTableRow\{([A-Z]) & (dMA|NGS) &/g)].map(match => match[1]! + match[2]!);
     assert.deepEqual(workflow, fixture.parts.map((part: { id: string; subject: string }) => part.id + part.subject));
+    let group = "";
+    const grouped = [...tables[3]![3]!.matchAll(/\\SemioTableRow\{(?:\\textbf\{([A-Z])\\quad[^}]+\} & & |[^&]+& (\w+) &)/g)].flatMap(match => match[1] ? (group = match[1], []) : [group + match[2]]);
+    assert.deepEqual(grouped, fixture.submission.rows.map((row: { group: string; format: string }) => row.group + row.format));
     const balance = tables[2]![3]!.match(/\\SemioTableHeaderRow\{[^&]+((?:& [^&}]+)+)\}/)?.[1]?.split("&").slice(1).map(cell => Number(cell.match(/(\d+)\s*$/)?.[1]));
     assert.deepEqual(balance, fixture.variants);
+    assert.deepEqual([...content.matchAll(/W\/m\S?/g)].map(match => match[0]), Array(content.split(fixture.units.cooling).length - 1).fill(fixture.units.cooling));
+    for (const unit of [fixture.units.heating, fixture.units.cooling]) assert.ok(content.split(unit).length - 1 >= 3, language + " " + unit);
+    assert.match([...tables[2]![3]!.matchAll(/\\SemioTableRow\{([^&]+)&/g)][fixture.units.factorRow]![1]!, /\[–\]\s*$/);
     assert.equal(/\\(?:qty|SI|enquote)\b/.test(content), false);
     return tables.map(table => (table[3]!.match(/\\SemioTable(?:Header)?Row\{/g) ?? []).length);
   });
@@ -130,6 +153,8 @@ export function verifyHighriseAssignmentContentV1(): void {
     (entry: any) => { entry.views[0] = "Nordost"; },
     (entry: any) => { entry.submission.rows[0].format = "DOCX"; },
     (entry: any) => { entry.tower.drawing = "cover.jpg"; },
+    (entry: any) => { entry.tower.facades[1] = entry.tower.facades[0]; },
+    (entry: any) => { entry.tower.texts = 1; },
     (entry: any) => { entry.ownership.topic = "energy"; },
     (entry: any) => { delete entry.content.en; },
   ]) {
@@ -143,11 +168,15 @@ export function verifyHighriseAssignmentContentV1(): void {
   assert.deepEqual(pareto(false), pareto(true));
   assert.deepEqual(pareto(false), fixture.pareto.optimal);
   assert.deepEqual(tower(false), tower(true));
-  assert.deepEqual(tower(false), { segments: fixture.tower.segments, modules: fixture.tower.modules, lowerSegmentModules: fixture.tower.lowerSegmentModules });
+  assert.deepEqual(tower(false), { variants: fixture.variants, segments: fixture.tower.segments, modules: fixture.tower.modules, evaluatedModules: fixture.tower.evaluatedModules, coverModules: fixture.tower.coverModules, storey: fixture.tower.storey, texts: 0, staffage: Object.fromEntries(Object.entries(fixture.tower.staffage).sort(([a], [b]) => a < b ? -1 : 1)), staffageCount: fixture.tower.staffageCount, facades: fixture.tower.facades, glazing: fixture.tower.glazing });
+  assert.equal((read(fixture.tower.drawing).match(/\\HighriseSegment\{\d/g) ?? []).length, fixture.tower.segments.length);
+  assert.equal(new Set(fixture.tower.facades.map((facade: Facade) => JSON.stringify(facade))).size, fixture.variants.length);
   assert.deepEqual(submission(false), submission(true));
-  const expanded = submission(false) as { images: string[]; workbooks: string[]; files: number };
+  const expanded = submission(false) as { images: string[]; models: string[]; performance: string[]; files: number };
   assert.equal(expanded.images.length, fixture.submission.images);
   assert.equal(expanded.files, fixture.submission.files);
+  assert.equal(expanded.models.length, (fixture.variants as number[]).length + 1);
+  assert.equal(expanded.performance.length, counts.performance);
   languages();
   verifyHighriseOwnership();
 }

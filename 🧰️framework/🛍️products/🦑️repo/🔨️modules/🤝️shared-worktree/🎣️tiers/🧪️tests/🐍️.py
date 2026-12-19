@@ -21,8 +21,9 @@ def incoming_fate(differs, same, base, older):
     return "lost-apply" if older else "merge-or-hold"
 
 
-def unproven_revert_is_stale(head, sha, known, row, mtime):
+def unproven_revert_is_stale(head, sha, known, row, mtime, resumed):
     if head is None or head == sha or not known: return False
+    if resumed: return True
     return row is None or row["seenMs"] is None or mtime <= row["seenMs"]
 
 
@@ -204,6 +205,12 @@ for case in FIXTURE["ringVerdicts"]:
     old=lambda c:c in case["ring"] and case["ring"].index(c)<lim
     held=case["sha256"]!=case["head"] and old(case["sha256"]) and (case["base"] is None or (case["base"]!=case["head"] and old(case["base"])))
     check(("hold" if held else "apply")==case["verdict"],"ring: "+case["name"])
+
+for case in FIXTURE["staleWriters"]:
+    ring,head,base=case["ring"],case["head"],case["base"]
+    cut=ring.index(head) if head in ring else len(ring)
+    superseded=base is not None and base!=head and base in ring[:cut]
+    check(("hold" if case["sha256"]!=head and superseded and case["headAgeSeconds"]>=case["graceSeconds"] else "apply")==case["verdict"],"stale writer: "+case["name"])
 GIT=shutil.which("git")
 for case in FIXTURE["gitBlobs"]:
     data=case["text"].encode("utf8")
@@ -272,7 +279,7 @@ def relation(c):
     return "ahead" if chain.index(applied)>chain.index(base) else "behind"
 for case in FIXTURE["setGateRecords"]: check(set_gate_verdict(case["text"], case["required"])==case["verdict"],"set gate: "+case["name"])
 for case in FIXTURE["incomingFates"]: check(incoming_fate(case["differs"], case["same"], case["base"], case["older"])==case["fate"],"incoming fate: "+case["name"])
-for case in FIXTURE["unprovenReverts"]: check(unproven_revert_is_stale(case["head"], case["sha256"], case["known"], case["row"], case["fileMtimeMs"])==case["stale"],"unproven revert: "+case["name"])
+for case in FIXTURE["unprovenReverts"]: check(unproven_revert_is_stale(case["head"], case["sha256"], case["known"], case["row"], case["fileMtimeMs"], case["resumed"])==case["stale"],"unproven revert: "+case["name"])
 for case in FIXTURE["lineageRelations"]: check(relation(case)==case["relation"],"lineage relation: "+case["name"])
 for case in FIXTURE["baseGuards"]: check(guard(case)==case["verdict"],"base guard: "+case["name"])
 for case in FIXTURE["setVerdicts"]: check(gate(case)==case["verdict"],"set verdict: "+case["name"])
@@ -287,6 +294,17 @@ for case in FIXTURE["registerLagVerdicts"]:
     live,files,queue=case["manifestLive"],case["files"],case["queue"]
     got="ok" if live<1000 or queue*10000>live*100 else ("lagging" if files*10000<live*9000 else "ok")
     check(got==case["verdict"],"register lag: "+case["name"])
+for case in FIXTURE["driftAudits"]:
+    if case["same"]: got="match"
+    elif case["pending"]: got="pending"
+    elif case["held"]: got="held"
+    elif case["ageSeconds"]<case["quietSeconds"]: got="recent"
+    else: got="drift"
+    check(got==case["verdict"],"drift audit: "+case["name"])
+for case in FIXTURE["driftAuditDues"]:
+    started=case["startedMs"]
+    got="run" if case["running"] or started is None or case["nowMs"]>=started+case["cycleSeconds"]*1000 else "wait"
+    check(got==case["verdict"],"drift audit cadence: "+case["name"])
 for case in FIXTURE["publishGrounds"]:
     policy=json.load(open(os.path.join(HERE,"..","🧬️schema","🔣️.json"),encoding="utf8"))["definitions"]["PublishGroundPolicy"]["const"]
     expected=max(0,case["manifestRows"]+case["missing"]-case["extra"])
@@ -399,6 +417,6 @@ for case in FIXTURE["eventDaemons"]:
         check(((known[0] if known else None),restarted)==(step["pid"],step["restarted"]),"event daemon %s step %d"%(case["name"],index))
 
 for message in failures: print("MISMATCH",message)
-total=len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["heldPuts"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])+len(FIXTURE["gitBlobs"])+len(FIXTURE["ancestorPuts"])+len(FIXTURE["baseGuards"])+len(FIXTURE["setVerdicts"])+len(FIXTURE["setPlans"])+len(FIXTURE["lineageRelations"])+len(FIXTURE["incomingFates"])+len(FIXTURE["unprovenReverts"])+len(FIXTURE["setGateRecords"])
+total=len(FIXTURE["staleWriters"])+len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["heldPuts"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])+len(FIXTURE["gitBlobs"])+len(FIXTURE["ancestorPuts"])+len(FIXTURE["baseGuards"])+len(FIXTURE["setVerdicts"])+len(FIXTURE["setPlans"])+len(FIXTURE["lineageRelations"])+len(FIXTURE["incomingFates"])+len(FIXTURE["unprovenReverts"])+len(FIXTURE["setGateRecords"])
 print("%d vectors, %d mismatches"%(total,len(failures)))
 sys.exit(1 if failures else 0)

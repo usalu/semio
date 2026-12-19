@@ -48,8 +48,8 @@
     }
   ],
   "chips": [
-    { "theme": "light", "level": "pane", "glass": "#dad9cc", "margin": "#f7f3e3", "interior": "#e9e6d7", "interiorComposite": "#c7c8bc" },
-    { "theme": "dark", "level": "pane", "glass": "#112328", "margin": "#001117", "interior": "#061a1f", "interiorComposite": "#263639" }
+    { "theme": "light", "level": "pane", "glass": "#e3e1d3", "margin": "#f7f3e3", "interior": "#edeadb", "interiorComposite": "#cdcdc1" },
+    { "theme": "dark", "level": "pane", "glass": "#0a1e23", "margin": "#001117", "interior": "#04171d", "interiorComposite": "#213336" }
   ],
   "regressions": [
     {

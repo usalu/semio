@@ -2965,10 +2965,14 @@
    "base": "3cbf898d",
    "chain": false,
    "verdict": "hold"
-  }
-  ,{
+  },
+  {
    "name": "an own line that contains the head, continued on a base that is not the head, is released (m14 status file: each edit chained on the one held before)",
-   "ring": ["a1", "b2", "c3"],
+   "ring": [
+    "a1",
+    "b2",
+    "c3"
+   ],
    "head": "c3",
    "sha256": "e5",
    "base": "d4",
@@ -2977,7 +2981,11 @@
   },
   {
    "name": "an own line with an older content is held (a stale tree republished on its own earlier content)",
-   "ring": ["a1", "b2", "c3"],
+   "ring": [
+    "a1",
+    "b2",
+    "c3"
+   ],
    "head": "c3",
    "sha256": "b2",
    "base": "d4",
@@ -2986,7 +2994,11 @@
   },
   {
    "name": "an own line that republishes the head is held (it would overwrite an unpublished local edit)",
-   "ring": ["a1", "b2", "c3"],
+   "ring": [
+    "a1",
+    "b2",
+    "c3"
+   ],
    "head": "c3",
    "sha256": "c3",
    "base": "d4",
@@ -2995,7 +3007,11 @@
   },
   {
    "name": "an unknown base that is no own line containing the head stays held although the content is unique",
-   "ring": ["a1", "b2", "c3"],
+   "ring": [
+    "a1",
+    "b2",
+    "c3"
+   ],
    "head": "c3",
    "sha256": "e5",
    "base": "d4",
@@ -5425,6 +5441,7 @@
     "seenMs": 2000
    },
    "fileMtimeMs": 1500,
+   "resumed": false,
    "stale": true
   },
   {
@@ -5437,6 +5454,7 @@
     "seenMs": 2000
    },
    "fileMtimeMs": 2600,
+   "resumed": false,
    "stale": false
   },
   {
@@ -5449,6 +5467,7 @@
     "seenMs": 2000
    },
    "fileMtimeMs": 1500,
+   "resumed": false,
    "stale": false
   },
   {
@@ -5461,6 +5480,7 @@
     "seenMs": 2000
    },
    "fileMtimeMs": 1500,
+   "resumed": false,
    "stale": false
   },
   {
@@ -5473,6 +5493,7 @@
     "seenMs": 2000
    },
    "fileMtimeMs": 1500,
+   "resumed": false,
    "stale": false
   },
   {
@@ -5485,6 +5506,7 @@
     "seenMs": null
    },
    "fileMtimeMs": 5000,
+   "resumed": false,
    "stale": true
   },
   {
@@ -5494,7 +5516,44 @@
    "known": true,
    "row": null,
    "fileMtimeMs": 5000,
+   "resumed": false,
    "stale": true
+  },
+  {
+   "name": "known earlier content written after the last sync is stale when the replica has just resumed",
+   "head": "h1",
+   "sha256": "h0",
+   "known": true,
+   "row": {
+    "mtimeMs": 1000,
+    "seenMs": 2000
+   },
+   "fileMtimeMs": 2600,
+   "resumed": true,
+   "stale": true
+  },
+  {
+   "name": "content the history never held is new work even right after a resume",
+   "head": "h1",
+   "sha256": "h0",
+   "known": false,
+   "row": {
+    "mtimeMs": 1000,
+    "seenMs": 2000
+   },
+   "fileMtimeMs": 2600,
+   "resumed": true,
+   "stale": false
+  },
+  {
+   "name": "the head itself is no revert right after a resume",
+   "head": "h1",
+   "sha256": "h1",
+   "known": true,
+   "row": null,
+   "fileMtimeMs": 2600,
+   "resumed": true,
+   "stale": false
   }
  ],
  "setGateRecords": [
@@ -5533,6 +5592,342 @@
    "text": "{\"version\":1,\"id\":\"s\",\"verdict\":\"maybe\",\"reason\":\"\",\"atMs\":1}",
    "required": false,
    "verdict": "veto"
+  }
+ ],
+ "driftAudits": [
+  {
+   "name": "bytes equal to the head match",
+   "same": true,
+   "pending": false,
+   "held": false,
+   "ageSeconds": 100000,
+   "quietSeconds": 900,
+   "verdict": "match"
+  },
+  {
+   "name": "a match stays a match even while pending",
+   "same": true,
+   "pending": true,
+   "held": true,
+   "ageSeconds": 0,
+   "quietSeconds": 900,
+   "verdict": "match"
+  },
+  {
+   "name": "a differing queued or touched path is a pending edit",
+   "same": false,
+   "pending": true,
+   "held": false,
+   "ageSeconds": 100000,
+   "quietSeconds": 900,
+   "verdict": "pending"
+  },
+  {
+   "name": "a missing file is the publisher's delete to decide",
+   "same": false,
+   "pending": true,
+   "held": false,
+   "ageSeconds": 0,
+   "quietSeconds": 900,
+   "verdict": "pending"
+  },
+  {
+   "name": "a replica that cannot publish keeps its bytes",
+   "same": false,
+   "pending": false,
+   "held": true,
+   "ageSeconds": 100000,
+   "quietSeconds": 900,
+   "verdict": "held"
+  },
+  {
+   "name": "a file written a second ago is a fresh edit",
+   "same": false,
+   "pending": false,
+   "held": false,
+   "ageSeconds": 1,
+   "quietSeconds": 900,
+   "verdict": "recent"
+  },
+  {
+   "name": "a file one second inside the quiet time is recent",
+   "same": false,
+   "pending": false,
+   "held": false,
+   "ageSeconds": 899,
+   "quietSeconds": 900,
+   "verdict": "recent"
+  },
+  {
+   "name": "a file exactly as old as the quiet time is drift",
+   "same": false,
+   "pending": false,
+   "held": false,
+   "ageSeconds": 900,
+   "quietSeconds": 900,
+   "verdict": "drift"
+  },
+  {
+   "name": "g1-m15 lanes.rs: 107961 B left since the evening before, head 109206 B",
+   "same": false,
+   "pending": false,
+   "held": false,
+   "ageSeconds": 86400,
+   "quietSeconds": 900,
+   "verdict": "drift"
+  },
+  {
+   "name": "no quiet time declared makes every untouched difference drift",
+   "same": false,
+   "pending": false,
+   "held": false,
+   "ageSeconds": 0,
+   "quietSeconds": 0,
+   "verdict": "drift"
+  }
+ ],
+ "driftAuditDues": [
+  {
+   "name": "never started runs",
+   "startedMs": null,
+   "running": false,
+   "nowMs": 1000,
+   "cycleSeconds": 3600,
+   "verdict": "run"
+  },
+  {
+   "name": "a running cycle goes on",
+   "startedMs": 1000,
+   "running": true,
+   "nowMs": 5000,
+   "cycleSeconds": 3600,
+   "verdict": "run"
+  },
+  {
+   "name": "a running cycle goes on past the cadence",
+   "startedMs": 1000,
+   "running": true,
+   "nowMs": 99999999,
+   "cycleSeconds": 3600,
+   "verdict": "run"
+  },
+  {
+   "name": "a finished cycle waits for its cadence",
+   "startedMs": 1000,
+   "running": false,
+   "nowMs": 3600999,
+   "cycleSeconds": 3600,
+   "verdict": "wait"
+  },
+  {
+   "name": "a finished cycle starts again one cadence after its start",
+   "startedMs": 1000,
+   "running": false,
+   "nowMs": 3601000,
+   "cycleSeconds": 3600,
+   "verdict": "run"
+  },
+  {
+   "name": "a clock that went back waits",
+   "startedMs": 9000000,
+   "running": false,
+   "nowMs": 1000,
+   "cycleSeconds": 3600,
+   "verdict": "wait"
+  }
+ ],
+ "staleWriters": [
+  {
+   "name": "replay lanes 2026-12-17: g1-m03 puts new content on the base the head replaced, ten hours after the head",
+   "ring": [
+    "86bcf517",
+    "4d60ca3a",
+    "90b13bfb"
+   ],
+   "head": "02e5738e",
+   "sha256": "5343fbf5",
+   "base": "90b13bfb",
+   "headAgeSeconds": 35015,
+   "graceSeconds": 900,
+   "verdict": "hold"
+  },
+  {
+   "name": "replay lanes 2026-12-17: the same put on the head as base is an edit of the head",
+   "ring": [
+    "86bcf517",
+    "4d60ca3a",
+    "90b13bfb"
+   ],
+   "head": "02e5738e",
+   "sha256": "5343fbf5",
+   "base": "02e5738e",
+   "headAgeSeconds": 35015,
+   "graceSeconds": 900,
+   "verdict": "apply"
+  },
+  {
+   "name": "a write on a superseded base within the grace is a concurrent edit",
+   "ring": [
+    "86bcf517",
+    "4d60ca3a",
+    "90b13bfb"
+   ],
+   "head": "02e5738e",
+   "sha256": "5343fbf5",
+   "base": "90b13bfb",
+   "headAgeSeconds": 120,
+   "graceSeconds": 900,
+   "verdict": "apply"
+  },
+  {
+   "name": "one second before the grace is still concurrent",
+   "ring": [
+    "86bcf517",
+    "4d60ca3a",
+    "90b13bfb"
+   ],
+   "head": "02e5738e",
+   "sha256": "5343fbf5",
+   "base": "90b13bfb",
+   "headAgeSeconds": 899,
+   "graceSeconds": 900,
+   "verdict": "apply"
+  },
+  {
+   "name": "exactly at the grace the head was visible",
+   "ring": [
+    "86bcf517",
+    "4d60ca3a",
+    "90b13bfb"
+   ],
+   "head": "02e5738e",
+   "sha256": "5343fbf5",
+   "base": "90b13bfb",
+   "headAgeSeconds": 900,
+   "graceSeconds": 900,
+   "verdict": "hold"
+  },
+  {
+   "name": "older content on a superseded base long after the head is held too",
+   "ring": [
+    "86bcf517",
+    "4d60ca3a",
+    "90b13bfb"
+   ],
+   "head": "02e5738e",
+   "sha256": "4d60ca3a",
+   "base": "86bcf517",
+   "headAgeSeconds": 86400,
+   "graceSeconds": 900,
+   "verdict": "hold"
+  },
+  {
+   "name": "a base outside the ring is judged by the other rules",
+   "ring": [
+    "86bcf517",
+    "4d60ca3a",
+    "90b13bfb"
+   ],
+   "head": "02e5738e",
+   "sha256": "5343fbf5",
+   "base": "ffffffff",
+   "headAgeSeconds": 35015,
+   "graceSeconds": 900,
+   "verdict": "apply"
+  },
+  {
+   "name": "a put without a base is judged by the other rules",
+   "ring": [
+    "86bcf517",
+    "4d60ca3a",
+    "90b13bfb"
+   ],
+   "head": "02e5738e",
+   "sha256": "5343fbf5",
+   "base": null,
+   "headAgeSeconds": 35015,
+   "graceSeconds": 900,
+   "verdict": "apply"
+  },
+  {
+   "name": "a put of the content of the head changes nothing",
+   "ring": [
+    "86bcf517",
+    "4d60ca3a",
+    "90b13bfb"
+   ],
+   "head": "02e5738e",
+   "sha256": "02e5738e",
+   "base": "90b13bfb",
+   "headAgeSeconds": 35015,
+   "graceSeconds": 900,
+   "verdict": "apply"
+  },
+  {
+   "name": "a reassert on the head as base is judged by the echo rule",
+   "ring": [
+    "86bcf517",
+    "4d60ca3a",
+    "90b13bfb"
+   ],
+   "head": "02e5738e",
+   "sha256": "5343fbf5",
+   "base": "02e5738e",
+   "headAgeSeconds": 1000,
+   "graceSeconds": 900,
+   "verdict": "apply"
+  },
+  {
+   "name": "a base that the ring lists after the head is no older content",
+   "ring": [
+    "a1",
+    "02e5738e",
+    "c3"
+   ],
+   "head": "02e5738e",
+   "sha256": "5343fbf5",
+   "base": "c3",
+   "headAgeSeconds": 35015,
+   "graceSeconds": 900,
+   "verdict": "apply"
+  },
+  {
+   "name": "a base that the ring lists before the head is older",
+   "ring": [
+    "a1",
+    "02e5738e",
+    "c3"
+   ],
+   "head": "02e5738e",
+   "sha256": "5343fbf5",
+   "base": "a1",
+   "headAgeSeconds": 35015,
+   "graceSeconds": 900,
+   "verdict": "hold"
+  },
+  {
+   "name": "a put older than its head (clock skew) is no stale write",
+   "ring": [
+    "86bcf517",
+    "4d60ca3a",
+    "90b13bfb"
+   ],
+   "head": "02e5738e",
+   "sha256": "5343fbf5",
+   "base": "90b13bfb",
+   "headAgeSeconds": -30,
+   "graceSeconds": 900,
+   "verdict": "apply"
+  },
+  {
+   "name": "an empty ring has no superseded base",
+   "ring": [],
+   "head": "02e5738e",
+   "sha256": "5343fbf5",
+   "base": "90b13bfb",
+   "headAgeSeconds": 35015,
+   "graceSeconds": 900,
+   "verdict": "apply"
   }
  ]
 }

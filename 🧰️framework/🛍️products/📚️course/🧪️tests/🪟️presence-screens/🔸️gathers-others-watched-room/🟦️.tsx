@@ -153,10 +153,10 @@ export function registerGathersOthersWatchedRoomTests(): void {
     expect(readPreferences(store)).toMatchObject({ theme: "dark", textSize: "large", showCursors: false });
     const onChange = vi.fn();
     render(<PreferencesPanel preferences={readPreferences(store)} locale="de" text={courseText("de")} onChange={onChange} />);
-    const box = screen.getByRole("switch", { name: "Cursor der anderen anzeigen" }) as HTMLInputElement;
-    expect(box.checked).toBe(false);
+    const box = screen.getByRole("button", { name: "Cursor der anderen anzeigen" });
+    expect(box.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(box);
-    expect(onChange).toHaveBeenLastCalledWith({ theme: "dark", textSize: "large", showCursors: true, others: "submitted", animateIcons: true, iconsChosen: false, pets: "lively", petsLiveliness: "lively", petsChosen: false, petsPlay: true, petsMischief: true, challenges: {}, locale: undefined });
+    expect(onChange).toHaveBeenLastCalledWith({ theme: "dark", textSize: "large", showCursors: true, others: "submitted", animateIcons: true, iconsChosen: false, pets: "lively", petsLiveliness: "lively", petsChosen: false, petsPlay: true, challenges: {}, locale: undefined });
     store.write("preferences", { challenges: { physics: "expert", heating: "easy" } });
     expect(readPreferences(store).challenges).toEqual({ physics: "expert", heating: "easy" });
     expect(["physics", "heating", "cooling"].map((quiz) => challengeOf(readPreferences(store), quiz))).toEqual(["expert", "easy", "medium"]);

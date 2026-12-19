@@ -1,6 +1,6 @@
 """📍️ Independent oracle of the sibling placement of a funded child image: `<parent directory>-<hash>` next to the parent directory, anything else refused; written from the schema text with the standard library only."""
 import json,posixpath,re,sys
-HASH=re.compile(r"^[a-f0-9]{40}$")
+HASH=re.compile(r"^[a-f0-9]{8,40}$")
 def place(parent,hash_):
     if not HASH.fullmatch(hash_):return None
     head,tail=posixpath.split(parent.rstrip("/"))

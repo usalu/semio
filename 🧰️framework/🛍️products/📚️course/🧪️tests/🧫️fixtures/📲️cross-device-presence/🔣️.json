@@ -1,0 +1,462 @@
+{
+  "description": "Presence between a phone, a tablet and a desktop: every device publishes a public view the proctor admits (the roster entry of each is followable by the others), a touch is shared like a pointer and keeps its last position, and a cursor on an anchor this device lays out beyond its screen is pinned to the edge it lies beyond.",
+  "roster": [
+    {
+      "device": "desktop",
+      "viewport": [
+        1440,
+        900
+      ],
+      "state": {
+        "tag": "2c3d4e5f",
+        "identity": {
+          "kind": "pseudonym",
+          "handle": "Desktop Dora"
+        },
+        "place": {
+          "screen": "home"
+        },
+        "active": true,
+        "view": {
+          "locale": "en",
+          "viewport": {
+            "x": 0,
+            "y": 0.4
+          },
+          "layout": {
+            "grid": "desktop",
+            "mode": "strip"
+          },
+          "preferences": {
+            "theme": "light",
+            "textSize": "normal",
+            "device": "desktop",
+            "showCursors": true,
+            "others": "submitted",
+            "animateIcons": true,
+            "pets": "calm"
+          }
+        }
+      },
+      "roster": "inline"
+    },
+    {
+      "device": "tablet",
+      "viewport": [
+        768,
+        1024
+      ],
+      "state": {
+        "tag": "1b2c3d4e",
+        "identity": {
+          "kind": "pseudonym",
+          "handle": "Tablet Tia"
+        },
+        "place": {
+          "screen": "home"
+        },
+        "active": true,
+        "view": {
+          "locale": "de",
+          "viewport": {
+            "x": 0,
+            "y": 0.1
+          },
+          "layout": {
+            "grid": "tablet",
+            "mode": "strip"
+          },
+          "preferences": {
+            "theme": "dark",
+            "textSize": "large",
+            "device": "tablet",
+            "showCursors": true,
+            "others": "always",
+            "animateIcons": false,
+            "pets": "off"
+          }
+        }
+      },
+      "roster": "inline"
+    },
+    {
+      "device": "phone",
+      "viewport": [
+        390,
+        844
+      ],
+      "state": {
+        "tag": "0a1b2c3d",
+        "identity": {
+          "kind": "pseudonym",
+          "handle": "Phone Pia"
+        },
+        "place": {
+          "screen": "home"
+        },
+        "active": true,
+        "view": {
+          "locale": "en",
+          "pressed": true,
+          "viewport": {
+            "x": 0,
+            "y": 0.75
+          },
+          "layout": {
+            "grid": "desktop",
+            "mode": "strip"
+          },
+          "preferences": {
+            "theme": "system",
+            "textSize": "normal",
+            "showCursors": true,
+            "others": "submitted",
+            "animateIcons": true,
+            "pets": "still"
+          }
+        }
+      },
+      "roster": "popover"
+    }
+  ],
+  "touch": [
+    {
+      "id": "a-tap-shares-its-place-and-keeps-it-after-the-finger-lifts",
+      "events": [
+        {
+          "type": "pointerdown",
+          "pointerType": "touch",
+          "at": [
+            150,
+            100
+          ],
+          "buttons": 1
+        },
+        {
+          "type": "pointerup",
+          "pointerType": "touch",
+          "at": [
+            150,
+            100
+          ],
+          "buttons": 0
+        },
+        {
+          "type": "pointerleave",
+          "pointerType": "touch",
+          "at": [
+            150,
+            100
+          ],
+          "buttons": 0
+        }
+      ],
+      "last": {
+        "anchor": "home:board",
+        "x": 0.25,
+        "y": 0.5
+      }
+    },
+    {
+      "id": "a-press-and-move-follows-the-finger-over-the-anchor",
+      "events": [
+        {
+          "type": "pointerdown",
+          "pointerType": "touch",
+          "at": [
+            110,
+            90
+          ],
+          "buttons": 1
+        },
+        {
+          "type": "pointermove",
+          "pointerType": "touch",
+          "at": [
+            250,
+            110
+          ],
+          "buttons": 1
+        }
+      ],
+      "last": {
+        "anchor": "home:board",
+        "x": 0.75,
+        "y": 0.75
+      }
+    },
+    {
+      "id": "a-pan-the-browser-takes-over-goes-on-sharing-the-finger",
+      "events": [
+        {
+          "type": "pointerdown",
+          "pointerType": "touch",
+          "at": [
+            110,
+            90
+          ],
+          "buttons": 1
+        },
+        {
+          "type": "pointercancel",
+          "pointerType": "touch",
+          "at": [
+            110,
+            90
+          ],
+          "buttons": 0
+        },
+        {
+          "type": "pointerleave",
+          "pointerType": "touch",
+          "at": [
+            110,
+            90
+          ],
+          "buttons": 0
+        },
+        {
+          "type": "touchmove",
+          "at": [
+            190,
+            130
+          ]
+        }
+      ],
+      "last": {
+        "anchor": "home:board",
+        "x": 0.45,
+        "y": 1
+      }
+    },
+    {
+      "id": "a-touchmove-beside-a-live-pointer-is-left-to-the-pointer",
+      "events": [
+        {
+          "type": "pointerdown",
+          "pointerType": "touch",
+          "at": [
+            110,
+            90
+          ],
+          "buttons": 1
+        },
+        {
+          "type": "touchmove",
+          "at": [
+            190,
+            130
+          ]
+        }
+      ],
+      "last": {
+        "anchor": "home:board",
+        "x": 0.05,
+        "y": 0.25
+      }
+    },
+    {
+      "id": "a-mouse-leaving-the-page-clears-the-pointer",
+      "events": [
+        {
+          "type": "pointermove",
+          "pointerType": "mouse",
+          "at": [
+            150,
+            100
+          ],
+          "buttons": 0
+        },
+        {
+          "type": "pointerleave",
+          "pointerType": "mouse",
+          "at": [
+            150,
+            100
+          ],
+          "buttons": 0
+        }
+      ],
+      "last": null
+    },
+    {
+      "id": "a-pen-leaving-the-page-clears-the-pointer",
+      "events": [
+        {
+          "type": "pointermove",
+          "pointerType": "pen",
+          "at": [
+            150,
+            100
+          ],
+          "buttons": 0
+        },
+        {
+          "type": "pointerleave",
+          "pointerType": "pen",
+          "at": [
+            150,
+            100
+          ],
+          "buttons": 0
+        }
+      ],
+      "last": null
+    }
+  ],
+  "edges": {
+    "viewport": [
+      390,
+      844
+    ],
+    "navbarBottom": 56,
+    "footerTop": 788,
+    "label": [
+      80,
+      24
+    ],
+    "anchor": "home:board",
+    "cursors": [
+      {
+        "id": "below-the-footer-pins-to-the-bottom",
+        "box": [
+          0,
+          1200,
+          390,
+          100
+        ],
+        "at": [
+          0.5,
+          0.5
+        ],
+        "expected": {
+          "edge": "bottom",
+          "left": 195,
+          "top": 764
+        }
+      },
+      {
+        "id": "under-the-footer-pins-to-the-bottom",
+        "box": [
+          0,
+          800,
+          390,
+          40
+        ],
+        "at": [
+          0.5,
+          0.5
+        ],
+        "expected": {
+          "edge": "bottom",
+          "left": 195,
+          "top": 764
+        }
+      },
+      {
+        "id": "above-the-navbar-pins-to-the-top",
+        "box": [
+          0,
+          -400,
+          390,
+          100
+        ],
+        "at": [
+          0.25,
+          0.5
+        ],
+        "expected": {
+          "edge": "top",
+          "left": 97.5,
+          "top": 56
+        }
+      },
+      {
+        "id": "beyond-the-right-edge-keeps-its-label-inside",
+        "box": [
+          600,
+          200,
+          300,
+          100
+        ],
+        "at": [
+          0.5,
+          0.5
+        ],
+        "expected": {
+          "edge": "right",
+          "left": 310,
+          "top": 250
+        }
+      },
+      {
+        "id": "beyond-the-left-edge-pins-to-the-left",
+        "box": [
+          -500,
+          300,
+          200,
+          100
+        ],
+        "at": [
+          1,
+          0.5
+        ],
+        "expected": {
+          "edge": "left",
+          "left": 0,
+          "top": 350
+        }
+      },
+      {
+        "id": "inside-the-screen-points-at-the-anchor",
+        "box": [
+          20,
+          100,
+          300,
+          100
+        ],
+        "at": [
+          0.5,
+          0.5
+        ],
+        "expected": {
+          "edge": null,
+          "left": 170,
+          "top": 150
+        }
+      },
+      {
+        "id": "above-the-pets-lane-never-covers-a-pet",
+        "petsLaneRem": 4,
+        "box": [
+          0,
+          1200,
+          390,
+          100
+        ],
+        "at": [
+          0.5,
+          0.5
+        ],
+        "expected": {
+          "edge": "bottom",
+          "left": 195,
+          "top": 700
+        }
+      }
+    ],
+    "away": {
+      "peers": 2,
+      "expected": [
+        {
+          "left": 0,
+          "top": 764
+        },
+        {
+          "left": 84,
+          "top": 764
+        }
+      ]
+    }
+  }
+}

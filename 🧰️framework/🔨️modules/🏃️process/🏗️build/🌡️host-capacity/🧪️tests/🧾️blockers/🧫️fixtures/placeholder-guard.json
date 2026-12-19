@@ -21,7 +21,7 @@
   "swapOutMegabytesPerSecond": 0,
   "load": 2,
   "openFiles": 8000,
-  "openFilesMaximum": 245760
+  "openFilesMaximum": 245760,"attachedImages": null
  },
  "arrivedAtMs": 1000,
  "nowMs": 6000,

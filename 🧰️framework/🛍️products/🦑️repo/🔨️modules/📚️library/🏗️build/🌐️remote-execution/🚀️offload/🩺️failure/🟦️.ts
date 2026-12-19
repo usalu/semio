@@ -12,6 +12,9 @@ export const OFFLOAD_REFUSAL_PREFIX_V1="Action refused by the worker policy";
 /** 🩺️ The prefix of the status that names a blob the store lacks (`FAILED_PRECONDITION`, REAPI `MISSING`): the scheduler and the worker write it, the client reads it from this one definition. */
 export const OFFLOAD_MISSING_PREFIX_V1="Missing blob ";
 
+/** 🩺️ The message of the status with which the scheduler pushes back when every preparation slot is taken (`RESOURCE_EXHAUSTED`): a moment of back pressure that the requester waits out and submits again, never a reason to compile on its own machine. The scheduler writes it and the client reads it from this one definition. */
+export const OFFLOAD_PREPARATION_FULL_V1="Execution preparation is full";
+
 /** 🩺️ The blobs a status names as missing: every `MISSING` violation of its `PreconditionFailure` detail (`blobs/<hash>/<size>`), else the one blob of the message. Empty when the status names none. */
 export function offloadMissingBlobsV1(status:Readonly<{message?:unknown;details?:unknown}>):readonly OffloadDigestV1[]{
  const found=new Map<string,OffloadDigestV1>(),add=(hash:string,size:string):void=>{found.set(hash,{hash,size_bytes:Number(size)});};

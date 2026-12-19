@@ -4,6 +4,7 @@ import {createHash} from "node:crypto";
 import {appendFile,chmod,copyFile,lstat,mkdir,readFile,rename,rm} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {blobPathV1,listOriginsV1,parseHlcV1,readEventSpansV1,readHeadV1,type FleetEventV1} from "../../📒️journal/🟦️.ts";
+import {lostCopyV1} from "../🗃️lost-layout/🟦️.ts";
 import {heldReleaseVerdictV1,staleContentVerdictV1} from "../../🎣️tiers/🟦️.ts";
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
 
@@ -62,7 +63,7 @@ export async function quarantineStalePutsV1(storeRoot:string,worktree:string,req
   if(here!==live.sha256){rows.push({...base,outcome:here===undefined?"missing":"changed"});continue;}
   if(await lstat(blob).then(()=>false,()=>true)){rows.push({...base,outcome:"missing"});continue;}
   if(request.dryRun){rows.push({...base,outcome:"would-restore"});continue;}
-  const lost=join(worktree,".cache","f","lost",live.hlc,...path.split("/")),staged=`${target}.quarantine-${process.pid}`,mode=(await lstat(target)).mode&0o777;
+  const lost=lostCopyV1(join(worktree,".cache","f","lost"),live.hlc,path),staged=`${target}.quarantine-${process.pid}`,mode=(await lstat(target)).mode&0o777;
   await copyFile(blob,staged);await chmod(staged,mode);
   await options.beforeSwap?.(path);
   if(await hashOf(target)!==live.sha256){await rm(staged,{force:true});rows.push({...base,outcome:"changed"});continue;}

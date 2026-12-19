@@ -18,7 +18,7 @@ const policy=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisi
 const roots:string[]=[];
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const fresh=()=>{const directory=mkdtempSync(join(tmpdir(),"hi-"));roots.push(directory);return directory;};
-const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:16000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
+const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:16000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null});
 const control=()=>({signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
 const request=(megabytes:number,label:string):HostRequestV1=>({id:newHostCapacityIdV1(),operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:megabytes,label});
 const row=(id:string,pid:number,megabytes=1024,over:Partial<HostGrantV1>={}):HostGrantV1=>({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs:1,observedMegabytes:null,pid,startMs:1,bootAtMs:1,checkout:"/",...over}) as HostGrantV1;

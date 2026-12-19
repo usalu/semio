@@ -43,7 +43,7 @@ export function registerLearnerSChoiceTests(): void {
       const store = localStore(origin.tab(), "arch");
       expect(readPreferences(store)).toMatchObject({ pets: "lively", petsLiveliness: "lively", petsChosen: false });
       writePreferences(store, { ...readPreferences(store), locale: "de", theme: "dark", textSize: "large", showCursors: false, others: "always", animateIcons: false });
-      expect(readPreferences(localStore(origin.tab(), "arch"))).toEqual({ locale: "de", theme: "dark", textSize: "large", showCursors: false, others: "always", animateIcons: false, iconsChosen: false, pets: "lively", petsLiveliness: "lively", petsChosen: false, petsPlay: true, petsMischief: true, challenges: {} });
+      expect(readPreferences(localStore(origin.tab(), "arch"))).toEqual({ locale: "de", theme: "dark", textSize: "large", showCursors: false, others: "always", animateIcons: false, iconsChosen: false, pets: "lively", petsLiveliness: "lively", petsChosen: false, petsPlay: true, challenges: {} });
       for (const choice of PET_CHOICES) {
         const device = memoryStorageOrigin();
         const fresh = localStore(device.tab(), "arch");
@@ -69,15 +69,15 @@ export function registerLearnerSChoiceTests(): void {
     it("is the learner's own only through the pets' row: no other control of the preferences states it", () => {
       const onChange = vi.fn();
       render(<PreferencesPanel preferences={PREFERENCES} locale="en" text={courseText("en")} onChange={onChange} />);
-      const row = screen.getByRole("group", { name: "Pets" });
-      const others = [...screen.getAllByRole("button"), ...screen.getAllByRole("switch")].filter((control) => !row.contains(control));
-      expect(others.length).toBeGreaterThanOrEqual(14);
+      const row = screen.getByRole("radiogroup", { name: "Pets" });
+      const others = [...screen.getAllByRole("button"), ...screen.getAllByRole("radio")].filter((control) => !row.contains(control) && control.getAttribute("aria-checked") !== "true");
+      expect(others.length).toBeGreaterThanOrEqual(12);
       for (const control of others) {
         fireEvent.click(control);
         expect(onChange.mock.lastCall?.[0], control.closest("label")?.textContent ?? control.textContent ?? "").toMatchObject({ pets: "calm", petsLiveliness: "calm", petsChosen: false });
       }
       expect(onChange).toHaveBeenCalledTimes(others.length);
-      for (const button of within(row).getAllByRole("button")) {
+      for (const button of within(row).getAllByRole("radio")) {
         fireEvent.click(button);
         expect(onChange.mock.lastCall?.[0], button.textContent ?? "").toMatchObject({ petsChosen: true });
       }
@@ -90,10 +90,11 @@ export function registerLearnerSChoiceTests(): void {
       for (const locale of COURSE_LOCALES) {
         const onChange = vi.fn();
         const { unmount } = render(<PreferencesPanel preferences={PREFERENCES} locale={locale} text={courseText(locale)} onChange={onChange} />);
-        const buttons = within(screen.getByRole("group", { name: labels[locale].group })).getAllByRole("button");
+        const buttons = within(screen.getByRole("radiogroup", { name: labels[locale].group })).getAllByRole("radio");
         expect(buttons.map((button) => button.textContent?.trim())).toEqual(labels[locale].choices);
-        expect(buttons.map((button) => button.getAttribute("aria-pressed"))).toEqual(["false", "false", "true", "false"]);
+        expect(buttons.map((button) => button.getAttribute("aria-checked"))).toEqual(["false", "false", "true", "false"]);
         buttons.forEach((button, index) => {
+          if (button.getAttribute("aria-checked") === "true") return;
           fireEvent.click(button);
           expect(onChange).toHaveBeenLastCalledWith({ ...PREFERENCES, pets: PET_CHOICES[index], petsLiveliness: PET_CHOICES[index] === "off" ? "calm" : PET_CHOICES[index], petsChosen: true });
         });
@@ -108,7 +109,7 @@ export function registerLearnerSChoiceTests(): void {
         for (const shown of [true, false]) {
           const onChange = vi.fn();
           const { unmount } = render(
-            <CoursePetsProvider source={fakeSource()} stage={fakeStage().stage} choice="off" chosen={false} play mischief state={at({ screen: "home" })} locale={locale}>
+            <CoursePetsProvider source={fakeSource()} stage={fakeStage().stage} choice="off" chosen={false} play state={at({ screen: "home" })} locale={locale}>
               <PetsSwitch shown={shown} label={names[locale]} short={courseText(locale)("course.preferences.pets")} onChange={onChange} />
             </CoursePetsProvider>,
           );
@@ -122,7 +123,7 @@ export function registerLearnerSChoiceTests(): void {
         }
       }
       const { container } = render(
-        <CoursePetsProvider source={undefined} choice="calm" chosen={false} play mischief state={at({ screen: "home" })} locale="en">
+        <CoursePetsProvider source={undefined} choice="calm" chosen={false} play state={at({ screen: "home" })} locale="en">
           <PetsSwitch shown label="Show pets" short="Pets" onChange={() => undefined} />
         </CoursePetsProvider>,
       );

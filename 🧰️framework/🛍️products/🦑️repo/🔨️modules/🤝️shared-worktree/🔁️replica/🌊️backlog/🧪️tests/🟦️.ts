@@ -8,6 +8,8 @@ import {WATCH_POLICY_V1,backlogLinesV1,backlogReportV1,toolOutputFindingsV1,tool
 import {appendEventsV1,type FleetEventV1} from "../../../📒️journal/🟦️.ts";
 import {writeAttestationV1,type FleetAttestationV1} from "../../../🩺️attest/🟦️.ts";
 import {readBacklogFactsV1,readBacklogV1,readTicketActivityV1} from "../🟦️.ts";
+import {readTopologyV1} from "../../../🗺️topology/🟦️.ts";
+import holders from "./🧫️fixtures/🫀️holders.json" with {type:"json"};
 import vectors from "./🔣️.json" with {type:"json"};
 import fleetSchema from "../../../../📚️library/🏗️build/🚢️fleet-status/🧬️schema/🔣️.json" with {type:"json"};
 import {readFleetBacklogV1} from "../../../../📚️library/🏗️build/🚢️fleet-status/📥️readers/🟦️.ts";
@@ -17,7 +19,7 @@ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true})
 const ticket=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/T",hash="a".repeat(64);
 const put=(origin:string,ms:number,sequence:number,path:string,bytes:number):FleetEventV1=>({version:1,hlc:`${String(ms).padStart(13,"0")}-${String(sequence).padStart(6,"0")}-${origin}`,operation:"put",path,sha256:hash,bytes,executable:false,base:null});
 const idle={passes:0,lastMs:null,dutyPercent:null},silent={publishMs:{p50:null,p95:null},applyMs:{p50:null,p95:null},samples:{publish:0,apply:0},tiers:{hot:idle,sweep:idle,file:idle,walk:idle,view:idle}};
-const attestation=(originId:string,cursors:FleetAttestationV1["cursors"]):FleetAttestationV1=>({version:1,originId,groupId:"g1",platform:"linux",wallMs:1,hlc:"0000000000001-000000-"+originId,sync:true,code:"d".repeat(64),cursors,files:0,manifest:"0".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:silent,queue:{incoming:0}});
+const attestation=(originId:string,cursors:FleetAttestationV1["cursors"]):FleetAttestationV1=>({version:1,originId,groupId:"g1",platform:"linux",wallMs:Date.now(),hlc:"0000000000001-000000-"+originId,sync:true,code:"d".repeat(64),cursors,files:0,manifest:"0".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:silent,queue:{incoming:0}});
 
 test("an origin further behind than the bound is named with the busiest source of the events it still has to read",async()=>{
  const store=mkdtempSync(join(tmpdir(),"backlog-"));scratch.push(store);
@@ -126,4 +128,22 @@ test("the facts of both reports carry the bound, the busiest source and the tool
  expect(facts.over).toEqual([{origin:"w",events:bound+11,bound,source:"ticket-proof-overlay",share:100}]);
  expect(facts.toolOutput).toEqual([{path:log,bytes:300_000,rewrites:1,hours:WATCH_POLICY_V1.toolOutput.lookbackHours}]);
  await expect(readBacklogFactsV1(store,now,AbortSignal.abort())).rejects.toBeDefined();
+});
+
+test("a machine that left the fleet (silent for longer than the stale hours of the topology, off the roster) or has synchronisation off does not press every replica with its backlog, while a fresh one does, as the shared fixture of the native reader says",async()=>{
+ const store=mkdtempSync(join(tmpdir(),"backlog-"));scratch.push(store);
+ const now=holders.nowMs,bound=WATCH_POLICY_V1.backlog.maximumBehindEvents,expected=holders.attestations.filter(row=>row.holds).map(row=>row.origin).sort();
+ expect(holders.staleHours).toBe(readTopologyV1().replica.compaction.staleHours);
+ await appendEventsV1(store,"s",Array.from({length:bound+100},(_,index)=>put("s",now-1000,index,`.git/objects/aa/${index}`,10)));
+ for(const row of holders.attestations)await writeAttestationV1(store,{...attestation(row.origin,{}),wallMs:now-row.ageMs,sync:row.sync});
+ mkdirSync(join(store,"v1","origins","g1-m19"),{recursive:true});
+ writeFileSync(join(store,"v1","origins","g1-m19","retired.json"),JSON.stringify({version:1,originId:"g1-m19",by:"g1-m01",hlc:"0",wallMs:now,reason:"off the roster",retired:true}));
+ const read=await readBacklogV1(store,undefined,WATCH_POLICY_V1,now);
+ expect(read.behind.map(row=>row.origin).sort()).toEqual(expected);
+ const facts=await readBacklogFactsV1(store,now);
+ expect(facts.over.map(row=>row.origin).sort()).toEqual(expected);
+ const oracle=spawnSync("python3",["-I","-c",`import json,sys
+d=json.load(sys.stdin)
+print(json.dumps(sorted(r["origin"] for r in d["attestations"] if r["ageMs"]<=d["staleHours"]*3600000 and r["sync"])))`],{input:JSON.stringify(holders),encoding:"utf8"});
+ expect(JSON.parse(oracle.stdout)).toEqual(expected);
 });

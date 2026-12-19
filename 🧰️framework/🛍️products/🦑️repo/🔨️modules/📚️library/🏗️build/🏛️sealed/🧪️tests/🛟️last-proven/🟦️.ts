@@ -14,10 +14,12 @@ const rowsOf=(files:readonly{path:string;base64:string}[])=>{
  const texts=new Map(files.map(row=>[row.path,Buffer.from(row.base64,"base64").toString("utf8")]));
  return files.filter(row=>{const text=texts.get(row.path)!;if(text.includes("BROKEN"))return true;const need=/needs (\w+)/u.exec(text)?.[1];return need!==undefined&&!(texts.get(need)??"").includes("gives");});
 };
+const isRow=(value:unknown):value is Row=>Array.isArray(value)&&value.length===2&&typeof value[0]==="string"&&Array.isArray(value[1])&&value[1].every(item=>typeof item==="string");
+const rowsOfVector=(rows:Readonly<Record<string,unknown>>):Record<string,Row>=>Object.fromEntries(Object.entries(rows).map(([path,row]):[string,Row]=>{if(!isRow(row))throw Error(path);return [path,row];}));
 const build=(rows:Record<string,Row>)=>Object.entries(rows).map(([path,row])=>file(path,row));
 
 for(const vector of vectors.cases)test(vector.name,()=>{
- const result=lastProvenFallbackV1(build(vector.candidate as Record<string,Row>),build(vector.proven as Record<string,Row>),rowsOf,{capturedHeld:vector.capturedHeld});
+ const result=lastProvenFallbackV1(build(rowsOfVector(vector.candidate)),build(rowsOfVector(vector.proven)),rowsOf);
  if(vector.held===null){expect(result).toBeUndefined();return;}
  expect(result?.held).toEqual(vector.held);
  expect(Object.fromEntries(result!.files.map(row=>[row.path,Buffer.from(row.base64,"base64").toString("utf8")]))).toEqual(vector.files as Record<string,string>);

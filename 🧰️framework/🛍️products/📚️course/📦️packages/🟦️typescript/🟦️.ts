@@ -10,5 +10,7 @@ export * from "../../🔨️modules/🏅️badges/🟦️.ts";
 export * from "../../🔨️modules/🧾️lifecycle/🟦️.ts";
 export * from "../../🔨️modules/🏷️keys/🟦️.ts";
 export * from "../../🔨️modules/👁️views/🟦️.ts";
+export * from "../../🔨️modules/🗜️material/🟦️.ts";
+export * from "../../🔨️modules/🗣️locales/🟦️.ts";
 export * from "../../🔨️modules/👥️presence/🟦️.ts";
 export * from "../../🔨️modules/🔓️access/🟦️.ts";

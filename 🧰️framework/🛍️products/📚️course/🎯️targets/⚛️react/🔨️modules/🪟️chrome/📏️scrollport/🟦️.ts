@@ -42,6 +42,8 @@ export function scrollportFocusMargins(value: { readonly margins: readonly numbe
 const CONTROLS = "button,input:not([type=hidden]),select,textarea,a[href],[role=button],[tabindex]:not([tabindex='-1'])";
 const pixels = (value: string): number => Number.parseFloat(value) || 0;
 const eligible = (node: HTMLElement): boolean => node.closest("[inert],[hidden],[aria-hidden=true]") === null && node.getClientRects().length > 0;
+/** 📜️ Whether `node` scrolls its own content (a focusable `Scrollable` viewport is a control for the keyboard, but never one that has to show whole: its content is what scrolls). */
+export const scrolls = (node: HTMLElement): boolean => /^(auto|scroll)$/u.test(getComputedStyle(node).overflowY) || node.matches('[data-slot="scroll-area-viewport"]');
 const blockInsets = (node: HTMLElement): number => {
   const style = getComputedStyle(node);
   return pixels(style.paddingTop) + pixels(style.paddingBottom) + pixels(style.borderTopWidth) + pixels(style.borderBottomWidth);
@@ -96,7 +98,7 @@ export function bindIntrinsicScrollport(main: HTMLElement): () => void {
     frame = 0;
     if (!active || !main.isConnected) return;
     const port = [...main.querySelectorAll<HTMLElement>("[data-course-scrollport]")].find(eligible) ?? main;
-    const controls = [...port.querySelectorAll<HTMLElement>(CONTROLS)].filter(eligible);
+    const controls = [...port.querySelectorAll<HTMLElement>(CONTROLS)].filter(node => eligible(node) && !scrolls(node));
     const saved = controls.map(node => ({ node, block: node.style.blockSize, flex: node.style.flex, align: node.style.alignSelf }));
     const targets = new Set<Element>([app, main, port, ...controls]);
     let sizes: number[];

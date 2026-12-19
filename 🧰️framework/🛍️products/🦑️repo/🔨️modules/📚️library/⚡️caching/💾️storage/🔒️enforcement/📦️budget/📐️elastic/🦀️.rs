@@ -42,6 +42,14 @@ pub fn host_share_capacity(declared: f64, host_share_percent: f64, host_free: f6
     declared.min(67108864.0).max(declared.min(share.max(need)))
 }
 
+/// 🌗️ The plan of a cache image on a host: the declared capacity cut down to the share of the free bytes above the host floor (aligned down to whole MiB), or degraded (`false`) when that share is below the minimum; a degraded plan names the minimum, never above the declaration. The twin of `hostSharePlanV1`.
+pub fn host_share_plan(declared: f64, percent: f64, host_free: f64, host_floor: f64, minimum: f64) -> (bool, f64) {
+    const MIB: f64 = 1048576.0;
+    let share = ((host_free - host_floor).max(0.0) * percent / 100.0 / MIB).floor() * MIB;
+    let minimum = (minimum / MIB).ceil() * MIB;
+    if share < minimum { (false, declared.min(minimum)) } else { (true, declared.min(share)) }
+}
+
 /// 🪶️ The capacity a new image is born with on a host that holds only `host_free` bytes: the free bytes less the initial extent of the creation (aligned down to whole MiB), never below 64 MiB or the capacity when that is smaller. `hdiutil resize` refuses any size beyond the free bytes of the host volume although the backing stays sparse.
 pub fn host_fit_capacity(capacity: f64, host_free: f64, initial: f64) -> f64 {
     const MIB: f64 = 1048576.0;

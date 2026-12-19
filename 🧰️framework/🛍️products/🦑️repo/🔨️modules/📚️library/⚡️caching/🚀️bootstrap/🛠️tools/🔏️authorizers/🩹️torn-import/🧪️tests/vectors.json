@@ -1,0 +1,9 @@
+{"cases":[
+ {"name":"an intact tree reads every file live and records no hole","entry":"door","live":{"door":["a"],"a":[]},"proven":{"door":["a"],"a":[]},"files":{"door":"live","a":"live"},"holes":[]},
+ {"name":"a target that is not there yet but was proven is read from the proven bytes","entry":"door","live":{"door":["a"]},"proven":{"door":["a"],"a":[]},"files":{"door":"live","a":"proven"},"holes":[["a","door","proven-bytes-for-absent-file"]]},
+ {"name":"a new importer of a file that did not replicate yet is held at its proven bytes","entry":"door","live":{"door":["a","b"],"a":["wrong"],"b":[]},"proven":{"door":["a","b"],"a":[],"b":[]},"files":{"door":"live","a":"proven","b":"live"},"holes":[["wrong","a","importer-held-at-proven-bytes"]]},
+ {"name":"a new importer without proven bytes leaves the closure and its importer is held","entry":"door","live":{"door":["fresh"],"fresh":["gap"]},"proven":{"door":[]},"files":{"door":"proven"},"holes":[["fresh","door","importer-held-at-proven-bytes"],["gap","fresh","importer-left-the-closure"]]},
+ {"name":"a missing entry cannot be completed by anything","entry":"door","live":{},"proven":{"door":[]},"files":null,"holes":null},
+ {"name":"a missing import without any proven snapshot refuses at the entry","entry":"door","live":{"door":["gap"]},"proven":{},"files":null,"holes":null},
+ {"name":"the proven imports of a held importer that are gone live are read proven too","entry":"door","live":{"door":["a"],"a":["gap"]},"proven":{"door":["a"],"a":["old"],"old":[]},"files":{"door":"live","a":"proven","old":"proven"},"holes":[["old","a","proven-bytes-for-absent-file"],["gap","a","importer-held-at-proven-bytes"]]}
+]}

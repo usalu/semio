@@ -194,7 +194,7 @@ describe("runView", () => {
 
   it("rebuilds the sheet from the run seed and challenge and lists the answers by task id", () => {
     const view = runView(at("medium", { units: { kind: "classification", assignments: { watt: "power" } }, power: { kind: "sorting", order: ["plant", "bulb"] } }), run, quizzes)!;
-    expect(view).toEqual({ run, learner: ada, quiz: "physics", status: "open", sheet: sheetOf(PHYSICS, runSeed(run), "medium"), answers: { power: { kind: "sorting", order: ["plant", "bulb"] }, units: { kind: "classification", assignments: { watt: "power" } } }, startedAt: 5 });
+    expect(view).toEqual({ run, learner: ada, quiz: "physics", status: "open", sheet: sheetOf(PHYSICS, runSeed(run), "medium"), answers: { power: { kind: "sorting", order: ["plant", "bulb"] }, units: { kind: "classification", assignments: { watt: "power" } } }, startedAt: 5, answeredAt: { power: 7, units: 6 } });
     expect(Object.keys(view.answers)).toEqual(["power", "units"]);
     expect(view).not.toHaveProperty("result");
     expect(view).not.toHaveProperty("submittedAt");
@@ -236,7 +236,7 @@ describe("runView", () => {
     const paired = runView(at("easy", { units: { kind: "classification", assignments: { watt: "energy", kwh: "energy" } } }), run, quizzes)!;
     expect(paired.hints).toEqual({ units: [{ kind: "group", item: "watt", other: "kwh", together: true }] });
     expect(Object.keys(view.hints!)).toEqual(["power", "units"]);
-    expect(Object.keys(view)).toEqual(["run", "learner", "quiz", "status", "sheet", "answers", "startedAt", "hints"]);
+    expect(Object.keys(view)).toEqual(["run", "learner", "quiz", "status", "sheet", "answers", "startedAt", "answeredAt", "hints"]);
     const half = runView(at("easy", { units: { kind: "classification", assignments: { watt: "power" } }, power: { kind: "sorting", order: ["plant", "bulb"] } }), run, quizzes)!;
     expect(Object.keys(half.hints!)).toEqual(["power"]);
     const right = runView(at("easy", { units: { kind: "classification", assignments: { watt: "power", kwh: "energy" } }, power: { kind: "sorting", order: ["bulb", "plant"] } }), run, quizzes)!;

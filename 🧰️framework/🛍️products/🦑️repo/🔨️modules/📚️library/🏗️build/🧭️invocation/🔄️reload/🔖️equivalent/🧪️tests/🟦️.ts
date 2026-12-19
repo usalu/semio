@@ -14,7 +14,7 @@ import rows from "./🔣️.json";
 const sha=(seed:string)=>seed.repeat(64).slice(0,64).replace(/[^0-9a-f]/gu,"a"),entry="kernel/entry.ts";
 const write=(store:ReturnType<typeof sealedEntryOfV1>,digest:string,files:Readonly<Record<string,string|undefined>>|null)=>{
  mkdirSync(store.directory,{recursive:true});
- writeFileSync(store.receipt(digest),JSON.stringify({version:1,entry:store.entry,digest,loader:sha("b"),createdAtMs:1,changes:{previous:null,added:0,removed:0,changed:0,paths:[]},validation:{syntaxFiles:0,syntaxMilliseconds:0,loadMilliseconds:null},tree:files===null?null:{files:Object.entries(files).flatMap(([path,seed])=>seed===undefined?[]:[[path,sha(seed),"s"]]),directories:[],listings:[],absent:[]}}));
+ writeFileSync(store.receipt(digest),JSON.stringify({version:2,entry:store.entry,digest,loader:sha("b"),createdAtMs:1,changes:{previous:null,added:0,removed:0,changed:0,paths:[]},validation:{syntaxFiles:0,syntaxMilliseconds:0,loadMilliseconds:null},tree:files===null?null:{files:Object.entries(files).flatMap(([path,seed])=>seed===undefined?[]:[[path,sha(seed),"s"]]),directories:[],listings:[],absent:[]}}));
 };
 
 for(const row of rows)test(row.name,()=>{

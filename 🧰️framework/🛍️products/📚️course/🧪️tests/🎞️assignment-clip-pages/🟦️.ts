@@ -47,7 +47,7 @@ const LEARNER = "a".repeat(32);
 
 const text = (en: string, de: string) => ({ en, de });
 
-const PREFERENCES: CoursePreferences = { theme: "system", textSize: "normal", showCursors: true, others: "submitted", animateIcons: true, iconsChosen: false, pets: "calm", petsLiveliness: "calm", petsChosen: false, petsPlay: true, petsMischief: true, challenges: {} };
+const PREFERENCES: CoursePreferences = { theme: "system", textSize: "normal", showCursors: true, others: "submitted", animateIcons: true, iconsChosen: false, pets: "calm", petsLiveliness: "calm", petsChosen: false, petsPlay: true, challenges: {} };
 
 
 function row(rank: number, tag: string, handle: string): LeaderboardRow {

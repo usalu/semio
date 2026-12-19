@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semio.tech/schemas/course/first-view-gate-cases.json",
+  "title": "First view gate cases",
+  "description": "What the boot gate of the release document decides from the device storage and the browser: the language of the first view (or choose, where none is known) and whether the visitor is a returning one. Language-agnostic: the gate runs in any JavaScript host with a storage and a navigator. A returning visitor with a known language at the home address (no hash, or a bare `#`) also gets the home's frame (`home`).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant",
+    "languages",
+    "cases"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "tenant": {
+      "type": "string",
+      "minLength": 1
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "site",
+          "browser",
+          "storage",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "site": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "browser": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "storage": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "unreadable": {
+            "type": "boolean"
+          },
+          "expected": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "view",
+              "returning",
+              "home"
+            ],
+            "properties": {
+              "view": {
+                "type": "string"
+              },
+              "returning": {
+                "type": "boolean"
+              },
+              "home": {
+                "type": "boolean"
+              }
+            }
+          },
+          "hash": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

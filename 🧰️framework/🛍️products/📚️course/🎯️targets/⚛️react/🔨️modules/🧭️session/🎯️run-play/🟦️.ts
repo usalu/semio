@@ -101,7 +101,9 @@ export class RunPlay {
     return failureOf(verdict);
   }
 
-  /** ✍️ Records an answer given now by the session clock: applied locally at once, delivered through the outbox — its
+  private readonly latest = new Map<string, number>();
+
+  /** ✍️ Records an answer given now by the session clock, one millisecond after the learner's former answer to the task at the earliest, since the proctor orders the answers of a task by this instant and holds the newest: applied locally at once, delivered through the outbox — its
    * instant is the one the deciders judge, also once a later edit of the same task replaced it in the queue. An answer
    * to a task whose time is up by the session clock is refused here as the deciders would refuse it: nothing changes and
    * nothing is sent, and the learner is told. The hints of the task's former answer go at once; on a run that hints, a
@@ -111,16 +113,18 @@ export class RunPlay {
     const learner = this.state.learnerId();
     const view = this.state.read().runs[run];
     if (learner === undefined || view === undefined || view.status !== "open") return;
-    const at = this.link.now();
+    const key = `${run}/${task}`;
+    const at = Math.max(this.link.now(), (this.latest.get(key) ?? -1) + 1);
+    this.latest.set(key, at);
     if (!clientAccess(this.state.read().course, view.quiz, at, task)) return;
     if (overdue(view, task, at)) return this.state.dispatch({ type: "notice-raised", notice: { kind: "rejection", rejection: "time-up" } });
-    this.state.dispatch({ type: "answer-given", run, task, answer });
+    this.state.dispatch({ type: "answer-given", run, task, answer, at });
     this.reads.noteEdit(run, task);
     this.outbox.enqueue({ type: "record-answer", id: newId(), learner, run, task, answer, at });
     this.deputising.rehint(run);
   }
 
-  /** 📨️ Submits a run once all its answers are delivered, reporting each phase; `signal` cancels between and during
+  /** 📨️ Submits a run once all its answers are delivered — a submission the deputy cannot decide goes to the proctor only behind the answers still queued, never ahead of them — reporting each phase; `signal` cancels between and during
    * phases. A cancellation can race the proctor committing the submission, so every cancelled submission is
    * reconciled: the run view is read again and, if the proctor did submit it, adopted with its result. */
   async submit(run: Id, signal: AbortSignal, onPhase: (phase: SubmissionPhase) => void): Promise<SessionFailure | undefined> {
@@ -141,7 +145,9 @@ export class RunPlay {
     onPhase({ phase: "submitting" });
     signal.throwIfAborted();
     const command: SubmitRunCommand = { type: "submit-run", id: newId(), learner, run };
-    const verdict = delivered || !this.routing.decidable(command) ? (await this.routing.decided(command, signal)).verdict : this.deputising.deputise(command);
+    const deputised = delivered || !this.routing.decidable(command) ? undefined : await this.deputising.deputise(command, signal);
+    if (deputised === undefined && !delivered) await this.outbox.settled(run, signal, (done, total) => onPhase({ phase: "saving", done, total }));
+    const verdict = deputised ?? (await this.routing.decided(command, signal)).verdict;
     if (verdict.kind === "refused" || (verdict.kind === "rejected" && verdict.rejection !== "run-closed")) return failureOf(verdict);
     onPhase({ phase: "results" });
     const events = verdict.kind === "accepted" ? verdict.events : [];

@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:cas:holders:slice:v1",
+  "title": "The time slice of synchronous store work that runs in a serving process",
+  "description": "A process that serves requests and also keeps hard links of the host store (the cache server aligns one keeper link per held object, 100 000 and more) must give the event loop back by the clock, never by a count: a count of 256 links took 12 s when the volume was contended (load 45 on the coordinator, a link answered in tens of milliseconds), so the health route of the cache did not answer for as long, the unit-cache wrapper read a 503 or no answer and compiled on the starved coordinator. The work therefore runs in slices of at most `sliceMilliseconds` and then hands the turn to the event loop, whatever one step costs (one step is never cut). Language-agnostic vectors: `../🧪️tests/🔣️.json`; independent oracle: `../🧪️tests/🐍️.py`.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "sliceMilliseconds": 20
+      }
+    }
+  }
+}

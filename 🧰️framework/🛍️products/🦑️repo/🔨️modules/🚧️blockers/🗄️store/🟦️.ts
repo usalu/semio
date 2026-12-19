@@ -4,6 +4,7 @@ import {join,resolve} from "node:path";
 import {BLOCKER_CONFIRM,BLOCKER_REPORT,BLOCKER_RESOLVE,BLOCKER_TRIAGE,BlockerError,vocabulary,type Blocker,type ConfirmPayload,type ConfirmRequest,type ListQuery,type ReportOutcome,type ReportPayload,type ReportRequest,type ResolvePayload,type ResolveRequest,type Stamp,type TriagePayload,type TriageRequest} from "../📐️model/🟦️.ts";
 import {byBytes,fingerprint} from "../🔑️fingerprint/🟦️.ts";
 import {validOrigin} from "../🏷️origin/🟦️.ts";
+import {wellFormedJson} from "../✂️text/🟦️.ts";
 import type {Warning} from "../🛡️replay/🟦️.ts";
 import {canonical,closesCycle,fold,rank,similar,type Folded,type LogRecord} from "../📈️projection/🟦️.ts";
 import {acquire,checkInterrupt,StoreError,type Interrupt} from "./🔒️ownership/🟦️.ts";
@@ -110,6 +111,7 @@ export class Store{
    if(input.id===""||input.kind==="")throw new StoreError("invalid","event id and kind are required");
    if(seen.has(input.id))throw new StoreError("duplicate",input.id);
    seen.add(input.id);
+   if(!input.id.isWellFormed()||!input.kind.isWellFormed()||!wellFormedJson(input.data))throw new StoreError("invalid",`event ${input.id} holds a lone surrogate, which is not valid UTF-8 text`);
    if(Buffer.byteLength(input.data)>MAX_EVENT_SIZE)throw new StoreError("too-large",`${Buffer.byteLength(input.data)} > ${MAX_EVENT_SIZE}`);
    const body={schema:SCHEMA,sequence:existing.length+index+1,id:input.id,kind:input.kind,data:input.data},event={...body,checksum:checksum(body)};
    batch+=`{"schema":${JSON.stringify(event.schema)},"sequence":${event.sequence},"id":${JSON.stringify(event.id)},"kind":${JSON.stringify(event.kind)},"data":${event.data},"checksum":"${event.checksum}"}\n`;
@@ -171,8 +173,8 @@ export class Store{
 }
 
 const wrap=(error:unknown):BlockerError=>error instanceof BlockerError?error:error instanceof StoreError&&error.code==="cancelled"?BlockerError.cancelled():BlockerError.store(error);
-const clean=(value:string|undefined):string|undefined=>{const text=value?.trim();return text===undefined||text===""?undefined:text;};
-const required=(value:string,field:string):string=>{const text=value.trim();if(text==="")throw BlockerError.required(field);return text;};
+const clean=(value:string|undefined):string|undefined=>{const text=value?.toWellFormed().trim();return text===undefined||text===""?undefined:text;};
+const required=(value:string,field:string):string=>{const text=value.toWellFormed().trim();if(text==="")throw BlockerError.required(field);return text;};
 const find=(rows:readonly Blocker[],id:string):Blocker=>rows.find(row=>row.id===id)??((()=>{throw BlockerError.notFound(id);})());
 const sorted=(value:unknown):string=>JSON.stringify(value,(_,item)=>item!==null&&typeof item==="object"&&!Array.isArray(item)?Object.fromEntries(Object.entries(item).sort(([left],[right])=>byBytes(left,right))):item);
 
@@ -188,7 +190,7 @@ export class Blockers{
  get directory():string{return join(this.root,".🧬semio","🦑️repo","🚧️blockers");}
  private store(origin:string):Store{return new Store(join(this.directory,`${origin}.jsonl`));}
  private replay(origin:string,interrupt?:Interrupt):StoreEvent[]{
-  try{return this.store(origin).replay(interrupt)??[];}catch(error){throw wrap(error);}
+  try{return this.store(origin).replay(interrupt)??[];}catch(error){throw wrap(error instanceof StoreError&&error.code==="corrupt"?new StoreError("corrupt",`corrupt event log: ${origin} ${error.message}`):error);}
  }
  private origins():string[]{
   try{return readdirSync(this.directory).filter(name=>name.endsWith(".jsonl")&&validOrigin(name.slice(0,-6))).map(name=>name.slice(0,-6)).sort(byBytes);}catch(error){if(missing(error))return [];throw BlockerError.store(error);}
@@ -240,7 +242,7 @@ export class Blockers{
    return {similar:similar(before,summary,existing.id,SIMILAR_LIMIT),blocker:find(this.rows(at,interrupt),existing.id),confirmedExisting:true};
   }
   const stamp=this.stamp(at,agent,request.client,request.llm),detail=clean(request.detail),ticket=clean(request.ticket),goal=clean(request.goal);
-  const created=this.append(BLOCKER_REPORT,interrupt,sequence=>({...stamp,blocker:`${this.origin}-${sequence}`,summary,...detail===undefined?{}:{detail},category:request.category,severity:request.severity,...area===undefined?{}:{area},suggestion,evidence:(request.evidence??[]).map(item=>item.trim()).filter(item=>item!==""),...ticket===undefined?{}:{ticket},...goal===undefined?{}:{goal},fingerprint:print}) satisfies ReportPayload);
+  const created=this.append(BLOCKER_REPORT,interrupt,sequence=>({...stamp,blocker:`${this.origin}-${sequence}`,summary,...detail===undefined?{}:{detail},category:request.category,severity:request.severity,...area===undefined?{}:{area},suggestion,evidence:(request.evidence??[]).map(item=>item.toWellFormed().trim()).filter(item=>item!==""),...ticket===undefined?{}:{ticket},...goal===undefined?{}:{goal},fingerprint:print}) satisfies ReportPayload);
   return {similar:similar(before,summary,undefined,SIMILAR_LIMIT),blocker:find(this.rows(at,interrupt),`${this.origin}-${created.sequence}`),confirmedExisting:false};
  }
 

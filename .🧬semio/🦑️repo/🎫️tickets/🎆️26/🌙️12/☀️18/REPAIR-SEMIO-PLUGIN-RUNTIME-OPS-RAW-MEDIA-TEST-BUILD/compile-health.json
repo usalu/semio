@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-runtime-ops-raw-media",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261218T1200",
+ "origin": "g1-m07",
+ "atMs": 1797638310208,
+ "digest": "3b919d2e2558ae4c",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_plugin_runtime_ops_raw_media",
+  "message": "cannot find module or crate `serde_json` in this scope",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📤️picker.rs",
+  "line": 120
+ }
+}

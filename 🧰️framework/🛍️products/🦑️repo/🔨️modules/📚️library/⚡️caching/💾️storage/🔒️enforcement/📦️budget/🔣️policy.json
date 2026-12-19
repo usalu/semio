@@ -23,7 +23,7 @@
       "capacityBytes": 103080263680,
       "maximumLogicalBytes": 103079215104,
       "hostSharePercent": 40,
-      "needBytes": {"darwin": 25769803776, "linux": 25769803776, "win32": 25769803776}
+      "minimumBytes": {"darwin": 8589934592, "linux": 8589934592, "win32": 8589934592}
     },
     "tools": {
       "directory": ".cache/b/t",
@@ -71,7 +71,8 @@
       "maximumLogicalBytes": 62914560
     },
     "darwinCompilerParent": {
-      "directory": ".cache/compiler/darwin/parent",
+      "directory": "x/p",
+      "placement": "short-root",
       "capacityBytes": 17179869184,
       "maximumArtifactBytes": 33554432,
       "maximumLogicalBytes": 17178820608

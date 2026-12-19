@@ -30,7 +30,7 @@ const fixtureRunner=`
 import { runCapacityCommandV1 } from ${JSON.stringify(command)};
 import { SCHEDULER_POLICY_V1 } from ${JSON.stringify(scheduler)};
 import { createFileSchedulerStoreV1 } from ${JSON.stringify(store)};
-const host = {version:1,atMs:Date.now(),platform:process.platform,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:null,openFilesMaximum:null};
+const host = {version:1,atMs:Date.now(),platform:process.platform,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:null,openFilesMaximum:null,attachedImages:null};
 const directory=process.env.SEMIO_CAPACITY_SIGNAL_FIXTURE;
 const store=process.env.SEMIO_CAPACITY_SIGNAL_SHARED ? createFileSchedulerStoreV1(directory+'/scheduler',{...SCHEDULER_POLICY_V1,pollMs:5},{host:()=>({budgetMegabytes:100000})}) : undefined;
 process.exitCode = await runCapacityCommandV1(["run","--memory=100","--",process.execPath,"-e",process.env.SEMIO_CAPACITY_SIGNAL_CHILD], {directory,cwd:directory,...store?{store}:{},environment:process.env,write:()=>undefined,sample:async()=>({host,swappedOutMegabytes:0})});

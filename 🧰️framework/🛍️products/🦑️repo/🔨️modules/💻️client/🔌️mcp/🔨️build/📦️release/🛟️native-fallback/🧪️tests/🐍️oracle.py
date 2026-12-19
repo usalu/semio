@@ -24,6 +24,10 @@ def active(environment):
     return environment.get("SEMIO_REPO_NATIVE_FALLBACK_CHAIN")!="off" and environment.get("SEMIO_UNIT_CACHE")!="off"
 def jobserver(path):
     return {name:"-j --jobserver-auth=fifo:"+path for name in ["CARGO_MAKEFLAGS","MAKEFLAGS"]}
+def jobs(idle,cores):
+    return min(rows["jobs"]["maximum"],max(rows["jobs"]["floor"],max(1,cores)+(idle if idle is not None and idle>0 else 0)))
+for row in rows["jobs"]["cases"]:
+    assert jobs(row["idle"],row["cores"])==row["jobs"],row["name"]
 for row in rows["jobserver"]:
     assert jobserver(row["path"])==row["variables"]
 for row in rows["cacheRoot"]:
@@ -36,4 +40,4 @@ for row in rows["decisions"]:
     assert decide(row["platform"],row["message"],row["environment"])==row["fallback"],row["name"]
 for row in rows["directory"]:
     assert path(row["home"],row["digest"])==row["path"]
-print("ok",len(rows["decisions"])+len(rows["directory"])+len(rows["cacheRoot"])+len(rows["verdict"])+len(rows["chain"])+len(rows["jobserver"]))
+print("ok",len(rows["decisions"])+len(rows["directory"])+len(rows["cacheRoot"])+len(rows["verdict"])+len(rows["chain"])+len(rows["jobserver"])+len(rows["jobs"]["cases"]))

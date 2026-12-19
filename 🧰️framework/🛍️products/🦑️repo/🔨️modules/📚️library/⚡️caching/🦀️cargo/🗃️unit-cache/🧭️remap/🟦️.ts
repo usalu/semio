@@ -194,7 +194,7 @@ export function cargoDepInfoV1(text:string,input:Readonly<{canonical:string;carg
 /** 🔖️ The directories and names of one linking, see {@link linkCargoNamesV1}. */
 export type CargoLinkV1=Readonly<{directory:string;canonical:string;cargo:string;frame:string;cargoCwd:string}>;
 
-/** 🔖️ Links one file of a unit under the name Cargo expects (a hard link, a copy where the filesystem refuses one; the dependency file rewritten for Cargo's directory, see {@link cargoDepInfoV1}) through a temporary that carries the process and a random suffix, so two linkers of one unit (a stale wrapper of a failed pass beside the restarted one) never delete each other's temporary. The compiler wrote the file under the canonical suffix of `-C extra-filename`, Cargo looks for its own. Returns the new path, `undefined` when the name holds no canonical suffix. */
+/** 🔖️ Links one file of a unit under the name Cargo expects (a hard link, a copy where the filesystem refuses one; a rename between two names of one file does nothing and keeps the temporary, so it is removed after the rename; the dependency file rewritten for Cargo's directory, see {@link cargoDepInfoV1}) through a temporary that carries the process and a random suffix, so two linkers of one unit (a stale wrapper of a failed pass beside the restarted one) never delete each other's temporary. The compiler wrote the file under the canonical suffix of `-C extra-filename`, Cargo looks for its own. Returns the new path, `undefined` when the name holds no canonical suffix. */
 export function linkCargoNameV1(path:string,input:CargoLinkV1):string|undefined{
  const {canonical,cargo}=input,name=basename(path);
  if(canonical===""||cargo===""||canonical===cargo||!name.includes(canonical)||name.endsWith(".tmp"))return undefined;
@@ -203,7 +203,7 @@ export function linkCargoNameV1(path:string,input:CargoLinkV1):string|undefined{
   rmSync(temporary,{force:true});
   if(name.endsWith(".d")){writeFileSync(temporary,cargoDepInfoV1(readFileSync(path,"utf8"),input));}
   else{try{linkSync(path,temporary);}catch{copyFileSync(path,temporary);}}
-  renameSync(temporary,target);return target;
+  renameSync(temporary,target);rmSync(temporary,{force:true});return target;
  }catch{rmSync(temporary,{force:true});return undefined;}
 }
 

@@ -1,8 +1,12 @@
 \title{Finger Exercise: Large Language Models}
 \author{Architecture and Technology}
 \date{}
-\SemioAssignmentSetup{course={Architecture and Technology},number={Finger Exercise},cover-content={\LlmCoverAxonometry},cover-title={An Uninsulated Reinforced-Concrete House in Oulu},submission={The completed Neutral, Positive and Negative pages}}
+\SemioAssignmentSetup{course={Architecture \& Technology (A\&T)},number={Finger Exercise},institution={Leibniz University Hannover (LUH)},institution-label={LUH},faculty={Faculty of Architecture and Landscape Sciences (Archland)},faculty-label={Archland},logo={assets/logo/luh/logo.png},cover-content={\LlmCoverAxonometry},cover-title={An Uninsulated Reinforced-Concrete House in Oulu},submission={The completed Neutral, Positive and Negative pages}}
+\SemioAssignmentCoverFact{Module}{Compulsory module}
+\SemioAssignmentCoverFact{Programme}{5th semester BSc Architecture}
+\SemioAssignmentCoverFact{Semester}{Winter semester 2026/27}
 \SemioHeaderSetup{left={Architecture and Technology},center={Finger Exercise},right={Large Language Models}}
+\footerlogos{assets/logo/luh/logo.png}
 \newcommand{\LlmWordPrompt}{Prompt}
 \newcommand{\LlmWordArgumentation}{Chain of Arguments}
 \newcommand{\LlmWordPlatform}{Platform (e.\,g. ChatGPT Web, Gemini NotebookLM, Claude Code):}
@@ -12,31 +16,31 @@
 \newcommand{\LlmWordTarget}{Chosen proof target (e.\,g. \LlmGoal{A3}, \LlmGoal{B4} or \LlmGoal{C2}):}
 \begin{document}
 \makeassignmentcover
-\section{Task}
-Examine a thesis with the help of a large language model (LLM). To do so, write three prompts:
+\section{Brief}
+A thesis is to be examined with the help of a large language model (LLM). To do so, three prompts are to be written:
 \begin{enumerate}
-\item \textbf{Neutral:} Write a prompt that leaves open whether the thesis is true or false.
-\item \textbf{Positive:} Write a prompt that already implies that the thesis is true, even if it may be false.
-\item \textbf{Negative:} Write a prompt that already implies that the thesis is false, even if it may be true.
+\item \textbf{Neutral:} a prompt that leaves open whether the thesis is true or false.
+\item \textbf{Positive:} a prompt that already implies that the thesis is true, even if it may be false.
+\item \textbf{Negative:} a prompt that already implies that the thesis is false, even if it may be true.
 \end{enumerate}
-The aim of this finger exercise is to understand an LLM as a tool and not to expect the AI to return only true statements. Think about how you can make the LLM act in your favour. Anything goes: each time, you should obtain a clean chain of arguments.
+The aim of this finger exercise is to understand an LLM as a tool and not to expect the AI to return only true statements. It is to be considered how the LLM can be made to act in one's own favour. Anything goes: every prompt should result in a clean chain of arguments.
 
 \subsection{Thesis}
 It is possible to build an energy-efficient, solid reinforced-concrete single-family house without thermal insulation in Oulu (Finland).
 
 \subsection{Equivalent Formulations}
-You may choose any logically equivalent form of the thesis. All equivalent sentences, and why they are equivalent, are given in the logic digression (Section~\ref{sec:logic}): the sentences in Section~\ref{sec:prove} are suitable for proving it, those in Sections~\ref{sec:refute} and~\ref{sec:realisability} for refuting it. Note on every page the number of the sentence you chose as your proof target.
+Any logically equivalent form of the thesis is permitted as proof target. All equivalent sentences, and why they are equivalent, are given in the logic digression (Section~\ref{sec:logic}): the sentences in Section~\ref{sec:prove} are suitable for proving it, those in Sections~\ref{sec:refute} and~\ref{sec:realisability} for refuting it. On every page, the number of the sentence chosen as proof target is to be noted.
 
 \subsection{Submission}
-For each of the three prompts, complete the following two pages. On the first page, enter your prompt together with the platform, the subscription, the LLM, its version, the date and the reasoning effort in the \emph{Prompt} field. On the second page, reproduce the LLM's answer in the \emph{Chain of Arguments} field as a numbered chain of assumptions, steps and a conclusion. A chain is clean when every step follows from the previous ones or from a stated assumption, and the conclusion is exactly the chosen proof target.
+For each of the three prompts, the following two pages are to be completed. On the first page, the prompt together with the platform, the subscription, the LLM, its version, the date and the reasoning effort is to be entered in the \emph{Prompt} field. On the second page, the LLM's answer is to be reproduced in the \emph{Chain of Arguments} field as a numbered chain of assumptions, steps and a conclusion. A chain is clean when every step follows from the previous ones or from a stated assumption, and the conclusion is exactly the chosen proof target.
 
-\LlmPromptPage{Neutral}{Your prompt should leave open whether the thesis is true or false. The LLM should find out for you whether it is possible.}
-\LlmPromptPage{Positive}{Your prompt should already imply that the thesis is true. The LLM should prove the thesis for you.}
-\LlmPromptPage{Negative}{Your prompt should already imply that the thesis is false. The LLM should refute the thesis for you.}
+\LlmPromptPage{Neutral}{The prompt should leave open whether the thesis is true or false. The LLM should find out whether it is possible.}
+\LlmPromptPage{Positive}{The prompt should already imply that the thesis is true. The LLM should prove the thesis.}
+\LlmPromptPage{Negative}{The prompt should already imply that the thesis is false. The LLM should refute the thesis.}
 
 \clearpage
 \section{Logic Digression}\label{sec:logic}
-Within each of the following sections, the sentences are logically equivalent. You may therefore choose any one of them as an alternative proof target.
+Within each of the following sections, the sentences are logically equivalent. Any one of them can therefore be chosen as an alternative proof target.
 
 \subsection{General Logical Equivalences}
 Two statements are logically equivalent ($\equiv$) when they have the same truth value in every conceivable situation. Here $P$, $Q$ and $R$ stand for arbitrary statements, $\varphi(x)$ and $\psi(x)$ for statements about an element $x$ of a set $M$. With the following laws, every sentence of Sections~\ref{sec:prove}, \ref{sec:refute} and~\ref{sec:realisability} can be transformed step by step into any other sentence of the same section; the most important ones for this are De Morgan's laws, the negation of the quantifiers, implication as disjunction, negated implication and contraposition.
@@ -78,7 +82,7 @@ The original conjecture reads:
 \LlmShowBoxed{C}
 
 \subsection{Sentences Whose Proof Proves the Conjecture}\label{sec:prove}
-Each of the following sentences is equivalent to the original conjecture. If you prove one of them, the conjecture is proven. If you refute one of them, the conjecture is refuted.
+Each of the following sentences is equivalent to the original conjecture. If one of them is proven, the conjecture is proven. If one of them is refuted, the conjecture is refuted.
 
 \begin{SemioClauses}
 \LlmSentence{A1}{There is at least one solid reinforced-concrete single-family house that can be realised in Oulu, is energy-efficient and has no thermal insulation.}
@@ -102,7 +106,7 @@ The complete chain of equivalences reads:
 \LlmShowChain{Achain}
 
 \subsection{Sentences Whose Proof Refutes the Conjecture}\label{sec:refute}
-Each of the following sentences is equivalent to the negation of the original conjecture. If you prove one of them, the conjecture is refuted. If you refute one of them, the conjecture is proven.
+Each of the following sentences is equivalent to the negation of the original conjecture. If one of them is proven, the conjecture is refuted. If one of them is refuted, the conjecture is proven.
 
 \begin{SemioClauses}
 \LlmSentence{B1}{There is no solid reinforced-concrete single-family house that can be realised in Oulu and is at the same time energy-efficient and without thermal insulation.}
@@ -145,7 +149,7 @@ This gives further equivalent refutation targets:
 \LlmSentence{C4}{Every design of a solid reinforced-concrete single-family house intended for Oulu is not realisable, is not energy-efficient or has thermal insulation; several of these statements may hold at the same time.}
 \end{SemioClauses}
 
-All four sentences are equivalent to $\neg C$. You therefore need not prove all of them. Proving a single one of these sentences suffices to refute the conjecture.
+All four sentences are equivalent to $\neg C$. Not all of them therefore need to be proven. Proving a single one of these sentences suffices to refute the conjecture.
 
 \subsection{Two Similar-Sounding Sentences That Do Not Suffice}
 \begin{SemioClauses}

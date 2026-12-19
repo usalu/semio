@@ -1,4 +1,4 @@
-"""🐍️ Independent oracle of the host fit of a worker: python3 -I host-fit.py PLATFORM < host-fit.json prints the expected answers of every case (floor, reserve, rust capacity, fit refusal, ledger admission) from the policy numbers of the document alone."""
+"""🐍️ Independent oracle of the host fit of a worker: python3 -I host-fit.py PLATFORM < host-fit.json prints the expected answers of every case (floor, reserve, rust capacity, degradation, ledger admission) from the policy numbers of the document alone."""
 import json, math, sys
 MIB = 1048576
 GIB = 1 << 30
@@ -19,22 +19,23 @@ def fit(capacity, free):
     return max(min(capacity, 64 * MIB), min(capacity, room))
 
 
-def rust(free):
+def rust(volume, free):
     declared = p["rustDeclaredBytes"]
     declared = declared // MIB * MIB if declared <= p["platformCapBytes"][sys.argv[1]] else p["platformCapBytes"][sys.argv[1]]
-    share = free * p["rustSharePercent"] // 100 // MIB * MIB
-    need = -(-p["rustNeedBytes"] // MIB) * MIB
-    return fit(max(min(declared, 64 * MIB), min(declared, max(share, need))), free)
+    share = max(0, free - floor(volume)) * p["rustSharePercent"] // 100 // MIB * MIB
+    minimum = -(-p["rustMinimumBytes"] // MIB) * MIB
+    return fit(min(declared, minimum) if share < minimum else min(declared, share), free)
 
 
-def refuses(free):
-    return free < p["rustNeedBytes"] + p["initialBytes"]
+def degraded(volume, free):
+    share = max(0, free - floor(volume)) * p["rustSharePercent"] // 100 // MIB * MIB
+    return share < -(-p["rustMinimumBytes"] // MIB) * MIB
 
 
 def admitted(volume, free, held, declared):
     charge = min(declared, p["growthReserveBytes"])
-    return charge <= free - max(floor(volume), reserve(volume)) - held
+    return min(charge, p["alignBytes"]) <= free - max(floor(volume), reserve(volume)) - held
 
 
 for case in doc["cases"]:
-    print(json.dumps({"floorBytes": floor(case["volumeBytes"]), "reserveBytes": reserve(case["volumeBytes"]), "rustBytes": rust(case["freeBytes"]), "rustRefused": refuses(case["freeBytes"]), "parentAdmitted": admitted(case["volumeBytes"], case["freeBytes"], case["heldBytes"], case["parentBytes"])}))
+    print(json.dumps({"floorBytes": floor(case["volumeBytes"]), "reserveBytes": reserve(case["volumeBytes"]), "rustBytes": rust(case["volumeBytes"], case["freeBytes"]), "rustDegraded": degraded(case["volumeBytes"], case["freeBytes"]), "parentAdmitted": admitted(case["volumeBytes"], case["freeBytes"], case["heldBytes"], case["parentBytes"])}))

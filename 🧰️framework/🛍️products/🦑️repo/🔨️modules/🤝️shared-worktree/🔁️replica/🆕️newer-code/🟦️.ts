@@ -1,7 +1,7 @@
 import {chmod,copyFile,mkdir,readFile,rename,rm,writeFile} from "node:fs/promises";
 import {existsSync} from "node:fs";
 import {dirname,join} from "node:path";
-import {codeDirectoryV1,listStoreCodeForUpgradeV1,runSelfCheckV1,verifyCodeSnapshotV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
+import {codeSnapshotDirectoryV1,listStoreCodeForUpgradeV1,runSelfCheckV1,verifyCodeSnapshotV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
 import {REBASELINE_POLICY_V1} from "../../🎣️tiers/🟦️.ts";
 import type {ReplicaOptionsV1} from "../🟦️.ts";
 
@@ -117,7 +117,7 @@ export function sealedSelfCheckV1(local:string,moduleRoot:string,selfCheckMillis
  return {command:process.execPath,args:[join(root,...moduleRoot.split("/"),"🔁️replica","📜️script.ts"),"self-check","--boot-seconds",String(Math.max(1,Math.floor(selfCheckMilliseconds*2/3000)))],cwd:root,timeoutMs:selfCheckMilliseconds,environment:{SEMIO_FLEET_BOOT_ROOT:root,SEMIO_FLEET_BOOT_BASE:"",SEMIO_FLEET_CODE_WATCH:""}};
 }
 
-/** 🛰️ The steps of an upgrade onto a sealed snapshot of the store, complete and independent of what the replica knows, for a routine upgrade and for a reader that stalls on an event of a newer protocol: `fetch` takes the newest intact snapshot that carries the replica script (the pin of the highest event version first), `apply` installs it content-addressed into `.cache/f/code/<digest>` (verified file by file, the worktree is never written, so a half-applied tree cannot hurt it and a joined tree has nothing to settle), `check` runs the self-check of that copy, `arm` leaves the one-shot request `.cache/f/boot/sealed-run.json` and `restart` ends the daemon so that the boot stage runs the sealed copy until the worktree code starts again. `settle` does nothing. */
+/** 🛰️ The steps of an upgrade onto a sealed snapshot of the store, complete and independent of what the replica knows, for a routine upgrade and for a reader that stalls on an event of a newer protocol: `fetch` takes the newest intact snapshot that carries the replica script (the pin of the highest event version first), `apply` installs it content-addressed into `.cache/f/k/<first 12 hex of the digest>` (verified file by file, the worktree is never written, so a half-applied tree cannot hurt it and a joined tree has nothing to settle), `check` runs the self-check of that copy, `arm` leaves the one-shot request `.cache/f/boot/sealed-run.json` and `restart` ends the daemon so that the boot stage runs the sealed copy until the worktree code starts again. `settle` does nothing. */
 export function stagedUpgradeStepsV1(options:ReplicaOptionsV1,restart:()=>Promise<void>,adopted:(digest:string)=>void,selfCheckMilliseconds:number=180_000):NewerCodeStepsV1{
  const nothing=async():Promise<void>=>{};
  let snapshot:{directory:string;seal:SealedCodeV1}|undefined,local:string|undefined;
@@ -136,7 +136,7 @@ export function stagedUpgradeStepsV1(options:ReplicaOptionsV1,restart:()=>Promis
   },
   apply:async(signal:AbortSignal)=>{
    if(snapshot===undefined)throw new Error("No sealed fleet code fetched");
-   const target=join(codeDirectoryV1(options.worktree),snapshot.seal.digest);
+   const target=codeSnapshotDirectoryV1(options.worktree,snapshot.seal.digest);
    if(await verifyCodeSnapshotV1(target)!==null){
     const temporary=`${target}.${process.pid}.tmp`;
     await rm(temporary,{recursive:true,force:true});
@@ -205,7 +205,7 @@ export function pickUpgradeCandidateV1(source:RunningCodeSourceV1,startedMs:numb
 
 /** 🕰️ The sealed time of the snapshot the daemon runs: its local copy, else the copy of the store; `undefined` when neither is readable. */
 export async function runningSealedMsV1(worktree:string,storeRoot:string,digest:string):Promise<number|undefined>{
- for(const directory of [join(codeDirectoryV1(worktree),digest),join(storeRoot,"v1","bootstrap","code",digest)]){
+ for(const directory of [codeSnapshotDirectoryV1(worktree,digest),join(storeRoot,"v1","bootstrap","code",digest)]){
   try{const seal=JSON.parse(await readFile(join(directory,"sealed.json"),"utf8")) as {digest?:unknown;createdMs?:unknown};if(seal.digest===digest&&typeof seal.createdMs==="number")return seal.createdMs;}catch{}
  }
  return undefined;

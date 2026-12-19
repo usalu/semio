@@ -48,6 +48,18 @@
       "original": "retiring",
       "lane": false,
       "decision": "retire"
+    },
+    {
+      "id": "orphaned-with-lane",
+      "original": "orphaned",
+      "lane": true,
+      "decision": "quarantine"
+    },
+    {
+      "id": "orphaned-without-lane",
+      "original": "orphaned",
+      "lane": false,
+      "decision": "keep"
     }
   ],
   "anchors": [
@@ -86,6 +98,29 @@
       "id": "no-anchor",
       "anchor": null,
       "observed": "absent"
+    },
+    {
+      "id": "bare-store-with-entries",
+      "anchor": null,
+      "files": [
+        "m/profile-guard.json"
+      ],
+      "observed": "orphaned"
+    },
+    {
+      "id": "mounted-image-keeps-no-anchor-file",
+      "anchor": null,
+      "files": [
+        "fixed.dmg",
+        "m/x"
+      ],
+      "observed": "absent"
+    },
+    {
+      "id": "empty-directory",
+      "anchor": null,
+      "files": [],
+      "observed": "absent"
     }
   ],
   "selection": [
@@ -107,6 +142,53 @@
         "mounted-image"
       ],
       "backend": "mounted-image"
+    }
+  ],
+  "usage": [
+    {
+      "id": "live-lane-lock",
+      "locks": [
+        {
+          "pid": 100
+        }
+      ],
+      "alive": [
+        100
+      ],
+      "holders": false,
+      "inUse": true
+    },
+    {
+      "id": "dead-lane-lock-no-holders",
+      "locks": [
+        {
+          "pid": 100
+        }
+      ],
+      "alive": [],
+      "holders": false,
+      "inUse": false
+    },
+    {
+      "id": "no-lock-holder-open",
+      "locks": [],
+      "alive": [],
+      "holders": true,
+      "inUse": true
+    },
+    {
+      "id": "no-lock-unknown-holders",
+      "locks": [],
+      "alive": [],
+      "holders": null,
+      "inUse": true
+    },
+    {
+      "id": "no-lock-no-holders",
+      "locks": [],
+      "alive": [],
+      "holders": false,
+      "inUse": false
     }
   ]
 }

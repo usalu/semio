@@ -1,7 +1,7 @@
 use super::*;
 use super::fixtures::{admission, envelope, id, perfect, ADA, BOB, TENANT};
 use teaching_proctor_base::course::fixtures::fixture;
-use course::{Challenge, Identity};
+use course::{Answer, Challenge, Identity, SortingAnswer};
 use server::contract::HybridLogicalClock;
 
 fn context(millis: u64) -> DecisionContext {
@@ -249,6 +249,40 @@ async fn the_clock_of_a_timed_run_runs_from_the_instants_the_device_claims_and_t
     assert!(matches!(&events(&decide(&mut state, Command::OpenTask { id: id(21), learner: ADA.into(), run: ahead, task: "sources".into(), at: limit + 9_000_000 }, limit + 61_000).await)[..], [Event::TaskOpened { at, .. }] if *at == limit + 61_000 + course::CLOCK_LEAD), "a claim more than five minutes ahead of the proctor's clock is lowered to that lead");
     assert!(matches!(&events(&decide(&mut state, Command::StartRun { origin: None, id: id(15), learner: ADA.into(), run: plain.clone(), quiz: "power".into(), challenge: Challenge::Hard, at: limit + 61_000 }, limit + 61_000).await)[..], [Event::RunVoided { .. }, Event::RunStarted { challenge: Challenge::Hard, .. }]), "another challenge voids the open run of the quiz");
     assert_eq!(decide(&mut state, Command::OpenTask { id: id(16), learner: ADA.into(), run: plain, task: "appliances".into(), at: limit + 61_000 }, limit + 61_000).await, invalid("run-untimed"));
+}
+
+#[tokio::test]
+async fn an_answer_that_lands_late_is_accepted_and_never_overwrites_a_newer_one() {
+    let learner = LearnerDecider { course: Arc::new(fixture()), admission: admission(0) };
+    let mut state = ActorState::default();
+    learner.evolve(&mut state, &registration(learner_key(TENANT, ADA), ADA, Identity::Anonymous)).await;
+    let mut seq = 1;
+    let mut decide = async |state: &mut ActorState, command: Command, millis: u64| {
+        let decision = learner.decide(state, &envelope(&command), &context(millis)).await;
+        if let Decision::Emit { events: records, .. } = &decision {
+            for record in records {
+                seq += 1;
+                learner.evolve(state, &EventRecord { seq, ..record.clone() }).await;
+            }
+        }
+        decision
+    };
+    let run = id(6);
+    decide(&mut state, Command::StartRun { origin: None, id: id(5), learner: ADA.into(), run: run.clone(), quiz: "power".into(), challenge: Challenge::Medium, at: 1_000 }, 1_000).await;
+    let course = fixture();
+    let power = &course.current()["power"].quiz;
+    let sheet = course::sheet_of(power, course::run_seed(&run), Challenge::Medium);
+    let task = sheet.tasks[0].id().clone();
+    let Answer::Sorting(solved) = perfect(power, &sheet.tasks[0]) else { panic!("the first task of the power sheet is a sorting") };
+    let mut turned = solved.clone();
+    turned.order.reverse();
+    let answer = |seed: u8, answer: &SortingAnswer, at: u64| Command::RecordAnswer { id: id(seed), learner: ADA.into(), run: run.clone(), task: task.clone(), answer: Answer::Sorting(answer.clone()), at };
+    assert_eq!(events(&decide(&mut state, answer(7, &turned, 2_000), 2_500).await).len(), 1);
+    assert_eq!(events(&decide(&mut state, answer(8, &solved, 3_000), 3_500).await).len(), 1);
+    assert_eq!(decide(&mut state, answer(9, &turned, 2_000), 60_000).await, Decision::Emit { events: Vec::new(), effects: Vec::new() }, "the request that hung lands after the newer answer: accepted, nothing recorded");
+    assert_eq!(decide(&mut state, answer(10, &solved, 3_000), 61_000).await, Decision::Emit { events: Vec::new(), effects: Vec::new() }, "the same answer again at its instant records nothing");
+    let Stored::State(held) = stored::<LearnerState>(&state) else { panic!("the learner state decodes") };
+    assert_eq!((held.runs[0].answers.get(&task), held.runs[0].recorded), (Some(&Answer::Sorting(solved)), 2));
 }
 
 #[tokio::test]

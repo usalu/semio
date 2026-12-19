@@ -5,7 +5,8 @@ use serde_json::json;
 fn abandonment_follows_the_neutral_owner_and_heartbeat_vectors() {
     let vectors: Value = serde_json::from_str(include_str!("🧫️fixtures/♻️reclaim.json")).unwrap();
     for row in rows(&vectors) {
-        let actual = abandoned(row["pid"].as_u64(), number(&row["directoryAgeMilliseconds"]), number(&row["heartbeatAgeMilliseconds"]), |_| row["alive"] == true);
+        let runner = row["runner"].as_u64();
+        let actual = abandoned(row["pid"].as_u64(), runner, number(&row["directoryAgeMilliseconds"]), number(&row["heartbeatAgeMilliseconds"]), |candidate| if Some(candidate) == runner { row["runnerAlive"] == true } else { row["alive"] == true });
         assert_eq!(json!(actual), row["abandoned"]);
     }
 }

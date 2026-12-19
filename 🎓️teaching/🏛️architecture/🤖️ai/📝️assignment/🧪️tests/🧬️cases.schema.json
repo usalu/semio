@@ -9,7 +9,10 @@
     "laws",
     "pages",
     "required",
-    "forbidden"
+    "forbidden",
+    "address",
+    "headings",
+    "cover"
   ],
   "$defs": {
     "localized": {
@@ -132,6 +135,78 @@
     },
     "forbidden": {
       "$ref": "#/$defs/localized"
+    },
+    "address": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zäöü]+$"
+          }
+        },
+        "de": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zäöü]+$"
+          }
+        }
+      }
+    },
+    "headings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "de": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "cover": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "facts",
+        "logo"
+      ],
+      "properties": {
+        "facts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "logo": {
+          "type": "string",
+          "pattern": "\\.png$"
+        }
+      }
     }
   }
 }

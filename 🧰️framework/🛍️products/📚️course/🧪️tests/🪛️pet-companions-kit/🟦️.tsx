@@ -62,7 +62,7 @@ export const COURSE: CourseView = {
 
 export const RUNS: CourseState["runs"] = { r1: { run: "r1", quiz: "heating" } as RunView, r2: { run: "r2", quiz: "cooling" } as RunView };
 
-export const PREFERENCES: CoursePreferences = { theme: "system", textSize: "normal", showCursors: true, others: "submitted", animateIcons: true, iconsChosen: false, pets: "calm", petsLiveliness: "calm", petsChosen: false, petsPlay: true, petsMischief: true, challenges: {} };
+export const PREFERENCES: CoursePreferences = { theme: "system", textSize: "normal", showCursors: true, others: "submitted", animateIcons: true, iconsChosen: false, pets: "calm", petsLiveliness: "calm", petsChosen: false, petsPlay: true, challenges: {} };
 
 const ON_STAGE: Readonly<Record<string, readonly string[]>> = { home: ["sunny", "windy"], heating: ["flamy", "ghost", "housy"] };
 
@@ -131,9 +131,9 @@ export function motionPreference(reduce: boolean): (reduce: boolean) => void {
 
 export const layer = (): HTMLElement | null => screen.queryByTestId("pets");
 
-export function Pets(props: { readonly source?: CoursePetsSource; readonly stage?: CoursePetsStage; readonly choice: PetChoice; readonly chosen?: boolean; readonly play?: boolean; readonly mischief?: boolean; readonly step?: CourseStep; readonly locale?: "en" | "de"; readonly children?: ReactElement }): ReactElement {
+export function Pets(props: { readonly source?: CoursePetsSource; readonly stage?: CoursePetsStage; readonly choice: PetChoice; readonly chosen?: boolean; readonly play?: boolean; readonly step?: CourseStep; readonly locale?: "en" | "de"; readonly children?: ReactElement }): ReactElement {
   return (
-    <CoursePetsProvider source={props.source} stage={props.stage} choice={props.choice} chosen={props.chosen ?? false} play={props.play ?? true} mischief={props.mischief ?? true} state={at(props.step ?? { screen: "home" })} locale={props.locale ?? "en"}>
+    <CoursePetsProvider source={props.source} stage={props.stage} choice={props.choice} chosen={props.chosen ?? false} play={props.play ?? true} state={at(props.step ?? { screen: "home" })} locale={props.locale ?? "en"}>
       <p>quiz</p>
       {props.children}
       <CoursePets />

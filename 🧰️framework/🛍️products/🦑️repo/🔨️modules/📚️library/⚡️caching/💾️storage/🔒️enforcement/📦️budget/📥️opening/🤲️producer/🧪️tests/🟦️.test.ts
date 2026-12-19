@@ -6,7 +6,7 @@ import {acquireResourceLease} from "@semio-tech/process/leases";
 import {declareBuildTestEnvelopeV1,withBuildTestInvocationV1} from "@semio-tech/process/testing/invocation";
 import {createIssuedResourceControlV1} from "@semio-tech/process/routing";
 import {withProductProducerLifetimeV1,withProductRetirementExclusionV1} from "../🟦️.ts";
-import fixture from "./🔣️.json" with {type:"json"};
+import fixture from "./exclusion-order.json" with {type:"json"};
 
 declareBuildTestEnvelopeV1({owner:"product-producer-lifetime",maximumElapsedMilliseconds:60000,capabilities:{artifacts:true}});
 

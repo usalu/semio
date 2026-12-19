@@ -1,0 +1,12 @@
+import { launch, geometry } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/📚️course/🧪️tests/🧬️idiom/🏃️run.mjs";
+const [w,h,hash,sel,n]=process.argv.slice(2);
+const b = await launch();
+const ctx = await b.newContext({ viewport:{width:+w,height:+h}, locale:"de-DE" });
+await ctx.addInitScript(([k])=>localStorage.setItem(k,"true"),[geometry.introducedKey]);
+const p = await ctx.newPage();
+await p.goto("http://127.0.0.1:6061/#"+hash,{waitUntil:"domcontentloaded"});
+await p.waitForTimeout(4000);
+console.log(await p.evaluate(([sel,n])=>{const out=[];const r=(e)=>{const q=e.getBoundingClientRect();return `${q.x.toFixed(1)},${q.y.toFixed(1)} ${q.width.toFixed(1)}x${q.height.toFixed(1)}`};
+const e=document.querySelectorAll(sel)[+n||0]; if(!e) return "none";
+for(let a=e;a&&a.tagName!=="BODY";a=a.parentElement){const s=getComputedStyle(a);out.push(`${a.tagName}.${[...a.classList].slice(0,3).join(".")}[${a.dataset.slot||""}${a.hasAttribute("data-shared-border-frame")?" FRAME":""}${a.hasAttribute("data-shared-border-cell")?" CELL":""}] ${r(a)} bg ${s.backgroundColor} bd ${s.borderTopWidth}/${s.borderLeftWidth} ${s.borderTopColor} pad ${s.padding} m ${s.margin} disp ${s.display}`)}return out.slice(0,7).join("\n")},[sel,n]));
+await b.close();

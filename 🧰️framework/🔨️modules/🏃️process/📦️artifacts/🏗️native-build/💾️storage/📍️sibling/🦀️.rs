@@ -8,14 +8,16 @@ use std::sync::LazyLock;
 
 static PROTOCOL: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).expect("sibling schema")["definitions"]["Protocol"]["const"].clone());
 
+fn limit(key: &str) -> usize { PROTOCOL[key].as_u64().unwrap_or_default() as usize }
+
 /// 🔣️ The separator between a parent directory name and the hash of its child.
 pub fn separator() -> &'static str { PROTOCOL["separator"].as_str().unwrap_or("-") }
 
 /// 📂️ The name of the directory a mounted image root is called.
 pub fn mount_directory() -> &'static str { PROTOCOL["mountDirectory"].as_str().unwrap_or("m") }
 
-/// 🧬️ Whether text is a valid child hash: 40 lowercase hexadecimal digits, the `hashPattern` of the schema.
-pub fn valid_hash(hash: &str) -> bool { hash.len() == 40 && hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) }
+/// 🧬️ Whether text is a valid child hash: lowercase hexadecimal digits within the declared minimum and maximum length, the `hashPattern` of the schema.
+pub fn valid_hash(hash: &str) -> bool { (limit("hashMinimumCharacters")..=limit("hashMaximumCharacters")).contains(&hash.len()) && hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) }
 
 fn resolve(path: &Path) -> PathBuf {
     let mut parts = PathBuf::new();

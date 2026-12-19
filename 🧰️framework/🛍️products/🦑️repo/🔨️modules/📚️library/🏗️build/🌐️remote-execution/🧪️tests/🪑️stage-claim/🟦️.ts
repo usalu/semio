@@ -15,7 +15,7 @@ afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,f
 const temporary=():string=>{const path=mkdtempSync(join(testScratchRootV1("rexec-stage-claim"),"scratch-"));scratch.push(path);return path;};
 const NOW=1_800_000_000_000;
 const runsByCase:Readonly<Record<string,readonly ReadyStageRunV1[]>>=fixture.runs;
-const host=(total:number,available:number,pressure:"normal"|"warn"|"critical"="normal")=>({version:1,atMs:NOW,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:null,openFiles:1000,openFilesMaximum:200000});
+const host=(total:number,available:number,pressure:"normal"|"warn"|"critical"="normal")=>({version:1,atMs:NOW,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:null,openFiles:1000,openFilesMaximum:200000,attachedImages:null});
 const view=(total:number,available:number,pressure:"normal"|"warn"|"critical"="normal"):RemoteExecutionHostViewV1=>({host:host(total,available,pressure),grants:[],waiters:[]} as never);
 const claim=(entitlementMegabytes:number,observedMegabytes:number,atMs:number=NOW,waiting:boolean=false):ReadyStageClaimV1=>({version:1,stage:"workspace",pid:4242,entitlementMegabytes,observedMegabytes,waiting,atMs});
 

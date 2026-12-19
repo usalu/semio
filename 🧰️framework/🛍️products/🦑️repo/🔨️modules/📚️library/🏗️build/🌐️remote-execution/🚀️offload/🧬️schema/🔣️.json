@@ -156,6 +156,8 @@
             "maximumInputBytes",
             "maximumUploadBytes",
             "fleetStatusMilliseconds",
+            "fleetStatusMaximumMilliseconds",
+            "fleetIdleStaleMilliseconds",
             "maximumOutputBytes",
             "maximumClosureFiles",
             "maximumArgumentBytes",
@@ -170,6 +172,8 @@
             "contentRetries",
             "contentRetryAfterCapMilliseconds",
             "cacheHealthMaximumBytes",
+            "cacheHealthRetryMilliseconds",
+            "cacheRestartKnownMilliseconds",
             "repairRounds"
           ],
           "properties": {
@@ -216,6 +220,16 @@
             "fleetStatusMilliseconds": {
               "type": "integer",
               "minimum": 1
+            },
+            "fleetStatusMaximumMilliseconds": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "EN: Upper bound of the scheduler question's time limit after it was stretched by the load per core of the asking host (a starved host reads the answer late: g1-server at load 100 on 10 cores answered the idle question after 3 s and every unit then took the unknown answer for a busy fleet). DE: Obergrenze der Frist der Scheduler-Frage nach Streckung um die Last je Kern des fragenden Rechners."
+            },
+            "fleetIdleStaleMilliseconds": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "EN: How long the last answered idle count of the fleet stands in for a question the scheduler did not answer in time (an unknown answer is never remembered, but it must not turn an idle fleet into a busy one for every unit of a build). DE: Wie lange die zuletzt beantwortete Zahl freier Plaetze der Flotte eine nicht rechtzeitig beantwortete Frage vertritt."
             },
             "maximumOutputBytes": {
               "type": "integer",
@@ -275,6 +289,16 @@
               "type": "integer",
               "minimum": 1
             },
+            "cacheHealthRetryMilliseconds": {
+              "description": "How long the health probe waits before it asks again after a 503 that names no retry-after (a busy cache answers, so it is reachable: 503 is never taken as down while the probe has time left; the probe asks again every such delay, or every retry-after the cache names, until its own deadline). Seen: the unit-cache wrapper declined the whole offload on a single 503 of the health route while the cache stalled for seconds behind a collection, and compiled 55 units on the coordinator in 12 minutes.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "cacheRestartKnownMilliseconds": {
+              "description": "How long after the cache last answered its health route a refused or silent connection is taken for a restart in progress and not for a dead host: within this time the health probe asks again every `cacheHealthRetryMilliseconds` until its own deadline, instead of declining the unit at the first refusal (the decline memo then keeps every other unit local for seconds). A cache that never answered, or not within this time, is declined at once as before. Seen: a restart of the cache sidecar cost 72 units a 30 s offer preparation each and a local compile on the coordinator.",
+              "type": "integer",
+              "minimum": 1
+            },
             "repairRounds": {
               "description": "How many times the requester sends the blobs a worker or the scheduler named as missing (the store collected them between the existence check and the fetch) and runs the same action again before the unit compiles here.",
               "type": "integer",
@@ -288,6 +312,10 @@
           "additionalProperties": false,
           "required": [
             "connectMilliseconds",
+            "connectMaximumMilliseconds",
+            "probeMaximumMilliseconds",
+            "queueMaximumMilliseconds",
+            "preparationWaitMilliseconds",
             "uploadMilliseconds",
             "queueMilliseconds",
             "executeMarginMilliseconds",
@@ -307,6 +335,26 @@
             "connectMilliseconds": {
               "type": "integer",
               "minimum": 1
+            },
+            "preparationWaitMilliseconds": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "How long a submission waits, submitting again, for a free preparation slot of the scheduler (back pressure of a build that submits dozens of actions at once) before the unit stays local."
+            },
+            "queueMaximumMilliseconds": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Upper bound of the time an offered unit may wait in the scheduler's queue after it was stretched by the load per core of the requesting host: compiling on a host at load 100 takes longer than waiting for a worker."
+            },
+            "probeMaximumMilliseconds": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Upper bound of the cache health probe's time limit after it was stretched by the load per core of the requesting host: 70 units of one build declined for a timed out health check while the starved host itself was the slow part."
+            },
+            "connectMaximumMilliseconds": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Upper bound of the connect wait after it was stretched by the load per core of the requesting host: a starved host answers the scheduler's first row late, which is no fault of the fleet."
             },
             "uploadMilliseconds": {
               "type": "integer",
@@ -1034,6 +1082,8 @@
       "maximumInputBytes": 4294967296,
       "maximumUploadBytes": 4294967296,
       "fleetStatusMilliseconds": 3000,
+      "fleetStatusMaximumMilliseconds": 10000,
+      "fleetIdleStaleMilliseconds": 30000,
       "maximumOutputBytes": 1073741824,
       "maximumClosureFiles": 32768,
       "maximumArgumentBytes": 262144,
@@ -1048,10 +1098,16 @@
       "contentRetries": 3,
       "contentRetryAfterCapMilliseconds": 2000,
       "cacheHealthMaximumBytes": 65536,
+      "cacheHealthRetryMilliseconds": 1000,
+      "cacheRestartKnownMilliseconds": 600000,
       "repairRounds": 3
     },
     "timeouts": {
       "connectMilliseconds": 3000,
+      "connectMaximumMilliseconds": 30000,
+      "probeMaximumMilliseconds": 60000,
+      "queueMaximumMilliseconds": 30000,
+      "preparationWaitMilliseconds": 20000,
       "uploadMilliseconds": 300000,
       "queueMilliseconds": 8000,
       "executeMarginMilliseconds": 30000,
@@ -1210,7 +1266,7 @@
       "bin"
     ],
     "peak": {
-      "unknownMegabytes": 2048,
+      "unknownMegabytes": 768,
       "marginPercent": 25,
       "minimumMegabytes": 64,
       "maximumMegabytes": 16384,

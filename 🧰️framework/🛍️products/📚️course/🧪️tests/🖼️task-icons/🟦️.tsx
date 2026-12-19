@@ -126,8 +126,8 @@ describe("task icons", () => {
     expect(readPreferences(store)).toMatchObject({ animateIcons: false, iconsChosen: true });
     const onChange = vi.fn();
     render(<PreferencesPanel preferences={readPreferences(store)} locale="en" text={courseText("en")} onChange={onChange} />);
-    const box = screen.getByRole("switch", { name: "Animate icons" }) as HTMLInputElement;
-    expect(box.checked).toBe(false);
+    const box = screen.getByRole("button", { name: "Animate icons" }) as HTMLButtonElement;
+    expect(box.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(box);
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ animateIcons: true, iconsChosen: true }));
   });
@@ -138,10 +138,10 @@ describe("task icons", () => {
     try {
       const store = localStore(memoryStorageOrigin().tab(), "arch");
       const first = render(<PreferencesPanel preferences={readPreferences(store)} locale="en" text={courseText("en")} onChange={() => undefined} />);
-      expect((screen.getByRole("switch", { name: "Animate icons" }) as HTMLInputElement).checked).toBe(true);
+      expect(screen.getByRole("button", { name: "Animate icons" }).getAttribute("aria-pressed")).toBe("true");
       first.unmount();
       render(<PreferencesPanel preferences={withIcons(readPreferences(store), false)} locale="en" text={courseText("en")} onChange={() => undefined} />);
-      expect((screen.getByRole("switch", { name: "Animate icons" }) as HTMLInputElement).checked).toBe(false);
+      expect(screen.getByRole("button", { name: "Animate icons" }).getAttribute("aria-pressed")).toBe("false");
     } finally {
       window.matchMedia = matchMedia;
     }

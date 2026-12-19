@@ -12,7 +12,7 @@ import {upgradeBuildCapacityV1,withBuildCapacityV1} from "../../🟦️.ts";
 const roots:string[]=[];afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,memory:{...buildPolicy.hostCapacity.memory,rampMilliseconds:1000},estimates:{...buildPolicy.hostCapacity.estimates,defaultRampMilliseconds:1000},wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:40,sampleMaximumAgeMilliseconds:0,lendAfterMilliseconds:600000}});
 const floor=hostFloorMegabytesV1(policy,{totalMegabytes:32768});
-const host=(available:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
+const host=(available:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null});
 const strip=(args:readonly string[])=>args.filter(argument=>!argument.startsWith("--tool"));
 const measured=new Map(Array.from({length:16},(_,index)=>[`unit-${index}`,[{peakRssBytes:900*1048576}]] as const));
 

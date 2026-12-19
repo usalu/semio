@@ -29,14 +29,14 @@ const run=(root:string,args:string[],environment:Record<string,string|undefined>
 });
 const fresh=async()=>{const root=makeFixtureWorkspaceV1("A");roots.push(root);return root;};
 
-test("the sealed door runs the stored snapshot: a live edit that does not parse is reported and not run, a valid edit is promoted before a command starts (a light command or a help request runs the stored snapshot as it is and never waits for a promotion), and the mode switch has no live door",async()=>{
+test("the sealed door runs the stored snapshot: a live edit that does not parse is reported and held at its last proven bytes, a valid edit is promoted before a command starts (a light command or a help request runs the stored snapshot as it is and never waits for a promotion), and the mode switch has no live door",async()=>{
  const root=await fresh();
  const first=await run(root,["x","y"],{SEMIO_REPO_SEAL:"sealed"});
  expect(first).toMatchObject({code:0,out:"DOOR A x,y\n"});expect(first.err).toContain("Promoted the sealed snapshot");
  expect(await run(root,["x"],{SEMIO_REPO_SEAL:"sealed"})).toMatchObject({code:0,out:"DOOR A x\n",err:""});
  setFixtureTreeV1(root,"S");
  const broken=await run(root,["x"],{SEMIO_REPO_SEAL:"sealed"});
- expect(broken).toMatchObject({code:0,out:"DOOR A x\n"});expect(broken.err).toContain("The live tree is not promoted: tool/helper.ts:1:16");expect(broken.err).toContain("Der Arbeitsbaum wird nicht befördert: tool/helper.ts:1:16");
+ expect(broken).toMatchObject({code:0,out:"DOOR A x\n"});expect(broken.err).toContain("held back at their last proven bytes");expect(broken.err).toContain("tool/helper.ts:1:16");expect(broken.err).toContain("bleiben bei ihren zuletzt bewährten Bytes");
  setFixtureTreeV1(root,"B");
  const light=await run(root,["leases","status"],{SEMIO_REPO_SEAL:"sealed"});
  expect(light).toMatchObject({code:0,out:"DOOR A leases,status\n",err:""});
@@ -49,7 +49,7 @@ test("the sealed door runs the stored snapshot: a live edit that does not parse 
  expect(refused.code).toBe(2);expect(refused.err).toContain("Expected SEMIO_REPO_SEAL=sealed|promote");expect(refused.err).toContain("Erwartet SEMIO_REPO_SEAL=sealed|promote");
 },120_000);
 
-test("a promoter that fails keeps the last good snapshot running and says so; promote mode promotes and runs nothing; a tree that cannot be promoted and has no snapshot ends with exit 75 after the refusal and runs nothing",async()=>{
+test("a promoter that fails keeps the last good snapshot running and says so; promote mode promotes and runs nothing; a broken file is held at its proven bytes, a tree that cannot be loaded is refused, and a tree that cannot be promoted and has no snapshot ends with exit 75 after the refusal and runs nothing",async()=>{
  const root=await fresh();await promote(root);setFixtureTreeV1(root,"B");
  const failed=await run(root,["x"],{SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTER:"broken"});
  expect(failed).toMatchObject({code:0,out:"DOOR A x\n"});expect(failed.err).toContain("The promotion of the live tree failed (the promoter does not load)");expect(failed.err).toContain("Die Beförderung des Arbeitsbaums ist fehlgeschlagen");
@@ -57,8 +57,11 @@ test("a promoter that fails keeps the last good snapshot running and says so; pr
  expect(promoted).toMatchObject({code:0,out:""});expect(promoted.err).toContain("Sealed snapshot");
  expect(await run(root,["x"],{SEMIO_REPO_SEAL:"sealed"})).toMatchObject({code:0,out:"DOOR B x\n",err:""});
  setFixtureTreeV1(root,"S");
+ const held=await run(root,["x"],{SEMIO_REPO_SEAL:"promote"});
+ expect(held.code,"a file that does not parse is held at its last proven bytes, so the tree is still promotable").toBe(0);expect(held.err).toContain("held back at their last proven bytes");expect(held.err).toContain("tool/helper.ts:1:16");
+ setFixtureTreeV1(root,"X");
  const refused=await run(root,["x"],{SEMIO_REPO_SEAL:"promote"});
- expect(refused.code).toBe(1);
+ expect(refused.code,"a file that parses but cannot be loaded has no bytes to fall back to a later load: the promotion is refused").toBe(1);
  const cold=await fresh();setFixtureTreeV1(cold,"S");
  const none=await run(cold,["a"],{SEMIO_REPO_SEAL:"sealed"});
  expect(none.code).toBe(75);expect(none.out).toBe("");expect(none.err).toContain("No sealed snapshot exists yet");expect(none.err).toContain("Es gibt noch keinen versiegelten Schnappschuss");
@@ -83,15 +86,14 @@ test("the sealed door runs long literal operands through the compact loader and 
  expect(overflow.err).toContain(policyData.texts.commandPublicationBounded.de);
 },120_000);
 
-test("a snapshot that no longer loads is reported in both languages, withdrawn and never replaced by the live door: exit 75, and the next start promotes the tree again",async()=>{
+test("a snapshot that no longer loads is reported in both languages, withdrawn, and the same start promotes the tree again once instead of failing (exit 75 only when the retry fails too)",async()=>{
  const root=await fresh();const resolved=await promote(root);const entry=sealedEntryOfV1(root,fixtureEntryV1);
  const file=entry.snapshot(resolved.pointer.digest),bytes=statSync(file).size;
  chmodSync(file,0o644);writeFileSync(file,"x".repeat(bytes));
  const result=await run(root,["a"],{SEMIO_REPO_SEAL:"sealed"});
- expect(result.code).toBe(75);expect(result.out).toBe("");expect(result.err).toContain("The sealed front door did not start");expect(result.err).toContain("Die versiegelte Vordertür ist nicht gestartet");
- expect(readSealedPointerV1(entry)).toBeUndefined();
- const healed=await run(root,["a"],{SEMIO_REPO_SEAL:"sealed"});
- expect(healed).toMatchObject({code:0,out:"DOOR A a\n"});expect(healed.err).toContain("Promoted the sealed snapshot");expect(readSealedPointerV1(entry)?.digest).toBe(resolved.pointer.digest);
+ expect(result).toMatchObject({code:0,out:"DOOR A a\n"});
+ expect(result.err).toContain("The sealed front door did not start");expect(result.err).toContain("Die versiegelte Vordertür ist nicht gestartet");expect(result.err).toContain("Promoted the sealed snapshot");
+ expect(readSealedPointerV1(entry)?.digest).toBe(resolved.pointer.digest);
 },120_000);
 
 test("the entry's role, kernel table and root rule are the ones the trampoline and the front door use",async()=>{
@@ -107,8 +109,10 @@ test("the entry's role, kernel table and root rule are the ones the trampoline a
  expect(sealedLightCommandV1(["repo","run","x"],doorPolicy.light.map(row=>row.operation))).toBe(false);
 });
 
+import{join as joinTrampolineV1}from"node:path";
 import{existsSync as existsSyncV1,readFileSync as readTrampolineFileV1,rmSync as removeTrampolineFileV1,writeFileSync as writeTrampolineFileV1}from"node:fs";
 const backdateV1=(root:string,minutes:number)=>{const entry=sealedEntryOfV1(root,fixtureEntryV1),pointer=JSON.parse(readTrampolineFileV1(entry.pointer,"utf8"));pointer.promotedAtMs=Date.now()-minutes*60_000;writeTrampolineFileV1(entry.pointer,JSON.stringify(pointer));removeTrampolineFileV1(entry.checked,{force:true});return entry;};
+const detachedEndedV1=(entry:{directory:string})=>()=>{try{process.kill(JSON.parse(readTrampolineFileV1(joinTrampolineV1(entry.directory,"background.json"),"utf8")).pid,0);return false;}catch{return true;}};
 const waitForV1=async(condition:()=>boolean,milliseconds=90_000)=>{const end=Date.now()+milliseconds;while(Date.now()<end){if(condition())return true;await new Promise(accept=>setTimeout(accept,200));}return false;};
 
 test("a light command runs its snapshot untouched while the snapshot is young, runs a stale one while a detached process promotes (one notice, no repeat), promotes first when the snapshot is old, and is refused when it is far too old and the tree cannot be promoted",async()=>{
@@ -123,6 +127,7 @@ test("a light command runs its snapshot untouched while the snapshot is young, r
  expect(await run(root,["--help"],{SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTER:"broken"})).toMatchObject({code:0,out:"DOOR A --help\n",err:""});
  writeTrampolineFileV1(entry.checked,JSON.stringify({...checked,atMs:checked.atMs-10*60_000,refreshedAtMs:Date.now()-1000}));
  expect(await run(root,["leases","status"],{SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTER:"broken"})).toMatchObject({code:0,out:"DOOR A leases,status\n",err:""});
+ expect(await waitForV1(detachedEndedV1(entry)),"the detached promotion of the broken promoter ended").toBe(true);
  writeTrampolineFileV1(entry.checked,JSON.stringify({...checked,atMs:checked.atMs-10*60_000,refreshedAtMs:Date.now()-10*60_000}));
  const refresh=await run(root,["leases","status"],{SEMIO_REPO_SEAL:"sealed"});
  expect(refresh).toMatchObject({code:0,out:"DOOR A leases,status\n"});expect(refresh.err).toContain("a new snapshot is prepared in the background");
@@ -131,9 +136,9 @@ test("a light command runs its snapshot untouched while the snapshot is young, r
  setFixtureTreeV1(root,"C");backdateV1(root,40);
  const old=await run(root,["leases","status"],{SEMIO_REPO_SEAL:"sealed"});
  expect(old).toMatchObject({code:0,out:"DOOR C leases,status\n"});expect(old.err).toContain("Promoted the sealed snapshot");
- setFixtureTreeV1(root,"S");backdateV1(root,25*60);
+ setFixtureTreeV1(root,"X");backdateV1(root,25*60);
  const refused=await run(root,["leases","status"],{SEMIO_REPO_SEAL:"sealed"});
- expect(refused.code).toBe(75);expect(refused.out).toBe("");expect(refused.err).toContain("hours old, the live tree has changed and cannot be promoted: tool/helper.ts:1:16");expect(refused.err).toContain("Stunden alt, der Arbeitsbaum hat sich geändert");
+ expect(refused.code).toBe(75);expect(refused.out).toBe("");expect(refused.err).toContain("hours old, the live tree has changed and cannot be promoted: tool/helper.ts:2:7");expect(refused.err).toContain("Stunden alt, der Arbeitsbaum hat sich geändert");
  const heavy=await run(root,["x"],{SEMIO_REPO_SEAL:"sealed"});
  expect(heavy.code).toBe(0);expect(heavy.out).toBe("DOOR C x\n");
  setFixtureTreeV1(root,"B");
@@ -162,9 +167,9 @@ test("explicit promotion: a valid live edit never moves the snapshot a heavy or 
  setFixtureTreeV1(root,"C");backdateV1(root,25*60);
  const aged=await run(root,["x"],explicit);
  expect(aged).toMatchObject({code:0,out:"DOOR C x\n"});expect(aged.err).toContain("Promoted the sealed snapshot");
- setFixtureTreeV1(root,"S");backdateV1(root,25*60);
+ setFixtureTreeV1(root,"X");backdateV1(root,25*60);
  const blocked=await run(root,["x"],explicit);
- expect(blocked).toMatchObject({code:0,out:"DOOR C x\n"});expect(blocked.err).toContain("The live tree is not promoted: tool/helper.ts:1:16");
+ expect(blocked).toMatchObject({code:0,out:"DOOR C x\n"});expect(blocked.err).toContain("The live tree is not promoted: tool/helper.ts:2:7");
  removeTrampolineFileV1(entry.checked,{force:true});
  const known=await run(root,["x"],explicit);
  expect(known).toMatchObject({code:0,out:"DOOR C x\n"});expect(known.err).toContain("not promoted (first: tool/helper.ts)");expect(known.err).not.toContain("Promoting");
@@ -181,9 +186,9 @@ test("explicit promotion: a valid live edit never moves the snapshot a heavy or 
 test("explicit promotion: a light command whose aged self-healing promotion leaves the snapshot where it was (a blocked tree, a promoter that fails) runs the last good snapshot like a heavy command and is never refused",async()=>{
  const root=await fresh(),explicit={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit"},entry=sealedEntryOfV1(root,fixtureEntryV1);
  expect(await run(root,["x"],explicit)).toMatchObject({code:0,out:"DOOR A x\n"});
- setFixtureTreeV1(root,"S");backdateV1(root,25*60);removeTrampolineFileV1(entry.blocked,{force:true});
+ setFixtureTreeV1(root,"X");backdateV1(root,25*60);removeTrampolineFileV1(entry.blocked,{force:true});
  const blocked=await run(root,["leases","status"],explicit);
- expect(blocked,"a blocked aged tree").toMatchObject({code:0,out:"DOOR A leases,status\n"});expect(blocked.err).toContain("tool/helper.ts:1:16");
+ expect(blocked,"a blocked aged tree").toMatchObject({code:0,out:"DOOR A leases,status\n"});expect(blocked.err).toContain("tool/helper.ts:2:7");
  setFixtureTreeV1(root,"B");backdateV1(root,25*60);removeTrampolineFileV1(entry.blocked,{force:true});
  const broken=await run(root,["leases","status"],{...explicit,FIXTURE_PROMOTER:"broken"});
  expect(broken,"a promoter that fails").toMatchObject({code:0,out:"DOOR A leases,status\n"});expect(broken.err).toContain("the promoter does not load");
@@ -194,9 +199,9 @@ test("explicit promotion: a snapshot hours old (past the aged window, far short 
  expect(await run(root,["x"],explicit)).toMatchObject({code:0,out:"DOOR A x\n"});
  setFixtureTreeV1(root,"B");backdateV1(root,3*60);
  expect(await run(root,["x"],explicit),"younger than the aged window").toMatchObject({code:0,out:"DOOR A x\n"});
- setFixtureTreeV1(root,"S");backdateV1(root,5*60);removeTrampolineFileV1(entry.blocked,{force:true});
+ setFixtureTreeV1(root,"X");backdateV1(root,5*60);removeTrampolineFileV1(entry.blocked,{force:true});
  const blocked=await run(root,["x"],explicit);
- expect(blocked,"a blocked tree").toMatchObject({code:0,out:"DOOR A x\n"});expect(blocked.err).toContain("tool/helper.ts:1:16");
+ expect(blocked,"a blocked tree").toMatchObject({code:0,out:"DOOR A x\n"});expect(blocked.err).toContain("tool/helper.ts:2:7");
  removeTrampolineFileV1(entry.checked,{force:true});
  const veto=await run(root,["x"],explicit);
  expect(veto,"the marker still describes the live tree").toMatchObject({code:0,out:"DOOR A x\n"});expect(veto.err).not.toContain("Promoted the sealed snapshot");
@@ -208,25 +213,25 @@ test("explicit promotion: a snapshot hours old (past the aged window, far short 
 
 test("explicit promotion: a drifted tree that stayed quiet for the settle window is promoted by the next command, a tree still inside the window is not, and the check after a seen drift waits for the settle window instead of the notice window",async()=>{
  const root=await fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),open={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"600000"},quiet={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"1"};
- expect(await run(root,["x"],open)).toMatchObject({code:0,out:"DOOR A x\n"});
+ expect(await run(root,["leases","status"],open)).toMatchObject({code:0,out:"DOOR A leases,status\n"});
  setFixtureTreeV1(root,"B");
- const young=await run(root,["x"],open);
- expect(young,"the edit is younger than the window").toMatchObject({code:0,out:"DOOR A x\n"});expect(young.err).not.toContain("Promoted the sealed snapshot");
+ const young=await run(root,["leases","status"],open);
+ expect(young,"the edit is younger than the window").toMatchObject({code:0,out:"DOOR A leases,status\n"});expect(young.err).not.toContain("Promoted the sealed snapshot");
  await new Promise(accept=>setTimeout(accept,50));
- const before=readSealedPointerV1(entry)!.digest,settled=await run(root,["x"],quiet);
- expect(settled,"the drift was seen and the window is over: the command runs the promoted snapshot and does not wait").toMatchObject({code:0,out:"DOOR A x\n"});expect(settled.err).toContain("background-promotion");expect(settled.err).toContain("Grund: background-promotion");
+ const before=readSealedPointerV1(entry)!.digest,settled=await run(root,["leases","status"],quiet);
+ expect(settled,"the drift was seen and the window is over: the command runs the promoted snapshot and does not wait").toMatchObject({code:0,out:"DOOR A leases,status\n"});expect(settled.err).toContain("background-promotion");expect(settled.err).toContain("Grund: background-promotion");
  expect(await waitForV1(()=>readSealedPointerV1(entry)?.digest!==before)).toBe(true);
- expect(await run(root,["x"],quiet)).toMatchObject({code:0,out:"DOOR B x\n"});
+ expect(await run(root,["leases","status"],quiet)).toMatchObject({code:0,out:"DOOR B leases,status\n"});
  expect(readSealedPointerV1(entry)).toBeDefined();
 },300_000);
 
 test("background cache collection serves the verified snapshot without starting detached promotion",async()=>{
- const db=new Database(":memory:");try{for(const row of [{args:["cache","gc","--idle"],background:"1"},{args:["repo","cache","gc","--area=unit-cache"],background:"1"},{args:["cache","gc","--idle"],background:undefined},{args:["cache","status"],background:"1"}]){
+ const db=new Database(":memory:");try{for(const row of [{args:["cache","gc","--idle"],background:"1"},{args:["repo","cache","gc","--area=unit-cache"],background:"1"},{args:["cache","gc","--idle"],background:undefined},{args:["leases","status"],background:"1"}]){
   const root=await fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),env={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"1",SEMIO_CACHE_BACKGROUND:row.background};
   expect((await run(root,["cache","status"],{...env,SEMIO_CACHE_BACKGROUND:undefined})).code).toBe(0);setFixtureTreeV1(root,"B");await new Promise(accept=>setTimeout(accept,50));
   const expected=(db.query<{skip:number},[number,string,string]>("select ?1=1 and ?2='cache' and ?3='gc' as skip").get(Number(row.background==="1"||row.args.includes("--idle")),...((row.args[0]==="repo"?row.args.slice(1):row.args).slice(0,2) as [string,string]))!).skip===1;
   const result=await run(root,row.args,env);expect(result).toMatchObject({code:0,out:`DOOR A ${row.args.join(",")}\n`});expect(result.err.includes("background-promotion")).toBe(!expected);if(expected)expect(readSealedPointerV1(entry)).toBeDefined();
- }const env={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"1",SEMIO_CACHE_BACKGROUND:"1"},missing=await fresh();setFixtureTreeV1(missing,"S");expect((await run(missing,["cache","gc"],env)).code).toBe(75);const current=await fresh();expect((await run(current,["cache","status"],{...env,SEMIO_CACHE_BACKGROUND:undefined})).code).toBe(0);setFixtureTreeV1(current,"S");expect((await run(current,["run","repo:install"],env)).code).toBe(75);
+ }const env={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"1",SEMIO_CACHE_BACKGROUND:"1"},missing=await fresh();setFixtureTreeV1(missing,"S");expect((await run(missing,["cache","gc"],env)).code).toBe(75);const current=await fresh();expect((await run(current,["cache","status"],{...env,SEMIO_CACHE_BACKGROUND:undefined})).code).toBe(0);setFixtureTreeV1(current,"X");expect((await run(current,["run","repo:install"],env)).code).toBe(75);
  }finally{db.close();}
 },300_000);
 
@@ -328,7 +333,7 @@ test("a cold named fleet run launches once with only its pinned runtime and cann
    const pointer={version:1 as const,entry,digest,loader,promotedAtMs:now,bytes:Buffer.byteLength(text),files:1,previous:[]};
    writeSealedFileV1(store.snapshot(digest),text);
    writeSealedFileV1(store.loader(loader),fixtureLoaderV1);
-   writeSealedFileV1(store.receipt(digest),JSON.stringify({version:1,entry,digest,loader,createdAtMs:now,capturedAtMs:now,
+   writeSealedFileV1(store.receipt(digest),JSON.stringify({version:2,entry,digest,loader,createdAtMs:now,capturedAtMs:now,
     changes:{previous:null,added:1,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:0,loadMilliseconds:0},
     tree:{files:[],directories:[],listings:[],absent:[]}}));
    writeSealedFileV1(store.pointer,JSON.stringify(pointer));
@@ -345,7 +350,7 @@ test("a cold named fleet run launches once with only its pinned runtime and cann
   const runtimePointer=readSealedPointerV1(sealedEntryOfV1(root,runtime,testPolicyV1))!;
   const group=partitionGroupV1(doorPointer,[runtimePointer]),admission=acquirePartitionGroupV1(root,door,[runtime],group,testPolicyV1);
   try{
-   const inherited={...environment,SEMIO_SEALED_PARTITION_PIN:admission.token,SEMIO_SEALED_PARTITION_DIGEST:partitionGroupDigestV1(group),SEMIO_SEALED_DOOR_DIGEST:doorPointer.digest,SEMIO_SEALED_PARTITION_ROOT:root};
+   const{ownedPinEnvironmentV1}=await import("../../🪪️pin-scope/🟦️.ts"),inherited=ownedPinEnvironmentV1({...environment,SEMIO_SEALED_PARTITION_PIN:admission.token,SEMIO_SEALED_PARTITION_DIGEST:partitionGroupDigestV1(group),SEMIO_SEALED_DOOR_DIGEST:doorPointer.digest,SEMIO_SEALED_PARTITION_ROOT:root});
    calls.length=0;
    await startImplementationV1(root,["repo",...args.slice(0,-1),"--on=any"],inherited,options);
    expect(process.exitCode).toBe(1);expect(calls).toEqual([]);expect(launches()).toHaveLength(1);
@@ -397,3 +402,41 @@ test("a current command whose live tree cannot be promoted adopts a published gr
  const cold=await fresh();setFixtureTreeV1(cold,"B");
  expect((await run(cold,install,{...sealed,SEMIO_REPO_INSTALL_SOURCE:"green"})).code,"without a sound snapshot nothing can run").toBe(75);
 },120_000);
+
+test("a readiness stage command runs the newest settled tree: it promotes a drifted tree that was quiet for the stage window before it runs, runs the previous snapshot while the tree still moves, and falls back to the previous snapshot with a notice in both languages (never a refusal) when the fresh tree does not promote; an ordinary command keeps the explicit rule",async()=>{
+ const root=await fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),stage=policyData.promotion.stage,base={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"600000"},marked={...base,[stage.environment]:stage.value};
+ expect(await run(root,["dependencies","sync"],base)).toMatchObject({code:0,out:"DOOR A dependencies,sync\n"});
+ setFixtureTreeV1(root,"B");
+ const ordinary=await run(root,["dependencies","sync"],base);
+ expect(ordinary,"an ordinary command keeps the snapshot of a fresh drift").toMatchObject({code:0,out:"DOOR A dependencies,sync\n"});expect(ordinary.err).not.toContain("Promoted the sealed snapshot");
+ const reused=await run(root,["dependencies","sync"],{...marked,FIXTURE_STAGE_SETTLE:"1"});
+ expect(reused,"a snapshot younger than the reuse window is shared by the stages of one round").toMatchObject({code:0,out:"DOOR A dependencies,sync\n"});expect(reused.err).not.toContain("Promoted the sealed snapshot");
+ backdateV1(root,policyData.promotion.stage.reuseMilliseconds/60_000+1);
+ const moving=await run(root,["dependencies","sync"],{...marked,FIXTURE_STAGE_SETTLE:"600000"});
+ expect(moving,"the tree changed inside the stage window").toMatchObject({code:0,out:"DOOR A dependencies,sync\n"});expect(moving.err).not.toContain("Promoted the sealed snapshot");
+ await new Promise(accept=>setTimeout(accept,50));
+ backdateV1(root,policyData.promotion.stage.reuseMilliseconds/60_000+1);
+ const settled=await run(root,["dependencies","sync"],{...marked,FIXTURE_STAGE_SETTLE:"1"});
+ expect(settled,"quiet for the stage window: promoted synchronously before the stage runs").toMatchObject({code:0,out:"DOOR B dependencies,sync\n"});expect(settled.err).toContain("Promoted the sealed snapshot");
+ setFixtureTreeV1(root,"C");await new Promise(accept=>setTimeout(accept,50));backdateV1(root,policyData.promotion.stage.reuseMilliseconds/60_000+1);
+ const failing=await run(root,["tools","setup","all"],{...marked,FIXTURE_STAGE_SETTLE:"1",FIXTURE_PROMOTER:"broken"});
+ expect(failing,"a tree that does not promote runs the previous snapshot, no refusal").toMatchObject({code:0,out:"DOOR B tools,setup,all\n"});
+ expect(failing.err).toContain("readiness stage tools setup all could not promote the tree");expect(failing.err).toContain("Die Bereitschaftsstufe tools setup all konnte den Baum nicht befördern");expect(failing.err).toContain("source-in-flux");
+ expect(readSealedPointerV1(entry)).toBeDefined();
+},300_000);
+
+test("a readiness stage whose promotion is starved runs the previous group or ends with exit 75 and a notice in both languages: it asks the door once and never promotes the kernels again, and a group that lacks kernels of the command is never run (no internal error of exit 1, no 'No coherent authenticated partition group')",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),fs=await import("node:fs"),root=await fresh(),exit=process.exitCode,calls:string[]=[],stage=policyData.promotion.stage,written:string[]=[],write=process.stderr.write.bind(process.stderr);
+ const door=repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../🚪️entry/🟦️.ts",import.meta.url))),store=sealedEntryOfV1(root,door);fs.mkdirSync(store.directory,{recursive:true});
+ fs.writeFileSync(store.pointer,JSON.stringify({version:1,entry:door,digest:"a".repeat(64),loader:"b".repeat(64),bytes:1,files:1,promotedAtMs:Date.now()-5*3_600_000,previous:[]}));
+ process.stderr.write=((text:string)=>{written.push(String(text));return true;}) as never;
+ try{
+  await startImplementationV1(root,["repo","cache","verify"],{SEMIO_REPO_SEAL:"sealed",[stage.environment]:stage.value},{promote:async(_root,entry)=>{calls.push(entry);throw Error("The tooling reservation is gone and cannot grow to the publication size.");},promotionCapacity:(environment,_say,signal,work)=>work(environment,signal??new AbortController().signal)});
+ }finally{process.stderr.write=write;}
+ const text=written.join("");
+ try{
+  expect(process.exitCode).toBe(75);expect(calls.length,"the door only, no second promotion of the kernels").toBe(1);
+  expect(text).toContain("readiness stage repo cache verify could not promote the tree");expect(text).toContain("cannot run: no sealed group covers its kernels");expect(text).toContain("kann nicht laufen: keine versiegelte Gruppe deckt seine Kerne ab");
+  expect(text).not.toContain("No coherent authenticated partition group");
+ }finally{process.exitCode=exit??0;}
+});

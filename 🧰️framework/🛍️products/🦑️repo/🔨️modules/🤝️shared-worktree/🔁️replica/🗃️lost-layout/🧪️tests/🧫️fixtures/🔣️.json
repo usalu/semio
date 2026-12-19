@@ -1,0 +1,51 @@
+[
+ {
+  "hlc": "1796961849176-000198-g1-server",
+  "path": "a.txt",
+  "folder": "1796961849176-03a0bd926a2e",
+  "name": "a.txt",
+  "relative": ".cache/f/lost/1796961849176-03a0bd926a2e/a.txt"
+ },
+ {
+  "hlc": "1796961849176-000198-g1-server",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🪪️descriptor-and-instance-state/🧪️tests/assets.test.ts",
+  "folder": "1796961849176-b7353b6ff026",
+  "name": "assets.test.ts",
+  "relative": ".cache/f/lost/1796961849176-b7353b6ff026/assets.test.ts"
+ },
+ {
+  "hlc": "1796961849176-000198-g1-server",
+  "path": "a/b/.lost.json",
+  "folder": "1796961849176-3b6ba6ba25e9",
+  "name": "_.lost.json",
+  "relative": ".cache/f/lost/1796961849176-3b6ba6ba25e9/_.lost.json"
+ },
+ {
+  "hlc": "1797403637433-000000-g1-m07",
+  "path": "dir/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.ts",
+  "folder": "1797403637433-2a3d334732f4",
+  "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.ts",
+  "relative": ".cache/f/lost/1797403637433-2a3d334732f4/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.ts"
+ },
+ {
+  "hlc": "1797403637433-000000-g1-m07",
+  "path": "dir/ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää.md",
+  "folder": "1797403637433-964209df76c1",
+  "name": "äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää.md",
+  "relative": ".cache/f/lost/1797403637433-964209df76c1/äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää.md"
+ },
+ {
+  "hlc": "not-an-hlc",
+  "path": "weird/name with spaces.txt",
+  "folder": "0000000000000-c024c009a946",
+  "name": "name with spaces.txt",
+  "relative": ".cache/f/lost/0000000000000-c024c009a946/name with spaces.txt"
+ },
+ {
+  "hlc": "12-000001-b",
+  "path": "short.txt",
+  "folder": "0000000000000-0edf1f696967",
+  "name": "short.txt",
+  "relative": ".cache/f/lost/0000000000000-0edf1f696967/short.txt"
+ }
+]

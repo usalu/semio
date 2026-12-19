@@ -26,7 +26,7 @@ def hard(host):
         or (host.get("compressedGrowthMegabytesPerMinute") or 0) >= POLICY["memoryGrowthMegabytesPerMinute"]
     )
     ours = host.get("compressedOwnedMegabytes")
-    return live or ours is None or ours * 10000 >= ((host.get("compressedMegabytes") or 0) + swap) * POLICY["memorySwapHardOwnedShareBasisPoints"]
+    return live or ours is None or ours >= ((host.get("compressedMegabytes") or 0) + swap) * POLICY["memorySwapHardOwnedShareBasisPoints"] // 10000
 
 
 def active(host):

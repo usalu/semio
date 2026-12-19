@@ -78,7 +78,7 @@ def bound_vectors(rng,policy):
     return {"cases":cases,"sources":sources,"binding":binding,"cold":cold}
 
 def host_row(total,available,pressure,load,cores=10,now=1_800_000_000_000):
-    return {"version":1,"atMs":now,"platform":"darwin","cores":cores,"totalMegabytes":total,"availableMegabytes":available,"pressure":pressure,"swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":load,"openFiles":8000,"openFilesMaximum":245760}
+    return {"version":1,"atMs":now,"platform":"darwin","cores":cores,"totalMegabytes":total,"availableMegabytes":available,"pressure":pressure,"swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":load,"openFiles":8000,"openFilesMaximum":245760,"attachedImages":None}
 
 def request_row(identifier,fixed,per_job=0,quiet=False):
     row={"id":identifier,"operation":"run","priority":"batch","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":fixed,"perJobMegabytes":per_job,"cpuPerJob":1}

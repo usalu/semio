@@ -24,6 +24,7 @@
     ],
     null
   ],
+  "claimedDownload": {"operationId":"91","generation":"0","filename":"geometry.ifc","mimeType":"application/ifc","maximumBytes":2},
   "replaySequence": 1,
   "invalidOperationIds": [
     "0",

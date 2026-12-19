@@ -1,6 +1,7 @@
 import{expect,test}from"bun:test";
 import{join}from"node:path";
 import{spawnSync}from"node:child_process";
+import{concurrentEditV1}from"../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import{READY_POLICY_V1 as P,readyDecideV1,readySourceRetryV1,readySourceTransientV1,readyRefusalV1}from"../../🟦️.ts";
 
 /** 🧱️ Contract: a stage that fails on a source-level cause of the checkout (a missing or refused source file, import or module: a peer's half-finished edit) is classified `source-transient`; its next attempt starts a debounce after the next change of the replicated tree instead of after the exponential back-off, and keeps the back-off when the tree does not change. Equal to an independent Python implementation of both rules.
@@ -29,6 +30,7 @@ const cases:{lines:string[];root:string;want:boolean}[]=[
  {lines:["error: failed to write `/elsewhere/cache/x.timestamp`"],root,want:false},
  {lines:["The resident service met an unexpected failure (reference 145eb0b1): Error: Complete retained closure publication required"],root,want:true},
  {lines:["The resident service met an unexpected failure (reference 84438681): Error: Closure reference proof leaf changed"],root,want:true},
+ ...[["appeared","Closure reference absence changed / Abwesenheit der Abschlussreferenz geändert"],["descriptor","Closure reference proof leaf changed / Leaf des Abschlussnachweises geändert"],["ancestry","Closure proof ancestor changed / Vorfahre des Abschlussnachweises geändert"]].map(([reason,detail])=>({lines:[`The resident service met an unexpected failure (reference 92b15f70): ${String(concurrentEditV1(reason as never,"/x/y",detail,"snapshot"))}`],root,want:true})),
  {lines:["The resident service met an unexpected failure (reference d4797b0e): Error: Slice worker exited with code null: [graph-closure] {}"],root,want:true},
  {lines:["The resident service met an unexpected failure (reference 1): Error: Slice worker exited with code 1: out of memory"],root,want:false},
  {lines:["The resident service met an unexpected failure (reference 92b15f5b): Error: Closure index descriptor changed"],root,want:true},
@@ -50,6 +52,14 @@ const cases:{lines:string[];root:string;want:boolean}[]=[
  {lines:["the ReferenceError: x is not defined was logged by a user script"],root,want:false},
  {lines:["Internal error: Authorizer sources changed while the authorizer bundle was built, it is not published: 🧰️framework/x/🟦️.ts"],root,want:true},
  {lines:["SyntaxError: Export named 'isSqliteBusyV1' not found in module 'C:\\semio\\🧰️framework\\📦️packages\\🟦️typescript\\⚙️runtime\\🗃️sqlite\\🟦️.ts'."],root:"C:\\semio",want:true},
+ {lines:["The lock file of dependency scope . is out of date: Bun would refuse its frozen installation, but only after the build has waited in its queue. Changed: root declares dependencies axe-core 4.14.1, which the lock lacks."],root,want:true},
+ {lines:["Bun refused the frozen installation of dependency scope .: its lock file no longer matches its manifests. Static comparison: x"],root,want:true},
+ {lines:["Die Lock-Datei des Abhängigkeits-Scopes . ist veraltet: Bun würde ihre eingefrorene Installation verweigern, aber erst nachdem der Build gewartet hat."],root,want:true},
+ {lines:["Bun hat die eingefrorene Installation des Abhängigkeits-Scopes . verweigert: Die Lock-Datei passt nicht mehr zu den Manifesten."],root,want:true},
+ {lines:["Internal error: [green] the live tree could not be promoted and no green generation of darwin-arm64 could be adopted (incompatible); nothing is compiled from a tree that cannot be loaded (reference 07dabe96)"],root,want:true},
+ {lines:["[green] der Live-Baum ließ sich nicht befördern und keine grüne Generation von darwin-arm64 ließ sich übernehmen (incompatible); aus einem Baum, der sich nicht laden lässt, wird nichts kompiliert"],root,want:true},
+ {lines:["[green] no usable green generation of darwin-arm64 (incompatible); compiling the live tree"],root,want:false},
+ {lines:["The lock file of the project was edited by hand"],root,want:false},
  {lines:["SyntaxError: Export named 'x' not found in module 'D:\\elsewhere\\x.ts'."],root:"C:\\semio",want:false},
 ];
 test("the source-transient classification equals an independent Python implementation",()=>{

@@ -39,6 +39,18 @@
       "filesystemMiB": 98305,
       "physicalMiB": 98306,
       "accepted": false
+    },
+    {
+      "id": "declared capacity is the bound whatever the host-pinned capacity of the original partition",
+      "filesystemMiB": 11776,
+      "physicalMiB": 11777,
+      "accepted": true
+    },
+    {
+      "id": "the declared capacity bounds the lane whatever capacity the host fitted the original partition to",
+      "filesystemMiB": 11776,
+      "physicalMiB": 11777,
+      "accepted": true
     }
   ]
 }

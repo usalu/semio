@@ -190,13 +190,6 @@ impl<'a> Rules<'a> {
             Format::Unsupported => Err(DocumentError::UnsupportedExtractor),
         }
     }
-
-    /// ⚖️ Applies the native extraction and declaration law to one known source file.
-    pub fn scan(&self, path: &str, text: &str, cancelled: &dyn Fn() -> bool) -> Result<Vec<extract::Finding<'a>>, DocumentError> {
-        let normalized = text.replace("\r\n", "\n");
-        let rows = self.extract(path, &normalized, cancelled)?;
-        extract::findings(&self.policy, path, &rows, cancelled).map_err(DocumentError::Command)
-    }
 }
 
 fn docker_argv(text: &str) -> Option<String> {

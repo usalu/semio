@@ -26,7 +26,7 @@ export const LEARNER = "a".repeat(32);
 
 const text = (en: string, de: string) => ({ en, de });
 
-export const PREFERENCES: CoursePreferences = { theme: "system", textSize: "normal", showCursors: true, others: "submitted", animateIcons: true, iconsChosen: false, pets: "calm", petsLiveliness: "calm", petsChosen: false, petsPlay: true, petsMischief: true, challenges: {} };
+export const PREFERENCES: CoursePreferences = { theme: "system", textSize: "normal", showCursors: true, others: "submitted", animateIcons: true, iconsChosen: false, pets: "calm", petsLiveliness: "calm", petsChosen: false, petsPlay: true, challenges: {} };
 
 export const PAGES = ["learner", "quizzes", "board", "badges", "prefs"];
 

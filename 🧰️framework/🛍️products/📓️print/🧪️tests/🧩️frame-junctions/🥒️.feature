@@ -76,8 +76,8 @@ Feature: Frames share their borders
     Given the page geometry in the shared language-neutral fixture
     When a page with running bars is shipped
     Then the navbar rule is the top edge of the text area, overlapping it by one hairline
-    And the footer rule closes the column one body padding below the text area, so prose never touches it
-    And a window part that breaks at the page end is drawn across that padding onto the footer rule
+    And the footer rule closes the column one text foot, the strut depth plus the text padding, below the text area, so the deepest last line keeps the padding of any frame edge
+    And a window part that breaks at the page end is drawn across that foot onto the footer rule
     And two side borders run from the navbar rule to the footer rule
     And prose is inset from them by the window body padding while frames span the column
 
@@ -129,6 +129,7 @@ Feature: Frames share their borders
     Then the first baseline of a point lies one cell padding plus the strut height below the divider above it
     And the divider below a point lies one cell padding plus the strut depth below the point's last baseline
     And a paragraph after the list starts as far below the closing line as a point below a divider
+    And a paragraph after any frame starts there even when its first line is taller than the strut
     And the list adds no glue of its own, so no stretch or shrink makes one cell differ from another
     And a point never breaks across a page
 
@@ -148,6 +149,16 @@ Feature: Frames share their borders
     When the window steps its counter and writes its register entry
     Then the paragraph has ended, so no empty last line is pushed between the paragraph and the window
 
+  @id-auto-items
+  @level-quick
+  @mode-differential
+  Scenario: An auto item of a column hugs its content
+    Given a column of measured and weighted items in the shared language-neutral fixture
+    When the column distributes its height
+    Then every auto item gets exactly its natural height
+    And the weighted items share what the gaps, the chrome and the auto items leave
+    And a row measured at its natural height gives every window of it the height of its tallest window, content at the top
+
   @id-row-tiles
   @level-quick
   @mode-differential
@@ -155,3 +166,33 @@ Feature: Frames share their borders
     Given a window arrangement in the shared language-neutral fixture
     When its tiles are placed
     Then consecutive tiles overlap by exactly one hairline
+
+  @id-table-cell-padding
+  @level-quick
+  @mode-differential
+  Scenario: Every table cell pads its text like a paragraph between two frames
+    Given the body text and a table size in the shared language-neutral fixture
+    When a cell is set
+    Then the table font keeps the leading proportion of the body text
+    And its first baseline lies one text padding plus the strut height below the cell's top edge
+    And its last baseline lies one text padding plus the strut depth above the cell's bottom edge
+
+  @id-heading-keep
+  @level-quick
+  @mode-differential
+  Scenario: A heading moves with the unbreakable window that follows it
+    Given the heading bar, the body leading, the text area and saved window positions in the shared language-neutral fixture
+    When a heading is directly followed by a window that cannot break
+    Then the heading reserves its bar plus the window's height measured on the previous pass
+    And a window that opened a new page is measured from the top of the text area
+    And a short window keeps the default reservation of the bar, three lines and a second bar
+
+  @id-cover-margins
+  @level-quick
+  @mode-differential
+  Scenario: The cover frame spans exactly the frame box of every body page
+    Given the page margin, the header and footer bar heights and the text foot in the shared language-neutral fixture
+    When the cover sets its own geometry without header and footer
+    Then its frame keeps the side margins of the body text area
+    And its top edge lies on the outer rule of a body page's header bar
+    And its bottom edge lies on the outer rule of a body page's footer bar

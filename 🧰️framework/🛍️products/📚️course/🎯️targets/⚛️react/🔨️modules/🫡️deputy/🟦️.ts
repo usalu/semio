@@ -21,14 +21,17 @@
 
 import {
   DEFAULT_LIMITS,
-  courseView,
+  courseViewOf,
+  quizIndexEntry,
   decideHandle,
   decideLearner,
   emptyHandleState,
   emptyLearnerState,
   evolveLearner,
-  fnv1a32,
   leaderboard,
+  localesHeld,
+  mergeLocales,
+  monolingual,
   learnerView,
   normalizeHandle,
   points,
@@ -51,6 +54,7 @@ import {
   type Limits,
   type LoadedQuiz,
   type Quiz,
+  type QuizIndexEntry,
   type RunState,
   type RunSummary,
   type RunView,
@@ -58,16 +62,25 @@ import {
   type Timestamp,
 } from "@semio-tech/course";
 
-/** 📚️ What a site hands the client so that the device can decide by itself: the course and the quizzes it names, in
- * course order, with their solutions. */
+/** 📥️ Where the body of one quiz — its tasks with their solutions — comes from, in the languages asked for: every text of it holds those languages' keys at least. It is fetched when the quiz is in play, so it may fail or be cancelled. */
+export type QuizBodySource = (quiz: Slug, locales: readonly string[], signal: AbortSignal) => Promise<Quiz>;
+
+/** 📚️ What a site hands the client so that the device can decide by itself: the course, the index of the quizzes it names in course order (what the course lists of each and its revision), and where a quiz body comes from once the quiz is in play. */
 export interface CourseMaterial {
   readonly course: Course;
-  readonly quizzes: readonly Quiz[];
+  readonly quizzes: readonly QuizIndexEntry[];
+  readonly locales: readonly string[];
+  readonly body: QuizBodySource;
 }
 
 /** 📥️ Where a site's {@link CourseMaterial} comes from when it is a chunk of its own: fetched while the client already
  * shows, so the first paint never carries the solutions; the deputy joins the session once it has arrived. */
 export type CourseMaterialSource = () => Promise<CourseMaterial>;
+
+/** 🗜️ The material of quizzes held whole, in every language: the index is derived from them and a body is the quiz itself reduced to the languages asked for — what a test, a tool or a site without a build step hands in. */
+export function wholeMaterial(course: Course, quizzes: readonly Quiz[], locales: readonly string[] = ["en", "de"]): CourseMaterial {
+  return { course, quizzes: quizzes.map(quizIndexEntry), locales, body: async (slug, wanted) => monolingual(quizzes.find((quiz) => quiz.id === slug)!, wanted, locales) };
+}
 
 /** 🗃️ What the client holds of its learner: who it is, and the views of it and of its runs. */
 export interface HeldLearner {
@@ -79,12 +92,6 @@ export interface HeldLearner {
 
 /** 🕰️ The revision of a run whose held sheet is not the one the material deals for its seed: the quiz was revised since. */
 export const REVISED = "revised";
-
-/** 🔖️ The deputy's name for a quiz as the material holds it: FNV-1a of its JSON as 8 lowercase hex digits. It never
- * leaves the device — the proctor names its own revisions. */
-export function materialRevision(quiz: Quiz): string {
-  return fnv1a32(JSON.stringify(quiz)).toString(16).padStart(8, "0");
-}
 
 /** 🟰️ Whether two JSON values say the same, whatever the order of their keys: a view the proctor sent and one the core
  * built here differ in nothing else. */
@@ -100,15 +107,82 @@ function alike(left: unknown, right: unknown): boolean {
 export class Deputy {
   /** 📖️ The solution-free course of the material: what the client shows until the proctor's own arrives. */
   readonly course: CourseView;
-  private readonly material: Course;
-  private readonly quizzes: Readonly<Record<Slug, LoadedQuiz>>;
+  /** 🌐️ Every language the material's texts come in. */
+  readonly locales: readonly string[];
+  private readonly material: CourseMaterial;
+  private readonly index: Readonly<Record<Slug, QuizIndexEntry>>;
+  private readonly bodies = new Map<Slug, { readonly quiz: Quiz; readonly locales: readonly string[] }>();
+  private wanted: readonly string[];
   private readonly limits: Limits;
 
-  constructor(material: CourseMaterial, limits: Limits = DEFAULT_LIMITS) {
-    this.material = material.course;
-    this.course = courseView(material.course, material.quizzes);
-    this.quizzes = Object.fromEntries(material.quizzes.map((quiz) => [quiz.id, { quiz, revision: materialRevision(quiz) }]));
+  constructor(material: CourseMaterial, limits: Limits = DEFAULT_LIMITS, wanted: readonly string[] = []) {
+    this.material = material;
+    this.locales = material.locales;
+    this.course = courseViewOf(material.course, material.quizzes.map(({ revision: _revision, ...listed }) => listed));
+    this.index = Object.fromEntries(material.quizzes.map((entry) => [entry.id, entry]));
+    this.wanted = wanted;
     this.limits = limits;
+  }
+
+  /** 🗜️ A deputy that holds every quiz whole, in every language, from the start: what a test or a tool whose documents are all at hand builds, so it decides at once. */
+  static whole(course: Course, quizzes: readonly Quiz[], limits: Limits = DEFAULT_LIMITS, locales: readonly string[] = ["en", "de"]): Deputy {
+    const deputy = new Deputy(wholeMaterial(course, quizzes, locales), limits);
+    for (const quiz of quizzes) deputy.bodies.set(quiz.id, { quiz, locales: localesHeld(quiz, locales) });
+    return deputy;
+  }
+
+  /** 🗣️ The language the device shows now: a body held without it is fetched anew in it, by {@link Deputy.ensure}. */
+  speak(locale: string): void {
+    if (!this.wanted.includes(locale)) this.wanted = [...this.wanted, locale];
+  }
+
+  /** 🗣️ The languages a body must hold to be held at all. */
+  get languages(): readonly string[] {
+    return this.wanted;
+  }
+
+  /** 🔎️ Whether the quiz is one the material names. */
+  knows(quiz: Slug): boolean {
+    return Object.hasOwn(this.index, quiz);
+  }
+
+  /** 🧳️ Whether the body of `quiz` is held in every language the device shows. */
+  holds(quiz: Slug): boolean {
+    const held = this.bodies.get(quiz);
+    return held !== undefined && this.needed.every((locale) => held.locales.includes(locale));
+  }
+
+  private get needed(): readonly string[] {
+    return this.wanted.length === 0 ? this.material.locales : this.wanted;
+  }
+
+  /** 📥️ Holds the body of `quiz` in the languages the device shows, fetching what is missing and merging it into what is held. Settles at once for a held body, with the abort reason when `signal` aborts. */
+  async ensure(quiz: Slug, signal: AbortSignal): Promise<void> {
+    signal.throwIfAborted();
+    if (!this.knows(quiz) || this.holds(quiz)) return;
+    const held = this.bodies.get(quiz);
+    const missing = this.needed.filter((locale) => !held?.locales.includes(locale));
+    const fetched = await this.material.body(quiz, missing, signal);
+    signal.throwIfAborted();
+    const merged = held === undefined ? fetched : mergeLocales(held.quiz, fetched, this.material.locales);
+    this.bodies.set(quiz, { quiz: merged, locales: localesHeld(merged, this.material.locales) });
+  }
+
+  /** 🧩️ The quiz a command acts on once it is decided against `state`: the quiz it starts, or the quiz of its run. */
+  quizOf(state: LearnerState, command: Command): Slug | undefined {
+    if (command.type === "start-run") return command.quiz;
+    const run = "run" in command ? state.runs.find((candidate) => candidate.run === command.run) : undefined;
+    return run?.quiz;
+  }
+
+  /** 🧱️ What the core's deciders read the quizzes through: a quiz whose body is held whole, any other as its index entry — its id and the ids and kinds of its tasks, which is all a badge rule or a revision check asks of a quiz whose body is not in play. */
+  private get loaded(): Readonly<Record<Slug, LoadedQuiz>> {
+    return Object.fromEntries(Object.entries(this.index).map(([slug, { revision, ...listed }]) => [slug, { quiz: (this.bodies.get(slug)?.quiz ?? listed) as unknown as Quiz, revision }]));
+  }
+
+  private holding(state: LearnerState, run: Id): boolean {
+    const found = state.runs.find((candidate) => candidate.run === run);
+    return found !== undefined && this.bodies.has(found.quiz);
   }
 
   /** 🐣️ A learner before any event. */
@@ -134,7 +208,11 @@ export class Deputy {
   /** ⚖️ Decides `command` at `now` as the proctor would: a registration under a pseudonym or name against a handle
    * nobody holds, everything else against `state`. */
   decide(state: LearnerState, command: Command, now: Timestamp): Decision {
-    if (command.type !== "identify-learner" || command.identity.kind === "anonymous") return decideLearner(state, command, { now, course: this.material, quizzes: this.quizzes, limits: this.limits });
+    if (command.type !== "identify-learner" || command.identity.kind === "anonymous") {
+      const quiz = this.quizOf(state, command);
+      if (quiz !== undefined && this.knows(quiz) && !this.bodies.has(quiz)) throw new Error(`The body of quiz ${quiz} is not held: ensure it before deciding.`);
+      return decideLearner(state, command, { now, course: this.material.course, quizzes: this.loaded, limits: this.limits });
+    }
     const handle = normalizeHandle(command.identity.handle);
     return handle === undefined ? { rejection: "handle-invalid" } : decideHandle(emptyHandleState(handle.key), command, now);
   }
@@ -146,7 +224,7 @@ export class Deputy {
 
   /** 🏃️ The view of one run of `state` with the sheet the material deals for its seed. */
   runView(state: LearnerState, run: Id): RunView | undefined {
-    return runView(state, run, this.quizzes);
+    return this.holding(state, run) ? runView(state, run, this.loaded) : undefined;
   }
 
   /** 🔦️ What the device can say about `handle`: its normalized display (the handle as typed when it is outside the
@@ -166,7 +244,7 @@ export class Deputy {
   hints(state: LearnerState, run: Id): Readonly<Record<Slug, readonly Hint[]>> | undefined {
     const found = state.runs.find((candidate) => candidate.run === run);
     if (found === undefined || found.revision === REVISED) return undefined;
-    return runView(state, run, this.quizzes)?.hints ?? {};
+    return this.holding(state, run) ? runView(state, run, this.loaded)?.hints ?? {} : undefined;
   }
 
   private run(run: Id, summary: RunSummary | undefined, view: RunView | undefined): RunState {
@@ -174,8 +252,9 @@ export class Deputy {
     const challenge = view?.sheet.challenge ?? summary!.challenge;
     const status = view === undefined || (view.status === "open" && summary !== undefined) ? summary!.status : view.status;
     const seed = view?.sheet.seed ?? runSeed(run);
-    const loaded = Object.hasOwn(this.quizzes, known.quiz) ? this.quizzes[known.quiz] : undefined;
-    const current = loaded !== undefined && (view === undefined || status !== "open" || alike(view.sheet, sheetOf(loaded.quiz, seed, challenge)));
+    const entry = this.knows(known.quiz) ? this.index[known.quiz] : undefined;
+    const body = this.bodies.get(known.quiz);
+    const current = entry !== undefined && (view === undefined || status !== "open" || body === undefined || alike(monolingual(view.sheet, body.locales, this.material.locales), sheetOf(body.quiz, seed, challenge)));
     const result = view?.result ?? (summary?.score === undefined ? undefined : { quiz: known.quiz, challenge, score: summary.score, points: summary.points ?? points(summary.score, challenge), tasks: [] });
     const submittedAt = view?.submittedAt ?? summary?.submittedAt;
     const answers = view?.answers ?? {};
@@ -183,11 +262,12 @@ export class Deputy {
       run,
       quiz: known.quiz,
       challenge,
-      revision: current ? loaded.revision : REVISED,
+      revision: current ? entry.revision : REVISED,
       seed,
       status,
       answers,
       recorded: Object.keys(answers).length,
+      answered: view?.answeredAt ?? {},
       opened: view?.opened ?? {},
       ...(result === undefined ? {} : { result }),
       startedAt: known.startedAt,

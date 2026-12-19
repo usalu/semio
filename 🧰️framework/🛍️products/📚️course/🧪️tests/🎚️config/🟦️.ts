@@ -22,6 +22,7 @@ export default {
     environment: "node",
     include: [
       "../🔓️access/🟦️.ts",
+      "../👁️show-modes/🟦️.ts",
       "../🌀️mt19937-generator/🟦️.ts",
       "../🧗️challenge-ladder/🟦️.ts",
       "../💡️challenge-sorting-hints/🟦️.ts",

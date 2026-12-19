@@ -1,0 +1,21 @@
+{
+  "maximum": 604800000,
+  "now": 10000000000,
+  "stages": ["native", "repo-mcp", "dependencies", "worker-status", "tools", "workspace"],
+  "keeping": ["stage-failed", "stage-timeout", "interrupted"],
+  "vectors": [
+    {"name": "g1-m14: every stage succeeded recently, repo-mcp digest changed, no marker", "marker": false, "repo": true, "failure": null, "stale": ["repo-mcp"], "ageDays": {"repo-mcp": 1}, "never": [], "first": ["repo-mcp"], "index": 1},
+    {"name": "several stale stages, all recent", "marker": false, "repo": true, "failure": null, "stale": ["repo-mcp", "tools"], "ageDays": {"repo-mcp": 2, "tools": 6}, "never": [], "first": ["repo-mcp", "tools"], "index": 1},
+    {"name": "marker present: not the first-ready rule", "marker": true, "repo": true, "failure": null, "stale": ["repo-mcp"], "ageDays": {"repo-mcp": 1}, "never": [], "first": null, "index": 1},
+    {"name": "repo binary missing", "marker": false, "repo": false, "failure": null, "stale": ["repo-mcp"], "ageDays": {"repo-mcp": 1}, "never": [], "first": null, "index": 0},
+    {"name": "a stale stage last passed just beyond the maximum age", "marker": false, "repo": true, "failure": null, "stale": ["repo-mcp"], "ageDays": {"repo-mcp": 8}, "never": [], "first": null, "index": 1},
+    {"name": "a stale stage never passed: it runs first, before the recent stale repo-mcp", "marker": false, "repo": true, "failure": null, "stale": ["repo-mcp", "workspace"], "ageDays": {"repo-mcp": 1}, "never": ["workspace"], "first": null, "index": 5},
+    {"name": "an old stale stage precedes a recent stale stage", "marker": false, "repo": true, "failure": null, "stale": ["repo-mcp", "dependencies", "tools"], "ageDays": {"repo-mcp": 1, "dependencies": 9, "tools": 2}, "never": [], "first": null, "index": 2},
+    {"name": "two stages never passed run in order", "marker": false, "repo": true, "failure": null, "stale": ["repo-mcp", "tools", "workspace"], "ageDays": {"repo-mcp": 1}, "never": ["tools", "workspace"], "first": null, "index": 4},
+    {"name": "a failure of the stage code keeps the rule", "marker": false, "repo": true, "failure": {"code": "stage-failed"}, "stale": ["repo-mcp"], "ageDays": {"repo-mcp": 1}, "never": [], "first": ["repo-mcp"], "index": 1},
+    {"name": "an interrupted refresh keeps the rule", "marker": false, "repo": true, "failure": {"code": "interrupted"}, "stale": ["workspace"], "ageDays": {"workspace": 1}, "never": [], "first": ["workspace"], "index": 5},
+    {"name": "machine evidence blocks the rule", "marker": false, "repo": true, "failure": {"code": "tooling-compiler"}, "stale": ["repo-mcp"], "ageDays": {"repo-mcp": 1}, "never": [], "first": null, "index": 1},
+    {"name": "a stale launcher blocks the rule", "marker": false, "repo": true, "failure": {"code": "stale-launcher"}, "stale": ["native"], "ageDays": {"native": 1}, "never": [], "first": null, "index": 0},
+    {"name": "nothing stale: no refresh, the marker path decides", "marker": false, "repo": true, "failure": null, "stale": [], "ageDays": {}, "never": [], "first": null, "index": 0}
+  ]
+}

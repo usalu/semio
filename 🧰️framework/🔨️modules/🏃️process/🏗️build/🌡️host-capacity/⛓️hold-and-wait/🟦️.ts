@@ -42,9 +42,10 @@ export function resolveHostHoldAndWaitV1(policy:HostCapacityPolicyV1,facts:HostH
  return none;
 }
 
-/** 🧮️ What this host could give out even if every grant of ours ended right now: the memory above the floor that the host holds free or that our grants hold, within the authored budget share of the machine, and the part of the machine that other applications hold. */
-export function hostPossibleMegabytesV1(policy:HostCapacityPolicyV1,host:Pick<HostSampleV1,"totalMegabytes"|"availableMegabytes">,ledger:readonly Pick<HostGrantV1,"observedMegabytes"|"reservedMegabytes"|"lentSinceMs">[]):Readonly<{floorMegabytes:number;possibleMegabytes:number;foreignMegabytes:number}>{
- const floor=hostFloorMegabytesV1(policy,host),ours=observedTreeTotalsV1(ledger.filter(grant=>grant.lentSinceMs===undefined),grant=>grant.reservedMegabytes),drained=Math.min(host.availableMegabytes+ours,host.totalMegabytes);
+/** 🧮️ What this host could give out even if every grant of ours ended right now: the memory above the floor that the host holds free, that our grants hold or, while the pressure is not normal, that the compressor share the sample withholds (`memory.compressedReclaimBasisPoints` of the compressed memory, credited as available only at normal pressure) would free, within the authored budget share of the machine, and the part of the machine that other applications hold. */
+export function hostPossibleMegabytesV1(policy:HostCapacityPolicyV1,host:Pick<HostSampleV1,"totalMegabytes"|"availableMegabytes">&Partial<Pick<HostSampleV1,"pressure"|"compressedMegabytes">>,ledger:readonly Pick<HostGrantV1,"observedMegabytes"|"reservedMegabytes"|"lentSinceMs">[]):Readonly<{floorMegabytes:number;possibleMegabytes:number;foreignMegabytes:number}>{
+ const floor=hostFloorMegabytesV1(policy,host),ours=observedTreeTotalsV1(ledger.filter(grant=>grant.lentSinceMs===undefined),grant=>grant.reservedMegabytes);
+ const withheld=host.pressure===undefined||host.pressure==="normal"||host.compressedMegabytes==null?0:Math.floor(host.compressedMegabytes*(policy.memory.compressedReclaimBasisPoints??0)/10000),drained=Math.min(host.availableMegabytes+withheld+ours,host.totalMegabytes);
  return Object.freeze({floorMegabytes:floor,possibleMegabytes:Math.max(0,Math.min(drained-floor,Math.floor(Math.max(0,host.totalMegabytes-floor)*policy.memory.budgetBasisPoints/10000))),foreignMegabytes:Math.max(0,host.totalMegabytes-drained)});
 }
 

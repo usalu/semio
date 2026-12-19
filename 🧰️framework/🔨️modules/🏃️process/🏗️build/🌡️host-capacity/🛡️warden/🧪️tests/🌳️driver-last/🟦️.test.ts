@@ -9,7 +9,7 @@ import {decideHostMemorySafetyV1} from "../../🪓️memory-safety/🟦️.ts";
 import fixture from "./🔣️.json";
 
 const policy=HOST_WARDEN_POLICY_V1;
-const host={totalMegabytes:16384,availableMegabytes:4058,swapUsedMegabytes:17186,swapOutMegabytesPerSecond:0,compressedMegabytes:6294,compressedOwnedMegabytes:840,pressure:"warn",swapFreeMegabytes:1245,swapVolumeFreeMegabytes:25221} as HostWardenHostV1;
+const host={totalMegabytes:16384,availableMegabytes:4058,swapUsedMegabytes:17186,swapOutMegabytesPerSecond:64,compressedMegabytes:6294,compressedOwnedMegabytes:840,pressure:"warn",swapFreeMegabytes:1245,swapVolumeFreeMegabytes:25221} as HostWardenHostV1;
 const subject=(pid:number,kind:string,megabytes:number,elapsedSeconds:number,extra:Partial<HostWardenSubjectV1>={}):HostWardenSubjectV1=>({id:`p${pid}`,pid,kind,rank:50,elapsedSeconds,megabytes,suspended:false,suspendedSeconds:0,canSuspend:false,canCancel:true,...extra});
 const row=(pid:number,parent:number,command:string):HostWardenRowV1=>({pid,parent,group:pid,memoryKilobytes:1024,stopped:false,elapsedSeconds:10,start:"s",command});
 const ended=(subjects:HostWardenSubjectV1[])=>decideHostMemorySafetyV1(policy,host,subjects,{swapSustained:true}).terminate.map(victim=>victim.id);

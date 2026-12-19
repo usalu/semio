@@ -1,0 +1,18 @@
+[package]
+workspace = "../../../../.."
+name = "semio-framework-schema-projection"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Versioned framework wire type metadata and its owned TypeScript projection."
+build = false
+
+[package.metadata.semio]
+role = "framework"
+id = "schema-projection"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"

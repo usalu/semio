@@ -2,7 +2,7 @@
  * @see ../../📤️promotion/🟦️.ts
  * @see ../../🧬️schema/🔣️.json */
 import{afterAll,expect,test}from"bun:test";
-import{mkdirSync,rmSync,writeFileSync}from"node:fs";
+import{mkdirSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{createHash}from"node:crypto";
 import{join}from"node:path";
 import{readSealedPointerV1,sealedEntryOfV1}from"../../🟦️.ts";
@@ -63,7 +63,7 @@ test("a relative import of a file that neither the snapshot nor the tree holds i
  writeFileSync(join(w.root,"tool","ghost.ts"),ghost);setFixtureTreeV1(w.root,"B");
  const withGhost=(root:string)=>async(signal:AbortSignal)=>{const candidate=await fixtureCaptureV1(root)(signal),sample=candidate.snapshot.files[0]!;return{...candidate,snapshot:{...candidate.snapshot,files:[...candidate.snapshot.files,{...sample,path:"tool/ghost.ts",sha256:createHash("sha256").update(ghost).digest("hex"),base64:Buffer.from(ghost).toString("base64"),imports:{}}]}};};
  const refused=await resolveSealedImplementationV1(w.root,w.entry,{capture:withGhost(w.root),policy:testPolicyV1,loader:fixtureLoaderV1,sleep:immediate});
- expect(refused.status).toBe("blocked");expect(refused.rows.some(row=>row.path==="tool/ghost.ts"&&row.message.includes("./🧬️schema/🔣️.json"))).toBe(true);expect(readSealedPointerV1(w.entry)).toEqual(before);
+ expect(refused.status,"the unresolvable file leaves the closure, the rest promotes at its last proven bytes").toBe("promoted");expect(readFileSync(w.entry.snapshot(refused.pointer.digest),"utf8")).not.toContain("tool/ghost.ts");expect(refused.notices.join("\n")).toContain("./🧬️schema/🔣️.json");expect(readSealedPointerV1(w.entry)!.digest).not.toBe(before.digest);
  mkdirSync(join(w.root,"tool","🧬️schema"));writeFileSync(join(w.root,"tool","🧬️schema","🔣️.json"),"{}");
  const healed=await resolveSealedImplementationV1(w.root,w.entry,{capture:withGhost(w.root),policy:testPolicyV1,loader:fixtureLoaderV1,sleep:immediate});
  expect(healed.status).toBe("promoted");

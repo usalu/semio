@@ -237,6 +237,55 @@ pub fn unit_megabytes(lineage:&[String])->u64 {
     lineage.get(1).and_then(|name|name.strip_prefix("cargo:")).and_then(|subcommand|POLICY["subcommandUnitMegabytes"][subcommand].as_u64()).unwrap_or_else(typical_megabytes)
 }
 
+/// 🛰 What a Cargo invocation books while the fleet takes its compiler units (the rule of the portable `cargoOffloadGrantV1`): the orchestrator, a wrapper footprint per job, the jobs the fleet carries and the units that may compile here at once.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct OffloadGrant { pub jobs: u64, pub fixed_megabytes: u64, pub per_job_megabytes: u64, pub local_slots: u64 }
+
+/// 🛰 The environment variable the fleet probe exports the free fleet slots in.
+pub fn fleet_slots_variable() -> &'static str { POLICY["offload"]["fleetSlotsEnvironment"].as_str().expect("Cargo offload slots variable") }
+
+/// 🧮 The jobs a command line names itself with `-j`/`--jobs` (never the environment); `None` when it names none.
+pub fn explicit_jobs(args: &[String]) -> Option<u64> {
+    let mut value = None;
+    let mut words = args.iter().map(String::as_str).take_while(|word| *word != "--");
+    while let Some(word) = words.next() {
+        if listed("jobsFlags", word) { value = words.next(); }
+        else if let Some(number) = word.strip_prefix("--jobs=") { value = Some(number); }
+        else if let Some(number) = word.strip_prefix("-j").filter(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())) { value = Some(number); }
+    }
+    value.and_then(job_number)
+}
+
+/// 🛰 The jobs an offloaded booking is reduced to at the least: its reduced start books the orchestrator and the wrappers of this many jobs.
+pub fn offload_minimum_jobs() -> u64 { POLICY["offload"]["minimumJobs"].as_u64().expect("Cargo offload minimum jobs") }
+
+/// 🛰 Sizes an invocation whose compiler units the fleet can take (the rule of the portable `cargoOffloadGrantV1`): jobs follow the fleet (cores plus the free slots, at most `jobsMaximum`, at most an explicit `-j`), the booking is the orchestrator plus a wrapper per job. `None` (the local formula applies) for a subcommand that runs a binary here or when no free fleet slot is known.
+/// @see ../🧪️tests/🛰️offload-grant/🧫️cases.json
+pub fn offload_grant(args: &[String], fleet_slots: Option<&str>, cores: u64, fixed_megabytes: u64) -> Option<OffloadGrant> {
+    let rule = &POLICY["offload"];
+    let slots = fleet_slots.and_then(|text| text.trim().parse::<u64>().ok()).filter(|slots| *slots > 0 && *slots < 1u64 << 53)?;
+    let head = &args[..args.iter().position(|word| word == "--").unwrap_or(args.len())];
+    if !rule["subcommands"].as_array().expect("Cargo offload subcommands").iter().any(|name| name.as_str() == subcommand(head)) { return None; }
+    let number = |name: &str| rule[name].as_u64().expect("Cargo offload number");
+    let own = cores.max(1);
+    let carried = number("jobsMaximum").min(own + slots);
+    let jobs = explicit_jobs(args).map_or(carried, |asked| asked.min(carried));
+    Some(OffloadGrant { jobs, fixed_megabytes, per_job_megabytes: number("wrapperMegabytes"), local_slots: offload_local_slots(jobs, cores) })
+}
+
+/// 🛰 The jobs an offloaded launch carries for the memory it was granted (the rule of the portable `cargoOffloadJobsV1`): one per wrapper above the orchestrator, at least one, at most the `asked` jobs of the whole booking.
+pub fn offload_jobs(asked: u64, orchestration_megabytes: u64, wrapper_megabytes: u64, reserved_megabytes: u64) -> u64 {
+    (reserved_megabytes.saturating_sub(orchestration_megabytes) / wrapper_megabytes.max(1)).clamp(1, asked.max(1))
+}
+
+/// 🛰 How many compiler units may compile here at once while the fleet takes the others: the share of the cores the policy names, at most the jobs, at least one.
+pub fn offload_local_slots(jobs: u64, cores: u64) -> u64 {
+    (cores.max(1) * POLICY["offload"]["localSlotShareBasisPoints"].as_u64().expect("Cargo offload local share") / 10_000).min(jobs).max(1)
+}
+
+/// 🛰 The environment variable the launch tells its unit cache chain the local slots in.
+pub fn local_slots_variable() -> &'static str { POLICY["offload"]["localSlotsEnvironment"].as_str().expect("Cargo offload local slots variable") }
+
 /// 🪫 The least a Cargo build starts with (the rule of the portable `cargoReducedStartMegabytesV1`): the orchestrating process and one compiler unit of the subcommand. A host that cannot give the learned reservation admits the build with what is free, as long as it covers this, and the units grow their grant afterwards.
 pub fn reduced_start(lineage:&[String])->u64 {
     POLICY["orchestration"]["floorMegabytes"].as_u64().expect("Cargo orchestration floor")+unit_megabytes(lineage)
@@ -410,6 +459,23 @@ mod tests {
         }
         assert!(peak_hint_of_lineage(&directory, &["cargo".into()], None).unwrap() > fixture["initialGrantMegabytes"].as_u64().unwrap());
         let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    /// 🛰 The offloaded grant of every case of the language-agnostic vectors (shared with the TypeScript twin and the Python oracle).
+    /// @see ../🧪️tests/🛰️offload-grant/🐍️oracle.py
+    #[test]
+    fn the_offloaded_grant_matches_the_portable_cases() {
+        let cases: Value = serde_json::from_str(include_str!("🧪️tests/🛰️offload-grant/🧫️cases.json")).unwrap();
+        for row in cases["cases"].as_array().unwrap() {
+            let args: Vec<String> = serde_json::from_value(row["arguments"].clone()).unwrap();
+            let granted = offload_grant(&args, row["environment"][fleet_slots_variable()].as_str(), row["cores"].as_u64().unwrap(), row["fixed"].as_u64().unwrap());
+            let expected = granted.map(|grant| serde_json::json!({"jobs": grant.jobs, "fixedMegabytes": grant.fixed_megabytes, "perJobMegabytes": grant.per_job_megabytes, "localSlots": grant.local_slots}));
+            assert_eq!(expected.unwrap_or(Value::Null), row["grant"], "{}", row["name"]);
+        }
+        for row in cases["reserved"].as_array().unwrap() {
+            let number = |name: &str| row[name].as_u64().unwrap();
+            assert_eq!(offload_jobs(number("asked"), number("orchestration"), number("wrapper"), number("reserved")), number("jobs"), "{}", row["name"]);
+        }
     }
 
     #[test]

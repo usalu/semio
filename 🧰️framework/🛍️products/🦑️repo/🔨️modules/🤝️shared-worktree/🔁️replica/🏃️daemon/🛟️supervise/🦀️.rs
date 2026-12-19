@@ -8,7 +8,7 @@ use semio_framework_replica_entry as entry;
 use semio_framework_replica_journal::store::replace_origin_file;
 use semio_framework_process_js_runtime as js_runtime;
 use semio_framework_replica_sidecars::{check_health, gate_open, protocol as sidecar_protocol, Retirement, slots::{Facts, Gate, Sidecars}, Settings as SidecarSettings};
-use semio_framework_replica_supervisor::{code, code_directory, code_stale_milliseconds, policy, retryable, History, Action, Rule, Watch};
+use semio_framework_replica_supervisor::{code, code_snapshot_directory, code_stale_milliseconds, policy, seal_companions, retryable, History, Action, Rule, Watch};
 use serde_json::{json, Value};
 use std::{collections::{BTreeSet, HashMap}, fs, io, path::{Component, Path, PathBuf}, process::{Command, Stdio}, sync::{mpsc::{channel, Receiver}, Arc, LazyLock}, thread, time::{Duration, Instant, SystemTime}};
 
@@ -76,9 +76,6 @@ type Probe = Arc<dyn Fn() -> String + Send + Sync>;
 
 fn platform() -> &'static str { if cfg!(target_os = "macos") { "macos" } else if cfg!(windows) { "windows" } else { "linux" } }
 
-/// 🧰️ The files besides the sources and what they import that a code snapshot carries (twin of `sealCompanionsV1`): the boot program and the provisioning scripts.
-const COMPANIONS: [&str; 5] = ["🗺️topology/🥾️provision/🐚️.sh", "🗺️topology/🥾️provision/🔵️.ps1", "🔁️replica/🥾️entry/🟨️.mjs", "🔁️replica/🥾️entry/🐚️.sh", "🔁️replica/🥾️entry/🔵️.ps1"];
-
 fn normalised(path: &Path) -> PathBuf {
     let mut parts: Vec<Component> = Vec::new();
     for component in path.components() { match component { Component::CurDir => {} Component::ParentDir => { if matches!(parts.last(), Some(Component::Normal(_))) { parts.pop(); } } other => parts.push(other) } }
@@ -94,7 +91,7 @@ pub fn code_snapshot(root: &Path) -> io::Result<Option<(String, Vec<(String, Pat
     let own = source::module_sources(&module)?;
     let (extra, digest) = (source::import_closure(&module, &own)?, source::code_digest(&module)?);
     let mut paths: BTreeSet<PathBuf> = own.iter().chain(&extra).map(|path| normalised(&path.split('/').fold(module.clone(), |base, part| base.join(part)))).collect();
-    for name in COMPANIONS { let file = name.split('/').fold(module.clone(), |base, part| base.join(part)); if file.is_file() { paths.insert(file); } }
+    for name in seal_companions() { let file = name.split('/').fold(module.clone(), |base, part| base.join(part)); if file.is_file() { paths.insert(file); } }
     let base = normalised(root);
     let mut files = Vec::new();
     for file in paths {
@@ -113,15 +110,15 @@ fn attested(store: &Path) -> Vec<String> {
     fs::read_dir(store.join("v1").join("origins")).into_iter().flatten().flatten().filter_map(|row| serde_json::from_str::<Value>(&fs::read_to_string(row.path().join("attest.json")).ok()?).ok()?["code"].as_str().map(str::to_owned)).collect()
 }
 
-/// 📤️ Shares the code of the worktree as a snapshot of the store (the twin of the sharing of the TypeScript daemon, which the native daemon replaced): the machine that runs it is healthy, and when no snapshot that carries the module is younger than `stale` the sources, the files they import and the companions are sealed below `.cache/f/code/<digest>`, the copy must have the digest that was read (else the code changed while it was copied), and the seal is published. Resolves to the published digest, `None` when nothing was due.
+/// 📤️ Shares the code of the worktree as a snapshot of the store (the twin of the sharing of the TypeScript daemon, which the native daemon replaced): the machine that runs it is healthy, and when no snapshot that carries the module is younger than `stale` the sources, the files they import and the companions are sealed below `.cache/f/k/<first 12 hex of the digest>`, the copy must have the digest that was read (else the code changed while it was copied), and the seal is published. Resolves to the published digest, `None` when nothing was due.
 pub fn share_code(root: &Path, store: &Path, origin: &str, started: &str, keep: usize, stale: u64, now: u64) -> Result<Option<String>, String> {
     let top = MODULE.split('/').next().unwrap_or_default();
     if code::list_store(store).iter().any(|snapshot| snapshot.directory.join("files").join(top).is_dir() && now.saturating_sub(snapshot.created_ms) < stale) { return Ok(None); }
     let Some((digest, files)) = code_snapshot(root).map_err(|error| error.to_string())? else { return Ok(None) };
     if code::verify(&code::store_directory(store).join(&digest)).is_none() { return Ok(None); }
     code::seal(root, MODULE, &digest, &files, now).map_err(|error| error.to_string())?;
-    let copy = module_directory(&code_directory(root).join(&digest).join("files"));
-    if source::code_digest(&copy).map_err(|error| error.to_string())? != digest { let _ = fs::remove_dir_all(code_directory(root).join(&digest)); return Err("the code changed while it was copied".to_owned()); }
+    let copy = module_directory(&code_snapshot_directory(root, &digest).join("files"));
+    if source::code_digest(&copy).map_err(|error| error.to_string())? != digest { let _ = fs::remove_dir_all(code_snapshot_directory(root, &digest)); return Err("the code changed while it was copied".to_owned()); }
     code::publish(root, store, &digest, origin)?;
     let mut protect = attested(store);
     protect.extend(pinned(store));
@@ -359,9 +356,10 @@ impl Supervision {
         } else if healthy && !retired && !self.restarting && self.managed && now.saturating_sub(self.boot_ms) >= self.config.timing.native_after && now >= self.native_at {
             self.native_at = now.saturating_add(self.config.timing.native_every);
             let (entry_dir, store, limit, (sender, receiver)) = (self.config.entry.clone().unwrap_or_default(), self.store.clone(), Duration::from_millis(self.config.timing.self_check), channel());
-            let hold = semio_framework_replica_native::Hold { uptime_ms: now.saturating_sub(self.boot_ms), rebaselining: self.worktree.join(".cache/f/boot/rebaseline.json").exists() && !self.worktree.join(".cache/f/boot/resynced.json").exists() };
+            let hold = semio_framework_replica_native::Hold { uptime_ms: now.saturating_sub(self.boot_ms), rebaseline_age_ms: semio_framework_replica_native::rebaseline_age(&self.worktree, now) };
+            let flight = format!("dwell:{}", self.origin);
             self.upgrading = Some(receiver);
-            thread::spawn(move || { let _ = sender.send(semio_framework_replica_native::upgrade_from_store(&entry_dir, &store, &semio_framework_replica_native::target(), now, Some(hold), &|file| check_digest(file, limit, &|| false))); });
+            thread::spawn(move || { let _ = semio_framework_replica_native::promote_running(&entry_dir, &store, &semio_framework_replica_native::target(), now, hold, &flight); let _ = sender.send(semio_framework_replica_native::upgrade_from_store(&entry_dir, &store, &semio_framework_replica_native::target(), now, Some(hold), &|file| check_digest(file, limit, &|| false))); });
         }
         if let Some(receiver) = &self.maintaining {
             if let Ok(result) = receiver.try_recv() {

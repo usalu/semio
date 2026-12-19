@@ -50,17 +50,21 @@
 \seq_new:N \g_semio_assignment_cover_partners_seq
 \NewDocumentCommand \SemioAssignmentCoverFact { m m } {
   \seq_gput_right:Nn \g_semio_assignment_cover_facts_seq {
-    \WindowItem { \begin{Window}[title={#1}, anchor=center, text-size=fit] \SemioSans #2 \end{Window} }
+    \WindowItem { \begin{Window}[title={#1}] \semio_assignment_cover_body:n {#2} \end{Window} }
   }
 }
 \NewDocumentCommand \SemioAssignmentCoverPartner { m +m } {
   \seq_gput_right:Nn \g_semio_assignment_cover_partners_seq {
-    \WindowItem { \begin{Window}[title={#1}, anchor=nw, text-size=fit] \semio_cover_address:n {#2} \end{Window} }
+    \WindowItem { \begin{Window}[title={#1}] \semio_cover_address:n {#2} \end{Window} }
   }
 }
+% 📏 Every cover text cell opens and closes on a strut, so the first baseline
+% sits one strut height below the chip clearance and the cells of a row share
+% their baselines whatever letters they hold.
+\cs_new_protected:Npn \semio_assignment_cover_body:n #1 { \SemioSans \raggedright \strut #1 \strut }
 \cs_new_protected:Npn \semio_assignment_cover_text:nN #1#2 {
   \tl_if_empty:NF #2 {
-    \WindowItem { \begin{Window}[title={#1}, anchor=center, text-size=fit] \SemioSans \tl_use:N #2 \end{Window} }
+    \WindowItem { \begin{Window}[title={#1}] \exp_args:NV \semio_assignment_cover_body:n #2 \end{Window} }
   }
 }
 \cs_new_protected:Npn \semio_assignment_cover_logo:n #1 { \SemioLogoFit { \linewidth } { 1.1cm } {#1} }
@@ -70,19 +74,20 @@
   \group_begin:
   \semio_theme_apply:
   \setlength { \parskip } { 0pt }
+  \cs_set:cpn { semio@cover@address@orglines } { 0 }
+  \dim_gzero:c { semio@cover@address@org@h }
   \noindent
   \begin{WindowArrangement}[height=\textheight]
     \begin{WindowColumn}
-      \WindowItem[0.9] {
+      \WindowItem[auto] {
         \begin{WindowRow}
           \semio_assignment_cover_text:nN { \semio_assignment_label:n { course } } \l_semio_assignment_course_tl
           \semio_assignment_cover_text:nN { \semio_assignment_label:n { assignment } } \l_semio_assignment_number_tl
         \end{WindowRow}
       }
-      \WindowItem[\tl_if_empty:NTF \l_semio_subtitle_tl { 0.9 } { 1.3 }] {
-        \begin{Window}[title={\semio_assignment_label:n { title }}, anchor=center, text-size=fit]
-          \SemioSans \@title
-          \tl_if_empty:NF \l_semio_subtitle_tl { \par \tl_use:N \l_semio_subtitle_tl }
+      \WindowItem[auto] {
+        \begin{Window}[title={\semio_assignment_label:n { title }}]
+          \semio_assignment_cover_body:n { \@title \tl_if_empty:NF \l_semio_subtitle_tl { \par \tl_use:N \l_semio_subtitle_tl } }
         \end{Window}
       }
       \tl_if_empty:NF \l_semio_assignment_cover_content_tl {
@@ -100,17 +105,17 @@
         }
       }
       \seq_if_empty:NF \g_semio_assignment_cover_facts_seq {
-        \WindowItem[1.45] { \begin{WindowRow} \seq_use:Nn \g_semio_assignment_cover_facts_seq { } \end{WindowRow} }
+        \WindowItem[auto] { \begin{WindowRow} \seq_use:Nn \g_semio_assignment_cover_facts_seq { } \end{WindowRow} }
       }
       \seq_if_empty:NF \g_semio_assignment_cover_partners_seq {
-        \WindowItem[4.2] { \begin{WindowRow} \seq_use:Nn \g_semio_assignment_cover_partners_seq { } \end{WindowRow} }
+        \WindowItem[auto] { \begin{WindowRow} \seq_use:Nn \g_semio_assignment_cover_partners_seq { } \end{WindowRow} }
       }
       \bool_lazy_and:nnF { \tl_if_empty_p:N \l_semio_assignment_logo_tl } { \tl_if_empty_p:N \l_semio_assignment_faculty_tl } {
-        \WindowItem[1.5] {
+        \WindowItem[auto] {
           \begin{WindowRow}
             \tl_if_empty:NF \l_semio_assignment_logo_tl {
               \WindowItem {
-                \begin{Window}[title={\tl_if_empty:NTF \l_semio_assignment_institution_label_tl { \tl_use:N \l_semio_assignment_institution_tl } { \tl_use:N \l_semio_assignment_institution_label_tl }}, anchor=center]
+                \begin{Window}[title={\tl_if_empty:NTF \l_semio_assignment_institution_label_tl { \tl_use:N \l_semio_assignment_institution_tl } { \tl_use:N \l_semio_assignment_institution_label_tl }}]
                   \exp_args:NV \semio_assignment_cover_logo:n \l_semio_assignment_logo_tl
                 \end{Window}
               }

@@ -38,7 +38,38 @@ fn bilingual_blockers_match_the_python_vectors() {
         assert_eq!(actual.kind, row["expected"]["kind"], "{}", row["name"]);
         assert_eq!(actual.en, row["expected"]["en"], "{}", row["name"]);
         assert_eq!(actual.de, row["expected"]["de"], "{}", row["name"]);
+        if !row["binary"].is_null() { assert_eq!(serde_json::to_value(&actual.binary).unwrap(), row["binary"], "{}", row["name"]); }
     }
+}
+
+#[test]
+fn the_store_reports_the_sealed_fallback_and_compares_repo_generations_with_the_server() {
+    let root = std::env::temp_dir().join(format!("blocker-binary-{}", std::process::id()));
+    struct Fixture(std::path::PathBuf);
+    impl Drop for Fixture {
+        fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+    }
+    let fixture = Fixture(root);
+    let (fresh, old) = ("c".repeat(64), "d".repeat(64));
+    let origin = |name: &str, ready: Value| {
+        let folder = fixture.0.join("v1/origins").join(name);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("fleet-auth.json"), b"{}").unwrap();
+        let mut record = json!({"version":1,"origin":name,"state":"ready","platform":"linux","ready":true,"stage":null,"stageIndex":0,"stageCount":5,"updatedMs":999999});
+        record.as_object_mut().unwrap().extend(ready.as_object().unwrap().clone());
+        fs::write(folder.join("ready.json"), record.to_string()).unwrap();
+    };
+    origin("g1-server", json!({"state":"server","generation":fresh}));
+    origin("g1-m01", json!({"generation":fresh}));
+    origin("g1-m02", json!({"generation":old}));
+    origin("g1-m03", json!({}));
+    origin("g1-m04", json!({"generation":fresh,"fallback":{"version":1,"digest":"a".repeat(64),"reason":"Cannot find module"}}));
+    let rows = serde_json::to_value(read(&fixture.0, None, || 1000000).unwrap()).unwrap();
+    let seen: Vec<(String, String, String)> = rows.as_array().unwrap().iter()
+        .map(|row| (row["origin"].as_str().unwrap().into(), row["kind"].as_str().unwrap().into(), row["binary"]["state"].as_str().unwrap().into())).collect();
+    assert_eq!(seen, [("g1-m01","ready","current"),("g1-m02","binary-behind","behind"),("g1-m03","ready","unreported"),("g1-m04","sealed-fallback","current")]
+        .map(|(a, b, c)| (a.to_string(), b.to_string(), c.to_string())));
+    assert!(rows[3]["en"].as_str().unwrap().contains("Cannot find module"));
 }
 
 #[test]

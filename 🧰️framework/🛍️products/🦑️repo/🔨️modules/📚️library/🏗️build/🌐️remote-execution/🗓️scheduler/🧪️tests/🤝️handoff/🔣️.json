@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "names": [
+    {"journal": "/x/sidecars/build-scheduler.operations.json", "pid": 4242, "handoff": "/x/sidecars/build-scheduler.operations.handoff.4242.json"},
+    {"journal": "C:/s/build-scheduler.operations.json", "pid": 7, "handoff": "C:/s/build-scheduler.operations.handoff.7.json"}
+  ],
+  "rows": [
+    {"id": "aaaa0001", "stage": "QUEUED", "hash": "0000000000000000000000000000000000000000000000000000000000000001"},
+    {"id": "aaaa0002", "stage": "EXECUTING", "hash": "0000000000000000000000000000000000000000000000000000000000000002", "worker": {"name": "w1", "origin": "o1"}},
+    {"id": "aaaa0003", "stage": "COMPLETED", "hash": "0000000000000000000000000000000000000000000000000000000000000003"}
+  ],
+  "kept": ["aaaa0001", "aaaa0002"]
+}

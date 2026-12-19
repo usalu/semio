@@ -17,8 +17,8 @@
       }
     },
     "Publication": {
-      "const": {"directory": ["v1", "native"], "record": "native.json", "keep": 4, "maximumRecordBytes": 4096, "maximumRecords": 32, "maximumAgeMilliseconds": 604800000, "timeDigits": 15, "upgradeEveryMilliseconds": 300000, "upgradeAfterMilliseconds": 120000, "promotion": {"file": "promoted.json", "maximumBytes": 2048, "proofPrefix": "promotion/v1"}, "takeoverDwellMilliseconds": 1800000, "takeoverQuietMilliseconds": 600000, "bootstrap": {"directory": ["v1", "bootstrap", "code"], "seal": "sealed.json", "files": "files", "moduleRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"}},
-      "description": "EN: Where an install publishes the native binary of a platform for the fleet: `<store>/v1/native/<target>/<publishedAtMs padded to timeDigits>-<sha256[0..16]>/` holds `native.json` (a `Record`) and the binary under its `Layout` name. Content addressed (the record names the sha256 of the bytes), complete by construction (the directory is renamed into place), the newest `keep` stay. A worker checks every `upgradeEveryMilliseconds`, after `upgradeAfterMilliseconds` of uptime. The same publication also writes the one entry that every native daemon shipped before this layout reads (its updater asks for `<store>/v1/bootstrap/code/<source digest>/files/bin/repo-<target>`, `bootstrap`): a sealed code snapshot named by the record's source digest whose only file is the binary under its `Layout` snapshot name, a hard link to the payload of the record (a copy where the volume cannot link), complete by one rename and checked after it, kept by the code pruning as long as a record names its digest; a record without a source digest writes none. DE: Wo eine Installation die native Binärdatei einer Plattform für die Flotte veröffentlicht: `<store>/v1/native/<target>/<publishedAtMs aufgefüllt auf timeDigits>-<sha256[0..16]>/` enthält `native.json` (ein `Record`) und die Binärdatei unter ihrem `Layout`-Namen. Inhaltsadressiert (der Eintrag nennt das sha256 der Bytes), vollständig durch Konstruktion (das Verzeichnis wird an seinen Platz umbenannt), die neuesten `keep` bleiben. Ein Arbeiter prüft alle `upgradeEveryMilliseconds` nach `upgradeAfterMilliseconds` Laufzeit. Dieselbe Veröffentlichung schreibt auch den einen Eintrag, den jeder vor diesem Layout ausgelieferte native Daemon liest (sein Aktualisierer fragt `<store>/v1/bootstrap/code/<Quell-Digest>/files/bin/repo-<target>`, `bootstrap`): ein versiegelter Code-Snapshot, benannt nach dem Quell-Digest des Eintrags, dessen einzige Datei die Binärdatei unter dem Snapshot-Namen von `Layout` ist, ein Hardlink auf die Nutzdaten des Eintrags (eine Kopie, wo das Volume nicht verlinken kann), vollständig durch eine Umbenennung und danach geprüft, von der Code-Bereinigung behalten, solange ein Eintrag seinen Digest nennt; ein Eintrag ohne Quell-Digest schreibt keinen."
+      "const": {"directory": ["v1", "native"], "record": "native.json", "keep": 4, "maximumRecordBytes": 4096, "maximumRecords": 32, "maximumAgeMilliseconds": 604800000, "timeDigits": 15, "upgradeEveryMilliseconds": 300000, "upgradeAfterMilliseconds": 120000, "promotion": {"file": "promoted.json", "maximumBytes": 2048, "proofPrefix": "promotion/v1"}, "takeoverDwellMilliseconds": 1800000, "takeoverQuietMilliseconds": 600000, "rebaselineHoldMaximumMilliseconds": 1800000, "promotionDwellMilliseconds": 1800000, "bootstrap": {"directory": ["v1", "bootstrap", "code"], "seal": "sealed.json", "files": "files", "moduleRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"}},
+      "description": "EN: Where an install publishes the native binary of a platform for the fleet: `<store>/v1/native/<target>/<publishedAtMs padded to timeDigits>-<sha256[0..16]>/` holds `native.json` (a `Record`) and the binary under its `Layout` name. Content addressed (the record names the sha256 of the bytes), complete by construction (the directory is renamed into place), the newest `keep` stay. A worker checks every `upgradeEveryMilliseconds`, after `upgradeAfterMilliseconds` of uptime. The same publication also writes the one entry that every native daemon shipped before this layout reads (its updater asks for `<store>/v1/bootstrap/code/<source digest>/files/bin/repo-<target>`, `bootstrap`): a sealed code snapshot named by the record's source digest whose only file is the binary under its `Layout` snapshot name, a hard link to the payload of the record (a copy where the volume cannot link), complete by one rename and checked after it, kept by the code pruning as long as a record names its digest; a record without a source digest writes none. A record is promoted without a person (`Verification`): the running daemon that has run the binary of a record healthy for `promotionDwellMilliseconds` writes its marker. A rebaseline holds a takeover for at most `rebaselineHoldMaximumMilliseconds` (`Hold`). DE: Wo eine Installation die native Binärdatei einer Plattform für die Flotte veröffentlicht: `<store>/v1/native/<target>/<publishedAtMs aufgefüllt auf timeDigits>-<sha256[0..16]>/` enthält `native.json` (ein `Record`) und die Binärdatei unter ihrem `Layout`-Namen. Inhaltsadressiert (der Eintrag nennt das sha256 der Bytes), vollständig durch Konstruktion (das Verzeichnis wird an seinen Platz umbenannt), die neuesten `keep` bleiben. Ein Arbeiter prüft alle `upgradeEveryMilliseconds` nach `upgradeAfterMilliseconds` Laufzeit. Dieselbe Veröffentlichung schreibt auch den einen Eintrag, den jeder vor diesem Layout ausgelieferte native Daemon liest (sein Aktualisierer fragt `<store>/v1/bootstrap/code/<Quell-Digest>/files/bin/repo-<target>`, `bootstrap`): ein versiegelter Code-Snapshot, benannt nach dem Quell-Digest des Eintrags, dessen einzige Datei die Binärdatei unter dem Snapshot-Namen von `Layout` ist, ein Hardlink auf die Nutzdaten des Eintrags (eine Kopie, wo das Volume nicht verlinken kann), vollständig durch eine Umbenennung und danach geprüft, von der Code-Bereinigung behalten, solange ein Eintrag seinen Digest nennt; ein Eintrag ohne Quell-Digest schreibt keinen. Ein Eintrag wird ohne Person befördert (`Verification`): der laufende Daemon, der die Binärdatei eines Eintrags `promotionDwellMilliseconds` lang gesund betrieben hat, schreibt dessen Markierung. Eine Neubasierung hält eine Übernahme höchstens `rebaselineHoldMaximumMilliseconds` zurück (`Hold`)."
     },
     "Sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "Record": {
@@ -66,8 +66,8 @@
       "properties": {"name": {"type": "string"}, "record": {"type": "object", "required": ["target", "sha256", "sourceDigest"]}, "marker": {}, "holds": {"type": "boolean"}}
     },
     "Hold": {
-      "const": {"rebaseline": "a rebaseline marker is in force and the replica is not yet resynced", "dwell": "the running daemon is younger than takeoverDwellMilliseconds", "quiet": "the newest record is younger than takeoverQuietMilliseconds"},
-      "description": "EN: Why a running native daemon does not hand over to a newer published binary yet (`HoldCase` of the fixture), checked in this order: `rebaseline` (a receive-only catch-up must never be interrupted by a reload), `dwell` (a daemon runs at least `takeoverDwellMilliseconds` before it hands over, so a burst of publications cannot restart it over and over) and `quiet` (the newest record stands unchanged for `takeoverQuietMilliseconds`, so only a binary that stayed newest is taken, never every intermediate one). No reason means the takeover may proceed. A daemon that is not running (boot stage before its start) is never held. DE: Warum ein laufender nativer Daemon noch nicht an eine neuere veröffentlichte Binärdatei übergibt: Neubasierung läuft, Mindestlaufzeit nicht erreicht oder neueste Veröffentlichung noch nicht ruhig."
+      "const": {"rebaseline": "a rebaseline marker is in force, the replica is not yet resynced and the marker is younger than rebaselineHoldMaximumMilliseconds", "dwell": "the running daemon is younger than takeoverDwellMilliseconds", "quiet": "the newest record is younger than takeoverQuietMilliseconds"},
+      "description": "EN: Why a running native daemon does not hand over to a newer published binary yet (`HoldCase` of the fixture), checked in this order: `rebaseline` (a receive-only catch-up is not interrupted by a reload, but only for `rebaselineHoldMaximumMilliseconds` counted from the time of its marker `boot/rebaseline.json`: a catch-up that has not finished by then is the very fault a newer binary may repair, so holding for it would never end; the age is `null` without a marker in force), `dwell` (a daemon runs at least `takeoverDwellMilliseconds` before it hands over, so a burst of publications cannot restart it over and over) and `quiet` (the newest record stands unchanged for `takeoverQuietMilliseconds`, so only a binary that stayed newest is taken, never every intermediate one). No reason means the takeover may proceed. A daemon that is not running (boot stage before its start) is never held. DE: Warum ein laufender nativer Daemon noch nicht an eine neuere veröffentlichte Binärdatei übergibt: Neubasierung läuft (höchstens `rebaselineHoldMaximumMilliseconds` seit der Zeit ihrer Markierung), Mindestlaufzeit nicht erreicht oder neueste Veröffentlichung noch nicht ruhig."
     },
     "HoldReason": {
       "enum": ["rebaseline", "dwell", "quiet"],
@@ -75,15 +75,34 @@
     },
     "HoldCase": {
       "type": "object",
-      "required": ["name", "nowMs", "uptimeMs", "topPublishedAtMs", "rebaselining", "expect"],
+      "required": ["name", "nowMs", "uptimeMs", "topPublishedAtMs", "rebaselineAgeMs", "expect"],
       "additionalProperties": false,
       "properties": {
         "name": {"type": "string"},
         "nowMs": {"type": "integer"},
         "uptimeMs": {"type": "integer"},
         "topPublishedAtMs": {"type": "integer"},
-        "rebaselining": {"type": "boolean"},
+        "rebaselineAgeMs": {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]},
         "expect": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/HoldReason"}]}
+      }
+    },
+    "Verification": {
+      "const": {"running": "the sha256 of the binary the daemon was started from", "healthy": "the daemon is ready and its binary passed its self-check", "rebaseline": "no rebaseline marker is in force, whatever its age", "dwell": "uptimeMs reached promotionDwellMilliseconds"},
+      "description": "EN: When a running native daemon promotes the published binary it runs (`VerifyCase` of the fixture; twin of `nativePromotionDueV1` and `promotion_due`), the way a fleet upgrades without a person: the record is not promoted yet, it is the binary the daemon was started from, the daemon is healthy, no rebaseline is in force (a replica that cannot resync is not healthy, however old its marker) and the daemon ran at least `promotionDwellMilliseconds`. The marker names the flight `dwell:<origin>`; where two daemons promote one record the markers are equal in meaning and the last one stays. The verdict is local evidence of one machine, the fleet keeps its own gates (self-check of every adopter, dwell and quiet window before a takeover). DE: Wann ein laufender nativer Daemon die veröffentlichte Binärdatei befördert, die er ausführt (`VerifyCase` der Fixture; Zwilling von `nativePromotionDueV1` und `promotion_due`), so rüstet eine Flotte ohne Person auf: der Eintrag ist noch nicht befördert, er ist die Binärdatei, aus der der Daemon gestartet wurde, der Daemon ist gesund, keine Neubasierung läuft (ein Replikat, das nicht abgleichen kann, ist nicht gesund, wie alt seine Markierung auch ist) und der Daemon lief mindestens `promotionDwellMilliseconds`. Die Markierung nennt den Flug `dwell:<Ursprung>`; befördern zwei Daemons einen Eintrag, sind die Markierungen gleichbedeutend und die letzte bleibt. Das Urteil ist lokaler Beleg einer Maschine, die Flotte behält ihre eigenen Prüfungen (Selbsttest jedes Übernehmers, Mindestlaufzeit und Ruhefenster vor einer Übernahme)."
+    },
+    "VerifyCase": {
+      "type": "object",
+      "required": ["name", "uptimeMs", "running", "sha256", "healthy", "promoted", "rebaselineAgeMs", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "uptimeMs": {"type": "integer"},
+        "running": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Sha256"}]},
+        "sha256": {"$ref": "#/definitions/Sha256"},
+        "healthy": {"type": "boolean"},
+        "promoted": {"type": "boolean"},
+        "rebaselineAgeMs": {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]},
+        "expect": {"type": "boolean"}
       }
     },
     "UpgradeCase": {
@@ -112,12 +131,13 @@
     },
     "Fixture": {
       "type": "object",
-      "required": ["targets", "digests", "upgrade", "hold", "proof", "promotion", "bootstrap"],
+      "required": ["targets", "digests", "upgrade", "hold", "verify", "proof", "promotion", "bootstrap"],
       "properties": {
         "targets": {"type": "array", "items": {"type": "object", "required": ["os", "arch", "name"], "properties": {"os": {"type": "string"}, "arch": {"type": "string"}, "name": {"type": "string"}}}},
         "digests": {"type": "array", "items": {"type": "object", "required": ["text", "sha256", "valid"], "properties": {"text": {"type": "string"}, "sha256": {"type": "string"}, "valid": {"type": "boolean"}}}},
         "upgrade": {"type": "array", "items": {"$ref": "#/definitions/UpgradeCase"}},
         "hold": {"type": "array", "items": {"$ref": "#/definitions/HoldCase"}},
+        "verify": {"type": "array", "items": {"$ref": "#/definitions/VerifyCase"}},
         "proof": {"type": "array", "items": {"$ref": "#/definitions/ProofCase"}},
         "promotion": {"type": "array", "items": {"$ref": "#/definitions/PromotionCase"}},
         "bootstrap": {"type": "array", "items": {"$ref": "#/definitions/BootstrapCase"}}

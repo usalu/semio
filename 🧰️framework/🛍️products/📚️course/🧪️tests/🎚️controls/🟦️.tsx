@@ -138,7 +138,7 @@ describe("🎚️ the controls", () => {
         render(<PreferencesPanel preferences={readPreferences(localStore(memoryStorageOrigin().tab(), "arch"))} locale={locale} text={text} onChange={() => undefined} />);
         expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(cases.groups[locale]);
         const toggles = document.querySelectorAll('[data-slot="toggle-group-item"][aria-pressed]:not([role="radio"])');
-        expect(toggles.length).toBeGreaterThanOrEqual(4);
+        expect(toggles.length).toBeGreaterThanOrEqual(3);
         for (const toggle of document.querySelectorAll("[data-slot=toggle-state]")) expect(toggle.textContent).toMatch(locale === "de" ? /^(An|Aus)$/u : /^(On|Off)$/u);
         expect(within(screen.getByRole("radiogroup", { name: text("course.preferences.others") })).getAllByRole("radio")).toHaveLength(3);
         expect(document.querySelectorAll(".course-group")).toHaveLength(4);

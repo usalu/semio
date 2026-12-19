@@ -46,6 +46,16 @@ for c in F["caches"]:
     got="removed" if idle and not c["held"] else "kept"
     if got!=c["expect"]: bad.append("cache: "+c["id"])
 
+import re
+S=F["setup"]
+if E["setup"]!=L["setup"]: bad.append("setup policy differs")
+def setup_goes(c):
+    if not c["joined"] or not re.search(E["setup"]["origin"],c["origin"]): return False
+    if c["folder"]!=E["setup"]["name"].replace("{origin}",c["origin"]): return False
+    return not c["link"] and not c["git"] and not c["held"] and c["ageDays"]>=E["setup"]["days"]
+for c in S["cases"]:
+    if ("removed" if setup_goes(c) else "kept")!=c["expect"]: bad.append("setup: "+c["name"])
+
 RU=F["rust"]
 if RU["policy"]!=E["rustContents"]: bad.append("rustContents policy differs")
 for x in RU["policy"]["trees"]:

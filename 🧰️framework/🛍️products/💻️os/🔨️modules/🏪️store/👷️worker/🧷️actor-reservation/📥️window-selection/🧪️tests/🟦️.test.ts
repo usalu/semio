@@ -1,3 +1,4 @@
+import {createShardCommandIngressPages} from "@semio-tech/framework-actor/shard-client";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import schema from "../../../../../🔌️plugin/🪟️window/🫧️transient/📃️text-selection/🔣️.json";
@@ -32,3 +33,5 @@ test("selection result is bounded and requires its accepted start",()=>{
 });
 
 test("control schema closes fields and bounds every decimal",()=>{const check=new Ajv({strict:false}).compile(controlSchema);const c={instance:0,activationGeneration:"2",actionSequence:"3",operation:"17",operationGeneration:"9",pageGeneration:"9",sequence:2,attempt:1,requestId:"3",phase:"request"};expect(check(c)).toBe(true);expect(check({...c,extra:1})).toBe(false);expect(check({...c,operation:"18446744073709551616"})).toBe(false);expect(check({...c,attempt:0})).toBe(false)});
+
+test("selection demand is frozen on every action command page",()=>{const input={owner:0n,generation:2n,commandIndex:0,commandCount:1,instance:0,seq:3n,command:new Uint8Array(4097).fill(1)};expect(createShardCommandIngressPages(input).map(p=>p.cursor.metadata)).toEqual([0,0]);expect(createShardCommandIngressPages({...input,windowSelectionReceipt:true}).map(p=>p.cursor.metadata)).toEqual([2,2]);expect(()=>createShardCommandIngressPages({...input,windowSelectionReceipt:true,command:new Uint8Array([4])})).toThrow()});

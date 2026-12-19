@@ -1,6 +1,6 @@
 //! 📜️ Pure command extraction from declarative files.
 
-use super::{space, CommandError, Policy};
+use super::{space, CommandError};
 
 /// 📍️ One source command and its declaration context.
 #[derive(Debug, PartialEq, Eq)]
@@ -314,27 +314,3 @@ pub fn markdown(text:&str,languages:&[&str],inline_spans:bool,inline:&Inline<'_>
     Ok(rows)
 }
 
-/// 🧾️ A live declaration found in one extracted command.
-#[derive(Debug, PartialEq, Eq)]
-pub struct Finding<'a> {
-    pub line: usize,
-    pub tool: &'a str,
-    pub word: String,
-    pub context: &'static str,
-}
-
-/// 🔎️ Applies the same exclusions, tool families and allowances to every native extractor.
-pub fn findings<'a>(policy: &Policy<'a>, path: &str, rows: &[Row], cancelled: &dyn Fn() -> bool) -> Result<Vec<Finding<'a>>, CommandError> {
-    let mut findings = Vec::new();
-    if policy.excluded(path).is_some() || policy.kind(path).is_none() {
-        return Ok(findings);
-    }
-    for row in rows {
-        for invocation in policy.commands(&row.command, cancelled)? {
-            if invocation.enforced && policy.allowed(path, invocation.tool, row.context).is_none() {
-                findings.push(Finding { line: row.line, tool: invocation.tool, word: invocation.word, context: row.context });
-            }
-        }
-    }
-    Ok(findings)
-}

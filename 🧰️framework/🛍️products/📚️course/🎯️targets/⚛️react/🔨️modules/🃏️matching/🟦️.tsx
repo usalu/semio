@@ -30,7 +30,6 @@ import { formatQuantity } from "../📏️quantity/🟦️.ts";
 import { DragGrip, GuessField, Zone, HintNote, ICON_BUTTON_CLASS, LockedNote, SELECT_ANNOUNCEMENT_DELAY_MS, SELECT_CLASS, compareText, describedBy, elementId, hintName, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { Aside, CELL, CardIcon, GROUP, IconLabel, LiveRegion, Rows, useAnnouncement } from "../🪟️chrome/🟦️.tsx";
-import { petProp, usePetTopic } from "../🐾️pets/🟦️.tsx";
 import { useGradualCount } from "../🧱️gradual-items/🟦️.ts";
 
 const SLOT_ZONE = "slot:";
@@ -41,12 +40,10 @@ export function assignCard(assignments: Readonly<Record<Slug, number>>, item: Sl
   return card === undefined ? next : { ...next, [item]: card };
 }
 
-/** 🔗️ The matching interaction; inside a pets' topic every item's row is marked with the item's topic (the cards of the
- * pool are about no item and stay unmarked). */
+/** 🔗️ The matching interaction. */
 export function MatchingTaskView(props: TaskViewProps<SheetMatchingTask, MatchingAnswer>): ReactElement {
   const { task, answer, onAnswer, onDropped, text, locale, hints = [], locked = false } = props;
   const scope = useId();
-  const topic = usePetTopic();
   const shownCount = useGradualCount(task.items.length, task.id);
   const lockedId = locked ? elementId(scope, "locked") : undefined;
   const { announcement, announce } = useAnnouncement(SELECT_ANNOUNCEMENT_DELAY_MS);
@@ -141,7 +138,7 @@ export function MatchingTaskView(props: TaskViewProps<SheetMatchingTask, Matchin
                 const hint = far.get(`${dimension.id}:${item.id}`);
                 const hintId = hint === undefined ? undefined : elementId(scope, dimension.id, item.id, "hint");
                 return (
-                  <li key={item.id} {...GROUP} data-orientation="horizontal" data-icon-host="" className="course-slot" data-course-drop={cards === undefined ? undefined : `${SLOT_ZONE}${dimension.id}:${item.id}`} data-presence-anchor={PRESENCE_ANCHORS.item(item.id)} data-pet-prop={petProp(topic, item.id)}>
+                  <li key={item.id} {...GROUP} data-orientation="horizontal" data-icon-host="" className="course-slot" data-course-drop={cards === undefined ? undefined : `${SLOT_ZONE}${dimension.id}:${item.id}`} data-presence-anchor={PRESENCE_ANCHORS.item(item.id)}>
                     <span {...CELL} className="course-slot-label course-row-label">
                       <IconLabel icon={item.icon}>
                         {itemLabel(item.id)}

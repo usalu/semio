@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Sliced store work: step costs in milliseconds in, turns of the event loop out (language-agnostic)",
+  "cases": [
+    {"name": "cheap steps never give a turn", "sliceMilliseconds": 20, "costs": [1, 1, 1, 1, 1], "expectedTurns": 0},
+    {"name": "the slice that reaches the bound ends with a turn", "sliceMilliseconds": 20, "costs": [10, 10, 5, 5], "expectedTurns": 1},
+    {"name": "one slow step gives one turn and is never cut", "sliceMilliseconds": 20, "costs": [500], "expectedTurns": 1},
+    {"name": "a contended volume (50 ms a link) gives a turn after every link", "sliceMilliseconds": 20, "costs": [50, 50, 50, 50, 50, 50], "expectedTurns": 6},
+    {"name": "the next slice starts after the turn", "sliceMilliseconds": 20, "costs": [19, 1, 19, 1, 19, 1, 19], "expectedTurns": 3},
+    {"name": "no steps give no turn", "sliceMilliseconds": 20, "costs": [], "expectedTurns": 0},
+    {"name": "a slice of zero turns after every step", "sliceMilliseconds": 0, "costs": [0, 0, 0], "expectedTurns": 3}
+  ]
+}

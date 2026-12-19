@@ -45,8 +45,3 @@ export function idleSession(): CourseSession {
   const done = async (): Promise<undefined> => undefined;
   return { now: () => 2_000_000, open: () => undefined, chooseBoard: () => undefined, startRun: done, resumeRun: done, loadRun: done, forgetLearner: () => undefined, refreshLeaderboard: async () => ({ answered: true }), refreshCrowd: done, openTask: done, answer: () => undefined, askCrowd: () => undefined, unaskCrowd: () => undefined, submit: done } as unknown as CourseSession;
 }
-
-/** 🔑️ The tag, the parent's tag and the topic key of every element on screen that pets may play with. */
-export function marked(selector = "[data-pet-prop]"): readonly (readonly [string, string | undefined, string | undefined])[] {
-  return [...document.querySelectorAll<HTMLElement>(selector)].map((element) => [element.tagName, element.parentElement?.tagName, element.dataset.petProp]);
-}

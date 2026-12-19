@@ -46,8 +46,8 @@
       ]
     },
     "lifecycle": {
-      "description": "How long an install, start or rollback waits for a freshly started service to answer, and how often it asks.",
-      "const": { "answerMilliseconds": 180000, "pollMilliseconds": 500 }
+      "description": "How long an install, start or rollback waits for a freshly started service to answer, and how often it asks; a service that stays silent is started again up to attempts times in all, after backoffMilliseconds doubling each time, each retry waiting retryAnswerMilliseconds, so a slow first start of a loaded machine is no failure.",
+      "const": { "answerMilliseconds": 180000, "pollMilliseconds": 500, "attempts": 3, "backoffMilliseconds": 10000, "retryAnswerMilliseconds": 60000 }
     },
     "identity": {
       "type": "object",

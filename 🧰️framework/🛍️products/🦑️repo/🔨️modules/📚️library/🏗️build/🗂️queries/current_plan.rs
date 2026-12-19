@@ -189,7 +189,7 @@ fn execute(steps: Vec<Step>, language: &str, run: &mut Option<Run>, stop: &(dyn 
     for (position, step) in steps.into_iter().enumerate() {
         if stop() { write(say(language, "cancelled", &[("task", &step.id)])); return 130; }
         write(say(language, "step", &[("index", &(position + 1).to_string()), ("count", &count.to_string()), ("task", &step.id)]));
-        let Some(executable) = step.program.as_ref().map(std::path::PathBuf::from).or_else(|| std::env::current_exe().ok()) else { return 2; };
+        let Some(executable) = step.program.as_ref().map(PathBuf::from).or_else(|| std::env::current_exe().ok()) else { return 2; };
         let mut command = Command::new(executable);
         command.args(&step.argv).current_dir(&step.cwd).env_remove("SEMIO_TASK_RECEIPT");
         command.envs(step.env.iter().map(|(key, value)| (key, value)));

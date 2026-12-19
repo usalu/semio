@@ -19,7 +19,7 @@ fn text(row: &Value, key: &str) -> String { row[key].as_str().unwrap().to_owned(
 #[test]
 fn the_protocol_is_the_schema_constant() {
     assert_eq!((separator(), mount_directory()), ("-", "m"));
-    assert!(valid_hash(&"a".repeat(40)) && !valid_hash(&"A".repeat(40)) && !valid_hash("abc"));
+    assert!(valid_hash(&"a".repeat(40)) && !valid_hash(&"A".repeat(40)) && !valid_hash("abc") && valid_hash(&"a".repeat(8)) && !valid_hash(&"a".repeat(7)) && !valid_hash(&"a".repeat(41)));
 }
 
 #[cfg(unix)]

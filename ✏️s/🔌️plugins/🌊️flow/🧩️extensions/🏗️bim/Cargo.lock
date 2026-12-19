@@ -10367,6 +10367,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-owned",
+ "semio-plugin-window-transient",
 ]
 
 [[package]]
@@ -10585,6 +10586,7 @@ name = "semio-plugin-runtime-ops-raw-media"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
+ "semio-framework-actor",
  "semio-framework-job",
  "semio-framework-value",
  "semio-os-kernel",

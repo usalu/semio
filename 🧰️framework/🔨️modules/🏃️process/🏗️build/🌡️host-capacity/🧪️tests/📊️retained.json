@@ -1,6 +1,6 @@
 {
   "nowMs": 200000,
-  "host": {"version":1,"atMs":200000,"platform":"darwin","cores":10,"totalMegabytes":16384,"availableMegabytes":6200,"pressure":"normal","swapUsedMegabytes":4771,"swapOutMegabytesPerSecond":0,"load":8.68,"openFiles":5101,"openFilesMaximum":122880},
+  "host": {"version":1,"atMs":200000,"platform":"darwin","cores":10,"totalMegabytes":16384,"availableMegabytes":6200,"pressure":"normal","swapUsedMegabytes":4771,"swapOutMegabytesPerSecond":0,"load":8.68,"openFiles":5101,"openFilesMaximum":122880,"attachedImages":null},
   "graph": {"id":"W14E01svLkSNsAgKaiJskA","operation":"graph-plan","jobs":1,"cpu":1,"reservedMegabytes":3870,"admittedAtMs":45000,"observedMegabytes":127,"priority":"interactive","pid":72064,"startMs":1,"bootAtMs":1,"session":"a3fba9d52db0.d","label":"graph-plan"},
   "quiet": {"id":"B9J9nN2UxqJAgsN79I-Bvg","operation":"run-many","jobs":1,"cpu":1,"reservedMegabytes":512,"admittedAtMs":41000,"observedMegabytes":76,"priority":"interactive","pid":72010,"startMs":1,"bootAtMs":1,"session":"a3fba9d52db0.d","label":"build","quiet":true},
   "exact": {"id":"exactCmdV1","operation":"command","jobs":1,"cpu":4,"reservedMegabytes":6144,"admittedAtMs":120000,"observedMegabytes":320,"priority":"batch","pid":72011,"startMs":1,"bootAtMs":1,"session":"a3fba9d52db0.d","retainReservation":true},

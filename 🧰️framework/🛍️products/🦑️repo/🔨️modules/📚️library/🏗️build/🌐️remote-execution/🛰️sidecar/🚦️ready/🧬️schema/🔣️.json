@@ -46,7 +46,7 @@
         "beatByState": {"running": 30000, "backoff": 30000, "waiting": 120000, "observing": 60000, "server": 120000, "ready": 120000},
         "heartbeatNames": ["pool.json", "attest.json", "head.json"],
         "leaseRenewMilliseconds": 10000,
-        "leaseStaleMilliseconds": 60000, "refreshMaximumAgeMilliseconds": 604800000, "refreshFailuresBeforeNotReady": 5, "refreshKeepingFailureCodes": ["stage-failed", "provider-missing", "stage-timeout", "stage-stall-exhausted", "store-full", "source-transient", "interrupted", "memory-cancelled", "disk-guard", "image-full", "spawn-failed", "loop-failed"],
+        "leaseStaleMilliseconds": 60000, "refreshMaximumAgeMilliseconds": 604800000, "refreshFailuresBeforeNotReady": 5, "refreshKeepingWaitCodes": ["disk-warden-hard"], "refreshKeepingFailureCodes": ["stage-failed", "provider-missing", "stage-timeout", "stage-stall-exhausted", "store-full", "source-transient", "source-in-flux", "promotion-deferred", "interrupted", "memory-cancelled", "disk-guard", "image-full", "spawn-failed", "loop-failed"],
         "humanFreshMilliseconds": 90000,
         "humanMaximumMilliseconds": 7200000,
         "graceMilliseconds": 10000,
@@ -67,7 +67,7 @@
         "mirrorLineCharacters": 400,
         "refusalLineCharacters": 4000,
         "mirrorErrorLines": 8,
-        "faultPatterns": ["^Internal error[: ]", "^\\[DATA\\] Fault detail / Fehlerdetail ", "^(?:Error|error)[: ]", "^\\[DATA\\] Store dependency installer (?:failed|stderr) ", "\\b(?:EPERM|EACCES|EBUSY|ENOSPC|ENOENT|EEXIST|EDQUOT)\\b", "(?:^|\\s)(?:failed|refused|panicked)\\b"],
+        "faultPatterns": ["^Internal error[: ]", "^\\[DATA\\] Fault detail / Fehlerdetail ", "^(?:Error|error)[: ]", "^\\[implementation\\] No sealed snapshot exists yet ", "^Cause: ", "^The tooling publication did not get \\d+ MB ", "^\\[implementation\\] .{1,200} (?:cannot run: no sealed group covers|kann nicht laufen: keine versiegelte Gruppe deckt) ", "^\\[DATA\\] Store dependency installer (?:failed|stderr) ", "\\b(?:EPERM|EACCES|EBUSY|ENOSPC|ENOENT|EEXIST|EDQUOT)\\b", "(?:^|\\s)(?:failed|refused|panicked)\\b"],
         "mirrorErrorPatterns": ["^(?:Internal error|Error|error)[: ]", "\\b(?:EPERM|EACCES|EBUSY|ENOSPC|ENOENT|EEXIST|EDQUOT)\\b", "(?:^|\\s)(?:failed|refused|panicked)\\b", "^\\[DATA\\] Store dependency installer (?:failed|stderr) ", "^\\[DATA\\] Fault detail / Fehlerdetail "],
         "longRefusalPatterns": ["^\\[DATA\\] Store dependency binding profile \\{\"version\":1,\"purpose\":\"binding-profile\",","^\\[DATA\\] Store dependency installer (?:failed|stderr|move failure) ","^(?:The project graph could not be read|Der Projektgraph konnte|graph: plan (?:stop|stage)|Graph: Plan)","^\\[DATA\\] Fault detail / Fehlerdetail ","^(?:Internal error: )?Current expected JavaScript dependency binding required \\{\"version\":1,\"purpose\":\"javascript-dependency-binding-mismatch\","],
         "sliceReport": {"name": "slice-memory.json", "fileBytes": 65536},
@@ -104,7 +104,7 @@
         "loopStableMilliseconds": 60000,
         "supervisorReload": {"quietMilliseconds": 60000, "maximumDeferralMilliseconds": 300000, "minimumIntervalMilliseconds": 300000},
         "sqliteOpenPattern": "unable to open database file",
-        "providerMissingPattern": "Required declared runtime provider missing",
+        "providerMissingPattern": "Required declared runtime provider missing", "providerMissingPatternDe": "Erforderlicher deklarierter Laufzeit-Provider fehlt",
         "staleLauncherPatterns": ["Source binding required", "registry handoff refused", "Übergabe der Repo-Laufzeitregistratur verweigert", "this is the launcher only"],
         "launcherResend": {"baseMilliseconds": 120000, "maximumMilliseconds": 3600000, "factor": 2},
         "providerRepeatLimit": 3,
@@ -119,11 +119,26 @@
           "native": {"megabytes": 1024, "inodes": 20000},
           "repo-mcp": {"megabytes": 1024, "inodes": 50000},
           "dependencies": {"megabytes": 6144, "inodes": 300000},
+          "worker-status": {"megabytes": 1024, "inodes": 20000},
           "tools": {"megabytes": 4096, "inodes": 150000},
           "workspace": {"megabytes": 4096, "inodes": 100000}
         },
+        "wardenPeakRuns": 16,
+        "wrapperDiskDeferral": {
+          "en": "The host disk is below its hard watermark; this background stage does not start its command yet and looks again every {seconds} s until the deadline.",
+          "de": "Die Wirtsplatte liegt unter ihrer harten Marke; diese Hintergrundstufe startet ihren Befehl noch nicht und schaut alle {seconds} s neu nach, bis zur Frist."
+        },
+        "greenSignerRefusal": {
+          "pattern": "this machine holds no fleet identity key to sign the receipt",
+          "retryMilliseconds": 300000,
+          "texts": {
+            "en": "Stage {stage} built the green generation but this machine holds no fleet identity key to sign its receipt yet; the stage is neither accepted nor counted as failed, it is tried again in {seconds} seconds.",
+            "de": "Stufe {stage} hat die grüne Generation gebaut, aber diese Maschine hält noch keinen Flotten-Identitätsschlüssel, um ihre Quittung zu signieren; die Stufe wird weder angenommen noch als fehlgeschlagen gezählt, sie wird in {seconds} Sekunden erneut versucht."
+          }
+        },
         "storeFullPattern": "No space left \\((EDQUOT|ENOSPC)\\) in (.+?): the disk",
-        "sourceTransientPatterns": ["ENOENT: no such file or directory, \\w+ '{root}[^']*'", "EACCES: permission denied, \\w+ '{root}[^']*'", "Private Nx engine import missing: ", "(?:refused|invalid|missing) process\\.source\\.", "BUILD_SOURCE_CONFLICT\\]: Conflicting inference observations", "(?:Cannot find module|Could not resolve)[: ]+[\"']?(?:\\.|{root})", "(?:SyntaxError|Unexpected|Expected|Unterminated|Invalid)\\b[^\\n]*{root}", "plan cannot continue[^\\n]*same text: [^\\n]*{root}", "^error: failed to write [`']{root}[^`']*[`']\\s*$", "unexpected failure \\(reference [0-9a-f]+\\): Error: (?:Complete retained closure publication required|Closure reference proof leaf changed)", "unexpected failure \\(reference [0-9a-f]+\\): Error: Slice worker exited with code null", "unexpected failure \\(reference [0-9a-f]+\\): (?:\\w+: )?(?:Closure index descriptor changed|Closure proof descriptor changed|Original retiring closure (?:descriptor|identity) changed|Original group retirement descriptor changed|Original terminal retirement intent changed)", "file changed while it was open / [^\\n]*Datei hat sich geändert, während sie offen war", "append-only file was replaced, linked again or shortened while it was open / [^\\n]*anhängbare Datei wurde ersetzt", "file was replaced again while it was opened by name / [^\\n]*Datei wurde beim Öffnen über den Namen erneut ersetzt", "Closure proof (?:leaf|authority|pack index) descriptor stamp mismatch", "Authorizer sources changed while the \\w+ bundle was built", "^ReferenceError: \\w+ is not defined", "Bundle failed: No matching export in \"semio-captured-source:", "^\\s*error(?:\\[E0\\d+\\])?: cannot find (?:type|value|function|struct|trait|macro|module|crate|item)\\b", "The repo graph service ends \\([^)]*\\) before this graph read finished", "Der Repo-Graphdienst endet \\([^)]*\\), bevor dieses Lesen des Graphen fertig war"],
+        "imageNeedPattern": "The \"[a-z0-9-]+\" cache image needs ([0-9]+) MiB but the host volume has only ([0-9]+) MiB free",
+        "sourceTransientPatterns": ["ENOENT: no such file or directory, \\w+ '{root}[^']*'", "EACCES: permission denied, \\w+ '{root}[^']*'", "Private Nx engine import missing: ", "(?:refused|invalid|missing) process\\.source\\.", "BUILD_SOURCE_CONFLICT\\]: Conflicting inference observations", "(?:Cannot find module|Could not resolve)[: ]+[\"']?(?:\\.|{root})", "(?:SyntaxError|Unexpected|Expected|Unterminated|Invalid)\\b[^\\n]*{root}", "plan cannot continue[^\\n]*same text: [^\\n]*{root}", "^error: failed to write [`']{root}[^`']*[`']\\s*$", "unexpected failure \\(reference [0-9a-f]+\\): Error: Complete retained closure publication required", "unexpected failure \\(reference [0-9a-f]+\\): (?:\\w+: )?Closure (?:reference (?:proof leaf|absence) changed|proof ancestor changed)", "unexpected failure \\(reference [0-9a-f]+\\): Error: Slice worker exited with code null", "unexpected failure \\(reference [0-9a-f]+\\): (?:\\w+: )?(?:Closure index descriptor changed|Closure proof descriptor changed|Original retiring closure (?:descriptor|identity) changed|Original group retirement descriptor changed|Original terminal retirement intent changed)", "file changed while it was open / [^\\n]*Datei hat sich geändert, während sie offen war", "append-only file was replaced, linked again or shortened while it was open / [^\\n]*anhängbare Datei wurde ersetzt", "file was replaced again while it was opened by name / [^\\n]*Datei wurde beim Öffnen über den Namen erneut ersetzt", "Closure proof (?:leaf|authority|pack index) descriptor stamp mismatch", "Authorizer sources changed while the \\w+ bundle was built", "^ReferenceError: \\w+ is not defined", "Bundle failed: No matching export in \"semio-captured-source:", "^\\s*error(?:\\[E0\\d+\\])?: cannot find (?:type|value|function|struct|trait|macro|module|crate|item)\\b", "\\[green\\] the live tree could not be promoted and no green generation of [^\\n]* could be adopted \\((?:incompatible|none|notAfter|tooOld|noNewer|badSignature|notGreen|unrestorable)\\)", "\\[green\\] der Live-Baum ließ sich nicht befördern und keine grüne Generation von [^\\n]* ließ sich übernehmen \\((?:incompatible|none|notAfter|tooOld|noNewer|badSignature|notGreen|unrestorable)\\)", "The lock file of dependency scope [^\\n]* is out of date: Bun would refuse its frozen installation", "Bun refused the frozen installation of dependency scope [^\\n]*: its lock file no longer matches its manifests", "Die Lock-Datei des Abhängigkeits-Scopes [^\\n]* ist veraltet: Bun würde ihre eingefrorene Installation verweigern", "Bun hat die eingefrorene Installation des Abhängigkeits-Scopes [^\\n]* verweigert: Die Lock-Datei passt nicht mehr zu den Manifesten", "The repo graph service ends \\([^)]*\\) before this graph read finished", "Der Repo-Graphdienst endet \\([^)]*\\), bevor dieses Lesen des Graphen fertig war"],
         "externalStopPatterns": ["SIGTERM reached this run while", "^Cancelled \\((?:SIGTERM|SIGHUP|SIGINT)\\)", "^SIGTERM received: the running work is cancelled", "the stage process was ended by signal (?:SIGTERM|SIGHUP|SIGINT)"],
         "externalStopSignals": ["SIGTERM", "SIGHUP", "SIGINT"],
         "externalStopExits": [129, 130, 143],
@@ -254,7 +269,7 @@
     "Human": {"type": "object", "additionalProperties": false, "required": ["version", "pid", "startedMs"], "properties": {"version": {"const": 1}, "pid": {"type": "integer", "minimum": 1}, "startedMs": {"type": "integer", "minimum": 1}}},
     "Stages": {
       "const": [
-        {"name": "native", "kind": "bootstrap", "arguments": ["setup"], "timeoutMilliseconds": 7200000, "inputs": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧬️schema/🔣️.json", "global.json", "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json", "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🔖️current/🔣️.json"], "bootstrapInput": true, "greenSource": true},
+        {"name": "native", "kind": "bootstrap", "arguments": ["setup"], "timeoutMilliseconds": 7200000, "inputs": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧬️schema/🔣️.json", "global.json", "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json", "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🔖️current/🔣️.json"], "bootstrapInput": true, "backgroundInstallation": true, "greenSource": true},
         {"name": "repo-mcp", "kind": "repo", "arguments": ["run", "repo-mcp:install"], "timeoutMilliseconds": 3600000, "inputs": [], "bootstrapInput": false, "nativeSourceInputs": true, "installsBinary": true, "greenSource": true},
         {"name": "dependencies", "kind": "repo", "arguments": ["dependencies", "sync", "--all"], "timeoutMilliseconds": 3600000, "inputs": ["bun.lock", "package.json"], "bootstrapInput": false, "dependencyInputs": true},
         {"name": "worker-status", "kind": "repo", "arguments": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/📜️script.ts", "install"], "timeoutMilliseconds": 3600000, "inputs": [], "bootstrapInput": false, "sourceRoots": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status"]},
@@ -339,6 +354,9 @@
           "plan-fleet-unfundable": "Stage {stage} needs {needed} MB for its graph plan, more than any fresh machine of the fleet can give (best {best} MB, this machine {ceiling} MB); it waits for a plan from the fleet exchange and looks again in {seconds} seconds; no ceiling was raised.",
           "case-capability": "Stage {stage} needs a capability this host does not have ({ending}); the worker serves degraded without it and checks the stage again after the long back-off.",
           "source-transient": "Stage {stage} failed on a source file of the checkout that is missing or refused, or on a graph read whose service was replaced by newer code ({ending}), usually a peer's edit or landing in progress; it starts again {seconds} seconds after the next change of the replicated tree, or after the back-off if the tree does not change.",
+          "source-in-flux": "Stage {stage} failed on a compile or resolve error in a file of the checkout that a peer changed a moment ago ({ending}); this is no failed attempt: the worker keeps its newest green generation and the stage starts again {seconds} seconds after the replicated tree was quiet.",
+          "promotion-deferred": "Stage {stage} ended with exit 75 because its tooling promotion did not get its memory and was deferred ({ending}); this is no failed attempt: the worker keeps its newest green generation and the stage starts again {seconds} seconds later, in the next memory window of this machine; a deferral that lasts {minutes} minutes is reported once as a friction blocker.",
+          "disk-warden-hard": "Stage {stage} is background work and the host volume {partition} is below its hard disk watermark ({free} MB free, {lookahead} MB needed ahead); the worker stays ready on its installed generation and starts the stage when the watermark clears, looking again every minute.",
           "store-full": "Stage {stage} cannot create files in {path}: the disk or the quota of the user is full ({errno}); free space there. Retrying with back-off.",
           "disk-short": "Stage {stage} needs {needed} {unit} free in {path} but only {available} {unit} are free ({resource}); free at least {missing} {unit} more there; the stage does not start until space is free there, checking again every minute.",
           "disk-collecting": "Stage {stage} needs {needed} {unit} free in {path} but only {available} {unit} are free: freeing space by priority now (derivable caches first, the image slack last), progress is in the log; {missing} {unit} are still missing; the stage starts as soon as the need is free.",
@@ -385,6 +403,9 @@
           "plan-fleet-unfundable": "Stufe {stage} braucht {needed} MB für ihren Graphplan, mehr als jede frische Maschine der Flotte geben kann (beste {best} MB, diese Maschine {ceiling} MB); sie wartet auf einen Plan aus dem Flottenaustausch und schaut in {seconds} Sekunden wieder nach; keine Obergrenze wurde angehoben.",
           "case-capability": "Stufe {stage} braucht eine Fähigkeit, die dieser Host nicht hat ({ending}); der Arbeiter dient eingeschränkt ohne sie und prüft die Stufe nach der langen Wartezeit erneut.",
           "source-transient": "Stufe {stage} scheiterte an einer Quelldatei des Arbeitsbaums, die fehlt oder abgelehnt wurde, oder an einem Lesen des Graphen, dessen Dienst durch neueren Code ersetzt wurde ({ending}), meist die Änderung oder Landung eines Peers in Arbeit; sie startet {seconds} Sekunden nach der nächsten Änderung des replizierten Baums neu, oder nach der Wartezeit, wenn sich der Baum nicht ändert.",
+          "source-in-flux": "Stufe {stage} scheiterte an einem Übersetzungs- oder Auflösungsfehler in einer Datei des Arbeitsbaums, die ein Peer soeben geändert hat ({ending}); das ist kein fehlgeschlagener Versuch: der Worker behält seine neueste grüne Generation, und die Stufe startet {seconds} Sekunden nachdem der replizierte Baum ruhig war neu.",
+          "promotion-deferred": "Stufe {stage} endete mit Exit 75, weil ihre Beförderung der Werkzeuge ihren Speicher nicht erhielt und zurückgestellt wurde ({ending}); das ist kein fehlgeschlagener Versuch: der Worker behält seine neueste grüne Generation und die Stufe startet {seconds} Sekunden später im nächsten Speicherfenster dieser Maschine neu; eine Zurückstellung, die {minutes} Minuten dauert, wird einmal als Blocker der Schwere friction gemeldet.",
+          "disk-warden-hard": "Stufe {stage} ist Hintergrundarbeit und das Wirtsvolumen {partition} liegt unter seiner harten Plattenmarke ({free} MB frei, {lookahead} MB Vorlauf nötig); der Worker bleibt mit seiner installierten Generation bereit und startet die Stufe, sobald die Marke wieder frei ist, und schaut jede Minute neu nach.",
           "store-full": "Stufe {stage} kann in {path} keine Dateien anlegen: der Datenträger oder die Quote des Benutzers ist voll ({errno}); dort Platz freigeben. Neuer Versuch mit Wartezeit.",
           "disk-short": "Stufe {stage} braucht {needed} {unit} frei in {path}, aber nur {available} {unit} sind frei ({resource}); gib dort mindestens {missing} {unit} mehr frei; die Stufe startet erst, wenn dort Platz frei ist, und prüft jede Minute neu.",
           "disk-collecting": "Stufe {stage} braucht {needed} {unit} frei in {path}, aber nur {available} {unit} sind frei: Platz wird jetzt nach Priorität freigegeben (zuerst ableitbare Caches, der Image-Überhang zuletzt), der Fortschritt steht im Protokoll; es fehlen noch {missing} {unit}; die Stufe startet, sobald der Bedarf frei ist.",
@@ -416,7 +437,7 @@
     },
     "Refusal": {
       "type": "object", "additionalProperties": false, "required": ["code", "en", "de"],
-      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "supervisor-code-stale", "stage-step-overdue", "stage-holder-silent", "store-full", "case-capability", "source-transient", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable", "stale-launcher", "replica-catching-up", "replica-stalled", "plan-busy", "consent-blocked"]}, "en": {"type": "string"}, "de": {"type": "string"}}
+      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "supervisor-code-stale", "stage-step-overdue", "stage-holder-silent", "store-full", "case-capability", "source-transient", "source-in-flux", "promotion-deferred", "disk-warden-hard", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable", "stale-launcher", "replica-catching-up", "replica-stalled", "plan-busy", "consent-blocked"]}, "en": {"type": "string"}, "de": {"type": "string"}}
     },
     "Timings": {
       "description": "Per-stage timings of one worker in the store under `v1/origins/<origin>/ready-timings.json`: newest last. A drained physical stage has no attempt count in this supervisor. A null digest means no verified launch digest was available. An observed end bounds the duration when the wrapper receipt is unavailable.",
@@ -458,8 +479,8 @@
         "stages": {
           "native": {"skips": ["repo-mcp", "tools", "workspace"], "withholds": ["cargo", "tools"]},
           "repo-mcp": {"skips": ["tools", "workspace"], "withholds": ["cargo", "tools"]},
-          "worker-status": {"skips": [], "withholds": []},
           "dependencies": {"skips": ["workspace"], "withholds": ["graph", "typecheck", "test"]},
+          "worker-status": {"skips": [], "withholds": []},
           "tools": {"skips": ["workspace"], "withholds": ["tools"]},
           "workspace": {"skips": [], "withholds": ["cargo"]}
         },
@@ -482,6 +503,47 @@
         "nextAttemptMs": {"type": ["integer", "null"]},
         "en": {"type": "string"},
         "de": {"type": "string"}
+      }
+    },
+    "Fallback": {
+      "description": "EN: The typed fallback of the readiness role: the live tree failed to import (a half-replicated tree), so the role runs from the newest intact sealed code snapshot, with the reason and the crashes that led to it, until the live tree imports cleanly again. DE: Der typisierte Rückfall der Bereitschaftsrolle: der lebende Baum ließ sich nicht importieren (halb replizierter Baum), darum läuft die Rolle aus dem neuesten unversehrten versiegelten Code-Snapshot, mit Grund und den vorausgegangenen Abstürzen, bis der lebende Baum wieder sauber importiert.",
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "source", "digest", "createdMs", "atMs", "crashes", "exit", "reason", "en", "de"],
+      "properties": {
+        "version": {"const": 1},
+        "source": {"const": "sealed"},
+        "digest": {"$ref": "#/definitions/Hex"},
+        "createdMs": {"type": "integer", "minimum": 0},
+        "atMs": {"type": "integer", "minimum": 0},
+        "crashes": {"type": "integer", "minimum": 0},
+        "exit": {"type": ["integer", "null"]},
+        "reason": {"type": "string"},
+        "en": {"type": "string"},
+        "de": {"type": "string"}
+      }
+    },
+    "FallbackPolicy": {
+      "const": {
+        "version": 1,
+        "crashesBeforeFallback": 2,
+        "startupMilliseconds": 30000,
+        "probeMilliseconds": 30000,
+        "probeTimeoutMilliseconds": 90000,
+        "maximumReasonCharacters": 300,
+        "texts": {
+          "en": {
+            "fallback": "The live code does not import ({reason}); the readiness role runs from the newest sealed code snapshot {digest} until the live tree imports cleanly again.",
+            "returned": "The live code imports cleanly again; the readiness role returns from the sealed code snapshot {digest} to the live tree.",
+            "none": "The live code does not import ({reason}) and no sealed code snapshot is intact; the readiness role keeps trying the live tree.",
+            "unknown": "the process ended with status {exit} before it served"
+          },
+          "de": {
+            "fallback": "Der lebende Code lässt sich nicht importieren ({reason}); die Bereitschaftsrolle läuft aus dem neuesten versiegelten Code-Snapshot {digest}, bis der lebende Baum wieder sauber importiert.",
+            "returned": "Der lebende Code importiert wieder sauber; die Bereitschaftsrolle kehrt aus dem versiegelten Code-Snapshot {digest} in den lebenden Baum zurück.",
+            "none": "Der lebende Code lässt sich nicht importieren ({reason}) und kein versiegelter Code-Snapshot ist unversehrt; die Bereitschaftsrolle versucht weiter den lebenden Baum.",
+            "unknown": "der Prozess endete mit Status {exit}, bevor er bediente"
+          }
+        }
       }
     },
     "Status": {
@@ -514,6 +576,8 @@
         "readyMs": {"type": ["integer", "null"]},
         "refreshing": {"type": "boolean"},
         "degraded": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Degraded"}]},
+        "generation": {"description": "The generation of the `repo` binary this worker runs (`current.json` of its native installation); null when no installation records one. The coordinator compares it with its own to see whether a worker adopted the fresh binary. | Die Generation des `repo`-Binärs, das dieser Worker ausführt (`current.json` seiner nativen Installation); null, wenn keine Installation eine nennt. Der Koordinator vergleicht sie mit seiner eigenen und sieht so, ob ein Worker das frische Binär übernommen hat.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/Hex"}]},
+        "fallback": {"description": "Set while the readiness role runs from a sealed code snapshot because the live tree does not import; null or missing when it runs the live tree. | Gesetzt, solange die Bereitschaftsrolle aus einem versiegelten Code-Snapshot läuft, weil der lebende Baum nicht importierbar ist; null oder fehlend, wenn sie den lebenden Baum ausführt.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/Fallback"}]},
         "startedMs": {"type": "integer"},
         "updatedMs": {"type": "integer"},
         "beatMilliseconds": {"type": "integer", "minimum": 1}

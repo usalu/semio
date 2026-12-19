@@ -334,3 +334,20 @@ test("the self-stall watch rejects a never resolving body with the diagnosis and
  expect(await watchLeaseSelfStallV1("javascript-dependency-build:/w",Promise.resolve(7),{pollMilliseconds:5,abort:()=>{}})).toBe(7);
  await expect(watchLeaseSelfStallV1("javascript-dependency-build:/w",Promise.reject(new Error("body")),{pollMilliseconds:5,abort:()=>{}})).rejects.toThrow("body");
 });
+
+test("Law: a holder a waiter proved stuck by its declared bounds is asked and then stopped through the same guarded path even in the default request mode, never when the environment says report and never without the proof",async()=>{
+ const registry=mkdtempSync(join(tmpdir(),"lease-proven-")),now=Date.now(),resource="javascript-dependency-build:/w",directory="/virtual/leases",head=process.ppid,startedAtMs=now-8*hours;
+ try{
+  const observe=(proven:boolean,environment:Record<string,string>,started=startedAtMs)=>{
+   const calls:[number,string|number][]=[];
+   entryFile(registry,directory,head,startedAtMs,now-5*60000,resource,now,{version:1,priority:"agent",implementation:{digest:"0123456789abcdef",loadedAtMs:startedAtMs,components:{}},progressAtMs:now-5*60000});
+   writeLeaseYieldRequestV1(registry,directory,{version:1,holderPid:head,holderStartedAtMs:startedAtMs,requesterPid:process.pid,requesterStartedAtMs:leaseProcessStartedAtMsV1,resource,reason:"stuck",atMs:now-3*60000,requesterComponents:{}});
+   const ports={alive:(pid:number)=>pid===head&&calls.every(([,signal])=>signal!=="SIGTERM"),signal:(pid:number,signal:"SIGTERM"|"SIGKILL"|0)=>{if(signal!==0)calls.push([pid,signal]);return true;},osStartedAtMs:():number|undefined=>started,sleep:async()=>{},write:()=>{},children:()=>[]};
+   return observeLeaseHolderV1({directory,resource,headPid:head,headMode:"exclusive",headArrivalMs:now-5*60000,nowMs:now,environment:{SEMIO_LANGUAGE:"en",...environment},root:registry,ports,...proven?{proven}:{}}).then(()=>calls);
+  };
+  expect(await observe(false,{}),"a holder 5 minutes into a 10 minute bound is healthy without the proof").toEqual([]);
+  expect((await observe(true,{})).map(([pid,signal])=>[pid,signal]),"proof raises the default request mode to terminate").toEqual([[head,"SIGTERM"]]);
+  expect(await observe(true,{SEMIO_LEASE_RECLAIM:"report"}),"the environment can still forbid every signal").toEqual([]);
+  expect(await observe(true,{},startedAtMs+600000),"a changed identity is never signalled").toEqual([]);
+ }finally{rmSync(registry,{recursive:true,force:true});}
+});

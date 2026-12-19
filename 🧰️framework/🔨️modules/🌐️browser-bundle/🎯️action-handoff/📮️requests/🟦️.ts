@@ -1,6 +1,6 @@
 /** 📮️ Bounded, in-order action replies owned by one displayed browser-actor lifetime. */
 import type { ActionInvocation, CommandInvocation, UiIntent, PluginViewState } from "@semio-tech/framework";
-import { browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorMountedDownloadReceiptV1 } from "../🟦️.ts";
+import { browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorMountedDownloadReceiptV1, type SignedOriginalMediaInput } from "../🟦️.ts";
 import { createBrowserActorAppCommandRequestV1 } from "../🎛️command/🟦️.ts";
 import { createBrowserActorUiIntentRequestV1 } from "../🧭️intent/🟦️.ts";
 import { CommitWitnessReceiversV1 } from "../🧾️commit-witness/📥️receiver/🟦️.ts";
@@ -99,6 +99,11 @@ export class BrowserActorActionMailboxV1 {
     }));
     if (result.mountedDownloadReceipt === undefined) throw new Error("mounted-download: receipt absent");
     return result.mountedDownloadReceipt;
+  }
+
+  /** 📥️ Crosses one Picker frame under this actor's ordered and authenticated owner. */
+  async crossOriginalMedia(owner: Omit<BrowserActorActionOwnerV1, "actionSequence">, input: SignedOriginalMediaInput): Promise<BrowserActorActionResultV1> {
+    return await this.dispatchRequest(actionSequence => parseBrowserActorActionRequestV1({ ...owner, actionSequence, kind: "browser-actor-action", payload: input }));
   }
 
   /** 📊️ Requests not yet settled: the waiting queue plus the one in flight. */
@@ -204,6 +209,10 @@ export class BrowserActorActionMailboxV1 {
       if (payload.kind === "mounted-download") {
         if (mounted === undefined || mounted.operationId !== payload.operationId || mounted.generation !== payload.generation || mounted.offset !== payload.offset || mounted.action !== payload.action || mounted.length !== payload.length) return false;
       } else if (mounted !== undefined) return false;
+      const media = result.originalMediaReceipt;
+      if (payload.kind === "original-media") {
+        if (media === undefined || media.operationId !== payload.issued.loan.operationId || media.phase !== payload.frame.phase || (payload.frame.phase === "page" ? media.pageIndex !== payload.frame.index : media.pageIndex !== undefined)) return false;
+      } else if (media !== undefined) return false;
     }
     this.retire(current);
     this.witnesses.started(result);

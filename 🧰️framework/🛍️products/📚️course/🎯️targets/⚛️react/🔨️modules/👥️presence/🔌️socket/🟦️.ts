@@ -3,14 +3,11 @@
 import { retryWithJitteredBackoff } from "@semio-tech/framework";
 import { PRESENCE_HEARTBEAT_MS, PRESENCE_PROTOCOL, PRESENCE_SILENCE_FACTOR, decodePresenceFrame, encodePresenceFrame, type PresenceEntry as SocketEntry } from "@semio-tech/framework-server";
 import { RETRY_TIMING, type RetryTiming } from "../../🛂️proctor/🟦️.ts";
+import { PRESENCE_FRAME_HZ, PRESENCE_FRAME_INTERVAL_MS } from "../⏱️timing/🟦️.ts";
+
+export { PRESENCE_FRAME_HZ, PRESENCE_FRAME_INTERVAL_MS };
 
 //#region 🔌️Socket
-/** 🎞️ The most state frames a room sends per second (design §15: pointer frames ≤ 15 Hz). */
-export const PRESENCE_FRAME_HZ = 15;
-
-/** ⏱️ The least time between two state frames of one room. */
-export const PRESENCE_FRAME_INTERVAL_MS = Math.ceil(1000 / PRESENCE_FRAME_HZ);
-
 /** 💭️ The least time between two thinking frames (design §17: drafts ≤ 2 Hz, coalesced). */
 export const THINKING_FRAME_INTERVAL_MS = 500;
 
@@ -121,17 +118,17 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** ⏰️ A timer that runs `expire` `ms` after each {@link arm}, unless it ran more than {@link PRESENCE_STALL_MS} late: then the page was frozen while it was due, and it waits {@link PRESENCE_STALL_GRACE_MS} more (again, as long as it keeps running late).
+/** ⏰️ A timer that runs `expire` `ms` after each {@link arm}, unless it ran more than {@link PRESENCE_STALL_MS} late: then the page was frozen while it was due, and it waits {@link PRESENCE_STALL_GRACE_MS} more, once per arm. A grace that itself runs late expires: a starved page that keeps running late must not keep a silent socket, such as a frozen proctor's, alive for ever; a live socket re-arms with its next frame, and a socket closed in error simply joins again.
  *
  * @see https://developer.chrome.com/blog/timer-throttling-in-chrome-88
  */
 function stallAwareTimer(ms: number, expire: () => void): { readonly arm: () => void; readonly clear: () => void } {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const set = (wait: number): void => {
+  const set = (wait: number, graced: boolean): void => {
     const due = Date.now() + wait;
-    timer = setTimeout(() => (Date.now() - due > PRESENCE_STALL_MS ? set(PRESENCE_STALL_GRACE_MS) : expire()), wait);
+    timer = setTimeout(() => (!graced && Date.now() - due > PRESENCE_STALL_MS ? set(PRESENCE_STALL_GRACE_MS, true) : expire()), wait);
   };
-  return { arm: () => (clearTimeout(timer), set(ms)), clear: () => clearTimeout(timer) };
+  return { arm: () => (clearTimeout(timer), set(ms, false)), clear: () => clearTimeout(timer) };
 }
 
 /** 🚪️ One presence room over one socket: joins on {@link start}, keeps the admitted members of the latest `welcome` and

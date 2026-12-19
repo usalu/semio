@@ -126,18 +126,43 @@ pub fn upgrade(records: &[Record], installed: &Installed, now: u64) -> Upgrade {
     if top.published_ms <= baseline { Upgrade::Current } else { Upgrade::Stage(top.sha256.clone()) }
 }
 
-/// 🧯️ Why a running native daemon does not hand over to a newer published binary yet (`Hold` of the schema, twin of `nativeUpgradeHoldV1`): `rebaseline`, `dwell` or `quiet`, in this order; `None` lets the takeover proceed.
+/// 🧯️ Why a running native daemon does not hand over to a newer published binary yet (`Hold` of the schema, twin of `nativeUpgradeHoldV1`): `rebaseline` (a marker in force younger than `rebaselineHoldMaximumMilliseconds`, `rebaseline_age_ms`), `dwell` or `quiet`, in this order; `None` lets the takeover proceed.
 /// @see ../../🧪️tests/🧫️fixtures/🔣️.json `hold`
-pub fn upgrade_hold(uptime_ms: u64, top_published_ms: u64, rebaselining: bool, now: u64) -> Option<&'static str> {
-    if rebaselining { return Some("rebaseline"); }
+pub fn upgrade_hold(uptime_ms: u64, top_published_ms: u64, rebaseline_age_ms: Option<u64>, now: u64) -> Option<&'static str> {
+    if rebaseline_age_ms.is_some_and(|age| age < policy_number("rebaselineHoldMaximumMilliseconds")) { return Some("rebaseline"); }
     if uptime_ms < policy_number("takeoverDwellMilliseconds") { return Some("dwell"); }
     if now.saturating_sub(top_published_ms) < policy_number("takeoverQuietMilliseconds") { return Some("quiet"); }
     None
 }
 
-/// 🐢️ How long a running daemon has run and whether its worktree is in a rebaseline, as the takeover hold needs it.
+/// 🐢️ How long a running daemon has run and how long its worktree is in a rebaseline that is not resynced (`None` without one), as the takeover hold and the promotion need it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Hold { pub uptime_ms: u64, pub rebaselining: bool }
+pub struct Hold { pub uptime_ms: u64, pub rebaseline_age_ms: Option<u64> }
+
+/// 🔎️ How long the worktree is in a receive-only rebaseline that is not yet resynced (twin of `rebaselineAgeV1`): the milliseconds since the modification time of `.cache/f/boot/rebaseline.json` (never negative), `None` when none is in force.
+pub fn rebaseline_age(worktree: &Path, now: u64) -> Option<u64> {
+    let boot = worktree.join(".cache/f/boot");
+    if boot.join("resynced.json").exists() { return None; }
+    let marked = fs::metadata(boot.join("rebaseline.json")).ok()?.modified().ok()?.duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64);
+    Some(now.saturating_sub(marked))
+}
+
+/// 🏅️ Whether a running native daemon promotes the record it runs (`Verification` of the schema, twin of `nativePromotionDueV1`): not promoted yet, the binary it runs, healthy, no rebaseline in force and a run of at least `promotionDwellMilliseconds`.
+/// @see ../../🧪️tests/🧫️fixtures/🔣️.json `verify`
+pub fn promotion_due(uptime_ms: u64, running: Option<&str>, sha256: &str, healthy: bool, promoted: bool, rebaseline_age_ms: Option<u64>) -> bool {
+    !promoted && running == Some(sha256) && healthy && rebaseline_age_ms.is_none() && uptime_ms >= policy_number("promotionDwellMilliseconds")
+}
+
+/// 🚀️ The promotion of a fleet without a person (twin of `promoteVerifiedNativeV1`), run by a healthy daemon: the installed binary is the one that runs when its file is not younger than the start of the daemon (and, for a record that names sources, the daemon was built from them); its record is promoted by `flight` when `promotion_due` says so. `Ok(true)` when a marker was written.
+pub fn promote_running(entry: &Path, store: &Path, target: &str, now: u64, hold: Hold, flight: &str) -> Result<bool, String> {
+    let current = installed(entry);
+    let started = now.saturating_sub(hold.uptime_ms);
+    let Some(sha) = current.sha256.filter(|_| current.mtime_ms.is_some_and(|mtime| mtime <= started)) else { return Ok(false) };
+    let Some(record) = records(store, target).into_iter().find(|record| record.sha256 == sha) else { return Ok(false) };
+    if let (Some(wanted), Some(built)) = (&record.source_digest, super::embedded_digest()) { if *wanted != built { return Ok(false); } }
+    if !promotion_due(hold.uptime_ms, Some(&sha), &record.sha256, true, record.promoted, hold.rebaseline_age_ms) { return Ok(false); }
+    promote(store, target, Some(&sha), flight, now)
+}
 
 /// 🔧️ The installed binary of `entry` as the rule needs it.
 pub fn installed(entry: &Path) -> Installed {
@@ -254,7 +279,7 @@ pub fn upgrade_from_store(entry: &Path, store: &Path, target: &str, now: u64, ho
     let held = records(store, target);
     let Upgrade::Stage(sha) = upgrade(&held, &installed(entry), now) else { return Ok(None) };
     let record = held.iter().find(|record| record.sha256 == sha).ok_or("the record vanished")?;
-    if let Some(hold) = hold { if upgrade_hold(hold.uptime_ms, record.published_ms, hold.rebaselining, now).is_some() { return Ok(None); } }
+    if let Some(hold) = hold { if upgrade_hold(hold.uptime_ms, record.published_ms, hold.rebaseline_age_ms, now).is_some() { return Ok(None); } }
     let file = record.directory.join(binary_name());
     let length = fs::metadata(&file).map_err(|error| format!("the published binary cannot be read: {error}"))?.len();
     if length != record.bytes { return Err(format!("the published binary {} does not match its record", &sha[..12])); }
